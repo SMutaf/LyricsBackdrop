@@ -1,0 +1,60 @@
+cmake_minimum_required(VERSION 3.22)
+
+project(lyrics-wallpaper
+    VERSION 0.1.0
+    DESCRIPTION "Time-synced lyrics rendered on the desktop wallpaper"
+    HOMEPAGE_URL "https://github.com/SMutaf/lyrics-wallpaper"
+    LANGUAGES CXX
+)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type" FORCE)
+endif()
+
+option(LW_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" ON)
+option(LW_ENABLE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+option(LW_BUILD_TESTS "Build the test suite" ON)
+
+list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake")
+include(CompilerWarnings)
+include(Sanitizers)
+include(LwModule)
+
+set(LW_QT_COMPONENTS Core Gui Quick Network Sql)
+if(LW_BUILD_TESTS)
+    list(APPEND LW_QT_COMPONENTS Test)
+endif()
+if(UNIX AND NOT APPLE)
+    list(APPEND LW_QT_COMPONENTS DBus)
+endif()
+
+find_package(Qt6 6.5 REQUIRED COMPONENTS ${LW_QT_COMPONENTS})
+
+qt_standard_project_setup(REQUIRES 6.5)
+
+# Qt is used under the LGPL, so it must be linked dynamically.
+if(DEFINED QT6_IS_SHARED_LIBS_BUILD AND NOT QT6_IS_SHARED_LIBS_BUILD)
+    message(FATAL_ERROR "This project links Qt dynamically (LGPL); a static Qt build was found.")
+endif()
+
+add_subdirectory(src)
+
+if(LW_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
+
+message(STATUS "lyrics-wallpaper ${PROJECT_VERSION}")
+message(STATUS "  Qt version:        ${Qt6_VERSION}")
+message(STATUS "  Build type:        ${CMAKE_BUILD_TYPE}")
+message(STATUS "  Warnings as errors: ${LW_WARNINGS_AS_ERRORS}")
+message(STATUS "  Sanitizers:        ${LW_ENABLE_SANITIZERS}")
+message(STATUS "  Tests:             ${LW_BUILD_TESTS}")

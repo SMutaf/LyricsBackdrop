@@ -1,0 +1,21 @@
+# Module libraries. The dependency direction is strictly one way:
+#
+#   core        -> (nothing)
+#   state       -> core
+#   lyrics      -> core
+#   classifier  -> core
+#   notifications -> core
+#   platform    -> core
+#   view        -> state
+#   app         -> everything
+#
+# `core` and `lyrics` must never include platform headers.
+
+add_subdirectory(core)
+add_subdirectory(state)
+add_subdirectory(lyrics)
+add_subdirectory(classifier)
+add_subdirectory(notifications)
+add_subdirectory(platform)
+add_subdirectory(view)
+add_subdirectory(app)

@@ -1,0 +1,94 @@
+# Project brief (not part of the repository)
+project-brief.md
+
+# Build directories
+build/
+build-*/
+out/
+cmake-build-*/
+install/
+
+# CMake
+CMakeCache.txt
+CMakeFiles/
+CMakeScripts/
+CMakeUserPresets.json
+cmake_install.cmake
+install_manifest.txt
+CTestTestfile.cmake
+Testing/
+compile_commands.json
+_deps/
+
+# Ninja / Make / MSBuild
+.ninja_deps
+.ninja_log
+build.ninja
+rules.ninja
+Makefile
+*.sln
+*.vcxproj
+*.vcxproj.filters
+*.vcxproj.user
+*.dir/
+Debug/
+Release/
+RelWithDebInfo/
+MinSizeRel/
+x64/
+x86/
+
+# Qt generated files
+moc_*.cpp
+moc_*.h
+moc_predefs.h
+qrc_*.cpp
+ui_*.h
+*.moc
+*_qmltyperegistrations.cpp
+.qmlls.ini
+.qt/
+*.qmlc
+*.jsc
+qmlcache_loader.cpp
+*.pro.user
+*.pro.user.*
+*.qmake.stash
+
+# Compiled objects and binaries
+*.o
+*.obj
+*.lo
+*.a
+*.la
+*.lai
+*.so
+*.so.*
+*.dylib
+*.dll
+*.lib
+*.exp
+*.pdb
+*.ilk
+*.idb
+*.exe
+*.app
+*.gch
+*.pch
+
+# IDE / editor
+.vs/
+.vscode/
+.idea/
+.cache/
+*.swp
+*~
+*.kdev4
+.kdev4/
+.clangd/
+
+# OS
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
