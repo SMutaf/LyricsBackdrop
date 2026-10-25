@@ -8,8 +8,8 @@ fetches time-synced lyrics and scrolls them across the desktop background in
 time with the music. The application runs quietly in the system tray and is
 designed to do almost nothing while no lyric line is changing.
 
-> Status: early development. The repository currently contains the project
-> scaffolding only; see [Roadmap](#roadmap).
+> Status: early development. The shared contracts are in place; nothing is
+> wired up yet. See [Roadmap](#roadmap).
 
 ## Platforms
 
@@ -115,7 +115,7 @@ directory automatically.
 ## Roadmap
 
 1. **Project scaffolding** â€” build system, layout, CI *(done)*
-2. Core contracts: models, interfaces, clock
+2. **Core contracts** — models, interfaces, clock *(done)*
 3. Windows media source
 4. Linux media source (MPRIS)
 5. Core engine: LRC parser, playback clock, sync engine
