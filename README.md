@@ -129,6 +129,7 @@ build/debug/bin/lyrics-monitor
 | `--cache <path>` | Cache database to use. Defaults to the application data directory; `:memory:` throws it away on exit. |
 | `--no-cache` | Ask the service every time. |
 | `--no-musicbrainz` | Do not consult MusicBrainz about tracks the rules cannot settle; they stay `Uncertain`. |
+| `--publish <socket>` | Also serve the state on a local socket, the way a view in another process receives it. |
 | `--verbose` | Also print the backends' diagnostics, including every request made. |
 
 ### media-monitor
@@ -166,7 +167,7 @@ directory automatically.
 6. **Lyrics provider** — title normalizer, LRCLIB, SQLite cache *(done)*
 7. **Content classifier** — music detection, MusicBrainz check *(done)*
 8. **Notification service** — status routing, tray and wallpaper sinks *(partly done: the desktop notification sink arrives with the application layer)*
-9. Lyrics state stream
+9. **Lyrics state stream** — view contract, in-process and socket transports *(done)*
 10. QML view
 11. Windows wallpaper host
 12. KDE Plasma wallpaper plugin

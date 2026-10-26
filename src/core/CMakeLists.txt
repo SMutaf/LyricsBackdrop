@@ -7,6 +7,8 @@ lw_add_module(core
         lyrics_line.h
         lyrics_document.h
         lyrics_document.cpp
+        lyrics_document_json.h
+        lyrics_document_json.cpp
         lyrics_result.h
         status_event.h
         i_clock.h

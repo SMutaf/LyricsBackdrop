@@ -27,6 +27,8 @@
 #include "notifications/tray_status_sink.h"
 #include "notifications/wallpaper_status_sink.h"
 #include "platform/media_source_factory.h"
+#include "state/local_socket_state_server.h"
+#include "state/lyrics_state_publisher.h"
 
 #include <QCommandLineOption>
 #include <QCommandLineParser>
@@ -126,6 +128,12 @@ int main(int argc, char* argv[]) {
     const QCommandLineOption noCacheOption(
         QStringLiteral("no-cache"),
         QStringLiteral("Ask the service every time, bypassing the cache entirely."));
+    const QCommandLineOption publishOption(
+        QStringLiteral("publish"),
+        QStringLiteral("Also serve the state on a local socket, which is how a view in another "
+                       "process receives it. Defaults to the name the view looks for."),
+        QStringLiteral("socket"),
+        lw::state::LocalSocketStateServer::defaultSocketName());
     const QCommandLineOption noMusicBrainzOption(
         QStringLiteral("no-musicbrainz"),
         QStringLiteral("Do not consult MusicBrainz about tracks the classification rules "
@@ -140,6 +148,7 @@ int main(int argc, char* argv[]) {
     parser.addOption(cacheOption);
     parser.addOption(noCacheOption);
     parser.addOption(noMusicBrainzOption);
+    parser.addOption(publishOption);
     parser.addOption(verboseOption);
     parser.process(app);
 
@@ -164,6 +173,18 @@ int main(int argc, char* argv[]) {
     lw::lyrics::LrclibClient lrclib;
     lw::lyrics::ProviderChain chain;
     chain.addProvider(&lrclib);
+
+    lw::state::LyricsStatePublisher statePublisher;
+    std::unique_ptr<lw::state::LocalSocketStateServer> stateServer;
+    if (parser.isSet(publishOption)) {
+        stateServer = std::make_unique<lw::state::LocalSocketStateServer>(statePublisher);
+        if (!stateServer->listen(parser.value(publishOption))) {
+            out() << QStringLiteral("Could not serve the state on \"%1\".")
+                         .arg(parser.value(publishOption))
+                  << Qt::endl;
+            return 1;
+        }
+    }
 
     lw::notifications::NotificationService notifications;
     lw::notifications::TrayStatusSink traySink;
@@ -218,6 +239,7 @@ int main(int argc, char* argv[]) {
                          }
                          playbackClock.reset();
                          notifications.setCurrentTrack(track);
+                         statePublisher.beginTrack(track);
                          engine.setTrack(track);
 
                          if (track.isEmpty()) {
@@ -257,6 +279,7 @@ int main(int argc, char* argv[]) {
                           : QStringLiteral("not found"));
 
             engine.setLyrics(result);
+            statePublisher.setLyrics(result.document);
 
             // Deriving the status from the result in one place
             // is what keeps the four statuses in the brief
@@ -327,6 +350,43 @@ int main(int argc, char* argv[]) {
                                    tags.isEmpty() ? QStringLiteral("(none)")
                                                   : tags.join(QStringLiteral(", ")));
                      });
+
+    QObject::connect(source.get(),
+                     &lw::core::IMediaSource::playbackStateChanged,
+                     &app,
+                     [&statePublisher](lw::core::PlaybackState playbackState) {
+                         statePublisher.setPlaybackState(playbackState);
+                     });
+
+    QObject::connect(&engine,
+                     &lw::core::SyncEngine::activeLineChanged,
+                     &app,
+                     [&statePublisher](int index) { statePublisher.setActiveLineIndex(index); });
+
+    QObject::connect(&wallpaperSink,
+                     &lw::notifications::WallpaperStatusSink::transientMessageChanged,
+                     &app,
+                     [&statePublisher, &wallpaperSink](const QString& message) {
+                         statePublisher.setStatus(message, wallpaperSink.tags());
+                     });
+
+    QObject::connect(&wallpaperSink,
+                     &lw::notifications::WallpaperStatusSink::tagsChanged,
+                     &app,
+                     [&statePublisher, &wallpaperSink](const QStringList& tags) {
+                         statePublisher.setStatus(wallpaperSink.transientMessage(), tags);
+                     });
+
+    if (stateServer) {
+        QObject::connect(stateServer.get(),
+                         &lw::state::LocalSocketStateServer::clientCountChanged,
+                         &app,
+                         [&sinceStart](int count) {
+                             writeLine(sinceStart(),
+                                       QStringLiteral("views"),
+                                       QStringLiteral("%1 connected").arg(count));
+                         });
+    }
 
     source->start();
 

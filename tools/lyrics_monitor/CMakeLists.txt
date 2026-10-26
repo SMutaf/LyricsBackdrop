@@ -13,6 +13,7 @@ target_link_libraries(lyrics-monitor PRIVATE
     lw::lyrics
     lw::notifications
     lw::platform
+    lw::state
     lw::warnings
     lw::sanitizers
 )

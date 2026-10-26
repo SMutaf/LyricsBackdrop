@@ -2,6 +2,7 @@
 
 #include "core/enums.h"
 #include "core/lyrics_document.h"
+#include "core/lyrics_document_json.h"
 #include "core/lyrics_line.h"
 
 #include <QDir>
@@ -23,22 +24,14 @@ namespace {
 
 Q_LOGGING_CATEGORY(logCache, "lw.lyrics.cache")
 
-// Documents are stored as JSON rather than as LRC text. LRC cannot represent a
-// line whose text begins with a bracket without the reader mistaking it for a
-// tag, so a round trip through it would quietly corrupt such lines.
+// Documents are stored as JSON rather than as LRC text, through the shared
+// encoding in core so that the cache and the state stream cannot drift apart.
 [[nodiscard]] QString encodeDocument(const core::LyricsDocument& document) {
     if (document.kind() == core::LyricsKind::Plain) {
         return document.plainText();
     }
 
-    QJsonArray array;
-    for (const core::LyricsLine& line : document.lines()) {
-        QJsonObject object;
-        object.insert(QStringLiteral("t"), static_cast<double>(line.timeMs));
-        object.insert(QStringLiteral("x"), line.text);
-        array.append(object);
-    }
-
+    const QJsonArray array = core::linesToJson(document.lines());
     return QString::fromUtf8(QJsonDocument(array).toJson(QJsonDocument::Compact));
 }
 
@@ -55,17 +48,7 @@ Q_LOGGING_CATEGORY(logCache, "lw.lyrics.cache")
         return {};
     }
 
-    QList<core::LyricsLine> lines;
-    const QJsonArray array = json.array();
-    lines.reserve(array.size());
-    for (const QJsonValue& value : array) {
-        const QJsonObject object = value.toObject();
-        lines.append(
-            core::LyricsLine{static_cast<qint64>(object.value(QStringLiteral("t")).toDouble()),
-                             object.value(QStringLiteral("x")).toString()});
-    }
-
-    return core::LyricsDocument::synced(std::move(lines));
+    return core::LyricsDocument::synced(core::linesFromJson(json.array()));
 }
 
 // Keys are folded so that the same song reported with different casing or

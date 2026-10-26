@@ -1,0 +1,89 @@
+#include "state/lyrics_state_publisher.h"
+
+namespace lw::state {
+
+LyricsStatePublisher::LyricsStatePublisher(QObject* parent) : QObject(parent) {}
+
+const LyricsState& LyricsStatePublisher::state() const {
+    return m_state;
+}
+
+void LyricsStatePublisher::setTrack(const core::TrackInfo& track) {
+    if (m_state.track == track) {
+        return;
+    }
+
+    m_state.track = track;
+    announce(StateField::Track);
+}
+
+void LyricsStatePublisher::setLyrics(const core::LyricsDocument& document) {
+    if (m_state.document == document) {
+        return;
+    }
+
+    m_state.document = document;
+    announce(StateField::Lyrics);
+}
+
+void LyricsStatePublisher::setActiveLineIndex(int index) {
+    if (m_state.activeLineIndex == index) {
+        return;
+    }
+
+    m_state.activeLineIndex = index;
+    announce(StateField::ActiveLine);
+}
+
+void LyricsStatePublisher::setPlaybackState(core::PlaybackState playbackState) {
+    if (m_state.playbackState == playbackState) {
+        return;
+    }
+
+    m_state.playbackState = playbackState;
+    announce(StateField::Playback);
+}
+
+void LyricsStatePublisher::setStatus(const QString& message, const QStringList& tags) {
+    if (m_state.statusMessage == message && m_state.statusTags == tags) {
+        return;
+    }
+
+    m_state.statusMessage = message;
+    m_state.statusTags = tags;
+    announce(StateField::Status);
+}
+
+void LyricsStatePublisher::setTheme(const QJsonObject& theme) {
+    if (m_state.theme == theme) {
+        return;
+    }
+
+    m_state.theme = theme;
+    announce(StateField::Theme);
+}
+
+void LyricsStatePublisher::setLyricsVisible(bool visible) {
+    if (m_state.lyricsVisible == visible) {
+        return;
+    }
+
+    m_state.lyricsVisible = visible;
+    announce(StateField::Visibility);
+}
+
+void LyricsStatePublisher::beginTrack(const core::TrackInfo& track) {
+    // The order matters: the lines and the current line are cleared before the
+    // new track is announced, so no view ever draws one song's title above
+    // another song's words.
+    setActiveLineIndex(-1);
+    setLyrics(core::LyricsDocument{});
+    setStatus(QString{}, QStringList{});
+    setTrack(track);
+}
+
+void LyricsStatePublisher::announce(StateField field) {
+    emit fieldChanged(field, m_state);
+}
+
+}  // namespace lw::state
