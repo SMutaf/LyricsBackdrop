@@ -2,10 +2,27 @@
 # No platform code may appear here.
 lw_add_module(lyrics
     SOURCES
-        placeholder.cpp
+        title_normalizer.h
+        title_normalizer.cpp
+        lrclib_response.h
+        lrclib_response.cpp
+        lrclib_client.h
+        lrclib_client.cpp
+        lyrics_cache.h
+        lyrics_cache.cpp
+        caching_lyrics_provider.h
+        caching_lyrics_provider.cpp
+        provider_chain.h
+        provider_chain.cpp
     PUBLIC_LIBS
         Qt6::Core
         Qt6::Network
         Qt6::Sql
         lw::core
+)
+
+# The LRCLIB client identifies the application and its version in every
+# request, as the service asks callers to do.
+target_compile_definitions(lw_lyrics PRIVATE
+    LW_VERSION="${PROJECT_VERSION}"
 )

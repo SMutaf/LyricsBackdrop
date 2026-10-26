@@ -44,4 +44,5 @@ function(lw_add_test name)
 endfunction()
 
 add_subdirectory(core)
+add_subdirectory(lyrics)
 add_subdirectory(platform)

@@ -8,10 +8,10 @@ fetches time-synced lyrics and scrolls them across the desktop background in
 time with the music. The application runs quietly in the system tray and is
 designed to do almost nothing while no lyric line is changing.
 
-> Status: early development. Media detection works on Windows and Linux and
-> can be watched with the `media-monitor` tool, and the timing engine behind
-> the scrolling is in place. Nothing fetches lyrics yet and there is no user
-> interface. See [Roadmap](#roadmap).
+> Status: early development. The pipeline works end to end without a user
+> interface: run `lyrics-monitor`, play a song, and the current lyric line is
+> printed as it changes. The view and the wallpaper host are still to come.
+> See [Roadmap](#roadmap).
 
 ## Platforms
 
@@ -109,20 +109,37 @@ platform backend per build.
 `media-monitor` prints every event the platform media source reports, so the
 detection side can be checked without any user interface:
 
-```sh
-build/debug/bin/media-monitor          # Linux
-build\debugin\media-monitor.exe      # Windows
-```
+Both are built into `build/<preset>/bin` and both take `--help`. Pass
+`-DLW_BUILD_TOOLS=OFF` to leave them out of a build.
 
-Start it, play something in Spotify or a browser, and watch the track, state
-and position events arrive. Press Ctrl+C to quit.
+### lyrics-monitor
+
+Runs the whole pipeline and prints the current lyric line as it changes.
+Start it, play a song, and the lines should appear in time with the music.
+
+```sh
+build/debug/bin/lyrics-monitor
+```
 
 | Option | Meaning |
 | --- | --- |
-| `-p`, `--player <name>` | Follow one player only. On Linux this is an MPRIS bus name such as `org.mpris.MediaPlayer2.spotify`; Windows chooses the session itself and ignores it. |
-| `-q`, `--quiet` | Hide the backend's own diagnostics, such as which players were discovered and which one is being followed. |
+| `-p`, `--player <name>` | Follow one player only; an MPRIS bus name on Linux. Windows chooses the session itself and ignores it. |
+| `--cache <path>` | Cache database to use. Defaults to the application data directory; `:memory:` throws it away on exit. |
+| `--no-cache` | Ask the service every time. |
+| `--verbose` | Also print the backends' diagnostics, including every request made. |
 
-Pass `-DLW_BUILD_TOOLS=OFF` to leave the tools out of a build.
+### media-monitor
+
+Prints only what the media source reports, without touching the network.
+
+```sh
+build/debug/bin/media-monitor
+```
+
+| Option | Meaning |
+| --- | --- |
+| `-p`, `--player <name>` | As above. |
+| `-q`, `--quiet` | Hide the backend's own diagnostics, such as which players were discovered. |
 
 ## Code style
 
@@ -143,7 +160,7 @@ directory automatically.
 3. **Windows media source** — system media session detection *(done)*
 4. **Linux media source** — MPRIS over D-Bus with player selection *(done)*
 5. **Core engine** — LRC parser, playback clock, sync engine *(done)*
-6. Lyrics provider: normalizer, LRCLIB, SQLite cache
+6. **Lyrics provider** — title normalizer, LRCLIB, SQLite cache *(done)*
 7. Content classifier
 8. Notification service
 9. Lyrics state stream

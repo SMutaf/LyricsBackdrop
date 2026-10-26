@@ -1,0 +1,87 @@
+#pragma once
+
+#include "core/lyrics_result.h"
+#include "lyrics/title_normalizer.h"
+
+#include <QObject>
+#include <QString>
+#include <QtGlobal>
+
+#include <optional>
+
+namespace lw::lyrics {
+
+// Remembers what has already been looked up, so the same song is not fetched
+// twice and so a song whose lyrics do not exist is not asked about on every
+// play.
+//
+// Three kinds of entry live here:
+//   - lyrics that were found, kept until the cache is cleared;
+//   - a record that nothing was found, which expires after kNotFoundTtlMs so
+//     lyrics added to the service later are eventually picked up;
+//   - a version the user chose by hand, which never expires and always wins.
+//
+// Everything in here is disposable. Clearing it costs a few lookups and
+// nothing else, and it never holds settings.
+//
+// The database belongs to one thread. The object is built to be moved onto a
+// worker thread so that no query ever runs on the thread drawing the screen;
+// CachingLyricsProvider does exactly that. Tests use it directly instead.
+class LyricsCache : public QObject {
+    Q_OBJECT
+
+public:
+    static constexpr qint64 kNotFoundTtlMs = 7LL * 24 * 60 * 60 * 1000;
+
+    // Two versions of a song whose durations differ by more than this are
+    // treated as different recordings.
+    static constexpr qint64 kDurationToleranceMs = 2000;
+
+    static constexpr int kSchemaVersion = 1;
+
+    // What a lookup found.
+    struct Entry {
+        core::LyricsResult result;
+        bool isOverride = false;
+        qint64 storedAtMs = 0;
+    };
+
+    explicit LyricsCache(QObject* parent = nullptr);
+    ~LyricsCache() override;
+
+    // `path` is a file, or ":memory:" for a database that lives only as long
+    // as this object. Must be called on the thread that will run the queries.
+    [[nodiscard]] bool open(const QString& path);
+    void close();
+    [[nodiscard]] bool isOpen() const;
+
+    // An answer, or nothing when this track has not been looked up before or
+    // the record that nothing was found has expired. `nowMs` is wall clock
+    // time, because the expiry has to survive a restart.
+    [[nodiscard]] std::optional<Entry> lookup(const NormalizedTrack& track, qint64 nowMs) const;
+
+    // Records an answer. A result holding nothing is stored as "looked and
+    // found nothing", which is what expires.
+    void store(const NormalizedTrack& track, const core::LyricsResult& result, qint64 nowMs);
+
+    // Records the version the user picked by hand. It replaces whatever was
+    // there and is never expired or overwritten by a later lookup.
+    void storeOverride(const NormalizedTrack& track,
+                       const core::LyricsResult& result,
+                       qint64 nowMs);
+
+    void clear();
+    [[nodiscard]] int entryCount() const;
+
+private:
+    [[nodiscard]] bool createSchema();
+    void write(const NormalizedTrack& track,
+               const core::LyricsResult& result,
+               qint64 nowMs,
+               bool isOverride);
+
+    QString m_connectionName;
+    bool m_open = false;
+};
+
+}  // namespace lw::lyrics

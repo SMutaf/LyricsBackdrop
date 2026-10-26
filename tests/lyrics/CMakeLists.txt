@@ -1,0 +1,19 @@
+lw_add_test(tst_title_normalizer
+    SOURCES tst_title_normalizer.cpp
+    LIBS lw::core lw::lyrics
+)
+
+lw_add_test(tst_lrclib_response
+    SOURCES tst_lrclib_response.cpp
+    LIBS lw::core lw::lyrics
+)
+
+lw_add_test(tst_lyrics_cache
+    SOURCES tst_lyrics_cache.cpp
+    LIBS lw::core lw::lyrics
+)
+
+lw_add_test(tst_provider_chain
+    SOURCES tst_provider_chain.cpp
+    LIBS lw::core lw::lyrics
+)

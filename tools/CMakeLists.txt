@@ -2,3 +2,4 @@
 # they exist so each module can be verified by hand as it is written.
 
 add_subdirectory(media_monitor)
+add_subdirectory(lyrics_monitor)
