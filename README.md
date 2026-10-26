@@ -8,10 +8,10 @@ fetches time-synced lyrics and scrolls them across the desktop background in
 time with the music. The application runs quietly in the system tray and is
 designed to do almost nothing while no lyric line is changing.
 
-> Status: early development. The pipeline works end to end without a user
-> interface: run `lyrics-monitor`, play a song, and the current lyric line is
-> printed as it changes. The view and the wallpaper host are still to come.
-> See [Roadmap](#roadmap).
+> Status: early development. The pipeline works end to end and the lyrics can
+> be seen scrolling in a window: run `lyrics-monitor --publish`, play a song,
+> and point `view-preview --socket` at it. Putting the view onto the wallpaper
+> itself is still to come. See [Roadmap](#roadmap).
 
 ## Platforms
 
@@ -132,6 +132,25 @@ build/debug/bin/lyrics-monitor
 | `--publish <socket>` | Also serve the state on a local socket, the way a view in another process receives it. |
 | `--verbose` | Also print the backends' diagnostics, including every request made. |
 
+### view-preview
+
+Shows the lyrics view in an ordinary window, which is where it is developed
+before there is a wallpaper to draw on.
+
+```sh
+build/debug/bin/view-preview                      # a placeholder song on a loop
+build/debug/bin/view-preview --socket             # follow a running lyrics-monitor --publish
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--socket <name>` | Follow a running application, exactly as the wallpaper plugin does. Without it a placeholder song plays on a loop. |
+| `--theme <name\|path>` | A theme name from the theme directories, or a path to a JSON file. |
+| `--list-themes` | Print the themes that can be found and exit. |
+| `--wallpaper <path>` | Image to draw underneath, standing in for the user's wallpaper. |
+| `--state <playing\|paused\|stopped>` | Playback state for the placeholder song, for checking the paused and idle looks. |
+| `--screenshot <path>` | Save a picture of the window and exit. |
+
 ### media-monitor
 
 Prints only what the media source reports, without touching the network.
@@ -168,7 +187,7 @@ directory automatically.
 7. **Content classifier** — music detection, MusicBrainz check *(done)*
 8. **Notification service** — status routing, tray and wallpaper sinks *(partly done: the desktop notification sink arrives with the application layer)*
 9. **Lyrics state stream** — view contract, in-process and socket transports *(done)*
-10. QML view
+10. **QML view** — scrolling lyrics, themes, readability layer *(done)*
 11. Windows wallpaper host
 12. KDE Plasma wallpaper plugin
 13. App layer: tray, settings, first run

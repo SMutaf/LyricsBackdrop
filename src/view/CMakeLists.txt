@@ -1,10 +1,37 @@
 # QML lyrics view and theme loading.
 lw_add_module(view
     SOURCES
-        placeholder.cpp
+        theme.h
+        theme.cpp
+        theme_loader.h
+        theme_loader.cpp
+        lyrics_view_model.h
+        lyrics_view_model.cpp
     PUBLIC_LIBS
         Qt6::Core
         Qt6::Gui
+        Qt6::Qml
         Qt6::Quick
+        lw::core
         lw::state
+)
+
+# The QML and the default theme are compiled in rather than installed next to
+# the binary: the view has to work from a build directory, and on KDE it is
+# loaded inside the desktop shell, where there is no application directory to
+# look beside.
+qt_add_resources(lw_view "lw_view_qml"
+    PREFIX "/lw/view"
+    BASE "qml"
+    FILES
+        qml/LyricsView.qml
+        qml/LyricsLine.qml
+        qml/StatusOverlay.qml
+)
+
+qt_add_resources(lw_view "lw_view_themes"
+    PREFIX "/lw/themes"
+    BASE "${PROJECT_SOURCE_DIR}/themes"
+    FILES
+        "${PROJECT_SOURCE_DIR}/themes/default.json"
 )

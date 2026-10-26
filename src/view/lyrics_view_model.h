@@ -1,0 +1,118 @@
+#pragma once
+
+#include "core/enums.h"
+#include "view/theme.h"
+
+#include <QObject>
+#include <QString>
+#include <QStringList>
+#include <QUrl>
+
+namespace lw::state {
+class ILyricsStateSource;
+}  // namespace lw::state
+
+namespace lw::view {
+
+// What the QML reads.
+//
+// It turns the state stream into plain properties, and that is all it does:
+// no decisions about what to show, which belong to the theme and the QML, and
+// no knowledge of where the state came from. The view behaves identically
+// whether the application is in this process or at the other end of a socket,
+// because this is the only thing it ever talks to.
+class LyricsViewModel : public QObject {
+    Q_OBJECT
+
+    Q_PROPERTY(QString trackTitle READ trackTitle NOTIFY trackChanged)
+    Q_PROPERTY(QString trackArtist READ trackArtist NOTIFY trackChanged)
+
+    // The lines as text, which is all the view draws. Timestamps stay behind:
+    // deciding which line is current is the engine's job and is already done.
+    Q_PROPERTY(QStringList lines READ lines NOTIFY linesChanged)
+    Q_PROPERTY(QString plainText READ plainText NOTIFY linesChanged)
+    Q_PROPERTY(bool hasSyncedLyrics READ hasSyncedLyrics NOTIFY linesChanged)
+    Q_PROPERTY(bool hasLyrics READ hasLyrics NOTIFY linesChanged)
+
+    Q_PROPERTY(int activeLineIndex READ activeLineIndex NOTIFY activeLineChanged)
+
+    Q_PROPERTY(bool playing READ isPlaying NOTIFY playbackChanged)
+    Q_PROPERTY(bool paused READ isPaused NOTIFY playbackChanged)
+
+    Q_PROPERTY(QString statusMessage READ statusMessage NOTIFY statusChanged)
+    Q_PROPERTY(QStringList statusTags READ statusTags NOTIFY statusChanged)
+
+    Q_PROPERTY(bool lyricsVisible READ lyricsVisible NOTIFY lyricsVisibleChanged)
+    Q_PROPERTY(bool connected READ isConnected NOTIFY connectedChanged)
+
+    // The user's own wallpaper, drawn as the bottom layer. The wallpaper host
+    // supplies it; until it does, the view draws nothing underneath, which is
+    // correct for a window that is already sitting on the desktop.
+    Q_PROPERTY(QUrl wallpaperUrl READ wallpaperUrl WRITE setWallpaperUrl NOTIFY wallpaperUrlChanged)
+
+    // False while something covers the desktop. Everything that animates
+    // stops, because animating what nobody can see is the one thing this
+    // application must never spend a frame on.
+    Q_PROPERTY(bool desktopVisible READ isDesktopVisible WRITE setDesktopVisible NOTIFY
+                   desktopVisibleChanged)
+
+    Q_PROPERTY(lw::view::Theme* theme READ theme CONSTANT)
+
+public:
+    // The source must outlive this object.
+    explicit LyricsViewModel(state::ILyricsStateSource& source, QObject* parent = nullptr);
+
+    [[nodiscard]] QString trackTitle() const;
+    [[nodiscard]] QString trackArtist() const;
+
+    [[nodiscard]] QStringList lines() const;
+    [[nodiscard]] QString plainText() const;
+    [[nodiscard]] bool hasSyncedLyrics() const;
+    [[nodiscard]] bool hasLyrics() const;
+
+    [[nodiscard]] int activeLineIndex() const;
+
+    [[nodiscard]] bool isPlaying() const;
+    [[nodiscard]] bool isPaused() const;
+
+    [[nodiscard]] QString statusMessage() const;
+    [[nodiscard]] QStringList statusTags() const;
+
+    [[nodiscard]] bool lyricsVisible() const;
+    [[nodiscard]] bool isConnected() const;
+
+    [[nodiscard]] QUrl wallpaperUrl() const;
+    void setWallpaperUrl(const QUrl& url);
+
+    [[nodiscard]] bool isDesktopVisible() const;
+    void setDesktopVisible(bool visible);
+
+    [[nodiscard]] Theme* theme();
+
+signals:
+    void trackChanged();
+    void linesChanged();
+    void activeLineChanged();
+    void playbackChanged();
+    void statusChanged();
+    void lyricsVisibleChanged();
+    void connectedChanged();
+    void wallpaperUrlChanged();
+    void desktopVisibleChanged();
+
+private:
+    void refreshEverything();
+    void onLyricsChanged();
+
+    state::ILyricsStateSource& m_source;
+    Theme m_theme;
+
+    QStringList m_lines;
+    QString m_plainText;
+    bool m_synced = false;
+
+    QUrl m_wallpaperUrl;
+    bool m_desktopVisible = true;
+};
+
+}  // namespace lw::view

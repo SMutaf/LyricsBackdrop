@@ -6,7 +6,7 @@
 #   classifier  -> core, lyrics
 #   notifications -> core, classifier
 #   platform    -> core
-#   view        -> state
+#   view        -> core, state
 #   app         -> everything
 #
 # `core` and `lyrics` must never include platform headers.

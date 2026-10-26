@@ -3,3 +3,4 @@
 
 add_subdirectory(media_monitor)
 add_subdirectory(lyrics_monitor)
+add_subdirectory(view_preview)

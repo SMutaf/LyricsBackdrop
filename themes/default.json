@@ -1,0 +1,38 @@
+{
+    "name": "Default",
+
+    "font": {
+        "family": "",
+        "sizePx": 34,
+        "weight": 500
+    },
+
+    "colors": {
+        "activeLine": "#ffffff",
+        "inactiveLine": "#e6e6e6",
+        "status": "#f0f0f0",
+        "scrim": "#000000",
+        "shadow": "#000000"
+    },
+
+    "layout": {
+        "horizontalAlignment": "center",
+        "verticalAnchor": 0.5,
+        "linesAbove": 3,
+        "linesBelow": 4,
+        "lineSpacingPx": 14,
+        "sideMarginPx": 72,
+        "maxWidthFraction": 0.62
+    },
+
+    "effects": {
+        "animationDurationMs": 400,
+        "fadeDurationMs": 700,
+        "scrimOpacity": 0.38,
+        "inactiveOpacity": 0.45,
+        "inactiveScale": 0.84,
+        "pausedOpacity": 0.55,
+        "shadowOpacity": 0.7,
+        "shadowOffsetPx": 2
+    }
+}
