@@ -2,6 +2,7 @@
 
 #include "app/desktop_view.h"
 #include "app/logging.h"
+#include "app/manual_search_window.h"
 #include "app/settings_window.h"
 #include "app/tray_icon.h"
 #include "app/tray_notification_sink.h"
@@ -384,11 +385,25 @@ void Application::showSettings() {
 }
 
 void Application::showManualSearch() {
-    // The search window is the next step. Until it exists, the settings are
-    // the only window there is, and leaving the menu item doing nothing at
-    // all would be worse than opening the wrong thing.
-    qCInfo(logApp) << "the manual search window is not built yet";
-    showSettings();
+    if (!m_search) {
+        m_search = std::make_unique<ManualSearchWindow>(*m_lrclib);
+
+        connect(m_search.get(),
+                &ManualSearchWindow::versionChosen,
+                this,
+                [this](const core::TrackInfo& track, const core::LyricsResult& result) {
+                    // Kept for good, so a song the automatic match gets wrong
+                    // is only ever corrected once.
+                    m_lyrics->storeOverride(track, result);
+
+                    // And shown at once, rather than on the next play.
+                    if (track == m_engine->track()) {
+                        m_engine->setLyrics(result);
+                    }
+                });
+    }
+
+    m_search->showFor(m_engine->track());
 }
 
 void Application::toggleLyricsVisible() {

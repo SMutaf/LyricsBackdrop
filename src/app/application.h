@@ -55,6 +55,7 @@ class LyricsViewModel;
 namespace lw::app {
 
 class DesktopView;
+class ManualSearchWindow;
 class TrayIcon;
 
 // The composition root: the one place that creates every module and connects
@@ -133,6 +134,7 @@ private:
     std::unique_ptr<platform::IAutostart> m_autostart;
 
     std::unique_ptr<TrayIcon> m_tray;
+    std::unique_ptr<ManualSearchWindow> m_search;
 
     // Every lookup carries an id, so an answer for a song that is no longer
     // playing is recognised as stale and dropped.

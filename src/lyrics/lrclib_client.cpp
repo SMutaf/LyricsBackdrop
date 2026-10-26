@@ -59,10 +59,19 @@ LrclibClient::~LrclibClient() {
     // nothing may be left in flight.
     for (auto pending = m_pending.begin(); pending != m_pending.end(); ++pending) {
         if (pending->second->reply != nullptr) {
+            pending->second->reply->disconnect(this);
             pending->second->reply->abort();
         }
     }
     m_pending.clear();
+
+    for (auto search = m_searches.begin(); search != m_searches.end(); ++search) {
+        if (search->second != nullptr) {
+            search->second->disconnect(this);
+            search->second->abort();
+        }
+    }
+    m_searches.clear();
 }
 
 QString LrclibClient::id() const {
@@ -290,6 +299,55 @@ void LrclibClient::failRequest(quint64 requestId, const QString& detail) {
 
     forget(requestId);
     emit requestFailed(requestId, status);
+}
+
+void LrclibClient::search(quint64 requestId, const QString& query) {
+    cancelSearch(requestId);
+
+    const QString trimmed = query.trimmed();
+    if (trimmed.isEmpty()) {
+        emit searchFinished(requestId, {});
+        return;
+    }
+
+    // The free text endpoint, which searches titles, artists and albums at
+    // once; a user typing into a box does not know which they are giving.
+    QNetworkReply* reply = send(kSearchPath, {{QStringLiteral("q"), trimmed}});
+    m_searches.emplace(requestId, reply);
+
+    connect(reply, &QNetworkReply::finished, this, [this, requestId, reply] {
+        reply->deleteLater();
+
+        if (m_searches.erase(requestId) == 0) {
+            return;  // cancelled while in flight
+        }
+
+        if (reply->error() != QNetworkReply::NoError && !isAnsweredByService(reply)) {
+            core::StatusEvent status;
+            status.kind = core::StatusKind::NetworkUnavailable;
+            status.detail = reply->errorString();
+            emit searchFailed(requestId, status);
+            return;
+        }
+
+        emit searchFinished(requestId, parseLrclibCandidates(reply->readAll()));
+    });
+}
+
+void LrclibClient::cancelSearch(quint64 requestId) {
+    const auto search = m_searches.find(requestId);
+    if (search == m_searches.end()) {
+        return;
+    }
+
+    if (search->second != nullptr) {
+        // Disconnected first: an aborted reply still finishes, and the answer
+        // is no longer wanted.
+        search->second->disconnect(this);
+        search->second->abort();
+    }
+
+    m_searches.erase(search);
 }
 
 void LrclibClient::forget(quint64 requestId) {

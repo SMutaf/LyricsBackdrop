@@ -10,6 +10,10 @@ lw_add_module(app
         settings.cpp
         settings_window.h
         settings_window.cpp
+        search_model.h
+        search_model.cpp
+        manual_search_window.h
+        manual_search_window.cpp
         single_instance.h
         single_instance.cpp
         logging.h
@@ -45,6 +49,7 @@ qt_add_resources(lw_app "lw_app_qml"
     BASE "qml"
     FILES
         qml/SettingsWindow.qml
+        qml/ManualSearchWindow.qml
 )
 
 # WIN32 so that starting it does not flash a console window: everything it
