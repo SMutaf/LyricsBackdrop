@@ -15,7 +15,8 @@
 #include "core/sync_engine.h"
 #include "lyrics/caching_lyrics_provider.h"
 #include "lyrics/lrclib_client.h"
-#include "lyrics/provider_chain.h"
+#include "lyrics/netease_client.h"
+#include "lyrics/parallel_aggregator.h"
 #include "notifications/status_notices.h"
 #include "platform/i_autostart.h"
 #include "platform/i_wallpaper_host.h"
@@ -146,12 +147,23 @@ void Application::buildMedia() {
 
 void Application::buildLyrics() {
     m_lrclib = std::make_unique<lyrics::LrclibClient>();
-    m_chain = std::make_unique<lyrics::ProviderChain>();
-    m_chain->addProvider(m_lrclib.get());
+    m_netease = std::make_unique<lyrics::NeteaseClient>();
 
-    // The cache wraps the chain rather than sitting inside it: only a wrapper
-    // can both answer a lookup before it is made and record what came back.
-    m_lyrics = std::make_unique<lyrics::CachingLyricsProvider>(*m_chain, cachePath());
+    // Every source is asked at once and the best answer wins, so a song that
+    // only one of them has timings for still gets them. The order they are
+    // added in is what settles two equally good answers.
+    m_aggregator = std::make_unique<lyrics::ParallelAggregator>();
+    for (core::ILyricsProvider* source : {static_cast<core::ILyricsProvider*>(m_lrclib.get()),
+                                          static_cast<core::ILyricsProvider*>(m_netease.get())}) {
+        if (m_settings.isLyricsSourceEnabled(source->id())) {
+            m_aggregator->addSource(source);
+        }
+    }
+
+    // The cache wraps the sources rather than sitting among them: only a
+    // wrapper can both answer a lookup before it is made and record what
+    // came back.
+    m_lyrics = std::make_unique<lyrics::CachingLyricsProvider>(*m_aggregator, cachePath());
 
     connect(m_lyrics.get(), &core::ILyricsProvider::resultReady, this, &Application::onLyricsReady);
     connect(

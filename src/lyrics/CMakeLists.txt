@@ -1,5 +1,5 @@
-# Title normalizer, provider chain, LRCLIB client and SQLite cache.
-# No platform code may appear here.
+# Title normalizer, the lyrics sources and how their answers are chosen
+# between, and the SQLite cache. No platform code may appear here.
 lw_add_module(lyrics
     SOURCES
         title_normalizer.h
@@ -8,6 +8,14 @@ lw_add_module(lyrics
         lrclib_response.cpp
         lrclib_client.h
         lrclib_client.cpp
+        netease_response.h
+        netease_response.cpp
+        netease_client.h
+        netease_client.cpp
+        lyrics_score.h
+        lyrics_score.cpp
+        parallel_aggregator.h
+        parallel_aggregator.cpp
         lyrics_cache.h
         lyrics_cache.cpp
         caching_lyrics_provider.h

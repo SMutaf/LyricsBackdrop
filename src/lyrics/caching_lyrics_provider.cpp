@@ -1,6 +1,7 @@
 #include "lyrics/caching_lyrics_provider.h"
 
 #include "core/status_event.h"
+#include "lyrics/lyrics_score.h"
 
 #include <QDateTime>
 #include <QLoggingCategory>
@@ -96,11 +97,18 @@ void CachingLyricsProvider::request(quint64 requestId, const core::TrackInfo& tr
                         return;  // cancelled while the cache was being read
                     }
 
-                    if (entry.has_value()) {
+                    if (entry.has_value() && !entry->worthRechecking) {
                         m_inFlight.erase(requestId);
                         emit lookupFinished(requestId, true);
                         emit resultReady(requestId, entry->result);
                         return;
+                    }
+
+                    if (entry.has_value()) {
+                        // Plain words, old enough that a timed version may
+                        // have appeared since. They are kept to fall back on,
+                        // so that asking again can only improve matters.
+                        m_fallback.insert_or_assign(requestId, entry->result);
                     }
 
                     emit lookupFinished(requestId, false);
@@ -112,6 +120,8 @@ void CachingLyricsProvider::request(quint64 requestId, const core::TrackInfo& tr
 }
 
 void CachingLyricsProvider::cancel(quint64 requestId) {
+    m_fallback.erase(requestId);
+
     if (m_inFlight.erase(requestId) == 0) {
         return;
     }
@@ -128,20 +138,46 @@ void CachingLyricsProvider::onInnerResult(quint64 requestId, const core::LyricsR
     const NormalizedTrack normalized = inFlight->second;
     m_inFlight.erase(inFlight);
 
-    // A result holding nothing is recorded too: that is the record which
-    // keeps the same fruitless search from being repeated for a week.
+    core::LyricsResult answer = result;
+
+    const auto fallback = m_fallback.find(requestId);
+    if (fallback != m_fallback.end()) {
+        // This was a re-check. It counts only if the sources came back with
+        // something better than what was already here.
+        if (gradeOf(result) <= gradeOf(fallback->second)) {
+            answer = fallback->second;
+        }
+        m_fallback.erase(fallback);
+    }
+
+    // Written back either way, so that an answer which changed nothing still
+    // moves the next re-check a few days out instead of happening on every
+    // play. A result holding nothing is recorded too: that is the record
+    // which keeps the same fruitless search from being repeated for a week.
     LyricsCache* cache = m_cache;
     const qint64 storedAtMs = nowMs();
     QMetaObject::invokeMethod(
         cache,
-        [cache, normalized, result, storedAtMs] { cache->store(normalized, result, storedAtMs); },
+        [cache, normalized, answer, storedAtMs] { cache->store(normalized, answer, storedAtMs); },
         Qt::QueuedConnection);
 
-    emit resultReady(requestId, result);
+    emit resultReady(requestId, answer);
 }
 
 void CachingLyricsProvider::onInnerFailure(quint64 requestId, const core::StatusEvent& status) {
     if (m_inFlight.erase(requestId) == 0) {
+        return;
+    }
+
+    const auto fallback = m_fallback.find(requestId);
+    if (fallback != m_fallback.end()) {
+        // A re-check nobody could make leaves what was already cached
+        // exactly as good as it was, so it is served rather than reported as
+        // a failure. The entry keeps its old timestamp and will be tried
+        // again on the next play.
+        const core::LyricsResult kept = fallback->second;
+        m_fallback.erase(fallback);
+        emit resultReady(requestId, kept);
         return;
     }
 

@@ -100,7 +100,7 @@ build with both sanitizers enabled).
 ```
 cmake/          Shared CMake modules (warnings, sanitizers, module helper)
 src/core        Models, interfaces, LRC parser, clock, sync engine, offsets
-src/lyrics      Title normalizer, provider chain, LRCLIB client, SQLite cache
+src/lyrics      Title normalizer, the lyrics sources, SQLite cache
 src/classifier  Music vs. non-music classification, MusicBrainz client
 src/notifications  Notification service and sinks
 src/state       Lyrics state stream contract and transports
@@ -142,6 +142,28 @@ Starting it a second time opens the settings of the copy already running.
 
 Settings and the cache are deliberately apart: emptying the cache, which the
 settings window offers, can never touch a setting.
+
+### Where the lyrics come from
+
+Every source is asked at the same time and the best answer wins, so a song
+only one of them has timings for still gets them. Timed words whose length
+matches the recording end a lookup immediately; otherwise the best answer
+within three and a half seconds is used. Each can be turned off in the
+settings.
+
+| Source | | |
+| --- | --- | --- |
+| [LRCLIB](https://lrclib.net) | official | A public API meant to be used this way, with no key and no account. |
+| NetEase Cloud Music | **unofficial** | Reached through the interface the site's own pages call. Not documented, not promised, and liable to change or refuse without notice. It is here because it holds timed lyrics for a great many songs LRCLIB does not. |
+
+The unofficial one is treated as something that may vanish: it is one source
+among several, it can be switched off, and nothing breaks when it stops
+answering. If you would rather not use it, turn it off in **Settings → Lyrics
+sources**.
+
+Words that arrive with no timings are asked about again after a few days,
+because services gain synced versions of songs they already had. What is
+already cached is kept if the second look finds nothing better.
 
 `--verbose` logs everything, including each request made.
 
@@ -277,6 +299,7 @@ directory automatically.
 13. **App layer** — tray icon, settings, first run, logging *(done)*
 14. **Manual search and version picker** — choosing a version by hand *(done)*
 15. **Polish** — documentation and packaging notes *(done)*
+16. **Several lyrics sources at once** — parallel lookup, best answer wins *(done)*
 
 ## License
 

@@ -85,6 +85,42 @@ converges in a few samples without the estimate ever twitching.
 Wall-clock time is never used for any of this. It jumps when the system clock
 is adjusted, and a song does not.
 
+### Sources are asked together, not in turn
+
+No one source has everything, and the one that answers first is not the one
+with the best answer. Asked in turn, the slowest acceptable answer decides how
+long a lookup takes and a merely quick source wins over a better one behind
+it.
+
+So every source is asked at once and the answers are graded: timed words whose
+length fits the recording, then timed words written for some other recording
+of it, then words with no timing at all. The best grade ends the lookup
+immediately, because nothing still in flight could beat it. Otherwise the best
+answer within the deadline is used, and a source still out at that point is
+simply left behind.
+
+Two sources that answer equally well are settled by the order they were added,
+not by which was quicker. Otherwise the same song would show different words
+on different days, and nobody would be able to tell why.
+
+The grading lives in one small function with no network in it, which is what
+makes "which answer is better" a question with a test rather than an opinion
+buried in a callback.
+
+An unofficial source is treated as something that may vanish: it is one among
+several, it can be switched off, and nothing depends on it being there.
+
+### Nothing found is not the same as nobody looked
+
+This distinction runs through the whole lyrics path, and it is the one that
+decides whether the application quietly stops working.
+
+The cache records what it is told. If a lookup reports "no lyrics exist", that
+record stands for a week. So the only thing allowed to say it is a lookup
+where **every** source managed to look and none of them had anything. One
+source down, or one still out at the deadline, and the answer is a failure
+instead — nothing is recorded and the next play tries again.
+
 ### The cache wraps the chain rather than joining it
 
 Lyrics sources are asked in order and the first that finds something wins.
@@ -95,6 +131,13 @@ what came back.
 It also records that **nothing** was found, which expires after a week. That
 record is what stops the same fruitless search running on every play, and the
 week is what lets lyrics added later be picked up.
+
+Words with no timings expire differently: after a few days the entry is
+flagged rather than dropped. The sources are asked again, because they gain
+synced versions of songs they already had, and what is cached is kept to fall
+back on. A re-check that finds nothing better, or cannot be made at all,
+leaves the user exactly where they were — which is the only way a re-check is
+worth doing automatically.
 
 A source that *failed* is remembered separately from one that found nothing.
 If nobody could look, the chain reports a failure rather than "no lyrics

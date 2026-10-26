@@ -35,7 +35,8 @@ class SyncEngine;
 namespace lw::lyrics {
 class CachingLyricsProvider;
 class LrclibClient;
-class ProviderChain;
+class NeteaseClient;
+class ParallelAggregator;
 }  // namespace lw::lyrics
 
 namespace lw::platform {
@@ -113,7 +114,8 @@ private:
     std::unique_ptr<core::ManualOffsetProvider> m_offset;
 
     std::unique_ptr<lyrics::LrclibClient> m_lrclib;
-    std::unique_ptr<lyrics::ProviderChain> m_chain;
+    std::unique_ptr<lyrics::NeteaseClient> m_netease;
+    std::unique_ptr<lyrics::ParallelAggregator> m_aggregator;
     std::unique_ptr<lyrics::CachingLyricsProvider> m_lyrics;
 
     std::unique_ptr<classifier::MusicBrainzClient> m_musicBrainz;

@@ -13,6 +13,21 @@ lw_add_test(tst_lrclib_client
     LIBS lw::core lw::lyrics Qt6::Network
 )
 
+lw_add_test(tst_netease_response
+    SOURCES tst_netease_response.cpp
+    LIBS lw::core lw::lyrics
+)
+
+lw_add_test(tst_lyrics_score
+    SOURCES tst_lyrics_score.cpp
+    LIBS lw::core lw::lyrics
+)
+
+lw_add_test(tst_parallel_aggregator
+    SOURCES tst_parallel_aggregator.cpp
+    LIBS lw::core lw::lyrics
+)
+
 lw_add_test(tst_lyrics_cache
     SOURCES tst_lyrics_cache.cpp
     LIBS lw::core lw::lyrics

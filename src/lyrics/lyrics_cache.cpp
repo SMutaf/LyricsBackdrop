@@ -193,6 +193,8 @@ std::optional<LyricsCache::Entry> LyricsCache::lookup(const NormalizedTrack& tra
         Entry entry;
         entry.isOverride = isOverride;
         entry.storedAtMs = storedAtMs;
+        entry.worthRechecking =
+            !isOverride && kind == core::LyricsKind::Plain && nowMs - storedAtMs >= kPlainRecheckMs;
         entry.result.providerId = query.value(3).toString();
         entry.result.durationMismatch = query.value(4).toBool();
         entry.result.document = decodeDocument(kind, query.value(2).toString());

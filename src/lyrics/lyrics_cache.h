@@ -16,7 +16,9 @@ namespace lw::lyrics {
 // play.
 //
 // Three kinds of entry live here:
-//   - lyrics that were found, kept until the cache is cleared;
+//   - lyrics that were found, kept until the cache is cleared, though an
+//     entry holding only plain words is flagged for re-checking once it is
+//     older than kPlainRecheckMs;
 //   - a record that nothing was found, which expires after kNotFoundTtlMs so
 //     lyrics added to the service later are eventually picked up;
 //   - a version the user chose by hand, which never expires and always wins.
@@ -33,6 +35,11 @@ class LyricsCache : public QObject {
 public:
     static constexpr qint64 kNotFoundTtlMs = 7LL * 24 * 60 * 60 * 1000;
 
+    // How often an entry holding only plain words is worth asking about
+    // again. Services gain synced versions of songs they already had,
+    // and asking is the only way to find out.
+    static constexpr qint64 kPlainRecheckMs = 3LL * 24 * 60 * 60 * 1000;
+
     // Two versions of a song whose durations differ by more than this are
     // treated as different recordings.
     static constexpr qint64 kDurationToleranceMs = 2000;
@@ -44,6 +51,12 @@ public:
         core::LyricsResult result;
         bool isOverride = false;
         qint64 storedAtMs = 0;
+
+        // Plain words that have been here longer than kPlainRecheckMs. The
+        // entry is still returned and still usable; the flag only says that
+        // the sources are worth asking again in case one of them has since
+        // gained a timed version.
+        bool worthRechecking = false;
     };
 
     explicit LyricsCache(QObject* parent = nullptr);

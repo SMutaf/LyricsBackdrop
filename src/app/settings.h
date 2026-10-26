@@ -37,6 +37,13 @@ class Settings : public QObject {
     // Sources. Empty means whichever player the rules pick.
     Q_PROPERTY(QString preferredPlayer READ preferredPlayer WRITE setPreferredPlayer NOTIFY changed)
 
+    // Lyrics sources the user has turned off. Kept as the ones that are off
+    // rather than the ones that are on, so that a source added in a later
+    // version arrives switched on instead of silently missing from
+    // everybody's settings file.
+    Q_PROPERTY(QStringList disabledLyricsSources READ disabledLyricsSources WRITE
+                   setDisabledLyricsSources NOTIFY changed)
+
     // Notifications.
     Q_PROPERTY(bool notificationsEnabled READ notificationsEnabled WRITE setNotificationsEnabled
                    NOTIFY changed)
@@ -103,6 +110,14 @@ public:
     [[nodiscard]] QString preferredPlayer() const;
     void setPreferredPlayer(const QString& player);
 
+    [[nodiscard]] QStringList disabledLyricsSources() const;
+    void setDisabledLyricsSources(const QStringList& ids);
+
+    // Asked per source by the composition root and by the settings window.
+    // A source nobody has turned off is on.
+    [[nodiscard]] Q_INVOKABLE bool isLyricsSourceEnabled(const QString& id) const;
+    Q_INVOKABLE void setLyricsSourceEnabled(const QString& id, bool enabled);
+
     [[nodiscard]] bool notificationsEnabled() const;
     void setNotificationsEnabled(bool enabled);
 
@@ -146,6 +161,7 @@ private:
 
     qint64 m_manualOffsetMs = 0;
     QString m_preferredPlayer;
+    QStringList m_disabledLyricsSources;
 
     bool m_notificationsEnabled = true;
     QStringList m_mutedArtists;

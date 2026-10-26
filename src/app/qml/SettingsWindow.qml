@@ -302,6 +302,50 @@ Item {
                 }
             }
 
+            // --- Lyrics sources ---------------------------------------------
+
+            GroupBox {
+                Layout.fillWidth: true
+                Layout.margins: root.margin
+                title: qsTr("Lyrics sources")
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    spacing: root.spacing
+
+                    Label {
+                        Layout.fillWidth: true
+                        text: qsTr("All of these are asked at once and the best answer wins. "
+                                   + "Turning one off makes lookups slightly quicker and "
+                                   + "finds timed lyrics for fewer songs.")
+                        wrapMode: Text.WordWrap
+                        opacity: 0.7
+                    }
+
+                    CheckBox {
+                        text: qsTr("LRCLIB")
+                        checked: settings.isLyricsSourceEnabled("lrclib")
+                        onToggled: settings.setLyricsSourceEnabled("lrclib", checked)
+                    }
+
+                    CheckBox {
+                        text: qsTr("NetEase Cloud Music (unofficial)")
+                        checked: settings.isLyricsSourceEnabled("netease")
+                        onToggled: settings.setLyricsSourceEnabled("netease", checked)
+                    }
+
+                    Label {
+                        Layout.fillWidth: true
+                        text: qsTr("NetEase is reached through the interface its own website "
+                                   + "uses, which carries no promise that it will keep "
+                                   + "working. It holds timed lyrics for many songs LRCLIB "
+                                   + "does not.")
+                        wrapMode: Text.WordWrap
+                        opacity: 0.7
+                    }
+                }
+            }
+
             // --- Notifications ----------------------------------------------
 
             GroupBox {

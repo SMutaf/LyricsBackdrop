@@ -28,6 +28,12 @@ namespace lw::lyrics {
 // recording its answer. It also means a remembered "nothing found" can stop a
 // request before it is made, which is the whole point of recording one.
 //
+// An entry holding only plain words is re-checked once it is a few days
+// old, because services gain timed versions of songs they already had. The
+// re-check cannot make things worse: what is already cached is kept and
+// served if the sources come back with nothing better, or with nothing at
+// all.
+//
 // SQLite work runs on a thread of its own, so a query never holds up the
 // thread that draws the screen.
 class CachingLyricsProvider final : public core::ILyricsProvider {
@@ -77,6 +83,10 @@ private:
     QThread m_thread;
 
     std::map<quint64, NormalizedTrack> m_inFlight;
+
+    // What a re-check has to beat, for the lookups that are one. Held
+    // only while the sources are being asked again.
+    std::map<quint64, core::LyricsResult> m_fallback;
     std::function<qint64()> m_clock;
 };
 

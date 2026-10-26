@@ -65,6 +65,12 @@ private slots:
     void forgetsARecordOfNothingFoundAfterTheTtl();
     void keepsFoundLyricsBeyondTheTtl();
 
+    void marksPlainWordsForRecheckingOnceTheyAreOld();
+    void doesNotMarkFreshPlainWords();
+    void neverMarksSyncedWords();
+    void neverMarksAChosenVersion();
+    void stillReturnsPlainWordsThatAreDueARecheck();
+
     void matchesADurationWithinTolerance();
     void treatsADifferentDurationAsADifferentRecording();
     void matchesWhenTheDurationIsUnknown();
@@ -174,6 +180,61 @@ void TestLyricsCache::keepsFoundLyricsBeyondTheTtl() {
     const auto entry = m_cache->lookup(makeTrack(), muchLater);
     QVERIFY(entry.has_value());
     QVERIFY(entry->result.found());
+}
+
+void TestLyricsCache::marksPlainWordsForRecheckingOnceTheyAreOld() {
+    m_cache->store(makeTrack(), plainResult(), kNow);
+
+    // Services gain timed versions of songs they already had, and asking
+    // again is the only way to find out.
+    const auto entry = m_cache->lookup(makeTrack(), kNow + LyricsCache::kPlainRecheckMs);
+
+    QVERIFY(entry.has_value());
+    QVERIFY(entry->worthRechecking);
+}
+
+void TestLyricsCache::doesNotMarkFreshPlainWords() {
+    m_cache->store(makeTrack(), plainResult(), kNow);
+
+    const auto entry = m_cache->lookup(makeTrack(), kNow + LyricsCache::kPlainRecheckMs - 1);
+
+    QVERIFY(entry.has_value());
+    QVERIFY(!entry->worthRechecking);
+}
+
+void TestLyricsCache::neverMarksSyncedWords() {
+    m_cache->store(makeTrack(), syncedResult(), kNow);
+
+    // Timed words are already the best answer there is, so there is nothing
+    // to go back for.
+    const auto entry = m_cache->lookup(makeTrack(), kNow + 10 * LyricsCache::kPlainRecheckMs);
+
+    QVERIFY(entry.has_value());
+    QVERIFY(!entry->worthRechecking);
+}
+
+void TestLyricsCache::neverMarksAChosenVersion() {
+    m_cache->storeOverride(makeTrack(), plainResult(), kNow);
+
+    // The user picked this one. Going behind their back to look for another
+    // is the one thing an override exists to prevent.
+    const auto entry = m_cache->lookup(makeTrack(), kNow + 10 * LyricsCache::kPlainRecheckMs);
+
+    QVERIFY(entry.has_value());
+    QVERIFY(entry->isOverride);
+    QVERIFY(!entry->worthRechecking);
+}
+
+void TestLyricsCache::stillReturnsPlainWordsThatAreDueARecheck() {
+    m_cache->store(makeTrack(), plainResult(), kNow);
+
+    const auto entry = m_cache->lookup(makeTrack(), kNow + 10 * LyricsCache::kPlainRecheckMs);
+
+    // The flag asks for another look; it does not throw away what is here.
+    // Whoever acts on it has to be able to fall back on this.
+    QVERIFY(entry.has_value());
+    QVERIFY(entry->result.found());
+    QCOMPARE(entry->result.kind(), core::LyricsKind::Plain);
 }
 
 void TestLyricsCache::matchesADurationWithinTolerance() {
