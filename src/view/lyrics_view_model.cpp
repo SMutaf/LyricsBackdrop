@@ -33,6 +33,9 @@ LyricsViewModel::LyricsViewModel(state::ILyricsStateSource& source, QObject* par
     connect(&m_source, &state::ILyricsStateSource::lyricsVisibilityChanged, this, [this] {
         emit lyricsVisibleChanged();
     });
+    connect(&m_source, &state::ILyricsStateSource::desktopVisibilityChanged, this, [this] {
+        emit desktopVisibleChanged();
+    });
     connect(&m_source, &state::ILyricsStateSource::connectedChanged, this, [this] {
         emit connectedChanged();
     });
@@ -56,6 +59,7 @@ void LyricsViewModel::refreshEverything() {
     emit playbackChanged();
     emit statusChanged();
     emit lyricsVisibleChanged();
+    emit desktopVisibleChanged();
     emit connectedChanged();
 }
 
@@ -155,16 +159,7 @@ void LyricsViewModel::setDesktopColor(const QColor& color) {
 }
 
 bool LyricsViewModel::isDesktopVisible() const {
-    return m_desktopVisible;
-}
-
-void LyricsViewModel::setDesktopVisible(bool visible) {
-    if (m_desktopVisible == visible) {
-        return;
-    }
-
-    m_desktopVisible = visible;
-    emit desktopVisibleChanged();
+    return m_source.state().desktopVisible;
 }
 
 Theme* LyricsViewModel::theme() {

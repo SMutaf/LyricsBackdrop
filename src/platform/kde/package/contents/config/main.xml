@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+                          http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+    <kcfgfile name=""/>
+
+    <group name="General">
+        <!-- The wallpaper the user had before switching to this plugin. The
+             application writes it, so their desktop still looks like their
+             desktop once the lyrics are on it. -->
+        <entry name="PreservedWallpaper" type="String">
+            <default></default>
+        </entry>
+
+        <!-- Drawn where there is no picture, or none that can be read. -->
+        <entry name="Color" type="Color">
+            <default>#000000</default>
+        </entry>
+
+        <!-- How the picture is fitted to the screen, matching the names the
+             standard Plasma image wallpaper uses. -->
+        <entry name="FillMode" type="Int">
+            <default>2</default>
+        </entry>
+
+        <!-- The socket the application serves its state on. Only worth
+             changing when two copies are ever run side by side. -->
+        <entry name="SocketName" type="String">
+            <default>lyrics-wallpaper-state</default>
+        </entry>
+
+        <!-- Shown while the application is not running, so an empty desktop
+             is explained rather than just empty. -->
+        <entry name="ShowWaitingMessage" type="Bool">
+            <default>true</default>
+        </entry>
+    </group>
+</kcfg>

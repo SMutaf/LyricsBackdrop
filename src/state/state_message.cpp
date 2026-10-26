@@ -27,6 +27,7 @@ const QHash<MessageType, QString>& typeNames() {
         {MessageType::Status, QStringLiteral("status")},
         {MessageType::Theme, QStringLiteral("theme")},
         {MessageType::Visibility, QStringLiteral("visibility")},
+        {MessageType::DesktopVisibility, QStringLiteral("desktopVisibility")},
     };
     return names;
 }
@@ -181,6 +182,7 @@ QJsonObject stateToJson(const LyricsState& state) {
     object.insert(QStringLiteral("statusTags"), tagsToJson(state.statusTags));
     object.insert(QStringLiteral("theme"), state.theme);
     object.insert(QStringLiteral("lyricsVisible"), state.lyricsVisible);
+    object.insert(QStringLiteral("desktopVisible"), state.desktopVisible);
     return object;
 }
 
@@ -195,6 +197,10 @@ LyricsState stateFromJson(const QJsonObject& object) {
     state.statusTags = tagsFromJson(object.value(QStringLiteral("statusTags")).toArray());
     state.theme = object.value(QStringLiteral("theme")).toObject();
     state.lyricsVisible = object.value(QStringLiteral("lyricsVisible")).toBool(true);
+
+    // Absent means visible, so a reader built before this field existed is
+    // not left thinking the desktop is permanently covered.
+    state.desktopVisible = object.value(QStringLiteral("desktopVisible")).toBool(true);
     return state;
 }
 
@@ -239,6 +245,10 @@ Message messageForField(StateField field, const LyricsState& state) {
         message.type = MessageType::Visibility;
         message.data.insert(QStringLiteral("visible"), state.lyricsVisible);
         break;
+    case StateField::DesktopVisibility:
+        message.type = MessageType::DesktopVisibility;
+        message.data.insert(QStringLiteral("visible"), state.desktopVisible);
+        break;
     }
 
     return message;
@@ -266,6 +276,9 @@ bool fieldForMessage(MessageType type, StateField& field) {
         return true;
     case MessageType::Visibility:
         field = StateField::Visibility;
+        return true;
+    case MessageType::DesktopVisibility:
+        field = StateField::DesktopVisibility;
         return true;
     case MessageType::Snapshot:
     case MessageType::Unknown:
@@ -302,6 +315,9 @@ bool applyMessage(const Message& message, LyricsState& state) {
         return true;
     case MessageType::Visibility:
         state.lyricsVisible = message.data.value(QStringLiteral("visible")).toBool(true);
+        return true;
+    case MessageType::DesktopVisibility:
+        state.desktopVisible = message.data.value(QStringLiteral("visible")).toBool(true);
         return true;
     case MessageType::Unknown:
         return false;

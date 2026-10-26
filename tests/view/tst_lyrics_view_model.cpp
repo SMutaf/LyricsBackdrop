@@ -53,7 +53,8 @@ private slots:
     void followsTheStatus();
     void followsVisibility();
     void appliesAThemeFromTheStream();
-    void keepsTheWallpaperAndDesktopVisibilityItself();
+    void keepsTheWallpaperItself();
+    void followsDesktopVisibility();
     void reportsEverythingAfterASnapshot();
 
 private:
@@ -206,22 +207,28 @@ void TestLyricsViewModel::appliesAThemeFromTheStream() {
     QCOMPARE(m_model->theme()->property("name").toString(), QStringLiteral("Placeholder"));
 }
 
-void TestLyricsViewModel::keepsTheWallpaperAndDesktopVisibilityItself() {
-    // Neither comes down the stream: both are what the wallpaper host knows
-    // and the application does not.
+void TestLyricsViewModel::keepsTheWallpaperItself() {
+    // The wallpaper does not come down the stream: it is what the wallpaper
+    // host knows and the application does not.
     QSignalSpy wallpaperSpy(m_model.get(), &view::LyricsViewModel::wallpaperUrlChanged);
-    QSignalSpy visibleSpy(m_model.get(), &view::LyricsViewModel::desktopVisibleChanged);
 
     m_model->setWallpaperUrl(QUrl(QStringLiteral("file:///placeholder.png")));
     QCOMPARE(wallpaperSpy.count(), 1);
     QCOMPARE(m_model->wallpaperUrl().toString(), QStringLiteral("file:///placeholder.png"));
+}
 
-    m_model->setDesktopVisible(false);
-    QCOMPARE(visibleSpy.count(), 1);
+void TestLyricsViewModel::followsDesktopVisibility() {
+    QSignalSpy spy(m_model.get(), &view::LyricsViewModel::desktopVisibleChanged);
+    QVERIFY(m_model->isDesktopVisible());
+
+    // It travels with the state, because when the view runs inside the
+    // desktop shell the application is the only thing that can know.
+    m_publisher->setDesktopVisible(false);
+    QCOMPARE(spy.count(), 1);
     QVERIFY(!m_model->isDesktopVisible());
 
-    m_model->setDesktopVisible(false);
-    QCOMPARE(visibleSpy.count(), 1);
+    m_publisher->setDesktopVisible(false);
+    QCOMPARE(spy.count(), 1);
 }
 
 void TestLyricsViewModel::reportsEverythingAfterASnapshot() {

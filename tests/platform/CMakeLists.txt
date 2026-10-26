@@ -5,6 +5,13 @@ lw_add_test(tst_player_selector
     LIBS lw::core lw::platform
 )
 
+# Plasma's configuration is parsed the same way whatever the machine, so the
+# reading is tested everywhere even though only KDE has such a file.
+lw_add_test(tst_plasma_wallpaper_config
+    SOURCES tst_plasma_wallpaper_config.cpp
+    LIBS lw::core lw::platform
+)
+
 # Only the backend that CMake compiled has a source to exercise.
 if(WIN32)
     lw_add_test(tst_windows_media_source

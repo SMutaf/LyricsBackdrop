@@ -36,6 +36,9 @@ public:
     void setTheme(const QJsonObject& theme);
     void setLyricsVisible(bool visible);
 
+    // Set by whatever watches the desktop on this platform.
+    void setDesktopVisible(bool visible);
+
     // A new song: the lines, the current line and the statuses of the
     // previous one all stop applying at once. Doing it in one call means a
     // view never sees the new track beside the old track's lyrics.

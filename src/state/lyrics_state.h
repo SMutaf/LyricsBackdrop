@@ -43,6 +43,11 @@ struct LyricsState {
     // The user can hide the lyrics without stopping the application.
     bool lyricsVisible = true;
 
+    // False while something covers the desktop. It travels with the state
+    // because on KDE the view is in the desktop shell's process and the
+    // application is the only thing that can know.
+    bool desktopVisible = true;
+
     bool operator==(const LyricsState& other) const = default;
 };
 
@@ -57,6 +62,7 @@ enum class StateField {
     Status,
     Theme,
     Visibility,
+    DesktopVisibility,
 };
 Q_ENUM_NS(StateField)
 

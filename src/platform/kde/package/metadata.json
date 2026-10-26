@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Mutaf"
+            }
+        ],
+        "Description": "Shows time-synced lyrics for whatever is playing, over your own wallpaper.",
+        "Id": "com.github.smutaf.lyricswallpaper",
+        "License": "GPL-3.0-only",
+        "Name": "Lyrics",
+        "Version": "0.1.0",
+        "Website": "https://github.com/SMutaf/lyrics-wallpaper"
+    },
+    "X-Plasma-API": "declarativeappletscript",
+    "X-Plasma-MainScript": "ui/main.qml"
+}

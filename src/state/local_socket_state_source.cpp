@@ -173,6 +173,9 @@ void LocalSocketStateSource::handleMessage(const Message& message) {
     case StateField::Visibility:
         emit lyricsVisibilityChanged(m_state.lyricsVisible);
         break;
+    case StateField::DesktopVisibility:
+        emit desktopVisibilityChanged(m_state.desktopVisible);
+        break;
     }
 }
 

@@ -99,7 +99,7 @@ src/app         Composition root, tray icon, settings
 tests/          Qt Test suite, mirroring src/
 tools/          Developer debug tools, not part of the application
 themes/         Theme definitions as JSON data
-docs/           Architecture and packaging notes
+docs/           Architecture, packaging and the KDE plugin
 ```
 
 `core` and `lyrics` never include platform headers; CMake selects exactly one
@@ -182,6 +182,13 @@ build/debug/bin/media-monitor
 | `-p`, `--player <name>` | As above. |
 | `-q`, `--quiet` | Hide the backend's own diagnostics, such as which players were discovered. |
 
+## KDE
+
+On KDE the lyrics are a wallpaper you choose rather than a window the
+application places, because the desktop belongs to the Plasma shell. See
+[docs/kde-plugin.md](docs/kde-plugin.md) for installing and selecting it, and
+for what it cannot do yet.
+
 ## Code style
 
 The project uses `.clang-format` and `.clang-tidy` from the repository root.
@@ -207,7 +214,7 @@ directory automatically.
 9. **Lyrics state stream** — view contract, in-process and socket transports *(done)*
 10. **QML view** — scrolling lyrics, themes, readability layer *(done)*
 11. **Windows wallpaper host** — the view on the desktop, behind the icons *(done)*
-12. KDE Plasma wallpaper plugin
+12. **KDE Plasma wallpaper plugin** — the view inside the desktop shell *(written, not yet run)*
 13. App layer: tray, settings, first run
 14. Manual search and version picker
 15. Polish, documentation and packaging

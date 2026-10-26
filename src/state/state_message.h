@@ -46,6 +46,7 @@ enum class MessageType {
     Status,
     Theme,
     Visibility,
+    DesktopVisibility,
 };
 
 struct Message {

@@ -43,6 +43,9 @@ void InProcessStateSource::onFieldChanged(StateField field, const LyricsState& s
     case StateField::Visibility:
         emit lyricsVisibilityChanged(state.lyricsVisible);
         break;
+    case StateField::DesktopVisibility:
+        emit desktopVisibilityChanged(state.desktopVisible);
+        break;
     }
 }
 

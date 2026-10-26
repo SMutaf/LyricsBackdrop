@@ -60,8 +60,11 @@ class LyricsViewModel : public QObject {
     // False while something covers the desktop. Everything that animates
     // stops, because animating what nobody can see is the one thing this
     // application must never spend a frame on.
-    Q_PROPERTY(bool desktopVisible READ isDesktopVisible WRITE setDesktopVisible NOTIFY
-                   desktopVisibleChanged)
+    //
+    // It comes down the stream rather than being set here: when the view runs
+    // inside the desktop shell, the application is the only thing that can
+    // know.
+    Q_PROPERTY(bool desktopVisible READ isDesktopVisible NOTIFY desktopVisibleChanged)
 
     Q_PROPERTY(lw::view::Theme* theme READ theme CONSTANT)
 
@@ -95,7 +98,6 @@ public:
     void setDesktopColor(const QColor& color);
 
     [[nodiscard]] bool isDesktopVisible() const;
-    void setDesktopVisible(bool visible);
 
     [[nodiscard]] Theme* theme();
 
@@ -124,7 +126,6 @@ private:
 
     QUrl m_wallpaperUrl;
     QColor m_desktopColor = Qt::transparent;
-    bool m_desktopVisible = true;
 };
 
 }  // namespace lw::view

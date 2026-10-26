@@ -44,6 +44,10 @@ signals:
     void themeChanged(const QJsonObject& theme);
     void lyricsVisibilityChanged(bool visible);
 
+    // Something is covering the desktop, or no longer is. The view stops
+    // animating entirely while it is.
+    void desktopVisibilityChanged(bool visible);
+
     // The whole state at once, which is what arrives on connecting. A view
     // rebuilds itself from this rather than from seven separate signals.
     void stateReplaced(const lw::state::LyricsState& state);

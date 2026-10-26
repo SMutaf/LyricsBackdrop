@@ -72,6 +72,15 @@ void LyricsStatePublisher::setLyricsVisible(bool visible) {
     announce(StateField::Visibility);
 }
 
+void LyricsStatePublisher::setDesktopVisible(bool visible) {
+    if (m_state.desktopVisible == visible) {
+        return;
+    }
+
+    m_state.desktopVisible = visible;
+    announce(StateField::DesktopVisibility);
+}
+
 void LyricsStatePublisher::beginTrack(const core::TrackInfo& track) {
     // The order matters: the lines and the current line are cleared before the
     // new track is announced, so no view ever draws one song's title above

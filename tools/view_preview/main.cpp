@@ -244,11 +244,11 @@ int main(int argc, char* argv[]) {
                          &app,
                          followWallpaper);
 
-        model.setDesktopVisible(wallpaperHost->isDesktopVisible());
+        publisher.setDesktopVisible(wallpaperHost->isDesktopVisible());
         QObject::connect(wallpaperHost.get(),
                          &lw::platform::IWallpaperHost::desktopVisibleChanged,
                          &app,
-                         [&model](bool visible) { model.setDesktopVisible(visible); });
+                         [&publisher](bool visible) { publisher.setDesktopVisible(visible); });
 
         const QRect geometry = wallpaperHost->targetGeometry();
         window.setGeometry(geometry);

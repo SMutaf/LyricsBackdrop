@@ -5,12 +5,17 @@
 # but it contains no platform calls, so it is built everywhere and its rules
 # are tested on every platform.
 
+# player_selector and plasma_wallpaper_config are the exceptions below: both
+# are policy and parsing with no platform calls in them, so they are built
+# everywhere and tested on every platform.
 set(LW_PLATFORM_SOURCES
     media_source_factory.h
     wallpaper_host_factory.h
     i_wallpaper_host.h
     player_selector.h
     player_selector.cpp
+    plasma_wallpaper_config.h
+    plasma_wallpaper_config.cpp
 )
 
 if(WIN32)
@@ -39,6 +44,8 @@ elseif(UNIX AND NOT APPLE)
         linux/mpris_media_source.h
         linux/mpris_media_source.cpp
         linux/wallpaper_host_factory_linux.cpp
+        linux/kde_wallpaper_host.h
+        linux/kde_wallpaper_host.cpp
     )
     set(LW_PLATFORM_LIBS Qt6::Core Qt6::Gui Qt6::DBus lw::core)
 else()
@@ -66,5 +73,9 @@ if(WIN32)
     )
 endif()
 
-# platform/kde holds the Plasma wallpaper plugin (QML). It is packaged rather
-# than compiled, so it has no target yet.
+# The Plasma wallpaper plugin is a library of its own that the desktop shell
+# loads, rather than something the application links, so it is built beside
+# the module rather than into it.
+if(UNIX AND NOT APPLE)
+    add_subdirectory(kde)
+endif()

@@ -1,3 +1,4 @@
+#include "platform/linux/kde_wallpaper_host.h"
 #include "platform/wallpaper_host_factory.h"
 
 #include <memory>
@@ -5,10 +6,10 @@
 namespace lw::platform {
 
 std::unique_ptr<IWallpaperHost> createWallpaperHost() {
-    // On KDE the view is not a window the application places: it is a plugin
-    // the desktop shell loads and draws itself. There is nothing here to
-    // host, which is why this is empty rather than unimplemented.
-    return nullptr;
+    // It places nothing, because here the view is a plugin the desktop shell
+    // loads. What it does is read the wallpaper the user had before they
+    // switched, so the plugin can keep drawing it.
+    return std::make_unique<KdeWallpaperHost>();
 }
 
 }  // namespace lw::platform
