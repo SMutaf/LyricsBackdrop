@@ -10,10 +10,14 @@
 #include "core/track_info.h"
 #include "platform/media_source_factory.h"
 
+#include <QCommandLineOption>
+#include <QCommandLineParser>
 #include <QCoreApplication>
+#include <QLoggingCategory>
 #include <QMetaEnum>
 #include <QObject>
 #include <QString>
+#include <QStringList>
 #include <QTextStream>
 #include <QtGlobal>
 
@@ -51,12 +55,45 @@ QString describe(lw::core::PlaybackState state) {
 int main(int argc, char* argv[]) {
     QCoreApplication app(argc, argv);
     QCoreApplication::setApplicationName(QStringLiteral("lyrics-wallpaper-media-monitor"));
+    QCoreApplication::setApplicationVersion(QStringLiteral(LW_VERSION));
+
+    QCommandLineParser parser;
+    parser.setApplicationDescription(
+        QStringLiteral("Prints the events reported by the platform media source."));
+    parser.addHelpOption();
+    parser.addVersionOption();
+
+    const QCommandLineOption playerOption(
+        QStringList{QStringLiteral("p"), QStringLiteral("player")},
+        QStringLiteral("Follow only this player. On Linux this is an MPRIS bus name such as "
+                       "org.mpris.MediaPlayer2.spotify; Windows chooses the session itself and "
+                       "ignores the option."),
+        QStringLiteral("name"));
+    parser.addOption(playerOption);
+
+    const QCommandLineOption quietOption(
+        QStringList{QStringLiteral("q"), QStringLiteral("quiet")},
+        QStringLiteral("Do not print the media source's own diagnostics, such as which players "
+                       "were discovered."));
+    parser.addOption(quietOption);
+
+    parser.process(app);
+
+    // The backends report player discovery and selection through this
+    // category, which is exactly what makes a Linux setup with several players
+    // understandable from the outside.
+    if (!parser.isSet(quietOption)) {
+        QLoggingCategory::setFilterRules(QStringLiteral("lw.platform.media.debug=true\n"
+                                                        "lw.platform.media.info=true"));
+    }
 
     const lw::core::MonotonicClock clock;
     const qint64 startedAtMs = clock.nowMs();
     const auto sinceStart = [&clock, startedAtMs] { return clock.nowMs() - startedAtMs; };
 
-    const std::unique_ptr<lw::core::IMediaSource> source = lw::platform::createMediaSource(clock);
+    const QString preferredPlayer = parser.value(playerOption);
+    const std::unique_ptr<lw::core::IMediaSource> source =
+        lw::platform::createMediaSource(clock, preferredPlayer);
     if (!source) {
         out() << QStringLiteral("No media source is available for this platform yet.") << Qt::endl;
         return 1;
@@ -91,7 +128,10 @@ int main(int argc, char* argv[]) {
 
     writeLine(sinceStart(),
               QStringLiteral("started"),
-              QStringLiteral("listening for media events, press Ctrl+C to quit"));
+              preferredPlayer.isEmpty()
+                  ? QStringLiteral("listening for media events, press Ctrl+C to quit")
+                  : QStringLiteral("listening to \"%1\" only, press Ctrl+C to quit")
+                        .arg(preferredPlayer));
 
     return QCoreApplication::exec();
 }

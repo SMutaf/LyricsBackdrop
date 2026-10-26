@@ -1,18 +1,30 @@
 # Platform backends. Exactly one is compiled into the `lw_platform` target;
 # the selection happens here and nowhere else.
+#
+# player_selector is the exception: it is the MPRIS player selection policy,
+# but it contains no platform calls, so it is built everywhere and its rules
+# are tested on every platform.
+
+set(LW_PLATFORM_SOURCES
+    media_source_factory.h
+    player_selector.h
+    player_selector.cpp
+)
 
 if(WIN32)
-    set(LW_PLATFORM_SOURCES
-        media_source_factory.h
+    list(APPEND LW_PLATFORM_SOURCES
         windows/media_source_factory_windows.cpp
         windows/windows_media_source.h
         windows/windows_media_source.cpp
     )
     set(LW_PLATFORM_LIBS Qt6::Core Qt6::Gui lw::core)
 elseif(UNIX AND NOT APPLE)
-    set(LW_PLATFORM_SOURCES
-        media_source_factory.h
+    list(APPEND LW_PLATFORM_SOURCES
         linux/media_source_factory_linux.cpp
+        linux/mpris_player.h
+        linux/mpris_player.cpp
+        linux/mpris_media_source.h
+        linux/mpris_media_source.cpp
     )
     set(LW_PLATFORM_LIBS Qt6::Core Qt6::Gui Qt6::DBus lw::core)
 else()

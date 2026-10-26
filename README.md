@@ -8,9 +8,9 @@ fetches time-synced lyrics and scrolls them across the desktop background in
 time with the music. The application runs quietly in the system tray and is
 designed to do almost nothing while no lyric line is changing.
 
-> Status: early development. Media detection works on Windows and can be
-> watched with the `media-monitor` tool; there is no user interface yet. See
-> [Roadmap](#roadmap).
+> Status: early development. Media detection works on Windows and Linux and
+> can be watched with the `media-monitor` tool; there is no user interface yet.
+> See [Roadmap](#roadmap).
 
 ## Platforms
 
@@ -108,13 +108,20 @@ platform backend per build.
 `media-monitor` prints every event the platform media source reports, so the
 detection side can be checked without any user interface:
 
-```
-build\debugin\media-monitor.exe
+```sh
+build/debug/bin/media-monitor          # Linux
+build\debugin\media-monitor.exe      # Windows
 ```
 
 Start it, play something in Spotify or a browser, and watch the track, state
-and position events arrive. Press Ctrl+C to quit. Pass `-DLW_BUILD_TOOLS=OFF`
-to leave the tools out of a build.
+and position events arrive. Press Ctrl+C to quit.
+
+| Option | Meaning |
+| --- | --- |
+| `-p`, `--player <name>` | Follow one player only. On Linux this is an MPRIS bus name such as `org.mpris.MediaPlayer2.spotify`; Windows chooses the session itself and ignores it. |
+| `-q`, `--quiet` | Hide the backend's own diagnostics, such as which players were discovered and which one is being followed. |
+
+Pass `-DLW_BUILD_TOOLS=OFF` to leave the tools out of a build.
 
 ## Code style
 
@@ -133,7 +140,7 @@ directory automatically.
 1. **Project scaffolding** â€” build system, layout, CI *(done)*
 2. **Core contracts** — models, interfaces, clock *(done)*
 3. **Windows media source** — system media session detection *(done)*
-4. Linux media source (MPRIS)
+4. **Linux media source** — MPRIS over D-Bus with player selection *(done)*
 5. Core engine: LRC parser, playback clock, sync engine
 6. Lyrics provider: normalizer, LRCLIB, SQLite cache
 7. Content classifier
