@@ -115,8 +115,9 @@ Both are built into `build/<preset>/bin` and both take `--help`. Pass
 ### lyrics-monitor
 
 Runs the whole pipeline and prints the current lyric line as it changes,
-along with whether each track was judged to be music. Start it, play a song,
-and the lines should appear in time with the music.
+along with whether each track was judged to be music and anything the
+notification service decided to say about it. Start it, play a song, and the
+lines should appear in time with the music.
 
 ```sh
 build/debug/bin/lyrics-monitor
@@ -164,7 +165,7 @@ directory automatically.
 5. **Core engine** — LRC parser, playback clock, sync engine *(done)*
 6. **Lyrics provider** — title normalizer, LRCLIB, SQLite cache *(done)*
 7. **Content classifier** — music detection, MusicBrainz check *(done)*
-8. Notification service
+8. **Notification service** — status routing, tray and wallpaper sinks *(partly done: the desktop notification sink arrives with the application layer)*
 9. Lyrics state stream
 10. QML view
 11. Windows wallpaper host

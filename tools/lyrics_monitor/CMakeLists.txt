@@ -11,6 +11,7 @@ target_link_libraries(lyrics-monitor PRIVATE
     lw::classifier
     lw::core
     lw::lyrics
+    lw::notifications
     lw::platform
     lw::warnings
     lw::sanitizers

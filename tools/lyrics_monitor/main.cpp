@@ -20,6 +20,12 @@
 #include "lyrics/caching_lyrics_provider.h"
 #include "lyrics/lrclib_client.h"
 #include "lyrics/provider_chain.h"
+#include "notifications/i_status_sink.h"
+#include "notifications/notice.h"
+#include "notifications/notification_service.h"
+#include "notifications/status_notices.h"
+#include "notifications/tray_status_sink.h"
+#include "notifications/wallpaper_status_sink.h"
 #include "platform/media_source_factory.h"
 
 #include <QCommandLineOption>
@@ -67,6 +73,29 @@ QString defaultCachePath() {
     const QString directory = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     return QDir(directory).filePath(QStringLiteral("lyrics-cache.sqlite"));
 }
+
+// Shows that a new way of presenting a status is just another sink: this one
+// prints what a desktop notification would have interrupted the user with.
+// No Q_OBJECT is needed because it declares nothing of its own.
+class ConsoleAlertSink final : public lw::notifications::IStatusSink {
+public:
+    [[nodiscard]] lw::notifications::NoticeChannel channel() const override {
+        return lw::notifications::NoticeChannel::Alert;
+    }
+
+    void present(const lw::notifications::Notice& notice) override {
+        QString actions;
+        if (notice.offersManualSearch) {
+            actions = QStringLiteral("  [Search manually] [Don't notify for this artist]");
+        }
+        out() << QStringLiteral("            ALERT      %1%2").arg(notice.text, actions)
+              << Qt::endl;
+    }
+
+    void trackChanged(const lw::core::TrackInfo& track) override {
+        Q_UNUSED(track)
+    }
+};
 
 }  // namespace
 
@@ -136,6 +165,14 @@ int main(int argc, char* argv[]) {
     lw::lyrics::ProviderChain chain;
     chain.addProvider(&lrclib);
 
+    lw::notifications::NotificationService notifications;
+    lw::notifications::TrayStatusSink traySink;
+    lw::notifications::WallpaperStatusSink wallpaperSink;
+    ConsoleAlertSink alertSink;
+    notifications.addSink(&traySink);
+    notifications.addSink(&wallpaperSink);
+    notifications.addSink(&alertSink);
+
     lw::classifier::ContentClassifier contentClassifier;
     std::unique_ptr<lw::classifier::MusicBrainzClient> musicBrainz;
     if (!parser.isSet(noMusicBrainzOption)) {
@@ -180,6 +217,7 @@ int main(int argc, char* argv[]) {
                              contentClassifier.cancel(currentRequestId);
                          }
                          playbackClock.reset();
+                         notifications.setCurrentTrack(track);
                          engine.setTrack(track);
 
                          if (track.isEmpty()) {
@@ -197,29 +235,36 @@ int main(int argc, char* argv[]) {
                          lyricsProvider->request(currentRequestId, track);
                      });
 
-    QObject::connect(lyricsProvider,
-                     &lw::core::ILyricsProvider::resultReady,
-                     &app,
-                     [&](quint64 requestId, const lw::core::LyricsResult& result) {
-                         if (requestId != currentRequestId) {
-                             return;  // an answer for a song that is no longer playing
-                         }
+    QObject::connect(
+        lyricsProvider,
+        &lw::core::ILyricsProvider::resultReady,
+        &app,
+        [&](quint64 requestId, const lw::core::LyricsResult& result) {
+            if (requestId != currentRequestId) {
+                return;  // an answer for a song that is no longer playing
+            }
 
-                         writeLine(sinceStart(),
-                                   QStringLiteral("lyrics"),
-                                   result.found()
-                                       ? QStringLiteral("%1 from \"%2\"%3")
-                                             .arg(result.kind() == lw::core::LyricsKind::Synced
-                                                      ? QStringLiteral("synced")
-                                                      : QStringLiteral("plain"),
-                                                  result.providerId,
-                                                  result.durationMismatch
-                                                      ? QStringLiteral(", timing may be off")
-                                                      : QString{})
-                                       : QStringLiteral("not found"));
+            writeLine(sinceStart(),
+                      QStringLiteral("lyrics"),
+                      result.found()
+                          ? QStringLiteral("%1 from \"%2\"%3")
+                                .arg(result.kind() == lw::core::LyricsKind::Synced
+                                         ? QStringLiteral("synced")
+                                         : QStringLiteral("plain"),
+                                     result.providerId,
+                                     result.durationMismatch ? QStringLiteral(", timing may be off")
+                                                             : QString{})
+                          : QStringLiteral("not found"));
 
-                         engine.setLyrics(result);
-                     });
+            engine.setLyrics(result);
+
+            // Deriving the status from the result in one place
+            // is what keeps the four statuses in the brief
+            // from being invented twice.
+            if (const auto status = lw::notifications::statusForResult(engine.track(), result)) {
+                notifications.report(*status);
+            }
+        });
 
     QObject::connect(lyricsProvider,
                      &lw::core::ILyricsProvider::requestFailed,
@@ -231,6 +276,7 @@ int main(int argc, char* argv[]) {
                          writeLine(sinceStart(),
                                    QStringLiteral("lyrics"),
                                    QStringLiteral("lookup failed: %1").arg(status.detail));
+                         notifications.report(status);
                      });
 
     QObject::connect(&contentClassifier,
@@ -241,6 +287,7 @@ int main(int argc, char* argv[]) {
                              return;
                          }
                          writeLine(sinceStart(), QStringLiteral("class"), describe(result));
+                         notifications.setContentClass(result);
                      });
 
     QObject::connect(&engine, &lw::core::SyncEngine::activeLineChanged, &app, [&](int index) {
@@ -251,6 +298,35 @@ int main(int argc, char* argv[]) {
         writeLine(
             sinceStart(), QStringLiteral("line"), QStringLiteral("%1  %2").arg(index, 3).arg(text));
     });
+
+    QObject::connect(&traySink,
+                     &lw::notifications::TrayStatusSink::tooltipChanged,
+                     &app,
+                     [&sinceStart](const QString& tooltip) {
+                         writeLine(
+                             sinceStart(),
+                             QStringLiteral("tray"),
+                             QString(tooltip).replace(QLatin1Char('\n'), QStringLiteral(" | ")));
+                     });
+
+    QObject::connect(&wallpaperSink,
+                     &lw::notifications::WallpaperStatusSink::transientMessageChanged,
+                     &app,
+                     [&sinceStart](const QString& message) {
+                         writeLine(sinceStart(),
+                                   QStringLiteral("status"),
+                                   message.isEmpty() ? QStringLiteral("(faded)") : message);
+                     });
+
+    QObject::connect(&wallpaperSink,
+                     &lw::notifications::WallpaperStatusSink::tagsChanged,
+                     &app,
+                     [&sinceStart](const QStringList& tags) {
+                         writeLine(sinceStart(),
+                                   QStringLiteral("tags"),
+                                   tags.isEmpty() ? QStringLiteral("(none)")
+                                                  : tags.join(QStringLiteral(", ")));
+                     });
 
     source->start();
 

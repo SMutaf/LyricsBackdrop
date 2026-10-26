@@ -4,7 +4,7 @@
 #   state       -> core
 #   lyrics      -> core
 #   classifier  -> core, lyrics
-#   notifications -> core
+#   notifications -> core, classifier
 #   platform    -> core
 #   view        -> state
 #   app         -> everything
