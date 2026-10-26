@@ -17,6 +17,8 @@ lw_add_module(core
         monotonic_clock.cpp
         fake_clock.h
         fake_clock.cpp
+        track_debouncer.h
+        track_debouncer.cpp
     PUBLIC_LIBS
         Qt6::Core
 )

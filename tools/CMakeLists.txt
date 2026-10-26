@@ -1,0 +1,4 @@
+# Developer tools. They are not part of the application and are not shipped;
+# they exist so each module can be verified by hand as it is written.
+
+add_subdirectory(media_monitor)

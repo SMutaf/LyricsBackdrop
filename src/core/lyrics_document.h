@@ -4,6 +4,7 @@
 #include "core/lyrics_line.h"
 
 #include <QList>
+#include <QMetaType>
 #include <QString>
 
 namespace lw::core {

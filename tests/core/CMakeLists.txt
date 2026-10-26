@@ -12,3 +12,8 @@ lw_add_test(tst_interfaces
     SOURCES tst_interfaces.cpp
     LIBS lw::core
 )
+
+lw_add_test(tst_track_debouncer
+    SOURCES tst_track_debouncer.cpp
+    LIBS lw::core
+)

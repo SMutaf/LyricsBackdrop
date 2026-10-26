@@ -1,0 +1,412 @@
+#include "platform/windows/windows_media_source.h"
+
+#include "core/enums.h"
+#include "core/i_clock.h"
+#include "core/track_debouncer.h"
+#include "core/track_info.h"
+
+#include <QLoggingCategory>
+#include <QMetaObject>
+#include <QString>
+#include <QtGlobal>
+
+#include <algorithm>
+#include <chrono>
+#include <mutex>
+#include <utility>
+
+// The WinRT headers pull in windows.h, so they come last and the preprocessor
+// noise windows.h brings with it is switched off in the build configuration.
+#include <unknwn.h>
+#include <winrt/Windows.Foundation.h>
+#include <winrt/Windows.Media.Control.h>
+
+namespace lw::platform {
+namespace {
+
+Q_LOGGING_CATEGORY(logMediaSource, "lw.platform.media")
+
+using winrt::Windows::Foundation::AsyncStatus;
+using winrt::Windows::Foundation::IAsyncOperation;
+using winrt::Windows::Media::Control::GlobalSystemMediaTransportControlsSession;
+using winrt::Windows::Media::Control::GlobalSystemMediaTransportControlsSessionManager;
+using winrt::Windows::Media::Control::GlobalSystemMediaTransportControlsSessionMediaProperties;
+using winrt::Windows::Media::Control::GlobalSystemMediaTransportControlsSessionPlaybackStatus;
+
+// Positions reported by Windows that are further than this from the moment the
+// session last updated them are treated as unusable and ignored, because the
+// extrapolation they would feed is meaningless.
+constexpr qint64 kMaxSampleAgeMs = 60000;
+
+QString toQString(const winrt::hstring& value) {
+    return QString::fromWCharArray(value.c_str(), static_cast<qsizetype>(value.size()));
+}
+
+template<typename Duration>
+qint64 toMs(const Duration& duration) {
+    return std::chrono::duration_cast<std::chrono::milliseconds>(duration).count();
+}
+
+core::PlaybackState toPlaybackState(
+    GlobalSystemMediaTransportControlsSessionPlaybackStatus status) {
+    switch (status) {
+    case GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing:
+        return core::PlaybackState::Playing;
+    case GlobalSystemMediaTransportControlsSessionPlaybackStatus::Paused:
+        return core::PlaybackState::Paused;
+    default:
+        // Closed, Opened, Changing and Stopped all mean "nothing is playing
+        // that we can follow".
+        return core::PlaybackState::Stopped;
+    }
+}
+
+// Qt initialises COM on the main thread before this code runs, which is why a
+// changed-mode result is expected rather than an error. These APIs work from
+// either apartment.
+void initApartment() {
+    try {
+        winrt::init_apartment(winrt::apartment_type::multi_threaded);
+    } catch (const winrt::hresult_error& error) {
+        if (error.code() != RPC_E_CHANGED_MODE) {
+            qCWarning(logMediaSource) << "COM initialisation failed:" << toQString(error.message());
+        }
+    }
+}
+
+// The hand-off from Windows thread pool threads to the thread that owns the
+// media source.
+//
+// Handlers take the mutex, check whether the target is still there and queue
+// their work. detach() clears the target under the same mutex, so once it has
+// returned no handler can reach the object any more, and a handler that is
+// half way through makes detach() wait for it.
+class Bridge {
+public:
+    explicit Bridge(QObject* target) : m_target(target) {}
+
+    void detach() {
+        const std::lock_guard<std::mutex> lock(m_mutex);
+        m_target = nullptr;
+    }
+
+    // Callable from any thread. The functor runs on the target's thread, or
+    // not at all if the target is gone. Queued calls that are still waiting
+    // when the target is destroyed are dropped by Qt.
+    template<typename Functor>
+    void post(Functor&& functor) {
+        const std::lock_guard<std::mutex> lock(m_mutex);
+        if (m_target == nullptr) {
+            return;
+        }
+        QMetaObject::invokeMethod(m_target, std::forward<Functor>(functor), Qt::QueuedConnection);
+    }
+
+private:
+    std::mutex m_mutex;
+    QObject* m_target = nullptr;
+};
+
+}  // namespace
+
+class WindowsMediaSource::Impl {
+public:
+    Impl(WindowsMediaSource& owner, const core::IClock& clock)
+        : m_owner(owner), m_clock(clock), m_bridge(std::make_shared<Bridge>(&owner)) {
+        QObject::connect(
+            &m_debouncer,
+            &core::TrackDebouncer::trackSettled,
+            &m_owner,
+            [this](const core::TrackInfo& track) { emit m_owner.trackChanged(track); });
+    }
+
+    ~Impl() {
+        // Nothing may reach this object once the destructor starts, so the
+        // bridge is closed before the subscriptions are torn down.
+        m_bridge->detach();
+        stop();
+    }
+
+    Impl(const Impl&) = delete;
+    Impl& operator=(const Impl&) = delete;
+    Impl(Impl&&) = delete;
+    Impl& operator=(Impl&&) = delete;
+
+    void start() {
+        if (m_running) {
+            return;
+        }
+        m_running = true;
+
+        initApartment();
+
+        const auto bridge = m_bridge;
+        try {
+            GlobalSystemMediaTransportControlsSessionManager::RequestAsync().Completed(
+                [bridge,
+                 this](const IAsyncOperation<GlobalSystemMediaTransportControlsSessionManager>&
+                           operation,
+                       AsyncStatus status) {
+                    if (status != AsyncStatus::Completed) {
+                        return;
+                    }
+                    GlobalSystemMediaTransportControlsSessionManager manager{nullptr};
+                    try {
+                        manager = operation.GetResults();
+                    } catch (const winrt::hresult_error&) {
+                        return;
+                    }
+                    bridge->post([this, manager] { adoptManager(manager); });
+                });
+        } catch (const winrt::hresult_error& error) {
+            qCWarning(logMediaSource) << "could not reach the system media session manager:"
+                                      << toQString(error.message());
+            m_running = false;
+        }
+    }
+
+    void stop() {
+        if (!m_running) {
+            return;
+        }
+        m_running = false;
+
+        detachFromSession();
+
+        if (m_manager && m_currentSessionToken) {
+            m_manager.CurrentSessionChanged(m_currentSessionToken);
+        }
+        m_currentSessionToken = {};
+        m_manager = nullptr;
+
+        m_partialTrack = core::TrackInfo{};
+        m_debouncer.reset();
+    }
+
+    [[nodiscard]] bool isRunning() const {
+        return m_running;
+    }
+
+private:
+    // Everything below this point runs on the thread that owns the source.
+
+    void adoptManager(const GlobalSystemMediaTransportControlsSessionManager& manager) {
+        if (!m_running) {
+            return;
+        }
+
+        m_manager = manager;
+
+        const auto bridge = m_bridge;
+        m_currentSessionToken = m_manager.CurrentSessionChanged(
+            [bridge, this](auto&&, auto&&) { bridge->post([this] { attachToCurrentSession(); }); });
+
+        attachToCurrentSession();
+    }
+
+    void attachToCurrentSession() {
+        if (!m_running) {
+            return;
+        }
+
+        detachFromSession();
+
+        GlobalSystemMediaTransportControlsSession session{nullptr};
+        try {
+            session = m_manager.GetCurrentSession();
+        } catch (const winrt::hresult_error&) {
+            session = nullptr;
+        }
+
+        if (!session) {
+            // No player is registered with the system at all. Report it as an
+            // empty track rather than leaving stale lyrics on screen.
+            m_partialTrack = core::TrackInfo{};
+            m_debouncer.submit(m_partialTrack);
+            emit m_owner.playbackStateChanged(core::PlaybackState::Stopped);
+            return;
+        }
+
+        m_session = session;
+
+        const auto bridge = m_bridge;
+        m_mediaPropertiesToken = m_session.MediaPropertiesChanged(
+            [bridge, this](auto&&, auto&&) { bridge->post([this] { readMediaProperties(); }); });
+        m_playbackInfoToken = m_session.PlaybackInfoChanged(
+            [bridge, this](auto&&, auto&&) { bridge->post([this] { readPlaybackInfo(); }); });
+        m_timelineToken = m_session.TimelinePropertiesChanged(
+            [bridge, this](auto&&, auto&&) { bridge->post([this] { readTimeline(); }); });
+
+        // Publish what the new session already knows instead of waiting for
+        // its first change notification.
+        readMediaProperties();
+        readPlaybackInfo();
+        readTimeline();
+    }
+
+    void detachFromSession() {
+        if (m_session) {
+            if (m_mediaPropertiesToken) {
+                m_session.MediaPropertiesChanged(m_mediaPropertiesToken);
+            }
+            if (m_playbackInfoToken) {
+                m_session.PlaybackInfoChanged(m_playbackInfoToken);
+            }
+            if (m_timelineToken) {
+                m_session.TimelinePropertiesChanged(m_timelineToken);
+            }
+        }
+
+        m_mediaPropertiesToken = {};
+        m_playbackInfoToken = {};
+        m_timelineToken = {};
+        m_session = nullptr;
+    }
+
+    // The only genuinely slow call in this file, so it is the only one that is
+    // started asynchronously. Its completion arrives on a pool thread and
+    // hands plain values back through the bridge.
+    void readMediaProperties() {
+        if (!m_session) {
+            return;
+        }
+
+        QString sourceApp;
+        IAsyncOperation<GlobalSystemMediaTransportControlsSessionMediaProperties> operation{
+            nullptr};
+        try {
+            sourceApp = toQString(m_session.SourceAppUserModelId());
+            operation = m_session.TryGetMediaPropertiesAsync();
+        } catch (const winrt::hresult_error&) {
+            return;
+        }
+
+        const auto bridge = m_bridge;
+        operation.Completed(
+            [bridge, sourceApp, this](
+                const IAsyncOperation<GlobalSystemMediaTransportControlsSessionMediaProperties>&
+                    completed,
+                AsyncStatus status) {
+                if (status != AsyncStatus::Completed) {
+                    return;
+                }
+
+                core::TrackInfo track;
+                track.sourceApp = sourceApp;
+                try {
+                    const auto properties = completed.GetResults();
+                    track.title = toQString(properties.Title());
+                    track.artist = toQString(properties.Artist());
+                    track.album = toQString(properties.AlbumTitle());
+                    if (track.artist.isEmpty()) {
+                        track.artist = toQString(properties.AlbumArtist());
+                    }
+                } catch (const winrt::hresult_error&) {
+                    return;
+                }
+
+                bridge->post([this, track] { applyMetadata(track); });
+            });
+    }
+
+    void readPlaybackInfo() {
+        if (!m_session) {
+            return;
+        }
+
+        core::PlaybackState state = core::PlaybackState::Stopped;
+        try {
+            state = toPlaybackState(m_session.GetPlaybackInfo().PlaybackStatus());
+        } catch (const winrt::hresult_error&) {
+            return;
+        }
+
+        if (state == m_state) {
+            return;
+        }
+        m_state = state;
+        emit m_owner.playbackStateChanged(state);
+    }
+
+    void readTimeline() {
+        if (!m_session) {
+            return;
+        }
+
+        qint64 positionMs = 0;
+        qint64 durationMs = 0;
+        qint64 ageMs = 0;
+        try {
+            const auto timeline = m_session.GetTimelineProperties();
+            positionMs = toMs(timeline.Position());
+            durationMs = std::max<qint64>(0, toMs(timeline.EndTime()) - toMs(timeline.StartTime()));
+
+            // Windows records when the player last reported its position. The
+            // age of that report is what makes the position usable without
+            // polling: the core extrapolates from it.
+            const auto lastUpdated = timeline.LastUpdatedTime();
+            if (lastUpdated.time_since_epoch().count() > 0) {
+                ageMs = toMs(winrt::clock::now() - lastUpdated);
+                ageMs = std::clamp<qint64>(ageMs, 0, kMaxSampleAgeMs);
+            }
+        } catch (const winrt::hresult_error&) {
+            return;
+        }
+
+        // The duration belongs to the track, but Windows reports it on the
+        // timeline, so it is merged in here and settled by the debouncer
+        // together with the metadata.
+        if (durationMs != m_partialTrack.durationMs && !m_partialTrack.isEmpty()) {
+            m_partialTrack.durationMs = durationMs;
+            m_debouncer.submit(m_partialTrack);
+        }
+
+        emit m_owner.positionUpdated(positionMs, m_clock.nowMs() - ageMs);
+    }
+
+    void applyMetadata(const core::TrackInfo& metadata) {
+        m_partialTrack.title = metadata.title;
+        m_partialTrack.artist = metadata.artist;
+        m_partialTrack.album = metadata.album;
+        m_partialTrack.sourceApp = metadata.sourceApp;
+        m_debouncer.submit(m_partialTrack);
+    }
+
+    WindowsMediaSource& m_owner;
+    const core::IClock& m_clock;
+    core::TrackDebouncer m_debouncer;
+    std::shared_ptr<Bridge> m_bridge;
+
+    bool m_running = false;
+    core::PlaybackState m_state = core::PlaybackState::Stopped;
+
+    // Metadata and duration arrive from two different Windows notifications,
+    // so the track is assembled here and published once it settles.
+    core::TrackInfo m_partialTrack;
+
+    GlobalSystemMediaTransportControlsSessionManager m_manager{nullptr};
+    GlobalSystemMediaTransportControlsSession m_session{nullptr};
+    winrt::event_token m_currentSessionToken{};
+    winrt::event_token m_mediaPropertiesToken{};
+    winrt::event_token m_playbackInfoToken{};
+    winrt::event_token m_timelineToken{};
+};
+
+WindowsMediaSource::WindowsMediaSource(const core::IClock& clock, QObject* parent)
+    : core::IMediaSource(parent), m_impl(std::make_unique<Impl>(*this, clock)) {}
+
+WindowsMediaSource::~WindowsMediaSource() = default;
+
+void WindowsMediaSource::start() {
+    m_impl->start();
+}
+
+void WindowsMediaSource::stop() {
+    m_impl->stop();
+}
+
+bool WindowsMediaSource::isRunning() const {
+    return m_impl->isRunning();
+}
+
+}  // namespace lw::platform

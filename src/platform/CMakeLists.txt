@@ -2,10 +2,18 @@
 # the selection happens here and nowhere else.
 
 if(WIN32)
-    set(LW_PLATFORM_SOURCES windows/placeholder.cpp)
+    set(LW_PLATFORM_SOURCES
+        media_source_factory.h
+        windows/media_source_factory_windows.cpp
+        windows/windows_media_source.h
+        windows/windows_media_source.cpp
+    )
     set(LW_PLATFORM_LIBS Qt6::Core Qt6::Gui lw::core)
 elseif(UNIX AND NOT APPLE)
-    set(LW_PLATFORM_SOURCES linux/placeholder.cpp)
+    set(LW_PLATFORM_SOURCES
+        media_source_factory.h
+        linux/media_source_factory_linux.cpp
+    )
     set(LW_PLATFORM_LIBS Qt6::Core Qt6::Gui Qt6::DBus lw::core)
 else()
     message(FATAL_ERROR
@@ -18,6 +26,19 @@ lw_add_module(platform
     PUBLIC_LIBS
         ${LW_PLATFORM_LIBS}
 )
+
+if(WIN32)
+    # C++/WinRT reaches the Windows Runtime through this umbrella import
+    # library, which ships with the Windows SDK.
+    target_link_libraries(lw_platform PRIVATE WindowsApp)
+
+    # windows.h arrives with the WinRT headers; both of these keep it from
+    # redefining names the rest of the code uses.
+    target_compile_definitions(lw_platform PRIVATE
+        WIN32_LEAN_AND_MEAN
+        NOMINMAX
+    )
+endif()
 
 # platform/kde holds the Plasma wallpaper plugin (QML). It is packaged rather
 # than compiled, so it has no target yet.

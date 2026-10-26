@@ -8,8 +8,9 @@ fetches time-synced lyrics and scrolls them across the desktop background in
 time with the music. The application runs quietly in the system tray and is
 designed to do almost nothing while no lyric line is changing.
 
-> Status: early development. The shared contracts are in place; nothing is
-> wired up yet. See [Roadmap](#roadmap).
+> Status: early development. Media detection works on Windows and can be
+> watched with the `media-monitor` tool; there is no user interface yet. See
+> [Roadmap](#roadmap).
 
 ## Platforms
 
@@ -76,6 +77,7 @@ The built executable is written to `build/<preset>/bin`.
 | `LW_WARNINGS_AS_ERRORS` | `ON` | `-Wall -Wextra -Wpedantic -Werror`, `/W4 /WX` on MSVC |
 | `LW_ENABLE_SANITIZERS` | `OFF` | AddressSanitizer and UndefinedBehaviorSanitizer (GCC/Clang) |
 | `LW_BUILD_TESTS` | `ON` | Build the Qt Test suite |
+| `LW_BUILD_TOOLS` | `ON` | Build the developer debug tools in `tools/` |
 
 Available presets: `debug`, `release` and `debug-asan` (Linux only, a Debug
 build with both sanitizers enabled).
@@ -93,12 +95,26 @@ src/platform    Windows, Linux and KDE specific backends
 src/view        QML lyrics view and themes
 src/app         Composition root, tray icon, settings
 tests/          Qt Test suite, mirroring src/
+tools/          Developer debug tools, not part of the application
 themes/         Theme definitions as JSON data
 docs/           Architecture and packaging notes
 ```
 
 `core` and `lyrics` never include platform headers; CMake selects exactly one
 platform backend per build.
+
+## Debug tools
+
+`media-monitor` prints every event the platform media source reports, so the
+detection side can be checked without any user interface:
+
+```
+build\debugin\media-monitor.exe
+```
+
+Start it, play something in Spotify or a browser, and watch the track, state
+and position events arrive. Press Ctrl+C to quit. Pass `-DLW_BUILD_TOOLS=OFF`
+to leave the tools out of a build.
 
 ## Code style
 
@@ -116,7 +132,7 @@ directory automatically.
 
 1. **Project scaffolding** â€” build system, layout, CI *(done)*
 2. **Core contracts** — models, interfaces, clock *(done)*
-3. Windows media source
+3. **Windows media source** — system media session detection *(done)*
 4. Linux media source (MPRIS)
 5. Core engine: LRC parser, playback clock, sync engine
 6. Lyrics provider: normalizer, LRCLIB, SQLite cache

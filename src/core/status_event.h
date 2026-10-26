@@ -3,6 +3,7 @@
 #include "core/enums.h"
 #include "core/track_info.h"
 
+#include <QMetaType>
 #include <QString>
 
 namespace lw::core {

@@ -3,6 +3,7 @@
 #include "core/enums.h"
 #include "core/lyrics_document.h"
 
+#include <QMetaType>
 #include <QString>
 
 #include <utility>

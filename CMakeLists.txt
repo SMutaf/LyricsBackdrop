@@ -22,6 +22,7 @@ endif()
 option(LW_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" ON)
 option(LW_ENABLE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 option(LW_BUILD_TESTS "Build the test suite" ON)
+option(LW_BUILD_TOOLS "Build the developer debug tools" ON)
 
 list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake")
 include(CompilerWarnings)
@@ -47,6 +48,10 @@ endif()
 
 add_subdirectory(src)
 
+if(LW_BUILD_TOOLS)
+    add_subdirectory(tools)
+endif()
+
 if(LW_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
@@ -58,3 +63,4 @@ message(STATUS "  Build type:        ${CMAKE_BUILD_TYPE}")
 message(STATUS "  Warnings as errors: ${LW_WARNINGS_AS_ERRORS}")
 message(STATUS "  Sanitizers:        ${LW_ENABLE_SANITIZERS}")
 message(STATUS "  Tests:             ${LW_BUILD_TESTS}")
+message(STATUS "  Tools:             ${LW_BUILD_TOOLS}")
