@@ -9,8 +9,9 @@ time with the music. The application runs quietly in the system tray and is
 designed to do almost nothing while no lyric line is changing.
 
 > Status: early development. Media detection works on Windows and Linux and
-> can be watched with the `media-monitor` tool; there is no user interface yet.
-> See [Roadmap](#roadmap).
+> can be watched with the `media-monitor` tool, and the timing engine behind
+> the scrolling is in place. Nothing fetches lyrics yet and there is no user
+> interface. See [Roadmap](#roadmap).
 
 ## Platforms
 
@@ -141,7 +142,7 @@ directory automatically.
 2. **Core contracts** — models, interfaces, clock *(done)*
 3. **Windows media source** — system media session detection *(done)*
 4. **Linux media source** — MPRIS over D-Bus with player selection *(done)*
-5. Core engine: LRC parser, playback clock, sync engine
+5. **Core engine** — LRC parser, playback clock, sync engine *(done)*
 6. Lyrics provider: normalizer, LRCLIB, SQLite cache
 7. Content classifier
 8. Notification service

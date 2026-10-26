@@ -19,6 +19,16 @@ lw_add_module(core
         fake_clock.cpp
         track_debouncer.h
         track_debouncer.cpp
+        lrc_parser.h
+        lrc_parser.cpp
+        playback_clock.h
+        playback_clock.cpp
+        manual_offset_provider.h
+        manual_offset_provider.cpp
+        composite_offset_provider.h
+        composite_offset_provider.cpp
+        sync_engine.h
+        sync_engine.cpp
     PUBLIC_LIBS
         Qt6::Core
 )
