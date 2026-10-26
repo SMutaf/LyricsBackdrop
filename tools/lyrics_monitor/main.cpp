@@ -5,6 +5,9 @@
 // the console as it becomes current. That makes everything up to the view
 // verifiable before any view exists.
 
+#include "classifier/content_class.h"
+#include "classifier/content_classifier.h"
+#include "classifier/musicbrainz_client.h"
 #include "core/enums.h"
 #include "core/i_media_source.h"
 #include "core/lyrics_document.h"
@@ -24,6 +27,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QLoggingCategory>
+#include <QMetaEnum>
 #include <QObject>
 #include <QStandardPaths>
 #include <QString>
@@ -42,6 +46,11 @@ QTextStream& out() {
 
 void writeLine(qint64 atMs, const QString& label, const QString& text) {
     out() << QStringLiteral("[%1 ms] %2  %3").arg(atMs, 9).arg(label, -9).arg(text) << Qt::endl;
+}
+
+QString describe(lw::classifier::ContentClass result) {
+    return QString::fromUtf8(
+        QMetaEnum::fromType<lw::classifier::ContentClass>().valueToKey(static_cast<int>(result)));
 }
 
 QString describe(const lw::core::TrackInfo& track) {
@@ -88,6 +97,10 @@ int main(int argc, char* argv[]) {
     const QCommandLineOption noCacheOption(
         QStringLiteral("no-cache"),
         QStringLiteral("Ask the service every time, bypassing the cache entirely."));
+    const QCommandLineOption noMusicBrainzOption(
+        QStringLiteral("no-musicbrainz"),
+        QStringLiteral("Do not consult MusicBrainz about tracks the classification rules "
+                       "cannot settle; they stay Uncertain."));
     // No short form: -v is taken by the version option Qt adds.
     const QCommandLineOption verboseOption(
         QStringLiteral("verbose"),
@@ -97,6 +110,7 @@ int main(int argc, char* argv[]) {
     parser.addOption(playerOption);
     parser.addOption(cacheOption);
     parser.addOption(noCacheOption);
+    parser.addOption(noMusicBrainzOption);
     parser.addOption(verboseOption);
     parser.process(app);
 
@@ -121,6 +135,13 @@ int main(int argc, char* argv[]) {
     lw::lyrics::LrclibClient lrclib;
     lw::lyrics::ProviderChain chain;
     chain.addProvider(&lrclib);
+
+    lw::classifier::ContentClassifier contentClassifier;
+    std::unique_ptr<lw::classifier::MusicBrainzClient> musicBrainz;
+    if (!parser.isSet(noMusicBrainzOption)) {
+        musicBrainz = std::make_unique<lw::classifier::MusicBrainzClient>(clock);
+        contentClassifier.setMusicLookup(musicBrainz.get());
+    }
 
     std::unique_ptr<lw::lyrics::CachingLyricsProvider> cache;
     lw::core::ILyricsProvider* lyricsProvider = &chain;
@@ -156,6 +177,7 @@ int main(int argc, char* argv[]) {
 
                          if (currentRequestId != 0) {
                              lyricsProvider->cancel(currentRequestId);
+                             contentClassifier.cancel(currentRequestId);
                          }
                          playbackClock.reset();
                          engine.setTrack(track);
@@ -167,6 +189,11 @@ int main(int argc, char* argv[]) {
                          }
 
                          currentRequestId = nextRequestId++;
+
+                         // Whether this is music decides, later on, whether
+                         // the user is told that no lyrics were found. It
+                         // runs alongside the lookup rather than gating it.
+                         contentClassifier.classify(currentRequestId, track);
                          lyricsProvider->request(currentRequestId, track);
                      });
 
@@ -204,6 +231,16 @@ int main(int argc, char* argv[]) {
                          writeLine(sinceStart(),
                                    QStringLiteral("lyrics"),
                                    QStringLiteral("lookup failed: %1").arg(status.detail));
+                     });
+
+    QObject::connect(&contentClassifier,
+                     &lw::classifier::ContentClassifier::classified,
+                     &app,
+                     [&](quint64 requestId, lw::classifier::ContentClass result) {
+                         if (requestId != currentRequestId) {
+                             return;
+                         }
+                         writeLine(sinceStart(), QStringLiteral("class"), describe(result));
                      });
 
     QObject::connect(&engine, &lw::core::SyncEngine::activeLineChanged, &app, [&](int index) {

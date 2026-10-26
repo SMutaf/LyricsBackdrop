@@ -114,8 +114,9 @@ Both are built into `build/<preset>/bin` and both take `--help`. Pass
 
 ### lyrics-monitor
 
-Runs the whole pipeline and prints the current lyric line as it changes.
-Start it, play a song, and the lines should appear in time with the music.
+Runs the whole pipeline and prints the current lyric line as it changes,
+along with whether each track was judged to be music. Start it, play a song,
+and the lines should appear in time with the music.
 
 ```sh
 build/debug/bin/lyrics-monitor
@@ -126,6 +127,7 @@ build/debug/bin/lyrics-monitor
 | `-p`, `--player <name>` | Follow one player only; an MPRIS bus name on Linux. Windows chooses the session itself and ignores it. |
 | `--cache <path>` | Cache database to use. Defaults to the application data directory; `:memory:` throws it away on exit. |
 | `--no-cache` | Ask the service every time. |
+| `--no-musicbrainz` | Do not consult MusicBrainz about tracks the rules cannot settle; they stay `Uncertain`. |
 | `--verbose` | Also print the backends' diagnostics, including every request made. |
 
 ### media-monitor
@@ -161,7 +163,7 @@ directory automatically.
 4. **Linux media source** — MPRIS over D-Bus with player selection *(done)*
 5. **Core engine** — LRC parser, playback clock, sync engine *(done)*
 6. **Lyrics provider** — title normalizer, LRCLIB, SQLite cache *(done)*
-7. Content classifier
+7. **Content classifier** — music detection, MusicBrainz check *(done)*
 8. Notification service
 9. Lyrics state stream
 10. QML view

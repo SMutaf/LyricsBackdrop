@@ -8,6 +8,7 @@ target_compile_definitions(lyrics-monitor PRIVATE
 
 target_link_libraries(lyrics-monitor PRIVATE
     Qt6::Core
+    lw::classifier
     lw::core
     lw::lyrics
     lw::platform

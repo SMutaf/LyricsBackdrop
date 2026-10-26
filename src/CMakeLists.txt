@@ -3,7 +3,7 @@
 #   core        -> (nothing)
 #   state       -> core
 #   lyrics      -> core
-#   classifier  -> core
+#   classifier  -> core, lyrics
 #   notifications -> core
 #   platform    -> core
 #   view        -> state
