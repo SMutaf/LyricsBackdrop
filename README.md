@@ -9,9 +9,9 @@ time with the music. The application runs quietly in the system tray and is
 designed to do almost nothing while no lyric line is changing.
 
 > Status: usable on Windows. Run `lyrics-wallpaper`, play a song, and the
-> lyrics appear on your wallpaper behind the desktop icons, with a tray icon
-> and a settings window. Searching for lyrics by hand and packaging are still
-> to come. See [Roadmap](#roadmap).
+> lyrics appear on your wallpaper behind the desktop icons, with a tray icon,
+> a settings window and a way to pick a different version by hand. Packaging
+> and the architecture notes are what is left. See [Roadmap](#roadmap).
 
 ## Platforms
 
@@ -111,8 +111,13 @@ build\debugin\lyrics-wallpaper.exe
 ```
 
 It puts an icon in the tray and nothing else. Play something and the lyrics
-appear on the desktop. The tray menu hides and shows them, opens the settings,
-and quits.
+appear on the desktop. The tray menu hides and shows them, searches for lyrics
+by hand, opens the settings, and quits.
+
+When the lyrics are missing or wrong, **Search lyrics manually** lists the
+versions the service knows about with their durations, says which one matches
+the track that is playing, and previews the words. What you choose is kept for
+that song for good, so it is only ever corrected once.
 
 Starting it a second time opens the settings of the copy already running.
 
@@ -238,7 +243,7 @@ directory automatically.
 11. **Windows wallpaper host** — the view on the desktop, behind the icons *(done)*
 12. **KDE Plasma wallpaper plugin** — the view inside the desktop shell *(written, not yet run)*
 13. **App layer** — tray icon, settings, first run, logging *(done)*
-14. Manual search and version picker
+14. **Manual search and version picker** — choosing a version by hand *(done)*
 15. Polish, documentation and packaging
 
 ## License
