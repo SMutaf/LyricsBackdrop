@@ -141,6 +141,19 @@ void LyricsViewModel::setWallpaperUrl(const QUrl& url) {
     emit wallpaperUrlChanged();
 }
 
+QColor LyricsViewModel::desktopColor() const {
+    return m_desktopColor;
+}
+
+void LyricsViewModel::setDesktopColor(const QColor& color) {
+    if (m_desktopColor == color) {
+        return;
+    }
+
+    m_desktopColor = color;
+    emit desktopColorChanged();
+}
+
 bool LyricsViewModel::isDesktopVisible() const {
     return m_desktopVisible;
 }

@@ -8,10 +8,11 @@ fetches time-synced lyrics and scrolls them across the desktop background in
 time with the music. The application runs quietly in the system tray and is
 designed to do almost nothing while no lyric line is changing.
 
-> Status: early development. The pipeline works end to end and the lyrics can
-> be seen scrolling in a window: run `lyrics-monitor --publish`, play a song,
-> and point `view-preview --socket` at it. Putting the view onto the wallpaper
-> itself is still to come. See [Roadmap](#roadmap).
+> Status: early development, and working end to end on Windows. Run
+> `lyrics-monitor --publish`, play a song, and `view-preview --socket
+> --desktop` puts the lyrics on the wallpaper behind the desktop icons. There
+> is still no tray icon, settings window or installer. See
+> [Roadmap](#roadmap).
 
 ## Platforms
 
@@ -149,7 +150,24 @@ build/debug/bin/view-preview --socket             # follow a running lyrics-moni
 | `--list-themes` | Print the themes that can be found and exit. |
 | `--wallpaper <path>` | Image to draw underneath, standing in for the user's wallpaper. |
 | `--state <playing\|paused\|stopped>` | Playback state for the placeholder song, for checking the paused and idle looks. |
+| `--desktop` | Put the view on the actual desktop, behind the icons, instead of in a window. Closing it puts the desktop back. |
 | `--screenshot <path>` | Save a picture of the window and exit. |
+
+### desktop-probe
+
+Windows only. Reports how the desktop is arranged and what the wallpaper host
+can see, and changes nothing. This is the first thing to run when the lyrics
+do not appear on the desktop.
+
+```
+build\debugin\desktop-probe.exe
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--dump` | Print the shell's windows as they actually are. Send this if attaching does not work on your machine. |
+| `--watch` | Keep running and report wallpaper changes, Explorer restarts and anything covering the screen as they happen. |
+| `--verbose` | Also print the platform code's own diagnostics. |
 
 ### media-monitor
 
@@ -188,7 +206,7 @@ directory automatically.
 8. **Notification service** — status routing, tray and wallpaper sinks *(partly done: the desktop notification sink arrives with the application layer)*
 9. **Lyrics state stream** — view contract, in-process and socket transports *(done)*
 10. **QML view** — scrolling lyrics, themes, readability layer *(done)*
-11. Windows wallpaper host
+11. **Windows wallpaper host** — the view on the desktop, behind the icons *(done)*
 12. KDE Plasma wallpaper plugin
 13. App layer: tray, settings, first run
 14. Manual search and version picker

@@ -7,6 +7,8 @@
 
 #include "core/enums.h"
 #include "core/lyrics_document.h"
+#include "platform/i_wallpaper_host.h"
+#include "platform/wallpaper_host_factory.h"
 #include "state/in_process_state_source.h"
 #include "state/local_socket_state_server.h"
 #include "state/local_socket_state_source.h"
@@ -26,6 +28,7 @@
 #include <QQmlContext>
 #include <QQuickItem>
 #include <QQuickView>
+#include <QRect>
 #include <QString>
 #include <QStringList>
 #include <QTextStream>
@@ -92,6 +95,10 @@ int main(int argc, char* argv[]) {
                        "file."),
         QStringLiteral("name"),
         QString::fromUtf8(lw::view::ThemeLoader::kDefaultThemeName));
+    const QCommandLineOption desktopOption(
+        QStringLiteral("desktop"),
+        QStringLiteral("Put the view on the actual desktop, behind the icons, instead of in "
+                       "a window. Closing it puts the desktop back."));
     const QCommandLineOption stateOption(
         QStringLiteral("state"),
         QStringLiteral("Playback state for the placeholder song: playing, paused or stopped. "
@@ -117,6 +124,7 @@ int main(int argc, char* argv[]) {
     parser.addOption(themeOption);
     parser.addOption(listThemesOption);
     parser.addOption(stateOption);
+    parser.addOption(desktopOption);
     parser.addOption(screenshotOption);
     parser.addOption(screenshotDelayOption);
     parser.process(app);
@@ -191,11 +199,18 @@ int main(int argc, char* argv[]) {
         demoTimer->start();
     }
 
+    // On the desktop the view is scenery rather than a window: no frame, no
+    // title, and nothing the user can drag.
+    const bool onDesktop = parser.isSet(desktopOption);
+
     QQuickView window;
     window.setTitle(QStringLiteral("lyrics-wallpaper view preview"));
     window.setResizeMode(QQuickView::SizeRootObjectToView);
-    window.setColor(QColor(0x20, 0x22, 0x28));
+    window.setColor(onDesktop ? QColor(Qt::black) : QColor(0x20, 0x22, 0x28));
     window.resize(1280, 720);
+    if (onDesktop) {
+        window.setFlags(Qt::FramelessWindowHint);
+    }
 
     // The view declares its data source as a required property, so it has to
     // be in place before the component is built rather than assigned after.
@@ -208,6 +223,44 @@ int main(int argc, char* argv[]) {
     }
 
     window.show();
+
+    std::unique_ptr<lw::platform::IWallpaperHost> wallpaperHost;
+    if (onDesktop) {
+        wallpaperHost = lw::platform::createWallpaperHost();
+        if (!wallpaperHost) {
+            out() << QStringLiteral("This platform does not place the view itself.") << Qt::endl;
+            return 1;
+        }
+
+        // The view draws the wallpaper itself, because it is sitting where
+        // the wallpaper would otherwise have been drawn.
+        const auto followWallpaper = [&model, &wallpaperHost] {
+            model.setWallpaperUrl(wallpaperHost->wallpaperImageUrl());
+            model.setDesktopColor(wallpaperHost->desktopColor());
+        };
+        followWallpaper();
+        QObject::connect(wallpaperHost.get(),
+                         &lw::platform::IWallpaperHost::wallpaperChanged,
+                         &app,
+                         followWallpaper);
+
+        model.setDesktopVisible(wallpaperHost->isDesktopVisible());
+        QObject::connect(wallpaperHost.get(),
+                         &lw::platform::IWallpaperHost::desktopVisibleChanged,
+                         &app,
+                         [&model](bool visible) { model.setDesktopVisible(visible); });
+
+        const QRect geometry = wallpaperHost->targetGeometry();
+        window.setGeometry(geometry);
+
+        if (!wallpaperHost->attach(&window)) {
+            out() << QStringLiteral("Could not place the view on the desktop:") << Qt::endl
+                  << wallpaperHost->diagnostics() << Qt::endl;
+            return 1;
+        }
+
+        out() << wallpaperHost->diagnostics() << Qt::endl;
+    }
 
     if (parser.isSet(screenshotOption)) {
         const QString path = parser.value(screenshotOption);

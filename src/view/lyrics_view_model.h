@@ -3,6 +3,7 @@
 #include "core/enums.h"
 #include "view/theme.h"
 
+#include <QColor>
 #include <QObject>
 #include <QString>
 #include <QStringList>
@@ -50,6 +51,12 @@ class LyricsViewModel : public QObject {
     // correct for a window that is already sitting on the desktop.
     Q_PROPERTY(QUrl wallpaperUrl READ wallpaperUrl WRITE setWallpaperUrl NOTIFY wallpaperUrlChanged)
 
+    // What is behind the wallpaper image, and the whole background when
+    // there is no image at all. A desktop set to a plain colour is common,
+    // and drawing black over it would be as wrong as drawing nothing.
+    Q_PROPERTY(
+        QColor desktopColor READ desktopColor WRITE setDesktopColor NOTIFY desktopColorChanged)
+
     // False while something covers the desktop. Everything that animates
     // stops, because animating what nobody can see is the one thing this
     // application must never spend a frame on.
@@ -84,6 +91,9 @@ public:
     [[nodiscard]] QUrl wallpaperUrl() const;
     void setWallpaperUrl(const QUrl& url);
 
+    [[nodiscard]] QColor desktopColor() const;
+    void setDesktopColor(const QColor& color);
+
     [[nodiscard]] bool isDesktopVisible() const;
     void setDesktopVisible(bool visible);
 
@@ -98,6 +108,7 @@ signals:
     void lyricsVisibleChanged();
     void connectedChanged();
     void wallpaperUrlChanged();
+    void desktopColorChanged();
     void desktopVisibleChanged();
 
 private:
@@ -112,6 +123,7 @@ private:
     bool m_synced = false;
 
     QUrl m_wallpaperUrl;
+    QColor m_desktopColor = Qt::transparent;
     bool m_desktopVisible = true;
 };
 

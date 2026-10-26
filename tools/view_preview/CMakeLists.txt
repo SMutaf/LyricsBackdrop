@@ -10,6 +10,7 @@ target_link_libraries(view-preview PRIVATE
     Qt6::Gui
     Qt6::Quick
     lw::core
+    lw::platform
     lw::state
     lw::view
     lw::warnings

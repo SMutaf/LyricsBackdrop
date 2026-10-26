@@ -39,9 +39,19 @@ Item {
         }
     }
 
-    // The user's own wallpaper, as the bottom layer. Without one the view
-    // stays transparent, which is right for something already sitting on the
-    // desktop.
+    // The colour behind the wallpaper, which is the whole background when the
+    // desktop is set to a plain colour rather than a picture. Transparent
+    // until a wallpaper host says otherwise, which is right for the window
+    // the view is developed in.
+    Rectangle {
+        anchors.fill: parent
+        color: root.lyrics.desktopColor
+        visible: color.a > 0
+    }
+
+    // The user's own wallpaper, drawn over that colour. The view is sitting
+    // where the wallpaper would otherwise have been drawn, so it has to draw
+    // it again.
     Image {
         id: wallpaper
 

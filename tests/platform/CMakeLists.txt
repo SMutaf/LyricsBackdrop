@@ -11,4 +11,12 @@ if(WIN32)
         SOURCES tst_windows_media_source.cpp
         LIBS lw::core lw::platform
     )
+
+    # This one talks to the real shell. It changes nothing and shows nothing,
+    # but it is the only way to find out that a new Windows build has
+    # rearranged the desktop again.
+    lw_add_test(tst_wallpaper_host
+        SOURCES tst_wallpaper_host.cpp
+        LIBS lw::core lw::platform
+    )
 endif()
