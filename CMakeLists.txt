@@ -29,7 +29,9 @@ include(CompilerWarnings)
 include(Sanitizers)
 include(LwModule)
 
-set(LW_QT_COMPONENTS Core Gui Quick Network Sql)
+# Widgets is needed for one thing only: the tray icon and its menu, which
+# have no equivalent anywhere else in Qt.
+set(LW_QT_COMPONENTS Core Gui Quick QuickControls2 Network Sql Widgets)
 if(LW_BUILD_TESTS)
     list(APPEND LW_QT_COMPONENTS Test)
 endif()

@@ -53,6 +53,10 @@ signals:
     void wallpaperChanged();
     void desktopVisibleChanged(bool visible);
     void targetGeometryChanged();
+
+    // The machine woke from sleep. Whatever the playback clock believed is
+    // meaningless now, and the player will say where the song really is.
+    void systemResumed();
 };
 
 }  // namespace lw::platform

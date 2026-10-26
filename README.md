@@ -8,11 +8,10 @@ fetches time-synced lyrics and scrolls them across the desktop background in
 time with the music. The application runs quietly in the system tray and is
 designed to do almost nothing while no lyric line is changing.
 
-> Status: early development, and working end to end on Windows. Run
-> `lyrics-monitor --publish`, play a song, and `view-preview --socket
-> --desktop` puts the lyrics on the wallpaper behind the desktop icons. There
-> is still no tray icon, settings window or installer. See
-> [Roadmap](#roadmap).
+> Status: usable on Windows. Run `lyrics-wallpaper`, play a song, and the
+> lyrics appear on your wallpaper behind the desktop icons, with a tray icon
+> and a settings window. Searching for lyrics by hand and packaging are still
+> to come. See [Roadmap](#roadmap).
 
 ## Platforms
 
@@ -104,6 +103,29 @@ docs/           Architecture, packaging and the KDE plugin
 
 `core` and `lyrics` never include platform headers; CMake selects exactly one
 platform backend per build.
+
+## Running it
+
+```
+build\debugin\lyrics-wallpaper.exe
+```
+
+It puts an icon in the tray and nothing else. Play something and the lyrics
+appear on the desktop. The tray menu hides and shows them, opens the settings,
+and quits.
+
+Starting it a second time opens the settings of the copy already running.
+
+| Where things are kept | |
+| --- | --- |
+| Settings | the configuration directory, as `settings.json` |
+| Lyrics cache | the application data directory, as `lyrics-cache.sqlite` |
+| Log | beside the cache, rotated and kept for a few files |
+
+Settings and the cache are deliberately apart: emptying the cache, which the
+settings window offers, can never touch a setting.
+
+`--verbose` logs everything, including each request made.
 
 ## Debug tools
 
@@ -215,7 +237,7 @@ directory automatically.
 10. **QML view** — scrolling lyrics, themes, readability layer *(done)*
 11. **Windows wallpaper host** — the view on the desktop, behind the icons *(done)*
 12. **KDE Plasma wallpaper plugin** — the view inside the desktop shell *(written, not yet run)*
-13. App layer: tray, settings, first run
+13. **App layer** — tray icon, settings, first run, logging *(done)*
 14. Manual search and version picker
 15. Polish, documentation and packaging
 

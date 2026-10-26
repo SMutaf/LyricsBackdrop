@@ -34,6 +34,10 @@ signals:
     // A monitor was added, removed or resized.
     void displaysChanged();
 
+    // The machine has woken from sleep. Everything the playback clock
+    // believed about where the song had reached is meaningless now.
+    void systemResumed();
+
 private:
     class Impl;
     std::unique_ptr<Impl> m_impl;

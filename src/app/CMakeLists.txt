@@ -1,7 +1,55 @@
 # Composition root: the only place that creates modules and wires them
-# together. It also owns the tray icon, settings window and settings storage.
+# together. It also owns the tray icon, the settings window and the settings
+# themselves.
+#
+# Built as a library with a thin executable on top, so that the parts worth
+# testing on their own, settings above all, can be.
+lw_add_module(app
+    SOURCES
+        settings.h
+        settings.cpp
+        settings_window.h
+        settings_window.cpp
+        single_instance.h
+        single_instance.cpp
+        logging.h
+        logging.cpp
+        tray_icon.h
+        tray_icon.cpp
+        tray_notification_sink.h
+        tray_notification_sink.cpp
+        desktop_view.h
+        desktop_view.cpp
+        application.h
+        application.cpp
+    PUBLIC_LIBS
+        Qt6::Core
+        Qt6::Gui
+        Qt6::Quick
+        Qt6::Widgets
+        lw::classifier
+        lw::core
+        lw::lyrics
+        lw::notifications
+        lw::platform
+        lw::state
+        lw::view
+)
 
-qt_add_executable(lyrics-wallpaper
+target_compile_definitions(lw_app PRIVATE
+    LW_VERSION="${PROJECT_VERSION}"
+)
+
+qt_add_resources(lw_app "lw_app_qml"
+    PREFIX "/lw/app"
+    BASE "qml"
+    FILES
+        qml/SettingsWindow.qml
+)
+
+# WIN32 so that starting it does not flash a console window: everything it
+# has to say goes to the log file and the tray.
+qt_add_executable(lyrics-wallpaper WIN32
     main.cpp
 )
 
@@ -10,15 +58,8 @@ target_compile_definitions(lyrics-wallpaper PRIVATE
 )
 
 target_link_libraries(lyrics-wallpaper PRIVATE
-    Qt6::Core
-    Qt6::Gui
-    lw::core
-    lw::state
-    lw::lyrics
-    lw::classifier
-    lw::notifications
-    lw::platform
-    lw::view
+    Qt6::Widgets
+    lw::app
     lw::warnings
     lw::sanitizers
 )

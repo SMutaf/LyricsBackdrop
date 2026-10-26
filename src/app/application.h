@@ -1,0 +1,143 @@
+#pragma once
+
+#include "app/settings.h"
+#include "app/single_instance.h"
+#include "classifier/content_class.h"
+#include "core/lyrics_result.h"
+#include "core/monotonic_clock.h"
+#include "core/status_event.h"
+#include "core/track_info.h"
+#include "notifications/notification_service.h"
+#include "notifications/tray_status_sink.h"
+#include "notifications/wallpaper_status_sink.h"
+#include "state/lyrics_state_publisher.h"
+#include "view/theme.h"
+#include "view/theme_loader.h"
+
+#include <QObject>
+#include <QString>
+#include <QtGlobal>
+
+#include <memory>
+
+namespace lw::classifier {
+class ContentClassifier;
+class MusicBrainzClient;
+}  // namespace lw::classifier
+
+namespace lw::core {
+class IMediaSource;
+class ManualOffsetProvider;
+class PlaybackClock;
+class SyncEngine;
+}  // namespace lw::core
+
+namespace lw::lyrics {
+class CachingLyricsProvider;
+class LrclibClient;
+class ProviderChain;
+}  // namespace lw::lyrics
+
+namespace lw::platform {
+class IAutostart;
+class IWallpaperHost;
+}  // namespace lw::platform
+
+namespace lw::state {
+class InProcessStateSource;
+class LocalSocketStateServer;
+}  // namespace lw::state
+
+namespace lw::view {
+class LyricsViewModel;
+}  // namespace lw::view
+
+namespace lw::app {
+
+class DesktopView;
+class TrayIcon;
+
+// The composition root: the one place that creates every module and connects
+// them to each other.
+//
+// Nothing else in the application knows what anything else is made of. A
+// module is swapped by changing the line here that builds it, which is the
+// point of every interface in the modules below.
+//
+// Reading it top to bottom is the quickest description of how the application
+// works: what is playing goes to the clock and the engine, the track goes to
+// the lyrics providers and the classifier, what comes back goes to the engine
+// and the notifications, and all of it ends up in the state the view reads.
+class Application : public QObject {
+    Q_OBJECT
+
+public:
+    explicit Application(QObject* parent = nullptr);
+    ~Application() override;
+
+    // Builds everything and starts it. False means the application should
+    // exit, which happens when another copy is already running.
+    [[nodiscard]] bool start();
+
+    [[nodiscard]] Settings& settings();
+
+public slots:
+    void showSettings();
+    void showManualSearch();
+    void toggleLyricsVisible();
+    void clearCache();
+    void quit();
+
+private:
+    void buildMedia();
+    void buildLyrics();
+    void buildNotifications();
+    void buildView();
+    void applySettings();
+    void applyTheme();
+
+    void onTrackChanged(const core::TrackInfo& track);
+    void onLyricsReady(quint64 requestId, const core::LyricsResult& result);
+    void onLookupFailed(quint64 requestId, const core::StatusEvent& status);
+    void onClassified(quint64 requestId, classifier::ContentClass result);
+    void onSystemResumed();
+
+    core::MonotonicClock m_clock;
+    Settings m_settings;
+    SingleInstance m_instance;
+
+    std::unique_ptr<core::IMediaSource> m_mediaSource;
+    std::unique_ptr<core::PlaybackClock> m_playbackClock;
+    std::unique_ptr<core::SyncEngine> m_engine;
+    std::unique_ptr<core::ManualOffsetProvider> m_offset;
+
+    std::unique_ptr<lyrics::LrclibClient> m_lrclib;
+    std::unique_ptr<lyrics::ProviderChain> m_chain;
+    std::unique_ptr<lyrics::CachingLyricsProvider> m_lyrics;
+
+    std::unique_ptr<classifier::MusicBrainzClient> m_musicBrainz;
+    std::unique_ptr<classifier::ContentClassifier> m_classifier;
+
+    notifications::NotificationService m_notifications;
+    notifications::TrayStatusSink m_traySink;
+    notifications::WallpaperStatusSink m_wallpaperSink;
+
+    state::LyricsStatePublisher m_publisher;
+    std::unique_ptr<state::InProcessStateSource> m_stateSource;
+    std::unique_ptr<state::LocalSocketStateServer> m_stateServer;
+
+    view::ThemeLoader m_themeLoader;
+    std::unique_ptr<view::LyricsViewModel> m_viewModel;
+    std::unique_ptr<DesktopView> m_desktopView;
+    std::unique_ptr<platform::IWallpaperHost> m_wallpaperHost;
+    std::unique_ptr<platform::IAutostart> m_autostart;
+
+    std::unique_ptr<TrayIcon> m_tray;
+
+    // Every lookup carries an id, so an answer for a song that is no longer
+    // playing is recognised as stale and dropped.
+    quint64 m_nextRequestId = 1;
+    quint64 m_currentRequestId = 0;
+};
+
+}  // namespace lw::app

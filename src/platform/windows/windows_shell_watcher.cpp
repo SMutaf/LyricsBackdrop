@@ -106,6 +106,15 @@ private:
             emit m_owner.displaysChanged();
             return true;
 
+        case WM_POWERBROADCAST:
+            // Only a resume is interesting. Going to sleep needs nothing
+            // doing: nothing runs while the machine is asleep.
+            if (wParam == PBT_APMRESUMEAUTOMATIC || wParam == PBT_APMRESUMESUSPEND) {
+                qCInfo(logShell) << "the machine woke from sleep";
+                emit m_owner.systemResumed();
+            }
+            return false;
+
         case WM_THEMECHANGED:
             // A theme carries a wallpaper with it, and the setting change
             // that would otherwise say so does not always follow.

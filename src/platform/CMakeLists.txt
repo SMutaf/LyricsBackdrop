@@ -11,6 +11,7 @@
 set(LW_PLATFORM_SOURCES
     media_source_factory.h
     wallpaper_host_factory.h
+    i_autostart.h
     i_wallpaper_host.h
     player_selector.h
     player_selector.cpp
@@ -24,6 +25,7 @@ if(WIN32)
         windows/windows_media_source.h
         windows/windows_media_source.cpp
         windows/wallpaper_host_factory_windows.cpp
+        windows/autostart_windows.cpp
         windows/desktop_hierarchy.h
         windows/desktop_hierarchy.cpp
         windows/windows_shell_watcher.h
@@ -46,6 +48,7 @@ elseif(UNIX AND NOT APPLE)
         linux/wallpaper_host_factory_linux.cpp
         linux/kde_wallpaper_host.h
         linux/kde_wallpaper_host.cpp
+        linux/autostart_linux.cpp
     )
     set(LW_PLATFORM_LIBS Qt6::Core Qt6::Gui Qt6::DBus lw::core)
 else()

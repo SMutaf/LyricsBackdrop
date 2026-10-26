@@ -1,0 +1,414 @@
+#include "app/application.h"
+
+#include "app/desktop_view.h"
+#include "app/logging.h"
+#include "app/settings_window.h"
+#include "app/tray_icon.h"
+#include "app/tray_notification_sink.h"
+#include "classifier/content_classifier.h"
+#include "classifier/musicbrainz_client.h"
+#include "core/composite_offset_provider.h"
+#include "core/i_media_source.h"
+#include "core/manual_offset_provider.h"
+#include "core/playback_clock.h"
+#include "core/sync_engine.h"
+#include "lyrics/caching_lyrics_provider.h"
+#include "lyrics/lrclib_client.h"
+#include "lyrics/provider_chain.h"
+#include "notifications/status_notices.h"
+#include "platform/i_autostart.h"
+#include "platform/i_wallpaper_host.h"
+#include "platform/media_source_factory.h"
+#include "platform/wallpaper_host_factory.h"
+#include "state/in_process_state_source.h"
+#include "state/local_socket_state_server.h"
+#include "view/lyrics_view_model.h"
+
+#include <QCoreApplication>
+#include <QDir>
+#include <QGuiApplication>
+#include <QJsonObject>
+#include <QLoggingCategory>
+#include <QScreen>
+#include <QStandardPaths>
+
+namespace lw::app {
+namespace {
+
+Q_LOGGING_CATEGORY(logApp, "lw.app")
+
+// Merges the user's adjustments over a theme file. A setting the user never
+// touched is absent from the overrides, so the theme's own value survives.
+[[nodiscard]] QJsonObject mergeTheme(const QJsonObject& theme, const QJsonObject& overrides) {
+    QJsonObject merged = theme;
+
+    for (auto section = overrides.constBegin(); section != overrides.constEnd(); ++section) {
+        QJsonObject target = merged.value(section.key()).toObject();
+        const QJsonObject source = section.value().toObject();
+        for (auto entry = source.constBegin(); entry != source.constEnd(); ++entry) {
+            target.insert(entry.key(), entry.value());
+        }
+        merged.insert(section.key(), target);
+    }
+
+    return merged;
+}
+
+[[nodiscard]] QString cachePath() {
+    const QString directory = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    return QDir(directory).filePath(QStringLiteral("lyrics-cache.sqlite"));
+}
+
+}  // namespace
+
+Application::Application(QObject* parent) : QObject(parent) {}
+
+Application::~Application() = default;
+
+Settings& Application::settings() {
+    return m_settings;
+}
+
+bool Application::start() {
+    // One copy only. A second launch opens the settings of the one already
+    // running rather than adding another set of lyrics to the desktop.
+    if (!m_instance.claim(SingleInstance::defaultName())) {
+        qCInfo(logApp) << "another copy is already running";
+        return false;
+    }
+    connect(&m_instance, &SingleInstance::secondInstanceStarted, this, &Application::showSettings);
+
+    m_settings.load(Settings::defaultPath());
+    connect(&m_settings, &Settings::changed, this, &Application::applySettings);
+
+    m_autostart = platform::createAutostart();
+
+    buildMedia();
+    buildLyrics();
+    buildNotifications();
+    buildView();
+
+    applySettings();
+
+    if (m_mediaSource) {
+        m_mediaSource->start();
+    } else {
+        qCWarning(logApp) << "no media source on this platform; nothing will be detected";
+    }
+
+    return true;
+}
+
+void Application::buildMedia() {
+    m_mediaSource = platform::createMediaSource(m_clock, m_settings.preferredPlayer());
+    m_playbackClock = std::make_unique<core::PlaybackClock>(m_clock);
+    m_engine = std::make_unique<core::SyncEngine>(*m_playbackClock);
+    m_offset = std::make_unique<core::ManualOffsetProvider>();
+
+    m_engine->setOffsetProvider(m_offset.get());
+
+    if (m_mediaSource) {
+        connect(m_mediaSource.get(),
+                &core::IMediaSource::playbackStateChanged,
+                this,
+                [this](core::PlaybackState state) {
+                    m_playbackClock->setPlaybackState(state);
+                    m_publisher.setPlaybackState(state);
+                });
+
+        connect(m_mediaSource.get(),
+                &core::IMediaSource::positionUpdated,
+                this,
+                [this](qint64 positionMs, qint64 sampledAtMs) {
+                    m_playbackClock->applySample(positionMs, sampledAtMs);
+                });
+
+        connect(m_mediaSource.get(),
+                &core::IMediaSource::trackChanged,
+                this,
+                &Application::onTrackChanged);
+    }
+
+    connect(m_engine.get(), &core::SyncEngine::activeLineChanged, this, [this](int index) {
+        m_publisher.setActiveLineIndex(index);
+    });
+
+    connect(m_engine.get(),
+            &core::SyncEngine::lyricsReady,
+            this,
+            [this](const core::LyricsDocument& document) { m_publisher.setLyrics(document); });
+
+    connect(m_engine.get(), &core::SyncEngine::lyricsUnavailable, this, [this] {
+        m_publisher.setLyrics(core::LyricsDocument{});
+    });
+}
+
+void Application::buildLyrics() {
+    m_lrclib = std::make_unique<lyrics::LrclibClient>();
+    m_chain = std::make_unique<lyrics::ProviderChain>();
+    m_chain->addProvider(m_lrclib.get());
+
+    // The cache wraps the chain rather than sitting inside it: only a wrapper
+    // can both answer a lookup before it is made and record what came back.
+    m_lyrics = std::make_unique<lyrics::CachingLyricsProvider>(*m_chain, cachePath());
+
+    connect(m_lyrics.get(), &core::ILyricsProvider::resultReady, this, &Application::onLyricsReady);
+    connect(
+        m_lyrics.get(), &core::ILyricsProvider::requestFailed, this, &Application::onLookupFailed);
+
+    m_musicBrainz = std::make_unique<classifier::MusicBrainzClient>(m_clock);
+    m_classifier = std::make_unique<classifier::ContentClassifier>();
+    m_classifier->setMusicLookup(m_musicBrainz.get());
+
+    connect(m_classifier.get(),
+            &classifier::ContentClassifier::classified,
+            this,
+            &Application::onClassified);
+}
+
+void Application::buildNotifications() {
+    m_notifications.addSink(&m_traySink);
+    m_notifications.addSink(&m_wallpaperSink);
+
+    connect(&m_notifications,
+            &notifications::NotificationService::manualSearchRequested,
+            this,
+            [this](const core::TrackInfo&) { showManualSearch(); });
+
+    connect(&m_notifications,
+            &notifications::NotificationService::artistMuted,
+            this,
+            [this](const QString& artist) { m_settings.muteArtist(artist); });
+
+    // The wallpaper sink holds text; the stream carries it to whatever is
+    // drawing, here or in another process.
+    connect(
+        &m_wallpaperSink,
+        &notifications::WallpaperStatusSink::transientMessageChanged,
+        this,
+        [this](const QString& message) { m_publisher.setStatus(message, m_wallpaperSink.tags()); });
+    connect(&m_wallpaperSink,
+            &notifications::WallpaperStatusSink::tagsChanged,
+            this,
+            [this](const QStringList& tags) {
+                m_publisher.setStatus(m_wallpaperSink.transientMessage(), tags);
+            });
+}
+
+void Application::buildView() {
+    m_stateSource = std::make_unique<state::InProcessStateSource>(m_publisher);
+    m_viewModel = std::make_unique<view::LyricsViewModel>(*m_stateSource);
+
+    // Served on a socket as well, for a view that runs in the desktop shell
+    // rather than here. Costing nothing when nobody connects is what makes it
+    // reasonable to always offer.
+    m_stateServer = std::make_unique<state::LocalSocketStateServer>(m_publisher);
+    if (!m_stateServer->listen(state::LocalSocketStateServer::defaultSocketName())) {
+        qCWarning(logApp) << "the state is not being served; a wallpaper plugin cannot connect";
+    }
+
+    m_wallpaperHost = platform::createWallpaperHost();
+
+    m_tray = std::make_unique<TrayIcon>();
+    if (!m_tray->show()) {
+        qCWarning(logApp) << "no tray icon, so the menu cannot be reached";
+    }
+
+    connect(m_tray.get(), &TrayIcon::settingsRequested, this, &Application::showSettings);
+    connect(m_tray.get(), &TrayIcon::manualSearchRequested, this, &Application::showManualSearch);
+    connect(
+        m_tray.get(), &TrayIcon::toggleLyricsRequested, this, &Application::toggleLyricsVisible);
+    connect(m_tray.get(), &TrayIcon::quitRequested, this, &Application::quit);
+
+    connect(&m_traySink,
+            &notifications::TrayStatusSink::tooltipChanged,
+            this,
+            [this](const QString& tooltip) { m_tray->setTooltip(tooltip); });
+
+    // The sink the notification service has been routing to since it was
+    // written. Everything about when to show one is already decided by then.
+    auto* alertSink = new TrayNotificationSink(*m_tray, this);
+    m_notifications.addSink(alertSink);
+    connect(alertSink,
+            &notifications::IStatusSink::manualSearchRequested,
+            this,
+            [this](const core::TrackInfo&) { showManualSearch(); });
+
+    m_desktopView = std::make_unique<DesktopView>(*m_viewModel, m_wallpaperHost.get(), this);
+
+    QString reason;
+    if (!m_desktopView->show(reason)) {
+        // On KDE this is expected: the view there is a plugin the shell
+        // loads, and the first run explains how to choose it.
+        qCInfo(logApp) << "the lyrics are not on a window here:" << reason;
+    }
+
+    if (m_wallpaperHost) {
+        connect(m_wallpaperHost.get(),
+                &platform::IWallpaperHost::systemResumed,
+                this,
+                &Application::onSystemResumed);
+
+        m_publisher.setDesktopVisible(m_wallpaperHost->isDesktopVisible());
+        connect(m_wallpaperHost.get(),
+                &platform::IWallpaperHost::desktopVisibleChanged,
+                this,
+                [this](bool visible) { m_publisher.setDesktopVisible(visible); });
+    }
+}
+
+void Application::applySettings() {
+    m_offset->setOffsetMs(m_settings.manualOffsetMs());
+
+    m_notifications.setAlertsEnabled(m_settings.notificationsEnabled());
+    m_notifications.setMutedArtists(m_settings.mutedArtists());
+
+    m_publisher.setLyricsVisible(m_settings.lyricsVisible());
+    if (m_tray) {
+        m_tray->setLyricsVisible(m_settings.lyricsVisible());
+    }
+
+    if (m_autostart && m_autostart->isEnabled() != m_settings.startOnLogin()) {
+        if (!m_autostart->setEnabled(m_settings.startOnLogin())) {
+            qCWarning(logApp) << "could not change the login entry at" << m_autostart->describe();
+        }
+    }
+
+    // The screen the lyrics go on, the primary one unless the user said
+    // otherwise.
+    if (m_desktopView) {
+        QScreen* chosen = nullptr;
+        if (!m_settings.screenName().isEmpty()) {
+            const QList<QScreen*> screens = QGuiApplication::screens();
+            for (QScreen* screen : screens) {
+                if (screen->name() == m_settings.screenName()) {
+                    chosen = screen;
+                    break;
+                }
+            }
+        }
+        m_desktopView->setScreen(chosen);
+    }
+
+    applyTheme();
+
+    // Written as it changes rather than on exit, so a crash or a power cut
+    // does not lose what the user just chose.
+    const bool saved = m_settings.save();
+    Q_UNUSED(saved)
+}
+
+void Application::applyTheme() {
+    const QString name = m_settings.themeName().isEmpty()
+                             ? QString::fromUtf8(view::ThemeLoader::kDefaultThemeName)
+                             : m_settings.themeName();
+
+    const QJsonObject theme = m_themeLoader.loadByName(name);
+    m_publisher.setTheme(mergeTheme(theme, m_settings.themeOverrides()));
+}
+
+void Application::onTrackChanged(const core::TrackInfo& track) {
+    if (m_currentRequestId != 0) {
+        m_lyrics->cancel(m_currentRequestId);
+        m_classifier->cancel(m_currentRequestId);
+    }
+
+    // The estimate kept from the previous song means nothing for this one.
+    m_playbackClock->reset();
+    m_engine->setTrack(track);
+    m_notifications.setCurrentTrack(track);
+    m_publisher.beginTrack(track);
+    m_traySink.trackChanged(track);
+
+    if (track.isEmpty()) {
+        m_currentRequestId = 0;
+        m_engine->clearLyrics();
+        return;
+    }
+
+    m_currentRequestId = m_nextRequestId++;
+
+    // Both run at once. Whether this is music decides only whether the user
+    // is told that nothing was found, so it never holds the lookup up.
+    m_classifier->classify(m_currentRequestId, track);
+    m_lyrics->request(m_currentRequestId, track);
+}
+
+void Application::onLyricsReady(quint64 requestId, const core::LyricsResult& result) {
+    if (requestId != m_currentRequestId) {
+        return;  // an answer for a song that is no longer playing
+    }
+
+    m_engine->setLyrics(result);
+
+    if (const auto status = notifications::statusForResult(m_engine->track(), result)) {
+        m_notifications.report(*status);
+    }
+}
+
+void Application::onLookupFailed(quint64 requestId, const core::StatusEvent& status) {
+    if (requestId != m_currentRequestId) {
+        return;
+    }
+
+    m_engine->clearLyrics();
+    m_notifications.report(status);
+}
+
+void Application::onClassified(quint64 requestId, classifier::ContentClass result) {
+    if (requestId != m_currentRequestId) {
+        return;
+    }
+
+    m_notifications.setContentClass(result);
+}
+
+void Application::onSystemResumed() {
+    // The machine has been asleep. Whatever the clock thought the position
+    // was is meaningless now, and the player will say where it really is.
+    qCInfo(logApp) << "resumed from sleep; starting the position again";
+    m_playbackClock->reset();
+}
+
+void Application::showSettings() {
+    // Built the first time it is asked for: a window nobody opens costs
+    // nothing until they do.
+    static std::unique_ptr<SettingsWindow> window;
+    if (!window) {
+        window = std::make_unique<SettingsWindow>(
+            m_settings, m_autostart.get(), m_themeLoader.availableThemes());
+        connect(window.get(), &SettingsWindow::clearCacheRequested, this, &Application::clearCache);
+    }
+
+    window->show();
+}
+
+void Application::showManualSearch() {
+    // The search window is the next step. Until it exists, the settings are
+    // the only window there is, and leaving the menu item doing nothing at
+    // all would be worse than opening the wrong thing.
+    qCInfo(logApp) << "the manual search window is not built yet";
+    showSettings();
+}
+
+void Application::toggleLyricsVisible() {
+    m_settings.setLyricsVisible(!m_settings.lyricsVisible());
+}
+
+void Application::clearCache() {
+    qCInfo(logApp) << "emptying the lyrics cache";
+    m_lyrics->clearCache();
+}
+
+void Application::quit() {
+    const bool saved = m_settings.save();
+    Q_UNUSED(saved)
+
+    if (m_mediaSource) {
+        m_mediaSource->stop();
+    }
+
+    QCoreApplication::quit();
+}
+
+}  // namespace lw::app

@@ -47,6 +47,10 @@ WindowsWallpaperHost::WindowsWallpaperHost(QObject* parent)
     connect(m_shellWatcher.get(), &WindowsShellWatcher::displaysChanged, this, [this] {
         applyGeometry();
     });
+    connect(m_shellWatcher.get(),
+            &WindowsShellWatcher::systemResumed,
+            this,
+            &IWallpaperHost::systemResumed);
 
     connect(m_fullscreenWatcher.get(),
             &FullscreenWatcher::desktopVisibleChanged,

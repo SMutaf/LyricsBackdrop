@@ -43,6 +43,7 @@ function(lw_add_test name)
     endif()
 endfunction()
 
+add_subdirectory(app)
 add_subdirectory(classifier)
 add_subdirectory(core)
 add_subdirectory(lyrics)
