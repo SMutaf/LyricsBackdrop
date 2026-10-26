@@ -50,7 +50,7 @@ private slots:
     void keepsOnlyAsManyOldLogsAsItSaid();
     void rotatingWithNoLogIsHarmless();
 
-    void readsAndWritesTheLoginEntry();
+    void readsTheLoginEntry();
     void describesWhereTheLoginEntryLives();
 
 private:
@@ -170,23 +170,17 @@ void TestAppServices::rotatingWithNoLogIsHarmless() {
     QVERIFY(true);
 }
 
-void TestAppServices::readsAndWritesTheLoginEntry() {
+void TestAppServices::readsTheLoginEntry() {
     const std::unique_ptr<lw::platform::IAutostart> autostart = lw::platform::createAutostart();
     QVERIFY(autostart != nullptr);
 
-    const bool before = autostart->isEnabled();
-
-    // Turned on and off again, so the machine running the tests is left as it
-    // was found.
-    if (autostart->setEnabled(true)) {
-        QVERIFY(autostart->isEnabled());
-        QVERIFY(autostart->setEnabled(false));
-        QVERIFY(!autostart->isEnabled());
-    }
-
-    if (before) {
-        QVERIFY(autostart->setEnabled(true));
-    }
+    // Read only, deliberately. Turning the real entry on here would write
+    // this test's own path into it, and turning it off again would not undo
+    // that for anyone who had it on: their login would point at a test
+    // binary. What writing does is covered against a throwaway location in
+    // tst_autostart.
+    const bool enabled = autostart->isEnabled();
+    QCOMPARE(autostart->isEnabled(), enabled);
 }
 
 void TestAppServices::describesWhereTheLoginEntryLives() {

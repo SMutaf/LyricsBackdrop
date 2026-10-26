@@ -7,6 +7,7 @@
 #include <QString>
 
 #include <memory>
+#include <utility>
 
 namespace lw::platform {
 namespace {
@@ -29,13 +30,15 @@ const QString kEntryName = QStringLiteral("lyrics-wallpaper");
 
 class WindowsAutostart final : public IAutostart {
 public:
+    explicit WindowsAutostart(QString runKey) : m_runKey(std::move(runKey)) {}
+
     [[nodiscard]] bool isEnabled() const override {
-        const QSettings run(kRunKey, QSettings::NativeFormat);
+        const QSettings run(m_runKey, QSettings::NativeFormat);
         return !run.value(kEntryName).toString().isEmpty();
     }
 
     bool setEnabled(bool enabled) override {
-        QSettings run(kRunKey, QSettings::NativeFormat);
+        QSettings run(m_runKey, QSettings::NativeFormat);
 
         if (enabled) {
             run.setValue(kEntryName, quotedExecutablePath());
@@ -53,14 +56,21 @@ public:
     }
 
     [[nodiscard]] QString describe() const override {
-        return QStringLiteral(R"(%1\%2)").arg(kRunKey, kEntryName);
+        return QStringLiteral(R"(%1\%2)").arg(m_runKey, kEntryName);
     }
+
+private:
+    QString m_runKey;
 };
 
 }  // namespace
 
 std::unique_ptr<IAutostart> createAutostart() {
-    return std::make_unique<WindowsAutostart>();
+    return std::make_unique<WindowsAutostart>(kRunKey);
+}
+
+std::unique_ptr<IAutostart> createAutostartIn(const QString& location) {
+    return std::make_unique<WindowsAutostart>(location);
 }
 
 }  // namespace lw::platform

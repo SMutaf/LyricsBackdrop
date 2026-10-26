@@ -59,6 +59,29 @@ if(LW_BUILD_TESTS)
     add_subdirectory(tests)
 endif()
 
+# Installing. The destinations follow the platform's conventions, which is
+# what lets a distribution package this without patching anything; see
+# docs/packaging.md.
+include(GNUInstallDirs)
+
+install(TARGETS lyrics-wallpaper
+    RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
+    BUNDLE DESTINATION .)
+
+# Themes are data the user may add to, so they go where data goes rather than
+# beside the binary. The application also carries a copy of the default theme
+# inside it, so it draws something even when nothing is installed.
+install(DIRECTORY themes/
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/lyrics-wallpaper/themes"
+    FILES_MATCHING PATTERN "*.json")
+
+if(UNIX AND NOT APPLE)
+    # So the application appears in the launcher rather than only in a
+    # terminal.
+    install(FILES packaging/lyrics-wallpaper.desktop
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
+endif()
+
 message(STATUS "lyrics-wallpaper ${PROJECT_VERSION}")
 message(STATUS "  Qt version:        ${Qt6_VERSION}")
 message(STATUS "  Build type:        ${CMAKE_BUILD_TYPE}")

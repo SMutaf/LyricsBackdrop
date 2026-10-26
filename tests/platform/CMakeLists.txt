@@ -12,6 +12,13 @@ lw_add_test(tst_plasma_wallpaper_config
     LIBS lw::core lw::platform
 )
 
+# Both backends write a login entry; the test aims whichever one was
+# compiled at a throwaway location rather than at the real one.
+lw_add_test(tst_autostart
+    SOURCES tst_autostart.cpp
+    LIBS lw::core lw::platform
+)
+
 # Only the backend that CMake compiled has a source to exercise.
 if(WIN32)
     lw_add_test(tst_windows_media_source

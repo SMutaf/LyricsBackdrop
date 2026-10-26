@@ -10,6 +10,7 @@
 #include <QString>
 
 #include <memory>
+#include <utility>
 
 namespace lw::platform {
 namespace {
@@ -19,25 +20,27 @@ Q_LOGGING_CATEGORY(logAutostart, "lw.platform.autostart")
 const QString kFileName = QStringLiteral("lyrics-wallpaper.desktop");
 
 // The freedesktop autostart directory, which every desktop environment reads.
-[[nodiscard]] QString autostartPath() {
+[[nodiscard]] QString autostartDirectory() {
     const QString configDirectory =
         QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
     if (configDirectory.isEmpty()) {
         return {};
     }
 
-    return QDir(configDirectory).filePath(QStringLiteral("autostart/") + kFileName);
+    return QDir(configDirectory).filePath(QStringLiteral("autostart"));
 }
 
 class LinuxAutostart final : public IAutostart {
 public:
+    explicit LinuxAutostart(QString directory) : m_directory(std::move(directory)) {}
+
     [[nodiscard]] bool isEnabled() const override {
-        const QString path = autostartPath();
+        const QString path = entryPath();
         return !path.isEmpty() && QFileInfo::exists(path);
     }
 
     bool setEnabled(bool enabled) override {
-        const QString path = autostartPath();
+        const QString path = entryPath();
         if (path.isEmpty()) {
             return false;
         }
@@ -73,15 +76,26 @@ public:
     }
 
     [[nodiscard]] QString describe() const override {
-        const QString path = autostartPath();
+        const QString path = entryPath();
         return path.isEmpty() ? QStringLiteral("(no configuration directory)") : path;
     }
+
+private:
+    [[nodiscard]] QString entryPath() const {
+        return m_directory.isEmpty() ? QString{} : QDir(m_directory).filePath(kFileName);
+    }
+
+    QString m_directory;
 };
 
 }  // namespace
 
 std::unique_ptr<IAutostart> createAutostart() {
-    return std::make_unique<LinuxAutostart>();
+    return std::make_unique<LinuxAutostart>(autostartDirectory());
+}
+
+std::unique_ptr<IAutostart> createAutostartIn(const QString& location) {
+    return std::make_unique<LinuxAutostart>(location);
 }
 
 }  // namespace lw::platform

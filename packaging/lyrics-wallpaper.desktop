@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=lyrics-wallpaper
+GenericName=Lyrics on the wallpaper
+Comment=Time-synced lyrics for whatever is playing, on your desktop wallpaper
+Exec=lyrics-wallpaper
+Icon=lyrics-wallpaper
+Terminal=false
+Categories=AudioVideo;Audio;Utility;
+Keywords=lyrics;music;wallpaper;desktop;
+StartupNotify=false

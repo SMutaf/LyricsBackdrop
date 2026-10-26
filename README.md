@@ -10,8 +10,20 @@ designed to do almost nothing while no lyric line is changing.
 
 > Status: usable on Windows. Run `lyrics-wallpaper`, play a song, and the
 > lyrics appear on your wallpaper behind the desktop icons, with a tray icon,
-> a settings window and a way to pick a different version by hand. Packaging
-> and the architecture notes are what is left. See [Roadmap](#roadmap).
+> a settings window and a way to pick a different version by hand. There is no
+> installer yet, and the KDE plugin has been written but never run.
+
+![The lyrics scrolling over a wallpaper](docs/images/lyrics-default.png)
+
+The look is a theme, which is a JSON file. The same song with a theme that
+moves the words to the side, changes the colour and shows more of what is
+coming:
+
+![The same lyrics with a different theme](docs/images/lyrics-sidebar.png)
+
+> Both are the `view-preview` tool, which shows the view in a window. On the
+> desktop the lyrics sit between your wallpaper and your icons, and the icons
+> stay on top and clickable.
 
 ## Platforms
 
@@ -98,6 +110,7 @@ src/app         Composition root, tray icon, settings
 tests/          Qt Test suite, mirroring src/
 tools/          Developer debug tools, not part of the application
 themes/         Theme definitions as JSON data
+packaging/      Files an installed copy needs, such as the launcher entry
 docs/           Architecture, packaging and the KDE plugin
 ```
 
@@ -216,6 +229,25 @@ application places, because the desktop belongs to the Plasma shell. See
 [docs/kde-plugin.md](docs/kde-plugin.md) for installing and selecting it, and
 for what it cannot do yet.
 
+## How it works
+
+[docs/architecture.md](docs/architecture.md) describes the shape of it and why
+the seams are where they are: why the view is given nothing but a struct, why
+the engine schedules instead of ticking, why the cache wraps the lyrics
+sources rather than joining them, and what each platform does differently.
+
+## Installing
+
+```sh
+cmake --preset release
+cmake --build --preset release
+cmake --install build/release --prefix /where/it/goes
+```
+
+There is no installer yet. [docs/packaging.md](docs/packaging.md) has the
+steps for both platforms, and the three things that fail quietly if they are
+left out of a package.
+
 ## Code style
 
 The project uses `.clang-format` and `.clang-tidy` from the repository root.
@@ -231,20 +263,20 @@ directory automatically.
 ## Roadmap
 
 1. **Project scaffolding** â€” build system, layout, CI *(done)*
-2. **Core contracts** — models, interfaces, clock *(done)*
-3. **Windows media source** — system media session detection *(done)*
-4. **Linux media source** — MPRIS over D-Bus with player selection *(done)*
-5. **Core engine** — LRC parser, playback clock, sync engine *(done)*
-6. **Lyrics provider** — title normalizer, LRCLIB, SQLite cache *(done)*
-7. **Content classifier** — music detection, MusicBrainz check *(done)*
-8. **Notification service** — status routing, tray and wallpaper sinks *(partly done: the desktop notification sink arrives with the application layer)*
-9. **Lyrics state stream** — view contract, in-process and socket transports *(done)*
-10. **QML view** — scrolling lyrics, themes, readability layer *(done)*
-11. **Windows wallpaper host** — the view on the desktop, behind the icons *(done)*
-12. **KDE Plasma wallpaper plugin** — the view inside the desktop shell *(written, not yet run)*
-13. **App layer** — tray icon, settings, first run, logging *(done)*
-14. **Manual search and version picker** — choosing a version by hand *(done)*
-15. Polish, documentation and packaging
+2. **Core contracts** â€” models, interfaces, clock *(done)*
+3. **Windows media source** â€” system media session detection *(done)*
+4. **Linux media source** â€” MPRIS over D-Bus with player selection *(done)*
+5. **Core engine** â€” LRC parser, playback clock, sync engine *(done)*
+6. **Lyrics provider** â€” title normalizer, LRCLIB, SQLite cache *(done)*
+7. **Content classifier** â€” music detection, MusicBrainz check *(done)*
+8. **Notification service** â€” status routing, tray, wallpaper and desktop notification sinks *(done)*
+9. **Lyrics state stream** â€” view contract, in-process and socket transports *(done)*
+10. **QML view** â€” scrolling lyrics, themes, readability layer *(done)*
+11. **Windows wallpaper host** â€” the view on the desktop, behind the icons *(done)*
+12. **KDE Plasma wallpaper plugin** â€” the view inside the desktop shell *(written, not yet run)*
+13. **App layer** â€” tray icon, settings, first run, logging *(done)*
+14. **Manual search and version picker** â€” choosing a version by hand *(done)*
+15. **Polish** â€” documentation and packaging notes *(done)*
 
 ## License
 

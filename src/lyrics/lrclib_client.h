@@ -27,11 +27,19 @@ namespace lw::lyrics {
 // Every request carries the caller's id, so a late answer for a track that is
 // no longer playing can be thrown away, and every request gives up after
 // kTimeoutMs rather than leaving the pipeline waiting.
+//
+// The service is answered-or-not rather than reliable: it returns 503 often
+// enough that treating the first one as final loses lyrics that are there.
+// A lookup therefore tries once more before giving up.
 class LrclibClient final : public core::ILyricsProvider {
     Q_OBJECT
 
 public:
     static constexpr int kTimeoutMs = 5000;
+
+    // How long to wait before trying a request again. Immediately tends
+    // to land on the same overloaded moment that failed.
+    static constexpr int kRetryDelayMs = 400;
 
     // The default points at the public instance.
     explicit LrclibClient(QObject* parent = nullptr);
@@ -63,6 +71,11 @@ private:
 
     void sendExactLookup(quint64 requestId);
     void sendSearch(quint64 requestId);
+
+    // Sends the request that just failed once more, if it has not been
+    // tried again already. Answers whether it did, so the caller knows
+    // whether to give up.
+    [[nodiscard]] bool retryTransientFailure(quint64 requestId, bool searchStep);
     void finishWithCandidates(quint64 requestId, const QList<LrclibCandidate>& candidates);
     void failRequest(quint64 requestId, const QString& detail);
     void forget(quint64 requestId);

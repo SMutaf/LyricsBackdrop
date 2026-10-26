@@ -8,6 +8,11 @@ lw_add_test(tst_lrclib_response
     LIBS lw::core lw::lyrics
 )
 
+lw_add_test(tst_lrclib_client
+    SOURCES tst_lrclib_client.cpp
+    LIBS lw::core lw::lyrics Qt6::Network
+)
+
 lw_add_test(tst_lyrics_cache
     SOURCES tst_lyrics_cache.cpp
     LIBS lw::core lw::lyrics

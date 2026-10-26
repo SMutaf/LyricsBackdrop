@@ -32,6 +32,21 @@ const QString kSearchPath = QStringLiteral("/api/search");
     return status >= 400 && status < 500;
 }
 
+// Over HTTP/2 there are no reason phrases, so Qt's own message ends in
+// "server replied: " with nothing after it. On its own that is useless in a
+// report; what is needed is the kind of failure and what the service said.
+[[nodiscard]] QString describeFailure(QNetworkReply* reply) {
+    const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    const QByteArray body = reply->readAll().left(200);
+
+    return QStringLiteral("%1 (error %2, HTTP %3%4)")
+        .arg(reply->errorString())
+        .arg(static_cast<int>(reply->error()))
+        .arg(status)
+        .arg(body.isEmpty() ? QString{}
+                            : QStringLiteral(", body: %1").arg(QString::fromUtf8(body)));
+}
+
 }  // namespace
 
 // What a lookup is waiting for. A lookup is two requests at most: the exact
@@ -42,6 +57,11 @@ struct LrclibClient::Pending {
     QNetworkReply* reply = nullptr;
     QTimer timeout;
     bool searched = false;
+
+    // One retry per lookup, not per request: two steps each retrying
+    // would put a quarter of a minute between a song starting and its
+    // words appearing.
+    bool retried = false;
 };
 
 LrclibClient::LrclibClient(QObject* parent) : LrclibClient(kDefaultBaseUrl, parent) {}
@@ -201,8 +221,13 @@ void LrclibClient::sendExactLookup(quint64 requestId) {
                 return;
             }
         } else if (!isAnsweredByService(reply)) {
+            const QString detail = describeFailure(reply);
+            if (retryTransientFailure(requestId, false)) {
+                return;
+            }
+
             entry->second->timeout.stop();
-            failRequest(requestId, reply->errorString());
+            failRequest(requestId, detail);
             return;
         }
 
@@ -233,11 +258,12 @@ void LrclibClient::sendSearch(quint64 requestId) {
 
     pending->second->reply = reply;
 
-    // A search reached directly, without an exact lookup first, still has to
-    // be given up on in time.
-    if (!pending->second->timeout.isActive()) {
-        pending->second->timeout.start();
-    }
+    // Restarted, not merely started: each request is allowed the whole
+    // budget. Letting the search inherit whatever the exact lookup left of
+    // it meant that a slow first request gave the second almost no time, and
+    // the search is the step that finds the lyrics for a track whose
+    // metadata does not match exactly.
+    pending->second->timeout.start();
 
     connect(reply, &QNetworkReply::finished, this, [this, requestId, reply] {
         reply->deleteLater();
@@ -254,12 +280,52 @@ void LrclibClient::sendSearch(quint64 requestId) {
         }
 
         if (reply->error() != QNetworkReply::NoError && !isAnsweredByService(reply)) {
-            failRequest(requestId, reply->errorString());
+            const QString detail = describeFailure(reply);
+            if (retryTransientFailure(requestId, true)) {
+                return;
+            }
+
+            failRequest(requestId, detail);
             return;
         }
 
         finishWithCandidates(requestId, parseLrclibCandidates(reply->readAll()));
     });
+}
+
+bool LrclibClient::retryTransientFailure(quint64 requestId, bool searchStep) {
+    const auto pending = m_pending.find(requestId);
+    if (pending == m_pending.end() || pending->second->retried) {
+        return false;
+    }
+
+    pending->second->retried = true;
+
+    // Stopped for the pause and restarted by whichever sender runs next, so
+    // the wait is not charged against the request that follows it.
+    pending->second->timeout.stop();
+
+    qCDebug(logLrclib) << "retrying request" << requestId << "in" << kRetryDelayMs << "ms";
+
+    QTimer::singleShot(kRetryDelayMs, this, [this, requestId, searchStep] {
+        const auto waiting = m_pending.find(requestId);
+        if (waiting == m_pending.end()) {
+            return;  // the track changed while waiting
+        }
+
+        if (searchStep) {
+            // sendSearch() refuses a second search, because reaching it
+            // twice is how a lookup reports that it found nothing. This is
+            // the same search again rather than the next step, so that
+            // record is cleared first.
+            waiting->second->searched = false;
+            sendSearch(requestId);
+        } else {
+            sendExactLookup(requestId);
+        }
+    });
+
+    return true;
 }
 
 void LrclibClient::finishWithCandidates(quint64 requestId,
@@ -325,7 +391,7 @@ void LrclibClient::search(quint64 requestId, const QString& query) {
         if (reply->error() != QNetworkReply::NoError && !isAnsweredByService(reply)) {
             core::StatusEvent status;
             status.kind = core::StatusKind::NetworkUnavailable;
-            status.detail = reply->errorString();
+            status.detail = describeFailure(reply);
             emit searchFailed(requestId, status);
             return;
         }

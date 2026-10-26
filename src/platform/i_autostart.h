@@ -35,4 +35,12 @@ public:
 // Creates the adapter for the platform this build targets.
 [[nodiscard]] std::unique_ptr<IAutostart> createAutostart();
 
+// The same adapter pointed somewhere else: a registry key on Windows, a
+// directory on Linux.
+//
+// This exists for the tests. The real entry belongs to whoever is using the
+// machine, and a test that writes to it leaves their login pointing at a test
+// binary, which is exactly as bad as it sounds.
+[[nodiscard]] std::unique_ptr<IAutostart> createAutostartIn(const QString& location);
+
 }  // namespace lw::platform
