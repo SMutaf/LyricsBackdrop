@@ -2,10 +2,10 @@
 
 #include "app/desktop_view.h"
 #include "app/logging.h"
+#include "app/main_window.h"
 #include "app/manual_search_window.h"
-#include "app/settings_window.h"
+#include "app/settings_page.h"
 #include "app/style_editor.h"
-#include "app/style_editor_window.h"
 #include "app/style_preview.h"
 #include "app/theme_library.h"
 #include "app/theme_model.h"
@@ -507,22 +507,14 @@ void Application::onSystemResumed() {
 }
 
 void Application::showSettings() {
-    // Built the first time it is asked for: a window nobody opens costs
-    // nothing until they do.
-    static std::unique_ptr<SettingsWindow> window;
-    if (!window) {
-        window = std::make_unique<SettingsWindow>(m_settings, m_autostart.get());
-        connect(window.get(), &SettingsWindow::clearCacheRequested, this, &Application::clearCache);
-        connect(window.get(),
-                &SettingsWindow::styleEditorRequested,
-                this,
-                &Application::showStyleEditor);
-    }
-
-    window->show();
+    showWindow(QString::fromUtf8(MainWindow::kSettings));
 }
 
 void Application::showStyleEditor() {
+    showWindow(QString::fromUtf8(MainWindow::kThemes));
+}
+
+void Application::showWindow(const QString& section) {
     if (!m_styleEditor) {
         m_styleEditor = std::make_unique<StyleEditor>();
         m_stylePreview = std::make_unique<StylePreview>();
@@ -554,8 +546,16 @@ void Application::showStyleEditor() {
             m_themes->setCurrentDocument(m_styleEditor->document());
         });
 
-        m_styleEditorWindow =
-            std::make_unique<StyleEditorWindow>(*m_styleEditor, *m_stylePreview, *m_themes, this);
+        // The settings live in the same window, so what they need from the
+        // machine is built with it.
+        m_settingsPage = std::make_unique<SettingsPage>(m_settings, m_autostart.get());
+        connect(m_settingsPage.get(),
+                &SettingsPage::clearCacheRequested,
+                this,
+                &Application::clearCache);
+
+        m_window = std::make_unique<MainWindow>(
+            *m_styleEditor, *m_stylePreview, *m_themes, m_settings, *m_settingsPage, this);
     }
 
     // Whatever the application is using now is where the editing starts, and
@@ -570,7 +570,7 @@ void Application::showStyleEditor() {
     m_stylePreview->setAccentColor(m_accentColor);
     showStyle(m_settings.style());
 
-    m_styleEditorWindow->show();
+    m_window->show(section);
 }
 
 void Application::showManualSearch() {

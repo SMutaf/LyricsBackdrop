@@ -1,10 +1,14 @@
-﻿#include "app/style_editor.h"
+﻿#include "app/main_window.h"
+#include "app/settings.h"
+#include "app/settings_page.h"
+#include "app/style_editor.h"
 #include "app/style_preview.h"
 #include "app/theme_library.h"
 #include "app/theme_model.h"
 #include "style/style_document.h"
 #include "view/theme_loader.h"
 
+#include <QDir>
 #include <QGuiApplication>
 #include <QImage>
 #include <QList>
@@ -21,10 +25,13 @@
 #include <QTest>
 #include <QUrl>
 #include <QVariant>
+#include <QVariantList>
 #include <QVariantMap>
 
 #include <memory>
 
+using lw::app::Settings;
+using lw::app::SettingsPage;
 using lw::app::StyleEditor;
 using lw::app::StylePreview;
 using lw::app::ThemeLibrary;
@@ -39,9 +46,11 @@ constexpr int kWindowHeight = 740;
 constexpr int kScreenWidth = 1920;
 constexpr int kScreenHeight = 1080;
 
-// Everything the editor says while it is being built. QML is not checked by
-// the compiler, and a binding that reads a property nothing offers is a
-// warning at the moment it is drawn and nothing at all before then.
+// Everything the window says while it is being built.
+//
+// QML is not checked by the compiler, and a binding that reads a property
+// nothing offers is a warning at the moment it is drawn and nothing at all
+// before then.
 QStringList g_complaints;
 
 void collect(QtMsgType type, const QMessageLogContext& context, const QString& message) {
@@ -84,31 +93,38 @@ void gather(QQuickItem* from, const QString& name, QList<QQuickItem*>& found) {
 
 }  // namespace
 
-// The style editor, built and drawn.
+// The window, built and drawn.
 //
 // Compiling the QML says nothing about whether a binding reads a property
-// that exists, and the editor is a window somebody may not open for weeks.
-// This builds the whole of it, draws it, and looks at what the cards ended
-// up with: the themes panel is the one part where each item draws a document
-// of its own rather than the one being edited.
-class TestThemeCards : public QObject {
+// that exists, and this is a window somebody may not open for weeks. It is
+// also the one window there is, so every section a person can reach is
+// reached here.
+class TestMainWindow : public QObject {
     Q_OBJECT
 
 private slots:
     void init();
     void cleanup();
 
-    void buildsTheWholeEditorWithoutComplaining();
+    void buildsEverySectionWithoutComplaining();
+    void offersTheLookAndTheSettingsInOneList();
+
     void showsTheThemesAsCards();
     void drawsTheRealViewOnEveryCard();
     void drawsEachCardWithItsOwnTheme();
-    void saysWhichPanelIsOpenInTheList();
-    void givesThePanelBackToTheControls();
+
+    void saysWhichSectionIsOpenInTheList();
+    void putsThePreviewAwayForASettingsPage();
+    void stopsThePlaceholderSongWhileASettingIsShowing();
+
+    void showsTheWelcomeOnAFirstRun();
+    void showsNoWelcomeOnceItIsAnswered();
 
 private:
     void show();
     void draw();
-    void openTheThemes(bool open);
+    void openSection(const QString& section);
+    [[nodiscard]] QStringList everySection() const;
     [[nodiscard]] QQuickItem* root() const;
     [[nodiscard]] QList<QQuickItem*> cards() const;
 
@@ -118,10 +134,12 @@ private:
     std::unique_ptr<ThemeModel> m_themes;
     std::unique_ptr<StyleEditor> m_editor;
     std::unique_ptr<StylePreview> m_preview;
+    std::unique_ptr<Settings> m_settings;
+    std::unique_ptr<SettingsPage> m_page;
     std::unique_ptr<QQuickView> m_view;
 };
 
-void TestThemeCards::init() {
+void TestMainWindow::init() {
     g_complaints.clear();
 
     m_directory = std::make_unique<QTemporaryDir>();
@@ -139,10 +157,21 @@ void TestThemeCards::init() {
     m_editor = std::make_unique<StyleEditor>();
     m_preview = std::make_unique<StylePreview>();
     m_preview->setScreenSize(QSize(kScreenWidth, kScreenHeight));
+
+    m_settings = std::make_unique<Settings>();
+    QVERIFY(m_settings->load(QDir(m_directory->path()).filePath(QStringLiteral("settings.json"))));
+
+    // The welcome is in the way of everything else, so it is answered first
+    // and asked for again by the one test that is about it.
+    m_settings->setFirstRunComplete(true);
+
+    m_page = std::make_unique<SettingsPage>(*m_settings, nullptr);
 }
 
-void TestThemeCards::cleanup() {
+void TestMainWindow::cleanup() {
     m_view.reset();
+    m_page.reset();
+    m_settings.reset();
     m_preview.reset();
     m_editor.reset();
     m_themes.reset();
@@ -151,16 +180,18 @@ void TestThemeCards::cleanup() {
     m_directory.reset();
 }
 
-void TestThemeCards::show() {
+void TestMainWindow::show() {
     m_view = std::make_unique<QQuickView>();
 
     m_view->rootContext()->setContextProperty(QStringLiteral("editor"), m_editor.get());
     m_view->rootContext()->setContextProperty(QStringLiteral("preview"), m_preview.get());
     m_view->rootContext()->setContextProperty(QStringLiteral("themes"), m_themes.get());
+    m_view->rootContext()->setContextProperty(QStringLiteral("settings"), m_settings.get());
+    m_view->rootContext()->setContextProperty(QStringLiteral("machine"), m_page.get());
 
     m_view->setResizeMode(QQuickView::SizeRootObjectToView);
     m_view->resize(kWindowWidth, kWindowHeight);
-    m_view->setSource(QUrl(QStringLiteral("qrc:/lw/app/StyleEditorWindow.qml")));
+    m_view->setSource(QUrl(QStringLiteral("qrc:/lw/app/MainWindow.qml")));
 
     QVERIFY2(
         m_view->status() != QQuickView::Error,
@@ -173,8 +204,9 @@ void TestThemeCards::show() {
 // A binding is only worked out when something asks for it, and nothing asks
 // until there is a frame to draw. More than one frame, because a list only
 // builds the rows that fit in it and only knows how big it is once whatever
-// it is inside has been laid out.
-void TestThemeCards::draw() {
+// it is inside has been laid out, and because the rows fade from one to the
+// other.
+void TestMainWindow::draw() {
     for (int frame = 0; frame < 3; ++frame) {
         const QImage drawn = m_view->grabWindow();
         QVERIFY(!drawn.isNull());
@@ -182,33 +214,69 @@ void TestThemeCards::draw() {
     }
 }
 
-void TestThemeCards::openTheThemes(bool open) {
+void TestMainWindow::openSection(const QString& section) {
     QVERIFY(root() != nullptr);
-    root()->setProperty("themesOpen", open);
+    root()->setProperty("section", section);
     draw();
 }
 
-QQuickItem* TestThemeCards::root() const {
+// Every section the list offers: the themes, the schema's groups, and the
+// settings pages.
+QStringList TestMainWindow::everySection() const {
+    QStringList sections{QStringLiteral("themes")};
+
+    for (const QVariant& group : m_editor->categories()) {
+        sections.append(group.toMap().value(QStringLiteral("id")).toString());
+    }
+
+    const QVariantList pages = root()->property("settingsSections").toList();
+    for (const QVariant& page : pages) {
+        sections.append(page.toMap().value(QStringLiteral("id")).toString());
+    }
+
+    return sections;
+}
+
+QQuickItem* TestMainWindow::root() const {
     return m_view == nullptr ? nullptr : m_view->rootObject();
 }
 
-QList<QQuickItem*> TestThemeCards::cards() const {
+QList<QQuickItem*> TestMainWindow::cards() const {
     return itemsNamed(root(), QStringLiteral("themeCard"));
 }
 
-void TestThemeCards::buildsTheWholeEditorWithoutComplaining() {
+void TestMainWindow::buildsEverySectionWithoutComplaining() {
     show();
 
-    // Both panels, because each is built the first time it is asked for.
-    openTheThemes(true);
-    openTheThemes(false);
+    const QStringList sections = everySection();
+    QVERIFY(sections.size() > 10);
 
-    QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
+    for (const QString& section : sections) {
+        openSection(section);
+        QVERIFY2(g_complaints.isEmpty(),
+                 qPrintable(section + QLatin1String(": ") + g_complaints.join(QLatin1Char('\n'))));
+    }
 }
 
-void TestThemeCards::showsTheThemesAsCards() {
+void TestMainWindow::offersTheLookAndTheSettingsInOneList() {
     show();
-    openTheThemes(true);
+
+    QStringList rows;
+    for (QQuickItem* row : itemsNamed(root(), QStringLiteral("categoryRow"))) {
+        rows.append(row->property("label").toString());
+    }
+
+    // One list, both kinds of thing: a person looking for the notifications
+    // has one place to look rather than two windows to guess between.
+    QVERIFY(rows.contains(QStringLiteral("Themes")));
+    QVERIFY(rows.contains(QStringLiteral("Colours")));
+    QVERIFY(rows.contains(QStringLiteral("Notifications")));
+    QVERIFY(rows.contains(QStringLiteral("General")));
+}
+
+void TestMainWindow::showsTheThemesAsCards() {
+    show();
+    openSection(QStringLiteral("themes"));
 
     QVERIFY(itemNamed(root(), QStringLiteral("themePanel")) != nullptr);
 
@@ -235,9 +303,9 @@ void TestThemeCards::showsTheThemesAsCards() {
     QVERIFY2(shown.contains(everyTheme.first()), qPrintable(shown.join(QLatin1Char(','))));
 }
 
-void TestThemeCards::drawsTheRealViewOnEveryCard() {
+void TestMainWindow::drawsTheRealViewOnEveryCard() {
     show();
-    openTheThemes(true);
+    openSection(QStringLiteral("themes"));
 
     QVERIFY(!cards().isEmpty());
 
@@ -249,9 +317,9 @@ void TestThemeCards::drawsTheRealViewOnEveryCard() {
     }
 }
 
-void TestThemeCards::drawsEachCardWithItsOwnTheme() {
+void TestMainWindow::drawsEachCardWithItsOwnTheme() {
     show();
-    openTheThemes(true);
+    openSection(QStringLiteral("themes"));
 
     QVERIFY(!cards().isEmpty());
 
@@ -276,32 +344,72 @@ void TestThemeCards::drawsEachCardWithItsOwnTheme() {
     QVERIFY2(seen, "no card for the Cinema preset");
 }
 
-void TestThemeCards::saysWhichPanelIsOpenInTheList() {
+void TestMainWindow::saysWhichSectionIsOpenInTheList() {
     show();
-    openTheThemes(true);
+    openSection(QStringLiteral("alerts"));
 
-    const QList<QQuickItem*> rows = itemsNamed(root(), QStringLiteral("categoryRow"));
-    QVERIFY(!rows.isEmpty());
-
-    // One row is marked, and while the themes are open it is theirs.
     QStringList marked;
-    for (QQuickItem* row : rows) {
+    for (QQuickItem* row : itemsNamed(root(), QStringLiteral("categoryRow"))) {
         if (row->property("current").toBool()) {
             marked.append(row->property("label").toString());
         }
     }
 
+    // One row is marked, whichever kind of section it is.
     QCOMPARE(marked.size(), 1);
-    QCOMPARE(marked.first(), QStringLiteral("Themes"));
+    QCOMPARE(marked.first(), QStringLiteral("Notifications"));
 }
 
-void TestThemeCards::givesThePanelBackToTheControls() {
+void TestMainWindow::putsThePreviewAwayForASettingsPage() {
     show();
-    openTheThemes(true);
-    openTheThemes(false);
+    openSection(QStringLiteral("general"));
 
-    QTRY_VERIFY(itemNamed(root(), QStringLiteral("themePanel")) == nullptr);
-    QTRY_VERIFY(itemNamed(root(), QStringLiteral("propertyPanel")) != nullptr);
+    QQuickItem* look = itemNamed(root(), QStringLiteral("lookArea"));
+    QQuickItem* pane = itemNamed(root(), QStringLiteral("settingsPane"));
+
+    QVERIFY(look != nullptr);
+    QVERIFY(pane != nullptr);
+
+    // There is nothing to preview about where the log folder is.
+    QVERIFY(!look->isVisible());
+    QVERIFY(pane->isVisible());
+
+    openSection(QStringLiteral("text"));
+    QVERIFY(look->isVisible());
+    QVERIFY(!pane->isVisible());
+}
+
+void TestMainWindow::stopsThePlaceholderSongWhileASettingIsShowing() {
+    show();
+    openSection(QStringLiteral("themes"));
+    QVERIFY(m_preview->isRunning());
+
+    openSection(QStringLiteral("lyrics"));
+
+    // The one timer in the application that is not driven by the music runs
+    // only while somebody is watching what it does.
+    QVERIFY(!m_preview->isRunning());
+}
+
+void TestMainWindow::showsTheWelcomeOnAFirstRun() {
+    m_settings->setFirstRunComplete(false);
+    show();
+
+    QQuickItem* welcome = itemNamed(root(), QStringLiteral("welcome"));
+    QVERIFY(welcome != nullptr);
+    QVERIFY(welcome->isVisible());
+
+    // Answering it puts it away for good, without a second window to close.
+    m_page->finishFirstRun();
+    draw();
+
+    QVERIFY(itemNamed(root(), QStringLiteral("welcome")) == nullptr);
+}
+
+void TestMainWindow::showsNoWelcomeOnceItIsAnswered() {
+    show();
+
+    QVERIFY(itemNamed(root(), QStringLiteral("welcome")) == nullptr);
 }
 
 // Not QTEST_MAIN: the renderer has to be chosen before any window exists, and
@@ -314,11 +422,11 @@ int main(int argc, char* argv[]) {
 
     qInstallMessageHandler(collect);
 
-    TestThemeCards test;
+    TestMainWindow test;
     const int result = QTest::qExec(&test, argc, argv);
 
     qInstallMessageHandler(nullptr);
     return result;
 }
 
-#include "tst_theme_cards.moc"
+#include "tst_main_window.moc"

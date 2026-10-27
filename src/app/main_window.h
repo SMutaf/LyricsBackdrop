@@ -1,0 +1,61 @@
+#pragma once
+
+#include <QObject>
+#include <QString>
+
+#include <memory>
+
+class QQuickView;
+
+namespace lw::app {
+
+class Settings;
+class SettingsPage;
+class StyleEditor;
+class StylePreview;
+class ThemeModel;
+
+// The application's window. There is one.
+//
+// Everything a person can change is in it: how the lyrics look, and every
+// setting besides. Two windows would mean two places to look for one thing,
+// and a question like "where do I turn the notifications off" would have an
+// answer that depends on which window happens to be open.
+//
+// It owns a window and nothing else. What a style contains is the document's
+// business, what the controls are is the editor's, what the preview shows is
+// the preview's, and what a setting means is the settings'.
+class MainWindow : public QObject {
+    Q_OBJECT
+
+public:
+    // The sections it can be opened at. The look is where the editor starts;
+    // the settings are where the tray's own entry goes.
+    static constexpr const char* kThemes = "themes";
+    static constexpr const char* kSettings = "sync";
+
+    // All of them must outlive this window.
+    MainWindow(StyleEditor& editor,
+               StylePreview& preview,
+               ThemeModel& themes,
+               Settings& settings,
+               SettingsPage& page,
+               QObject* parent = nullptr);
+    ~MainWindow() override;
+
+    // Brings it up at a section, building it the first time. A window nobody
+    // has opened costs nothing until they do.
+    void show(const QString& section);
+
+    [[nodiscard]] bool isVisible() const;
+
+private:
+    StyleEditor& m_editor;
+    StylePreview& m_preview;
+    ThemeModel& m_themes;
+    Settings& m_settings;
+    SettingsPage& m_page;
+    std::unique_ptr<QQuickView> m_window;
+};
+
+}  // namespace lw::app

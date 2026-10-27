@@ -3,10 +3,6 @@
 #include <QObject>
 #include <QStringList>
 
-#include <memory>
-
-class QQuickView;
-
 namespace lw::platform {
 class IAutostart;
 }  // namespace lw::platform
@@ -15,15 +11,20 @@ namespace lw::app {
 
 class Settings;
 
-// The settings window, and the short welcome the first run shows.
+// What the settings pages need and the settings themselves cannot answer.
 //
-// They are one window because they are the same questions: the first run asks
-// the two that cannot wait, and the settings window has those two among the
-// rest. Building them separately would mean writing each twice.
+// A setting is a value the user chose, and `Settings` holds every one of
+// them. The pages also have to say which screens this machine has, whether
+// this desktop can start the application at login and where it would write
+// that, and where the log is. Those are questions about the machine, and
+// this is where the pages ask them.
+//
+// It is also where the first run lives, because the welcome asks two of the
+// same questions and is gone for good once they are answered.
 //
 // Nothing here is applied on closing. Every change takes effect as it is
 // made, which is why there is no save button to look for.
-class SettingsWindow : public QObject {
+class SettingsPage : public QObject {
     Q_OBJECT
 
     Q_PROPERTY(QStringList availableScreens READ availableScreens NOTIFY screensChanged)
@@ -34,12 +35,8 @@ class SettingsWindow : public QObject {
     Q_PROPERTY(QString logLocation READ logLocation CONSTANT)
 
 public:
-    SettingsWindow(Settings& settings, platform::IAutostart* autostart, QObject* parent = nullptr);
-    ~SettingsWindow() override;
-
-    // Brings it up, building it the first time. A window nobody has opened
-    // costs nothing until they do.
-    void show();
+    SettingsPage(Settings& settings, platform::IAutostart* autostart, QObject* parent = nullptr);
+    ~SettingsPage() override;
 
     [[nodiscard]] QStringList availableScreens() const;
     [[nodiscard]] bool autostartSupported() const;
@@ -51,19 +48,19 @@ public:
     // Called from the QML.
     Q_INVOKABLE void finishFirstRun();
     Q_INVOKABLE void openLogFolder() const;
+
+    // The one thing on these pages that nothing here can do: the cache
+    // belongs to the lyrics provider, which is wired up elsewhere.
     Q_INVOKABLE void requestClearCache();
-    Q_INVOKABLE void requestStyleEditor();
 
 signals:
     void screensChanged();
     void firstRunChanged();
     void clearCacheRequested();
-    void styleEditorRequested();
 
 private:
     Settings& m_settings;
     platform::IAutostart* m_autostart = nullptr;
-    std::unique_ptr<QQuickView> m_window;
 };
 
 }  // namespace lw::app

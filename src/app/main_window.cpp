@@ -1,11 +1,14 @@
-#include "app/style_editor_window.h"
+#include "app/main_window.h"
 
+#include "app/settings.h"
+#include "app/settings_page.h"
 #include "app/style_editor.h"
 #include "app/style_preview.h"
 #include "app/theme_model.h"
 
 #include <QLoggingCategory>
 #include <QQmlContext>
+#include <QQuickItem>
 #include <QQuickView>
 #include <QSize>
 #include <QUrl>
@@ -13,7 +16,7 @@
 namespace lw::app {
 namespace {
 
-Q_LOGGING_CATEGORY(logStyleEditor, "lw.app.styleeditor")
+Q_LOGGING_CATEGORY(logWindow, "lw.app.window")
 
 // Wide enough for the preview to be the size of the window rather than a
 // thumbnail beside the controls, which is the whole point of the layout.
@@ -25,15 +28,18 @@ constexpr int kMinimumHeight = 600;
 
 }  // namespace
 
-StyleEditorWindow::StyleEditorWindow(StyleEditor& editor,
-                                     StylePreview& preview,
-                                     ThemeModel& themes,
-                                     QObject* parent)
-    : QObject(parent), m_editor(editor), m_preview(preview), m_themes(themes) {}
+MainWindow::MainWindow(StyleEditor& editor,
+                       StylePreview& preview,
+                       ThemeModel& themes,
+                       Settings& settings,
+                       SettingsPage& page,
+                       QObject* parent)
+    : QObject(parent), m_editor(editor), m_preview(preview), m_themes(themes), m_settings(settings),
+      m_page(page) {}
 
-StyleEditorWindow::~StyleEditorWindow() = default;
+MainWindow::~MainWindow() = default;
 
-void StyleEditorWindow::show() {
+void MainWindow::show(const QString& section) {
     if (!m_window) {
         m_window = std::make_unique<QQuickView>();
         m_window->setTitle(QStringLiteral("lyrics-wallpaper"));
@@ -44,18 +50,19 @@ void StyleEditorWindow::show() {
         m_window->rootContext()->setContextProperty(QStringLiteral("editor"), &m_editor);
         m_window->rootContext()->setContextProperty(QStringLiteral("preview"), &m_preview);
         m_window->rootContext()->setContextProperty(QStringLiteral("themes"), &m_themes);
-        m_window->setSource(QUrl(QStringLiteral("qrc:/lw/app/StyleEditorWindow.qml")));
+        m_window->rootContext()->setContextProperty(QStringLiteral("settings"), &m_settings);
+        m_window->rootContext()->setContextProperty(QStringLiteral("machine"), &m_page);
+        m_window->setSource(QUrl(QStringLiteral("qrc:/lw/app/MainWindow.qml")));
 
         if (m_window->status() == QQuickView::Error) {
-            qCWarning(logStyleEditor) << "the style editor could not be loaded";
+            qCWarning(logWindow) << "the window could not be loaded";
             m_window.reset();
             return;
         }
+    }
 
-        // The placeholder song loops only while somebody is watching it.
-        connect(m_window.get(), &QQuickView::visibleChanged, this, [this](bool visible) {
-            m_preview.setRunning(visible);
-        });
+    if (QQuickItem* root = m_window->rootObject(); root != nullptr && !section.isEmpty()) {
+        root->setProperty("section", section);
     }
 
     m_window->show();
@@ -63,7 +70,7 @@ void StyleEditorWindow::show() {
     m_window->requestActivate();
 }
 
-bool StyleEditorWindow::isVisible() const {
+bool MainWindow::isVisible() const {
     return m_window != nullptr && m_window->isVisible();
 }
 

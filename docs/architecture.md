@@ -300,7 +300,32 @@ The words in it are an invented placeholder song on a loop. Somebody choosing
 a colour should not have to wait for a chorus, the editor should look the same
 every time it is opened, and lyrics are not decoration. The loop is the one
 timer in the application that is not driven by music, and it runs only while
-the editor window is on screen.
+somebody is watching it: the window open, and a section with a preview in it.
+
+### There is one window
+
+Everything a person can change is in it, in two groups down the left: how the
+lyrics look, and every other setting. Two windows would mean two places to
+look for one thing, and "where do I turn the notifications off" would have an
+answer that depends on which window happens to be open.
+
+The two kinds of section do not look the same, because they are not the same
+kind of question. A look section is a large live preview with its controls
+beside it, since nothing about a look is a number anybody can picture without
+seeing it. A settings section is a page of its own: there is nothing to
+preview about which player to follow, and an undo history for a setting that
+takes effect as it is made would be a button that undid nothing visible.
+
+The settings pages are drawn with the same controls as the rest of the window
+rather than taken from a control set. One window that is two styles inside is
+two windows again, in the only way that matters to whoever is looking at it.
+
+A setting is a value the user chose and `Settings` holds every one of them.
+What the pages ask besides that is about the machine: which screens there are,
+whether this desktop can start the application at login, where the log is.
+Those have a class of their own, and the first run lives there too, because
+the welcome asks two of the same questions and is gone for good once they are
+answered.
 
 ### A theme is a saved document, and a card is the view drawing it
 

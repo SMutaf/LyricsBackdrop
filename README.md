@@ -10,8 +10,9 @@ designed to do almost nothing while no lyric line is changing.
 
 > Status: usable on Windows. Run `lyrics-wallpaper`, play a song, and the
 > lyrics appear on your wallpaper behind the desktop icons, with a tray icon,
-> a settings window and a way to pick a different version by hand. There is no
-> installer yet, and the KDE plugin has been written but never run.
+> one window for everything there is to change, and a way to pick a different
+> version by hand. There is no installer yet, and the KDE plugin has been
+> written but never run.
 
 ![The lyrics scrolling over a wallpaper](docs/images/lyrics-default.png)
 
@@ -126,17 +127,26 @@ build\debugin\lyrics-wallpaper.exe
 
 It puts an icon in the tray and nothing else. Play something and the lyrics
 appear on the desktop. The tray menu hides and shows them, searches for lyrics
-by hand, opens the style editor and the settings, and quits.
+by hand, opens the window, and quits.
 
 When the lyrics are missing or wrong, **Search lyrics manually** lists the
 versions the service knows about with their durations, says which one matches
 the track that is playing, and previews the words. What you choose is kept for
 that song for good, so it is only ever corrected once.
 
-**Change how the lyrics look** opens the style editor: the categories down
-the left, a live preview of your own wallpaper in the middle, and the controls
-for whichever category is open on the right. Every change is on the desktop
-before the mouse is let go, and every one of them can be undone.
+There is one window, and everything a person can change is in it. Down the
+left is what there is to change, in two groups: **Look**, which is the themes
+and the categories of the style document, and **Settings**, which is the sync
+offset, which player to follow, the lyrics sources, the notifications, the
+screen and the general housekeeping. The tray's two entries are two doors into
+the same room: **Change how the lyrics look** opens it at the themes and
+**Settings** opens it at the settings.
+
+A look section puts a live preview of your own wallpaper in the middle with
+the controls for that category beside it. Every change is on the desktop
+before the mouse is let go, and every one of them can be undone. A settings
+section is a page of its own, because there is nothing to preview about which
+player to follow.
 
 The words can be dragged around the preview, there are nine places to anchor
 them to, and the colour of the current line can be taken from the album art of
@@ -148,7 +158,7 @@ card shows is what picking it does, and picking one is a single undo away.
 Whatever you have made can be kept as a theme of your own, and a theme can be
 written to a file to carry to another machine or read back from one.
 
-Starting it a second time opens the settings of the copy already running.
+Starting it a second time opens the window of the copy already running.
 
 | Where things are kept | |
 | --- | --- |
@@ -157,7 +167,7 @@ Starting it a second time opens the settings of the copy already running.
 | Log | beside the cache, rotated and kept for a few files |
 
 Settings and the cache are deliberately apart: emptying the cache, which the
-settings window offers, can never touch a setting.
+General page offers, can never touch a setting.
 
 ### Where the lyrics come from
 

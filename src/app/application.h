@@ -56,9 +56,10 @@ class LyricsViewModel;
 namespace lw::app {
 
 class DesktopView;
+class MainWindow;
 class ManualSearchWindow;
+class SettingsPage;
 class StyleEditor;
-class StyleEditorWindow;
 class StylePreview;
 class ThemeLibrary;
 class ThemeModel;
@@ -91,6 +92,9 @@ public:
 public slots:
     void showSettings();
     void showStyleEditor();
+
+    // The one window, at whichever section was asked for.
+    void showWindow(const QString& section);
     void showManualSearch();
     void toggleLyricsVisible();
     void clearCache();
@@ -152,13 +156,14 @@ private:
     std::unique_ptr<TrayIcon> m_tray;
     std::unique_ptr<ManualSearchWindow> m_search;
 
-    // Built the first time the editor is asked for. A window nobody opens
+    // Built the first time the window is asked for. A window nobody opens
     // costs nothing until they do.
     std::unique_ptr<StyleEditor> m_styleEditor;
     std::unique_ptr<StylePreview> m_stylePreview;
     std::unique_ptr<ThemeLibrary> m_themeLibrary;
     std::unique_ptr<ThemeModel> m_themes;
-    std::unique_ptr<StyleEditorWindow> m_styleEditorWindow;
+    std::unique_ptr<SettingsPage> m_settingsPage;
+    std::unique_ptr<MainWindow> m_window;
 
     // Every lookup carries an id, so an answer for a song that is no longer
     // playing is recognised as stale and dropped.

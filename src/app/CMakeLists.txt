@@ -8,16 +8,16 @@ lw_add_module(app
     SOURCES
         settings.h
         settings.cpp
-        settings_window.h
-        settings_window.cpp
+        settings_page.h
+        settings_page.cpp
         style_property_model.h
         style_property_model.cpp
         style_editor.h
         style_editor.cpp
         style_preview.h
         style_preview.cpp
-        style_editor_window.h
-        style_editor_window.cpp
+        main_window.h
+        main_window.cpp
         theme_library.h
         theme_library.cpp
         theme_model.h
@@ -61,9 +61,9 @@ qt_add_resources(lw_app "lw_app_qml"
     PREFIX "/lw/app"
     BASE "qml"
     FILES
-        qml/SettingsWindow.qml
         qml/ManualSearchWindow.qml
-        qml/StyleEditorWindow.qml
+        qml/MainWindow.qml
+        qml/WelcomeOverlay.qml
         qml/EditorPalette.qml
         qml/EditorButton.qml
         qml/EditorSlider.qml
@@ -77,7 +77,12 @@ qt_add_resources(lw_app "lw_app_qml"
         qml/EditorPropertyRow.qml
         qml/EditorPropertyPanel.qml
         qml/EditorCategoryRow.qml
-        qml/EditorCategoryList.qml
+        qml/EditorSidebar.qml
+        qml/EditorSidebarHeading.qml
+        qml/SettingsPane.qml
+        qml/SettingsHeading.qml
+        qml/SettingsNote.qml
+        qml/SettingsSwitch.qml
         qml/EditorThemeCard.qml
         qml/EditorThemePanel.qml
         qml/EditorPreviewPane.qml

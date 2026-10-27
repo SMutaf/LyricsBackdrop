@@ -44,11 +44,11 @@ lw_add_test(tst_theme_model
     LIBS lw::app lw::style lw::view
 )
 
-# The editor as it is actually built and drawn. Compiling the QML says
-# nothing about whether a binding reads a property that exists, and the cards
-# are the one place where each item draws a document of its own.
-lw_add_test(tst_theme_cards
-    SOURCES tst_theme_cards.cpp
+# The window as it is actually built and drawn, section by section.
+# Compiling the QML says nothing about whether a binding reads a property
+# that exists, and this is the one window the application has.
+lw_add_test(tst_main_window
+    SOURCES tst_main_window.cpp
     LIBS Qt6::Quick lw::app lw::style lw::view
 )
 
