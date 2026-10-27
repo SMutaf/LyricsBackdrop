@@ -108,4 +108,8 @@ void SettingsWindow::requestClearCache() {
     emit clearCacheRequested();
 }
 
+void SettingsWindow::requestStyleEditor() {
+    emit styleEditorRequested();
+}
+
 }  // namespace lw::app

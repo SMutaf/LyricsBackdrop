@@ -1,0 +1,205 @@
+#include "app/style_editor.h"
+
+#include "style/property_schema.h"
+
+#include <QVariantMap>
+
+namespace lw::app {
+
+StyleEditor::StyleEditor(QObject* parent) : QObject(parent) {
+    const QList<style::GroupSpec>& groups = style::styleSchema().groups();
+    if (!groups.isEmpty()) {
+        m_category = groups.first().id;
+    }
+
+    m_history.append(m_document);
+    m_style.setDocument(m_document);
+    m_properties.rebuild(m_document, m_category);
+}
+
+void StyleEditor::setDocument(const style::StyleDocument& document) {
+    m_document = document;
+
+    // A new editing session, so there is nothing behind this to go back to.
+    m_history.clear();
+    m_history.append(m_document);
+    m_position = 0;
+    m_gestureDepth = 0;
+
+    m_style.setDocument(m_document);
+    m_properties.rebuild(m_document, m_category);
+
+    emit historyChanged();
+    emit documentChanged();
+}
+
+const style::StyleDocument& StyleEditor::document() const {
+    return m_document;
+}
+
+style::StyleModel* StyleEditor::style() {
+    return &m_style;
+}
+
+QVariantList StyleEditor::categories() const {
+    QVariantList listed;
+
+    for (const style::GroupSpec& group : style::styleSchema().groups()) {
+        QVariantMap entry;
+        entry.insert(QStringLiteral("id"), group.id);
+        entry.insert(QStringLiteral("label"), group.label);
+        listed.append(entry);
+    }
+
+    return listed;
+}
+
+QString StyleEditor::category() const {
+    return m_category;
+}
+
+void StyleEditor::setCategory(const QString& category) {
+    if (m_category == category || style::styleSchema().groupLabel(category).isEmpty()) {
+        return;
+    }
+
+    m_category = category;
+    m_properties.rebuild(m_document, m_category);
+    emit categoryChanged();
+}
+
+QAbstractItemModel* StyleEditor::properties() {
+    return &m_properties;
+}
+
+bool StyleEditor::canUndo() const {
+    return m_position > 0;
+}
+
+bool StyleEditor::canRedo() const {
+    return m_position + 1 < m_history.size();
+}
+
+bool StyleEditor::isDefault() const {
+    return m_document == style::StyleDocument::defaults();
+}
+
+QString StyleEditor::styleName() const {
+    return m_document.name();
+}
+
+void StyleEditor::apply() {
+    m_style.setDocument(m_document);
+
+    // The values are taken again; the rows are not. A control the user is
+    // dragging has to survive its own effect.
+    m_properties.refresh(m_document);
+
+    emit documentChanged();
+    emit previewRequested(m_document);
+}
+
+void StyleEditor::push() {
+    // Whatever was ahead was undone and then edited over, so it is no longer
+    // anywhere this history leads.
+    while (m_history.size() > m_position + 1) {
+        m_history.removeLast();
+    }
+
+    m_history.append(m_document);
+
+    if (m_history.size() > kMaxHistory) {
+        m_history.removeFirst();
+    }
+
+    m_position = static_cast<int>(m_history.size()) - 1;
+
+    emit historyChanged();
+    emit committed(m_document);
+}
+
+void StyleEditor::setValue(const QString& layerId, const QString& key, const QVariant& value) {
+    if (!m_document.setValue(layerId, key, value)) {
+        return;
+    }
+
+    apply();
+
+    if (m_gestureDepth == 0) {
+        push();
+    }
+}
+
+void StyleEditor::resetValue(const QString& layerId, const QString& key) {
+    if (!m_document.resetValue(layerId, key)) {
+        return;
+    }
+
+    apply();
+    push();
+}
+
+void StyleEditor::resetAll() {
+    const style::StyleDocument defaults = style::StyleDocument::defaults();
+    if (m_document == defaults) {
+        return;
+    }
+
+    m_document = defaults;
+
+    // A step like any other, so a reset can be taken back.
+    apply();
+    push();
+}
+
+void StyleEditor::beginGesture() {
+    ++m_gestureDepth;
+}
+
+void StyleEditor::endGesture() {
+    if (m_gestureDepth == 0) {
+        return;
+    }
+
+    --m_gestureDepth;
+    if (m_gestureDepth > 0) {
+        return;
+    }
+
+    // One step for the whole gesture, and none at all for a gesture that
+    // ended where it started.
+    if (m_document != m_history.at(m_position)) {
+        push();
+    }
+}
+
+void StyleEditor::undo() {
+    if (!canUndo()) {
+        return;
+    }
+
+    --m_position;
+    m_document = m_history.at(m_position);
+
+    apply();
+    emit historyChanged();
+
+    // Undoing changes the look the application keeps, not just the one it
+    // shows.
+    emit committed(m_document);
+}
+
+void StyleEditor::redo() {
+    if (!canRedo()) {
+        return;
+    }
+
+    ++m_position;
+    m_document = m_history.at(m_position);
+
+    apply();
+    emit historyChanged();
+    emit committed(m_document);
+}
+
+}  // namespace lw::app

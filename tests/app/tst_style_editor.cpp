@@ -1,0 +1,461 @@
+#include "app/style_editor.h"
+#include "style/property_schema.h"
+#include "style/style_document.h"
+
+#include <QAbstractItemModel>
+#include <QColor>
+#include <QObject>
+#include <QSet>
+#include <QSignalSpy>
+#include <QString>
+#include <QStringList>
+#include <QTest>
+#include <QVariantList>
+#include <QVariantMap>
+
+using lw::app::StyleEditor;
+using lw::app::StylePropertyModel;
+using lw::style::LayerSchema;
+using lw::style::PropertySpec;
+using lw::style::StyleDocument;
+using lw::style::styleSchema;
+
+namespace {
+
+const QString kLyrics = QStringLiteral("lyrics");
+
+[[nodiscard]] QString roleOf(const QAbstractItemModel& model, int row, int role) {
+    return model.data(model.index(row, 0), role).toString();
+}
+
+// Every key the editor is currently offering, whichever layer it is on.
+[[nodiscard]] QSet<QString> keysOnOffer(const QAbstractItemModel& model) {
+    QSet<QString> keys;
+    for (int row = 0; row < model.rowCount(); ++row) {
+        keys.insert(roleOf(model, row, StylePropertyModel::KeyRole));
+    }
+    return keys;
+}
+
+}  // namespace
+
+class TestStyleEditor : public QObject {
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+
+    void offersEveryCategoryTheSchemaDeclares();
+    void opensOnTheFirstCategory();
+    void refusesACategoryNobodyDeclared();
+    void buildsTheControlsFromTheSchema();
+    void everyPropertyInTheSchemaCanBeReached();
+    void describesEachControlWellEnoughToBuildIt();
+    void changingCategoryRebuildsTheControls();
+
+    void showsAnEditAtOnce();
+    void keepsAnEditThatIsNotPartOfADrag();
+    void refusesAValueTheSchemaWouldNotTake();
+    void leavesTheControlsInPlaceWhileAValueChanges();
+
+    void makesOneStepOutOfAWholeDrag();
+    void makesNoStepAtAllOutOfADragThatWentNowhere();
+    void stillShowsEveryMomentOfADrag();
+
+    void goesBackAStep();
+    void goesForwardAgain();
+    void keepsWhatItWentBackTo();
+    void cutsOffWhatWasAheadWhenEditedOver();
+    void hasNowhereToGoAtTheStart();
+    void forgetsTheOldestStepsEventually();
+
+    void putsOnePropertyBack();
+    void putsEverythingBack();
+    void countsAResetAsAStep();
+    void saysWhenThereIsNothingToReset();
+
+    void startsTheHistoryAgainForANewDocument();
+};
+
+void TestStyleEditor::initTestCase() {
+    qRegisterMetaType<StyleDocument>();
+}
+
+void TestStyleEditor::offersEveryCategoryTheSchemaDeclares() {
+    const StyleEditor editor;
+    const QVariantList categories = editor.categories();
+
+    QCOMPARE(categories.size(), styleSchema().groups().size());
+
+    for (const QVariant& entry : categories) {
+        const QVariantMap category = entry.toMap();
+        QVERIFY(!category.value(QStringLiteral("id")).toString().isEmpty());
+        QVERIFY(!category.value(QStringLiteral("label")).toString().isEmpty());
+    }
+}
+
+void TestStyleEditor::opensOnTheFirstCategory() {
+    const StyleEditor editor;
+
+    // Opening on nothing would mean an empty panel beside a full preview.
+    QCOMPARE(editor.category(), styleSchema().groups().first().id);
+}
+
+void TestStyleEditor::refusesACategoryNobodyDeclared() {
+    StyleEditor editor;
+    const QString opened = editor.category();
+
+    editor.setCategory(QStringLiteral("sparkles"));
+
+    QCOMPARE(editor.category(), opened);
+}
+
+void TestStyleEditor::buildsTheControlsFromTheSchema() {
+    StyleEditor editor;
+    editor.setCategory(QString::fromUtf8(lw::style::kGroupText));
+
+    const QAbstractItemModel* model = editor.properties();
+    QVERIFY(model != nullptr);
+
+    const LayerSchema* layer = styleSchema().layer(kLyrics);
+    QVERIFY(layer != nullptr);
+
+    int expected = 0;
+    for (const PropertySpec& spec : layer->properties) {
+        if (spec.group == QString::fromUtf8(lw::style::kGroupText)) {
+            ++expected;
+        }
+    }
+
+    QCOMPARE(model->rowCount(), expected);
+    QVERIFY(keysOnOffer(*model).contains(QStringLiteral("fontSizePx")));
+}
+
+void TestStyleEditor::everyPropertyInTheSchemaCanBeReached() {
+    StyleEditor editor;
+
+    QSet<QString> reached;
+    for (const QVariant& entry : editor.categories()) {
+        editor.setCategory(entry.toMap().value(QStringLiteral("id")).toString());
+
+        const QAbstractItemModel* model = editor.properties();
+        for (int row = 0; row < model->rowCount(); ++row) {
+            reached.insert(roleOf(*model, row, StylePropertyModel::LayerIdRole) + QLatin1Char('.') +
+                           roleOf(*model, row, StylePropertyModel::KeyRole));
+        }
+    }
+
+    // This is the architecture requirement as a test. A property added to the
+    // schema has to turn up in the editor without a line being written for
+    // it, so a property that belongs to no category is one nobody can change.
+    for (const lw::style::StyleLayer& layer : StyleDocument::defaults().layers()) {
+        const LayerSchema* schema = styleSchema().layer(layer.type);
+        QVERIFY(schema != nullptr);
+
+        for (const PropertySpec& spec : schema->properties) {
+            const QString where = layer.id + QLatin1Char('.') + spec.key;
+            QVERIFY2(reached.contains(where), qPrintable(where));
+        }
+    }
+}
+
+void TestStyleEditor::describesEachControlWellEnoughToBuildIt() {
+    StyleEditor editor;
+
+    for (const QVariant& entry : editor.categories()) {
+        editor.setCategory(entry.toMap().value(QStringLiteral("id")).toString());
+
+        const QAbstractItemModel* model = editor.properties();
+        for (int row = 0; row < model->rowCount(); ++row) {
+            const QModelIndex index = model->index(row, 0);
+            const QString where = roleOf(*model, row, StylePropertyModel::KeyRole);
+
+            // The editor builds a control out of these and nothing else.
+            QVERIFY2(!index.data(StylePropertyModel::LabelRole).toString().isEmpty(),
+                     qPrintable(where));
+            QVERIFY2(!index.data(StylePropertyModel::TypeRole).toString().isEmpty(),
+                     qPrintable(where));
+            QVERIFY2(index.data(StylePropertyModel::ValueRole).isValid(), qPrintable(where));
+
+            const QString type = index.data(StylePropertyModel::TypeRole).toString();
+            if (type == QStringLiteral("int") || type == QStringLiteral("real")) {
+                QVERIFY2(index.data(StylePropertyModel::MaximumRole).toDouble() >
+                             index.data(StylePropertyModel::MinimumRole).toDouble(),
+                         qPrintable(where));
+                QVERIFY2(index.data(StylePropertyModel::StepRole).toDouble() > 0,
+                         qPrintable(where));
+            }
+            if (type == QStringLiteral("enum")) {
+                QVERIFY2(!index.data(StylePropertyModel::OptionsRole).toStringList().isEmpty(),
+                         qPrintable(where));
+            }
+        }
+    }
+}
+
+void TestStyleEditor::changingCategoryRebuildsTheControls() {
+    StyleEditor editor;
+    QSignalSpy spy(&editor, &StyleEditor::categoryChanged);
+    QVERIFY(spy.isValid());
+
+    editor.setCategory(QString::fromUtf8(lw::style::kGroupColors));
+
+    QCOMPARE(spy.count(), 1);
+    QVERIFY(keysOnOffer(*editor.properties()).contains(QStringLiteral("activeColor")));
+    QVERIFY(!keysOnOffer(*editor.properties()).contains(QStringLiteral("fontSizePx")));
+}
+
+void TestStyleEditor::showsAnEditAtOnce() {
+    StyleEditor editor;
+    QSignalSpy shown(&editor, &StyleEditor::previewRequested);
+    QVERIFY(shown.isValid());
+
+    editor.setValue(kLyrics, QStringLiteral("fontSizePx"), 52);
+
+    // Not on closing, not on a save button: the desktop has it before the
+    // mouse is let go.
+    QCOMPARE(shown.count(), 1);
+    QCOMPARE(editor.document().value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 52);
+}
+
+void TestStyleEditor::keepsAnEditThatIsNotPartOfADrag() {
+    StyleEditor editor;
+    QSignalSpy kept(&editor, &StyleEditor::committed);
+    QVERIFY(kept.isValid());
+
+    editor.setValue(kLyrics, QStringLiteral("anchor"), QStringLiteral("bottomRight"));
+
+    QCOMPARE(kept.count(), 1);
+    QVERIFY(editor.canUndo());
+}
+
+void TestStyleEditor::refusesAValueTheSchemaWouldNotTake() {
+    StyleEditor editor;
+    QSignalSpy shown(&editor, &StyleEditor::previewRequested);
+    QSignalSpy kept(&editor, &StyleEditor::committed);
+
+    editor.setValue(kLyrics, QStringLiteral("fontSizePx"), QStringLiteral("big"));
+    editor.setValue(kLyrics, QStringLiteral("anchor"), QStringLiteral("diagonal"));
+    editor.setValue(QStringLiteral("sparkles"), QStringLiteral("amount"), 3);
+
+    // Nothing changed, so nothing is shown, kept, or left to undo.
+    QCOMPARE(shown.count(), 0);
+    QCOMPARE(kept.count(), 0);
+    QVERIFY(!editor.canUndo());
+}
+
+void TestStyleEditor::leavesTheControlsInPlaceWhileAValueChanges() {
+    StyleEditor editor;
+    editor.setCategory(QString::fromUtf8(lw::style::kGroupText));
+
+    QAbstractItemModel* model = editor.properties();
+    QSignalSpy rebuilt(model, &QAbstractItemModel::modelReset);
+    QSignalSpy updated(model, &QAbstractItemModel::dataChanged);
+    QVERIFY(rebuilt.isValid());
+    QVERIFY(updated.isValid());
+
+    editor.setValue(kLyrics, QStringLiteral("fontSizePx"), 52);
+
+    // The row is updated, not replaced. A list that was rebuilt would take
+    // the slider the user is dragging with it.
+    QCOMPARE(rebuilt.count(), 0);
+    QCOMPARE(updated.count(), 1);
+}
+
+void TestStyleEditor::makesOneStepOutOfAWholeDrag() {
+    StyleEditor editor;
+    QSignalSpy kept(&editor, &StyleEditor::committed);
+
+    editor.beginGesture();
+    for (int size = 35; size <= 60; ++size) {
+        editor.setValue(kLyrics, QStringLiteral("fontSizePx"), size);
+    }
+    editor.endGesture();
+
+    // Twenty-six values on the way past, one thing to undo and one write to
+    // the settings file.
+    QCOMPARE(kept.count(), 1);
+    QCOMPARE(editor.document().value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 60);
+
+    editor.undo();
+    QCOMPARE(editor.document().value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 34);
+}
+
+void TestStyleEditor::makesNoStepAtAllOutOfADragThatWentNowhere() {
+    StyleEditor editor;
+    QSignalSpy kept(&editor, &StyleEditor::committed);
+
+    editor.beginGesture();
+    editor.setValue(kLyrics, QStringLiteral("fontSizePx"), 52);
+    editor.setValue(kLyrics, QStringLiteral("fontSizePx"), 34);
+    editor.endGesture();
+
+    // Picked up and put down again where it was. There is nothing to undo
+    // because nothing happened.
+    QCOMPARE(kept.count(), 0);
+    QVERIFY(!editor.canUndo());
+}
+
+void TestStyleEditor::stillShowsEveryMomentOfADrag() {
+    StyleEditor editor;
+    QSignalSpy shown(&editor, &StyleEditor::previewRequested);
+
+    editor.beginGesture();
+    editor.setValue(kLyrics, QStringLiteral("fontSizePx"), 40);
+    editor.setValue(kLyrics, QStringLiteral("fontSizePx"), 48);
+    editor.setValue(kLyrics, QStringLiteral("fontSizePx"), 52);
+    editor.endGesture();
+
+    // Coalescing is about the history, not about the picture. A slider that
+    // only moved the lyrics once it was let go would be no use at all.
+    QCOMPARE(shown.count(), 3);
+}
+
+void TestStyleEditor::goesBackAStep() {
+    StyleEditor editor;
+    editor.setValue(kLyrics, QStringLiteral("fontSizePx"), 52);
+    editor.setValue(kLyrics, QStringLiteral("linesAbove"), 1);
+
+    editor.undo();
+    QCOMPARE(editor.document().value(kLyrics, QStringLiteral("linesAbove")).toInt(), 3);
+    QCOMPARE(editor.document().value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 52);
+
+    editor.undo();
+    QCOMPARE(editor.document(), StyleDocument::defaults());
+    QVERIFY(!editor.canUndo());
+}
+
+void TestStyleEditor::goesForwardAgain() {
+    StyleEditor editor;
+    editor.setValue(kLyrics, QStringLiteral("fontSizePx"), 52);
+
+    editor.undo();
+    QVERIFY(editor.canRedo());
+
+    editor.redo();
+    QCOMPARE(editor.document().value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 52);
+    QVERIFY(!editor.canRedo());
+}
+
+void TestStyleEditor::keepsWhatItWentBackTo() {
+    StyleEditor editor;
+    editor.setValue(kLyrics, QStringLiteral("fontSizePx"), 52);
+
+    QSignalSpy kept(&editor, &StyleEditor::committed);
+    QSignalSpy shown(&editor, &StyleEditor::previewRequested);
+
+    editor.undo();
+
+    // Undoing changes the look the application keeps, not only the one it is
+    // showing. Otherwise closing the editor would bring the undone edit back.
+    QCOMPARE(kept.count(), 1);
+    QCOMPARE(shown.count(), 1);
+}
+
+void TestStyleEditor::cutsOffWhatWasAheadWhenEditedOver() {
+    StyleEditor editor;
+    editor.setValue(kLyrics, QStringLiteral("fontSizePx"), 52);
+    editor.undo();
+
+    QVERIFY(editor.canRedo());
+    editor.setValue(kLyrics, QStringLiteral("linesAbove"), 1);
+
+    // There is no going forward to somewhere this history no longer leads.
+    QVERIFY(!editor.canRedo());
+    QCOMPARE(editor.document().value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 34);
+}
+
+void TestStyleEditor::hasNowhereToGoAtTheStart() {
+    StyleEditor editor;
+
+    QVERIFY(!editor.canUndo());
+    QVERIFY(!editor.canRedo());
+
+    // Asked anyway, which is what a keyboard shortcut does.
+    editor.undo();
+    editor.redo();
+    QCOMPARE(editor.document(), StyleDocument::defaults());
+}
+
+void TestStyleEditor::forgetsTheOldestStepsEventually() {
+    StyleEditor editor;
+
+    for (int step = 0; step < StyleEditor::kMaxHistory + 50; ++step) {
+        editor.setValue(kLyrics, QStringLiteral("fontSizePx"), 8 + (step % 300));
+    }
+
+    // Bounded, so a long afternoon in the editor does not grow without end.
+    int steps = 0;
+    while (editor.canUndo()) {
+        editor.undo();
+        ++steps;
+
+        QVERIFY2(steps <= StyleEditor::kMaxHistory, "the history is not bounded");
+    }
+
+    QCOMPARE(steps, StyleEditor::kMaxHistory - 1);
+}
+
+void TestStyleEditor::putsOnePropertyBack() {
+    StyleEditor editor;
+    editor.setValue(kLyrics, QStringLiteral("fontSizePx"), 52);
+    editor.setValue(kLyrics, QStringLiteral("linesAbove"), 1);
+
+    editor.resetValue(kLyrics, QStringLiteral("fontSizePx"));
+
+    QCOMPARE(editor.document().value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 34);
+    QCOMPARE(editor.document().value(kLyrics, QStringLiteral("linesAbove")).toInt(), 1);
+}
+
+void TestStyleEditor::putsEverythingBack() {
+    StyleEditor editor;
+    editor.setValue(kLyrics, QStringLiteral("fontSizePx"), 52);
+    editor.setValue(QStringLiteral("background"), QStringLiteral("dimOpacity"), 0.9);
+
+    editor.resetAll();
+
+    QCOMPARE(editor.document(), StyleDocument::defaults());
+    QVERIFY(editor.isDefault());
+}
+
+void TestStyleEditor::countsAResetAsAStep() {
+    StyleEditor editor;
+    editor.setValue(kLyrics, QStringLiteral("fontSizePx"), 52);
+    editor.resetAll();
+
+    // Throwing away an afternoon of choices by accident has to be one key
+    // away from being undone.
+    editor.undo();
+    QCOMPARE(editor.document().value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 52);
+}
+
+void TestStyleEditor::saysWhenThereIsNothingToReset() {
+    StyleEditor editor;
+    QSignalSpy kept(&editor, &StyleEditor::committed);
+
+    QVERIFY(editor.isDefault());
+    editor.resetAll();
+
+    QCOMPARE(kept.count(), 0);
+    QVERIFY(!editor.canUndo());
+}
+
+void TestStyleEditor::startsTheHistoryAgainForANewDocument() {
+    StyleEditor editor;
+    editor.setValue(kLyrics, QStringLiteral("fontSizePx"), 52);
+    QVERIFY(editor.canUndo());
+
+    StyleDocument opened = StyleDocument::defaults();
+    QVERIFY(opened.setValue(kLyrics, QStringLiteral("linesAbove"), 1));
+    editor.setDocument(opened);
+
+    // Opening the editor is the start of an editing session, not a step
+    // inside one: there is nothing behind what the application was using.
+    QVERIFY(!editor.canUndo());
+    QVERIFY(!editor.canRedo());
+    QCOMPARE(editor.document(), opened);
+}
+
+QTEST_GUILESS_MAIN(TestStyleEditor)
+
+#include "tst_style_editor.moc"

@@ -115,6 +115,32 @@ Item {
             width: root.width
             spacing: root.spacing * 2
 
+            // --- Appearance -------------------------------------------------
+
+            GroupBox {
+                Layout.fillWidth: true
+                Layout.margins: root.margin
+                title: qsTr("Appearance")
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    spacing: root.spacing
+
+                    Label {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        text: qsTr("Font, colours, where the words sit and how the lines move "
+                                   + "are all in the style editor, which shows every change on "
+                                   + "your desktop as you make it.")
+                    }
+
+                    Button {
+                        text: qsTr("Change how the lyrics look…")
+                        onClicked: window.requestStyleEditor()
+                    }
+                }
+            }
+
             // --- Sync -------------------------------------------------------
 
             GroupBox {

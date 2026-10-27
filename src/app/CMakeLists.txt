@@ -10,6 +10,14 @@ lw_add_module(app
         settings.cpp
         settings_window.h
         settings_window.cpp
+        style_property_model.h
+        style_property_model.cpp
+        style_editor.h
+        style_editor.cpp
+        style_preview.h
+        style_preview.cpp
+        style_editor_window.h
+        style_editor_window.cpp
         search_model.h
         search_model.cpp
         manual_search_window.h
@@ -51,6 +59,18 @@ qt_add_resources(lw_app "lw_app_qml"
     FILES
         qml/SettingsWindow.qml
         qml/ManualSearchWindow.qml
+        qml/StyleEditorWindow.qml
+        qml/EditorPalette.qml
+        qml/EditorButton.qml
+        qml/EditorSlider.qml
+        qml/EditorToggle.qml
+        qml/EditorChoice.qml
+        qml/EditorColorField.qml
+        qml/EditorTextField.qml
+        qml/EditorPropertyRow.qml
+        qml/EditorPropertyPanel.qml
+        qml/EditorCategoryList.qml
+        qml/EditorPreviewPane.qml
 )
 
 # WIN32 so that starting it does not flash a console window: everything it

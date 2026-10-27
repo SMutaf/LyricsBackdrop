@@ -52,11 +52,13 @@ public:
     Q_INVOKABLE void finishFirstRun();
     Q_INVOKABLE void openLogFolder() const;
     Q_INVOKABLE void requestClearCache();
+    Q_INVOKABLE void requestStyleEditor();
 
 signals:
     void screensChanged();
     void firstRunChanged();
     void clearCacheRequested();
+    void styleEditorRequested();
 
 private:
     Settings& m_settings;

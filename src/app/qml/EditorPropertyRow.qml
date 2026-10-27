@@ -1,0 +1,166 @@
+import QtQuick
+
+// One property of the style document, with whatever control its type calls
+// for.
+//
+// Everything here comes from the schema: the name beside the control, the
+// range the slider runs over, the values a choice offers. Adding a property
+// to the schema adds a row to this panel and nothing has to be written for
+// it. Adding a new kind of property is the one thing that reaches this file,
+// and then only as another case below.
+Item {
+    id: root
+
+    // Filled in from the model's roles.
+    required property string layerId
+    required property string key
+    required property string type
+    required property string label
+    required property string unit
+    required property var options
+    required property real minimum
+    required property real maximum
+    required property real step
+    required property var value
+    required property bool isDefault
+
+    implicitHeight: header.height + 6 + control.height + 18
+
+    EditorPalette { id: ui }
+
+    // Whole numbers as they are, fractions to two places, so a readout does
+    // not turn 0.38 into 0.3800000000000001.
+    function readable(amount) {
+        if (root.type === "int") {
+            return Math.round(amount).toString();
+        }
+        return Number(amount).toFixed(2);
+    }
+
+    Item {
+        id: header
+
+        width: parent.width
+        height: 20
+
+        Text {
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+
+            text: root.label
+            color: ui.text
+            font.pixelSize: ui.fontSize
+        }
+
+        Text {
+            anchors.right: revert.left
+            anchors.rightMargin: 8
+            anchors.verticalCenter: parent.verticalCenter
+
+            visible: root.type === "int" || root.type === "real"
+            text: root.readable(root.value) + (root.unit === "" ? "" : " " + root.unit)
+            color: ui.textDim
+            font.pixelSize: ui.smallFontSize
+        }
+
+        // Offered only once there is something to put back, so a panel of
+        // untouched properties is not a panel of little buttons.
+        Item {
+            id: revert
+
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+
+            width: 18
+            height: 18
+            visible: !root.isDefault
+
+            Text {
+                anchors.centerIn: parent
+                text: "↺"
+                color: revertArea.containsMouse ? ui.accent : ui.textDim
+                font.pixelSize: 14
+            }
+
+            MouseArea {
+                id: revertArea
+
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: editor.resetValue(root.layerId, root.key)
+            }
+        }
+    }
+
+    Loader {
+        id: control
+
+        width: parent.width
+        y: header.height + 6
+
+        sourceComponent: {
+            switch (root.type) {
+            case "bool": return toggle;
+            case "int":
+            case "real": return slider;
+            case "color": return colour;
+            case "enum": return choice;
+            default: return words;
+            }
+        }
+    }
+
+    Component {
+        id: slider
+
+        EditorSlider {
+            from: root.minimum
+            to: root.maximum
+            stepSize: root.step
+            value: Number(root.value)
+
+            onGestureStarted: editor.beginGesture()
+            onGestureEnded: editor.endGesture()
+            onMoved: function(amount) { editor.setValue(root.layerId, root.key, amount); }
+        }
+    }
+
+    Component {
+        id: toggle
+
+        EditorToggle {
+            checked: root.value === true
+            onToggled: function(state) { editor.setValue(root.layerId, root.key, state); }
+        }
+    }
+
+    Component {
+        id: choice
+
+        EditorChoice {
+            options: root.options
+            value: String(root.value)
+            onChosen: function(chosen) { editor.setValue(root.layerId, root.key, chosen); }
+        }
+    }
+
+    Component {
+        id: colour
+
+        EditorColorField {
+            value: root.value
+            onPicked: function(chosen) { editor.setValue(root.layerId, root.key, chosen); }
+        }
+    }
+
+    Component {
+        id: words
+
+        EditorTextField {
+            value: String(root.value)
+            placeholder: qsTr("The system font")
+            onEdited: function(typed) { editor.setValue(root.layerId, root.key, typed); }
+        }
+    }
+}

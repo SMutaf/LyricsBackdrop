@@ -40,6 +40,22 @@ void TestQmlCompiles::everyShippedFileCompiles_data() {
     // The windows, which a user may not open for weeks.
     QTest::newRow("settings window") << QStringLiteral("qrc:/lw/app/SettingsWindow.qml");
     QTest::newRow("search window") << QStringLiteral("qrc:/lw/app/ManualSearchWindow.qml");
+
+    // The style editor, and every piece it is built out of. These are drawn
+    // rather than taken from a control set, so there is nobody else to catch
+    // a typo in one of them.
+    QTest::newRow("style editor") << QStringLiteral("qrc:/lw/app/StyleEditorWindow.qml");
+    QTest::newRow("editor palette") << QStringLiteral("qrc:/lw/app/EditorPalette.qml");
+    QTest::newRow("editor button") << QStringLiteral("qrc:/lw/app/EditorButton.qml");
+    QTest::newRow("editor slider") << QStringLiteral("qrc:/lw/app/EditorSlider.qml");
+    QTest::newRow("editor toggle") << QStringLiteral("qrc:/lw/app/EditorToggle.qml");
+    QTest::newRow("editor choice") << QStringLiteral("qrc:/lw/app/EditorChoice.qml");
+    QTest::newRow("editor colour field") << QStringLiteral("qrc:/lw/app/EditorColorField.qml");
+    QTest::newRow("editor text field") << QStringLiteral("qrc:/lw/app/EditorTextField.qml");
+    QTest::newRow("editor property row") << QStringLiteral("qrc:/lw/app/EditorPropertyRow.qml");
+    QTest::newRow("editor property panel") << QStringLiteral("qrc:/lw/app/EditorPropertyPanel.qml");
+    QTest::newRow("editor category list") << QStringLiteral("qrc:/lw/app/EditorCategoryList.qml");
+    QTest::newRow("editor preview pane") << QStringLiteral("qrc:/lw/app/EditorPreviewPane.qml");
 }
 
 void TestQmlCompiles::everyShippedFileCompiles() {

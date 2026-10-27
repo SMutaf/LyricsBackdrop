@@ -253,6 +253,55 @@ animation can be written against a beat rather than around one: a view bound
 to it today reads zero and stands still, and it can tell "no beat right now"
 from "nothing is listening", which are different things to animate.
 
+### The editor builds itself out of the schema
+
+Nothing in the editor knows the name of a single property. It asks the schema
+which categories there are, asks it which properties belong to the open one,
+and builds a control from each one's type and range. A property added to the
+schema appears in the editor, in the right category, with the right control
+and the right label, without a line of interface code being written for it.
+There is a test that says so: every property of every layer has to be
+reachable from some category.
+
+The controls are a list model rather than a list, so that a value changing
+updates the row in place. A list that was replaced whole would take the slider
+the user is dragging with it.
+
+### Two signals, because a drag is not a hundred edits
+
+Every change is shown at once, on the preview and on the real desktop. That
+is the point of the editor, and it is also the problem: dragging a slider
+across its range produces a value per pixel, and each one would otherwise be
+a step to undo and a write to the settings file.
+
+So an edit asks for two different things. One says show this, which happens
+for every value on the way past. The other says keep this, which happens when
+a drag ends, and only if it ended somewhere other than where it started. The
+history is a stack of whole documents; a document holds only what differs from
+the defaults, so a couple of hundred of them cost almost nothing.
+
+Undo and redo both commit. Undoing changes the look the application keeps and
+not only the one it is showing, or closing the editor would bring back the
+edit that was undone.
+
+### The preview is the screen with a smaller lens on it
+
+The preview is the real view component, drawing the real document over the
+user's real wallpaper. It is laid out at the size of the real screen and then
+scaled down as a whole, rather than laid out smaller.
+
+That is what makes it worth anything. Every number in a document is in pixels
+of the screen the lyrics will be on, so a margin of seventy-two pixels has to
+look in the preview like seventy-two pixels will look on the desktop. A
+preview that laid itself out in its own, smaller pixels would be a different
+picture of a different style.
+
+The words in it are an invented placeholder song on a loop. Somebody choosing
+a colour should not have to wait for a chorus, the editor should look the same
+every time it is opened, and lyrics are not decoration. The loop is the one
+timer in the application that is not driven by music, and it runs only while
+the editor window is on screen.
+
 ### Offsets arrive through a provider
 
 The engine asks one object for an offset and has no idea where the number
@@ -312,7 +361,11 @@ D-Bus, and rules are what get them wrong.
   icons auto-arranged from one edge, and an estimate for icons the user has
   dropped where they liked. Windows will say how many icons there are and how
   big a cell is; where each one sits is a question only the shell can answer.
-- **There is no appearance UI between sub-steps.** The settings window's
-  Appearance section is gone, because the settings behind it are gone; the
-  style editor that replaces it is the next sub-step. A theme file still
-  changes the look in the meantime.
+- **The editor's controls are the generic ones.** Every property has a
+  control built from its type, which is what the schema is for, but the ones
+  that deserve something better than a generic control do not have it yet: the
+  nine anchors are a row of names rather than a grid, and the box cannot be
+  dragged in the preview. Those are the next sub-step.
+- **Presets and themes are not in the editor.** A theme file still has to be
+  put in place by hand; saving the current look as one, and the preset cards
+  to start from, come last.

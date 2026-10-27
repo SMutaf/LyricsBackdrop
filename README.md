@@ -126,12 +126,17 @@ build\debugin\lyrics-wallpaper.exe
 
 It puts an icon in the tray and nothing else. Play something and the lyrics
 appear on the desktop. The tray menu hides and shows them, searches for lyrics
-by hand, opens the settings, and quits.
+by hand, opens the style editor and the settings, and quits.
 
 When the lyrics are missing or wrong, **Search lyrics manually** lists the
 versions the service knows about with their durations, says which one matches
 the track that is playing, and previews the words. What you choose is kept for
 that song for good, so it is only ever corrected once.
+
+**Change how the lyrics look** opens the style editor: the categories down
+the left, a live preview of your own wallpaper in the middle, and the controls
+for whichever category is open on the right. Every change is on the desktop
+before the mouse is let go, and every one of them can be undone.
 
 Starting it a second time opens the settings of the copy already running.
 
@@ -304,7 +309,7 @@ directory automatically.
 16. **Several lyrics sources at once** — parallel lookup, best answer wins *(done)*
 17. **Visual style editor** — the look as a layered document, edited live
     1. Document, schema, migration, the view rendering it, the bounded lyrics box *(done)*
-    2. Editor window: category panel, live preview, generated controls, undo
+    2. Editor window: category panel, live preview, generated controls, undo *(done)*
     3. Categories and controls: position, text, colours, animation, layout
     4. Presets and themes: preset cards, saving, import and export
 

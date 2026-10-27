@@ -40,6 +40,7 @@ public:
 
 signals:
     void settingsRequested();
+    void styleEditorRequested();
     void manualSearchRequested();
     void toggleLyricsRequested();
     void quitRequested();

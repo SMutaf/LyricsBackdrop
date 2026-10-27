@@ -2,6 +2,7 @@
 
 #include <QJsonObject>
 #include <QList>
+#include <QMetaType>
 #include <QString>
 #include <QStringList>
 #include <QVariant>
@@ -107,3 +108,6 @@ private:
 [[nodiscard]] int schemaVersionOf(const QJsonObject& object);
 
 }  // namespace lw::style
+
+// Carried by signals, which is how an edit reaches the desktop.
+Q_DECLARE_METATYPE(lw::style::StyleDocument)

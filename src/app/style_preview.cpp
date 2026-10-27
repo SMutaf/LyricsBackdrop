@@ -1,0 +1,154 @@
+#include "app/style_preview.h"
+
+#include "core/enums.h"
+#include "core/lyrics_document.h"
+#include "core/lyrics_line.h"
+#include "core/track_info.h"
+#include "state/in_process_state_source.h"
+#include "state/lyrics_state_publisher.h"
+#include "view/lyrics_view_model.h"
+
+#include <QGuiApplication>
+#include <QList>
+#include <QScreen>
+#include <QStringList>
+
+namespace lw::app {
+namespace {
+
+// A song that does not exist. The words are invented on purpose: the editor
+// must never put somebody's lyrics on screen as decoration, and a fixed set
+// of lines means the preview looks the same every time it is opened.
+//
+// They are deliberately uneven. A line long enough to wrap and a line of two
+// words are both worth seeing while choosing a width.
+const core::LyricsDocument& placeholderSong() {
+    static const QStringList words = {
+        QStringLiteral("First line of the placeholder song"),
+        QStringLiteral("Second line, a little longer than the one before it"),
+        QStringLiteral("Third line"),
+        QStringLiteral("Fourth line, long enough that it may well wrap onto a second row "
+                       "once the words are made larger"),
+        QStringLiteral("Fifth line"),
+        QStringLiteral("Sixth line, after a pause"),
+        QStringLiteral("Seventh line"),
+        QStringLiteral("Eighth line, shorter again"),
+        QStringLiteral("Ninth line"),
+        QStringLiteral("Tenth and last line"),
+    };
+
+    static const core::LyricsDocument song = [] {
+        QList<core::LyricsLine> lines;
+        lines.reserve(words.size());
+        for (qsizetype index = 0; index < words.size(); ++index) {
+            lines.append({index * StylePreview::kLineIntervalMs, words.at(index)});
+        }
+        return core::LyricsDocument::synced(lines);
+    }();
+
+    return song;
+}
+
+[[nodiscard]] core::TrackInfo placeholderTrack() {
+    core::TrackInfo track;
+    track.title = QStringLiteral("Placeholder Song");
+    track.artist = QStringLiteral("Placeholder Artist");
+    track.durationMs = placeholderSong().lines().size() * StylePreview::kLineIntervalMs;
+    return track;
+}
+
+}  // namespace
+
+StylePreview::StylePreview(QObject* parent)
+    : QObject(parent), m_publisher(std::make_unique<state::LyricsStatePublisher>()) {
+    m_source = std::make_unique<state::InProcessStateSource>(*m_publisher);
+    m_model = std::make_unique<view::LyricsViewModel>(*m_source);
+
+    m_publisher->beginTrack(placeholderTrack());
+    m_publisher->setLyrics(placeholderSong());
+    m_publisher->setPlaybackState(core::PlaybackState::Playing);
+    m_publisher->setLyricsVisible(true);
+    m_publisher->setDesktopVisible(true);
+
+    m_timer.setInterval(kLineIntervalMs);
+    connect(&m_timer, &QTimer::timeout, this, &StylePreview::step);
+
+    if (const QScreen* screen = QGuiApplication::primaryScreen()) {
+        m_screenSize = screen->geometry().size();
+    }
+
+    step();
+}
+
+StylePreview::~StylePreview() = default;
+
+view::LyricsViewModel* StylePreview::lyrics() {
+    return m_model.get();
+}
+
+QSize StylePreview::screenSize() const {
+    return m_screenSize;
+}
+
+void StylePreview::setScreenSize(const QSize& size) {
+    if (m_screenSize == size || !size.isValid() || size.isEmpty()) {
+        return;
+    }
+
+    m_screenSize = size;
+    emit screenSizeChanged();
+}
+
+bool StylePreview::isRunning() const {
+    return m_timer.isActive();
+}
+
+void StylePreview::setRunning(bool running) {
+    if (isRunning() == running) {
+        return;
+    }
+
+    // Nothing moves while the editor is closed. A loop running behind a
+    // window nobody is looking at is exactly the kind of work this
+    // application does not do.
+    if (running) {
+        m_timer.start();
+    } else {
+        m_timer.stop();
+    }
+
+    emit runningChanged();
+}
+
+void StylePreview::setLineIntervalMs(int intervalMs) {
+    m_timer.setInterval(qMax(1, intervalMs));
+}
+
+int StylePreview::lineIntervalMs() const {
+    return m_timer.interval();
+}
+
+int StylePreview::activeLine() const {
+    return m_line;
+}
+
+void StylePreview::setStyle(const QJsonObject& style) {
+    m_publisher->setStyle(style);
+}
+
+void StylePreview::setWallpaper(const QUrl& url, const QColor& desktopColor) {
+    m_model->setWallpaperUrl(url);
+    m_model->setDesktopColor(desktopColor);
+}
+
+void StylePreview::step() {
+    const qsizetype lines = placeholderSong().lines().size();
+    if (lines <= 0) {
+        return;
+    }
+
+    m_line = static_cast<int>((m_line + 1) % lines);
+    m_publisher->setActiveLineIndex(m_line);
+}
+
+}  // namespace lw::app

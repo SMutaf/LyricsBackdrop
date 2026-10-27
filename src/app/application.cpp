@@ -4,6 +4,9 @@
 #include "app/logging.h"
 #include "app/manual_search_window.h"
 #include "app/settings_window.h"
+#include "app/style_editor.h"
+#include "app/style_editor_window.h"
+#include "app/style_preview.h"
 #include "app/tray_icon.h"
 #include "app/tray_notification_sink.h"
 #include "classifier/content_classifier.h"
@@ -251,6 +254,7 @@ void Application::buildView() {
     }
 
     connect(m_tray.get(), &TrayIcon::settingsRequested, this, &Application::showSettings);
+    connect(m_tray.get(), &TrayIcon::styleEditorRequested, this, &Application::showStyleEditor);
     connect(m_tray.get(), &TrayIcon::manualSearchRequested, this, &Application::showManualSearch);
     connect(
         m_tray.get(), &TrayIcon::toggleLyricsRequested, this, &Application::toggleLyricsVisible);
@@ -297,6 +301,17 @@ void Application::buildView() {
                 &platform::IWallpaperHost::desktopVisibleChanged,
                 this,
                 [this](bool visible) { m_publisher.setDesktopVisible(visible); });
+
+        // The editor's preview draws the user's own wallpaper, so it follows
+        // the same two things the desktop does.
+        connect(m_wallpaperHost.get(),
+                &platform::IWallpaperHost::wallpaperChanged,
+                this,
+                &Application::refreshPreview);
+        connect(m_wallpaperHost.get(),
+                &platform::IWallpaperHost::targetGeometryChanged,
+                this,
+                &Application::refreshPreview);
     }
 }
 
@@ -364,13 +379,34 @@ void Application::buildFirstStyle() {
 }
 
 void Application::applyStyle() {
-    style::StyleDocument document = m_settings.style();
+    showStyle(m_settings.style());
+}
+
+void Application::showStyle(const style::StyleDocument& document) {
+    style::StyleDocument shown = document;
 
     if (m_wallpaperHost != nullptr) {
-        raiseSafeArea(document, m_wallpaperHost->safeAreaMargins());
+        raiseSafeArea(shown, m_wallpaperHost->safeAreaMargins());
     }
 
-    m_publisher.setStyle(document.toJson());
+    const QJsonObject asData = shown.toJson();
+    m_publisher.setStyle(asData);
+
+    // The preview draws what the desktop draws, icon columns and all, so that
+    // what is being judged in the editor is the thing itself.
+    if (m_stylePreview) {
+        m_stylePreview->setStyle(asData);
+    }
+}
+
+void Application::refreshPreview() {
+    if (!m_stylePreview || !m_wallpaperHost) {
+        return;
+    }
+
+    m_stylePreview->setWallpaper(m_wallpaperHost->wallpaperImageUrl(),
+                                 m_wallpaperHost->desktopColor());
+    m_stylePreview->setScreenSize(m_wallpaperHost->targetGeometry().size());
 }
 
 void Application::onTrackChanged(const core::TrackInfo& track) {
@@ -443,9 +479,40 @@ void Application::showSettings() {
     if (!window) {
         window = std::make_unique<SettingsWindow>(m_settings, m_autostart.get());
         connect(window.get(), &SettingsWindow::clearCacheRequested, this, &Application::clearCache);
+        connect(window.get(),
+                &SettingsWindow::styleEditorRequested,
+                this,
+                &Application::showStyleEditor);
     }
 
     window->show();
+}
+
+void Application::showStyleEditor() {
+    if (!m_styleEditor) {
+        m_styleEditor = std::make_unique<StyleEditor>();
+        m_stylePreview = std::make_unique<StylePreview>();
+
+        // Two signals, because an edit halfway through a drag is worth
+        // showing and not worth keeping.
+        connect(m_styleEditor.get(), &StyleEditor::previewRequested, this, &Application::showStyle);
+        connect(m_styleEditor.get(),
+                &StyleEditor::committed,
+                this,
+                [this](const style::StyleDocument& document) { m_settings.setStyle(document); });
+
+        m_styleEditorWindow =
+            std::make_unique<StyleEditorWindow>(*m_styleEditor, *m_stylePreview, this);
+    }
+
+    // Whatever the application is using now is where the editing starts, and
+    // the history starts there with it.
+    m_styleEditor->setDocument(m_settings.style());
+
+    refreshPreview();
+    showStyle(m_settings.style());
+
+    m_styleEditorWindow->show();
 }
 
 void Application::showManualSearch() {

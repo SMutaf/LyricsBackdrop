@@ -57,6 +57,9 @@ TrayIcon::TrayIcon(QObject* parent)
 
     m_menu->addSeparator();
 
+    QAction* look = m_menu->addAction(QStringLiteral("Change how the lyrics look…"));
+    connect(look, &QAction::triggered, this, &TrayIcon::styleEditorRequested);
+
     QAction* settings = m_menu->addAction(QStringLiteral("Settings…"));
     connect(settings, &QAction::triggered, this, &TrayIcon::settingsRequested);
 

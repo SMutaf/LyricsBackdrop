@@ -56,6 +56,9 @@ namespace lw::app {
 
 class DesktopView;
 class ManualSearchWindow;
+class StyleEditor;
+class StyleEditorWindow;
+class StylePreview;
 class TrayIcon;
 
 // The composition root: the one place that creates every module and connects
@@ -84,6 +87,7 @@ public:
 
 public slots:
     void showSettings();
+    void showStyleEditor();
     void showManualSearch();
     void toggleLyricsVisible();
     void clearCache();
@@ -97,6 +101,12 @@ private:
     void applySettings();
     void buildFirstStyle();
     void applyStyle();
+
+    // Puts a document on the desktop and in the preview without keeping it,
+    // which is what the editor asks for while a control is being dragged.
+    void showStyle(const style::StyleDocument& document);
+
+    void refreshPreview();
 
     void onTrackChanged(const core::TrackInfo& track);
     void onLyricsReady(quint64 requestId, const core::LyricsResult& result);
@@ -137,6 +147,12 @@ private:
 
     std::unique_ptr<TrayIcon> m_tray;
     std::unique_ptr<ManualSearchWindow> m_search;
+
+    // Built the first time the editor is asked for. A window nobody opens
+    // costs nothing until they do.
+    std::unique_ptr<StyleEditor> m_styleEditor;
+    std::unique_ptr<StylePreview> m_stylePreview;
+    std::unique_ptr<StyleEditorWindow> m_styleEditorWindow;
 
     // Every lookup carries an id, so an answer for a song that is no longer
     // playing is recognised as stale and dropped.

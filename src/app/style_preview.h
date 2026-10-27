@@ -1,0 +1,90 @@
+#pragma once
+
+#include "view/lyrics_view_model.h"
+
+#include <QColor>
+#include <QJsonObject>
+#include <QObject>
+#include <QSize>
+#include <QTimer>
+#include <QUrl>
+
+#include <memory>
+
+namespace lw::state {
+class InProcessStateSource;
+class LyricsStatePublisher;
+}  // namespace lw::state
+
+namespace lw::app {
+
+// The song the style editor shows.
+//
+// It is the real view component, drawing the real style document over the
+// user's real wallpaper. What it is not is the real song: the words are
+// invented placeholders on a loop, so that the editor shows the same thing
+// every time it is opened and whatever happens to be playing is nobody's
+// business while they are choosing a colour.
+//
+// The loop is the one timer in the application that is not driven by the
+// music, and it runs only while the editor window is on screen.
+class StylePreview : public QObject {
+    Q_OBJECT
+
+    // What the view reads, exactly as it does on the desktop.
+    Q_PROPERTY(lw::view::LyricsViewModel* lyrics READ lyrics CONSTANT)
+
+    // The size of the screen the lyrics will really be on. The preview draws
+    // at that size and is scaled down as a whole, so a margin in pixels looks
+    // here like it will look there.
+    Q_PROPERTY(QSize screenSize READ screenSize NOTIFY screenSizeChanged)
+
+    Q_PROPERTY(bool running READ isRunning WRITE setRunning NOTIFY runningChanged)
+
+public:
+    // Long enough to watch a line arrive and settle, short enough that a
+    // change to the timing can be judged without waiting for a song.
+    static constexpr int kLineIntervalMs = 2600;
+
+    explicit StylePreview(QObject* parent = nullptr);
+    ~StylePreview() override;
+
+    [[nodiscard]] view::LyricsViewModel* lyrics();
+
+    [[nodiscard]] QSize screenSize() const;
+    void setScreenSize(const QSize& size);
+
+    [[nodiscard]] bool isRunning() const;
+    void setRunning(bool running);
+
+    // How long a line stays. Replaceable so that a test does not have to sit
+    // through a song to watch the loop go round.
+    void setLineIntervalMs(int intervalMs);
+    [[nodiscard]] int lineIntervalMs() const;
+
+    // Which line the loop is showing, for a test that has to know.
+    [[nodiscard]] int activeLine() const;
+
+    // The look to draw, as the application is publishing it.
+    void setStyle(const QJsonObject& style);
+
+    // The wallpaper underneath, which is the user's own.
+    void setWallpaper(const QUrl& url, const QColor& desktopColor);
+
+signals:
+    void screenSizeChanged();
+    void runningChanged();
+
+private:
+    void step();
+
+    std::unique_ptr<state::LyricsStatePublisher> m_publisher;
+    std::unique_ptr<state::InProcessStateSource> m_source;
+    std::unique_ptr<view::LyricsViewModel> m_model;
+
+    QTimer m_timer;
+    QSize m_screenSize;
+    int m_line = -1;
+};
+
+}  // namespace lw::app

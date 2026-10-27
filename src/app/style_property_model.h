@@ -1,0 +1,88 @@
+#pragma once
+
+#include "style/style_document.h"
+
+#include <QAbstractListModel>
+#include <QByteArray>
+#include <QHash>
+#include <QList>
+#include <QString>
+#include <QVariant>
+
+namespace lw::app {
+
+// The controls for one category of the style editor, as a list the QML binds
+// to.
+//
+// Every row comes from the property schema: its type, its range, its label.
+// The editor builds a control from the type and the range and nothing else,
+// so a property added to the schema appears in this list, and therefore in
+// the editor, without a line of interface code being written for it.
+//
+// It is a list model rather than a plain list so that a value changing
+// updates the row in place. A list that was replaced whole would take the
+// control the user is dragging with it.
+class StylePropertyModel : public QAbstractListModel {
+    Q_OBJECT
+
+public:
+    enum Role {
+        // Where the value lives, which is what a control sends back.
+        LayerIdRole = Qt::UserRole + 1,
+        LayerLabelRole,
+        KeyRole,
+
+        // What kind of control to build, as one of "bool", "int", "real",
+        // "color", "enum" or "text".
+        TypeRole,
+
+        LabelRole,
+        UnitRole,
+        OptionsRole,
+
+        MinimumRole,
+        MaximumRole,
+        StepRole,
+
+        ValueRole,
+
+        // False once the user has changed it, which is when offering to put
+        // it back is worth anything.
+        IsDefaultRole,
+    };
+
+    explicit StylePropertyModel(QObject* parent = nullptr);
+
+    [[nodiscard]] int rowCount(const QModelIndex& parent = {}) const override;
+    [[nodiscard]] QVariant data(const QModelIndex& index, int role) const override;
+    [[nodiscard]] QHash<int, QByteArray> roleNames() const override;
+
+    // Rebuilds the list for a category. Every property of every layer that
+    // belongs to that group, in the order the layers are drawn and the schema
+    // declares them.
+    void rebuild(const style::StyleDocument& document, const QString& group);
+
+    // Takes the values again without touching the rows, so a control keeps
+    // whatever the user is doing to it.
+    void refresh(const style::StyleDocument& document);
+
+private:
+    struct Row {
+        QString layerId;
+        QString layerLabel;
+        QString key;
+        QString type;
+        QString label;
+        QString unit;
+        QStringList options;
+        qreal minimum = 0.0;
+        qreal maximum = 0.0;
+        qreal step = 0.0;
+        QVariant value;
+        bool isDefault = true;
+    };
+
+    QList<Row> m_rows;
+};
+
+}  // namespace lw::app

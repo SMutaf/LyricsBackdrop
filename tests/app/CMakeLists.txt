@@ -22,3 +22,16 @@ lw_add_test(tst_qml_compiles
     SOURCES tst_qml_compiles.cpp
     LIBS Qt6::Qml Qt6::Quick lw::app lw::view
 )
+
+# The style editor's model: the history behind it and the controls it builds
+# out of the schema. Nothing here draws.
+lw_add_test(tst_style_editor
+    SOURCES tst_style_editor.cpp
+    LIBS lw::app lw::style
+)
+
+# The preview's loop and what it is made to draw.
+lw_add_test(tst_style_preview
+    SOURCES tst_style_preview.cpp
+    LIBS lw::app lw::style lw::view
+)
