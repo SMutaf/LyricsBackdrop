@@ -68,16 +68,14 @@ Layout.
 
 A few are worth a word:
 
-- **`anchor`** places the box in the room left over once the margins and the
-  desktop's icon columns are taken off. Nine values, from `topLeft` to
-  `bottomRight`. `offsetX` and `offsetY` nudge it from there, as a fraction of
-  that room, so a style keeps its proportions on a screen of another size.
+- **`anchor`** places the box in the screen inset by `marginPx`. Nine values,
+  from `topLeft` to `bottomRight`. `offsetX` and `offsetY` nudge it from
+  there, as a fraction of that room, so a style keeps its proportions on a
+  screen of another size. The nudge may take the box past the margin: the
+  edge of the screen is the only place it stops.
 - **`linesAbove` and `linesBelow`** are what the box is measured in. The box
   is exactly that many lines tall, and anything past its edge fades out over
   `edgeFadePx` rather than being cut off.
-- **`safeArea*Px`** is room the words keep clear. The application raises these
-  to cover the desktop's icon columns, so a theme can ask for more space kept
-  clear and never for less.
 - **`transition`** is how a change of line happens: `none`, `fade`, `slide` or
   `scale`. Each one includes the one before it, so turning it down takes
   movement away a step at a time.

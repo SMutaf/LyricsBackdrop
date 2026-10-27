@@ -1,7 +1,6 @@
 #pragma once
 
 #include <QColor>
-#include <QMargins>
 #include <QObject>
 #include <QRect>
 #include <QString>
@@ -46,24 +45,6 @@ public:
     // stops while it is.
     [[nodiscard]] virtual bool isDesktopVisible() const = 0;
 
-    // Room the shell keeps in front of the wallpaper, such as a taskbar or
-    // a panel. Words drawn there are drawn where nobody can read them, so
-    // this is kept clear whatever the style says.
-    //
-    // Nothing by default, and not pure for that reason: a host that cannot
-    // measure it should say nothing rather than guess at a number the layout
-    // would then honour.
-    [[nodiscard]] virtual QMargins safeAreaMargins() const {
-        return {};
-    }
-
-    // Room the desktop's icons occupy. Kept apart from the above because the
-    // user may decide the lyrics are allowed behind their icons, and they
-    // may never decide the lyrics are allowed under the taskbar.
-    [[nodiscard]] virtual QMargins iconAreaMargins() const {
-        return {};
-    }
-
     // What happened, in words, for a machine where this goes wrong.
     [[nodiscard]] virtual QString diagnostics() const = 0;
 
@@ -72,10 +53,6 @@ signals:
     void wallpaperChanged();
     void desktopVisibleChanged(bool visible);
     void targetGeometryChanged();
-
-    // The room to keep clear has changed, because the icons moved or the
-    // screen did.
-    void safeAreaChanged();
 
     // The machine woke from sleep. Whatever the playback clock believed is
     // meaningless now, and the player will say where the song really is.

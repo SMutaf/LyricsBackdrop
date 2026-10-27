@@ -231,30 +231,27 @@ For the same reason the view is given lines rather than a block of text.
 Unsynced lyrics are split into lines before they reach it, so there is one
 kind of thing to draw and one box to fit it in.
 
-The room the desktop keeps for itself is part of that layout. Words behind a
-column of file names are unreadable for both, and words under the taskbar are
-not words at all: the view is the wallpaper, so everything in front of it is
-in front of the lyrics. Both are measured and the box is laid out as though
-the screen did not extend that far.
+### The screen is the only wall
 
-Two things keeping the same edge clear do not add up. The icon columns start
-after whatever the taskbar takes on that edge, so what is needed is the wider
-of the two and never the sum.
+The box used to be kept off the desktop's icon columns and out of whatever
+the shell draws in front of the wallpaper. Both were measured, both were
+subtracted, and the box was laid out in what was left.
 
-The two are kept apart all the same, because they are not the same kind of
-claim. A word under the taskbar is a word nobody will ever see, whatever the
-style says. A word behind the icons is only a word somebody may not want
-there, and the lyrics are behind the icons rather than over them, so the
-style decides: the icon columns are kept clear while it asks for that and
-given back when it does not. Which of the two to honour is a function of its
-own, tested on every machine.
+None of that is here any more. The lyrics are drawn behind the icons, which
+stay where they are and stay clickable, so words behind them are a choice
+somebody is allowed to make; and a measurement that decides where the words
+may go is a measurement that argues with the person dragging them. The box
+goes where it is put, and the only edge it cannot cross is the edge of the
+screen, where it would be no use to anybody.
 
-The measurement arrives through the wallpaper host, because only the platform
-can know; it lands in the document as the kept-clear properties, which the
-application raises and the user can only raise further. On a desktop where
-there is nothing to measure, nothing is kept clear. The arithmetic itself is
-apart from the platform calls, so what can be wrong on any machine is tested
-on every machine.
+The margin is what is left of that idea, and it is not a wall: it is where
+the anchors lay an untouched box out from. Nudging or sizing the box takes
+it straight past the margin.
+
+What replaced the measurement is the preview showing the real icons, which
+is a better answer to the same question: instead of the layout deciding
+where the words will not be in the way, the person deciding can see what
+they are placing them around.
 
 ### Animations are data too, and the beat has somewhere to come from
 
@@ -346,11 +343,10 @@ answered.
 
 ### The preview shows the real desktop, not an idea of one
 
-Somebody placing their words around their icons was placing them around a
-number: the icon columns were measured and kept clear, and nothing said
-where the icons were. The preview draws the real ones now, at the positions
-the shell has them, with their own pictures and names, faded and with a
-switch to put them away.
+Somebody placing their words around their icons had nothing to place them
+around: the preview drew a wallpaper and left the rest to the imagination.
+It draws the real icons now, at the positions the shell has them, with their
+own pictures and names, faded and with a switch to put them away.
 
 They are read through the shell's own automation rather than by sending list
 messages to the icon window. The folder view Explorer is drawing answers in
@@ -484,13 +480,13 @@ D-Bus, and rules are what get them wrong.
 - **The LRC `[offset:]` tag** is read and reported but not applied. Players
   disagree about whether a positive value shifts lyrics earlier or later, and
   guessing would silently misplace every line of any file that uses it.
-- **Panels are measured on Windows only.** The taskbar is taken off the room
-  the lyrics may use, wherever the user has put it. On KDE the view is a
-  plugin inside the shell and nothing asks the shell what its panels take.
-- **Counting the desktop's icon columns** is exact for the usual arrangement,
-  icons auto-arranged from one edge, and an estimate for icons the user has
-  dropped where they liked. Windows will say how many icons there are and how
-  big a cell is; where each one sits is a question only the shell can answer.
+- **Nothing keeps the words off the taskbar.** The box goes where it is put
+  and stops at the edge of the screen, so a box dragged to the bottom of a
+  screen with a taskbar on it has its last line behind the taskbar. The
+  status line is kept a margin clear of the bottom edge, which covers the
+  usual case; the rest is the user's to see and to move.
+- **The desktop's icons are read on Windows only.** On KDE the view is a
+  plugin inside the shell, and the preview there would have nothing to ask.
 - **A theme cannot be deleted from the editor.** Saving under a name that is
   already yours replaces it, which is the only way to tidy up from inside;
   the files are in a directory of their own and are a file manager's business

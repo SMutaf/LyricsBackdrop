@@ -80,16 +80,14 @@ Item {
         return Math.max(low, Math.min(high, value));
     }
 
-    // The room the box may use: the screen, less whatever has to be kept
-    // clear, less the margin the document asks for. The desktop's icon
-    // columns arrive as the kept-clear values, so the box is laid out as if
-    // the screen simply did not extend that far.
-    readonly property real areaX: words.safeAreaLeftPx + words.marginPx
-    readonly property real areaY: words.safeAreaTopPx + words.marginPx
-    readonly property real areaWidth: Math.max(0, width - areaX - words.safeAreaRightPx
-                                                  - words.marginPx)
-    readonly property real areaHeight: Math.max(0, height - areaY - words.safeAreaBottomPx
-                                                   - words.marginPx)
+    // Where the anchors lay the box out from: the screen, inset by the
+    // margin the document asks for. It decides where a box that has not
+    // been dragged sits, and nothing more: the box may be dragged or sized
+    // past it, and the screen is the only edge it cannot cross.
+    readonly property real areaX: words.marginPx
+    readonly property real areaY: words.marginPx
+    readonly property real areaWidth: Math.max(0, width - words.marginPx * 2)
+    readonly property real areaHeight: Math.max(0, height - words.marginPx * 2)
 
     // One row of text, which is what the box is measured in.
     readonly property real lineHeight: Math.max(1, metrics.height)
@@ -97,9 +95,9 @@ Item {
 
     readonly property int visibleLines: Math.max(1, words.linesAbove + 1 + words.linesBelow)
 
-    readonly property real boxWidth: Math.min(areaWidth, width * words.widthFraction)
+    readonly property real boxWidth: Math.min(width, width * words.widthFraction)
     readonly property real boxHeight: Math.min(
-        areaHeight, Math.max(lineHeight, visibleLines * rowHeight - words.lineSpacingPx))
+        height, Math.max(lineHeight, visibleLines * rowHeight - words.lineSpacingPx))
 
     readonly property real anchorX: {
         const where = words.anchor;
@@ -123,15 +121,16 @@ Item {
         return 0.5;
     }
 
-    // The nudge is a fraction of the room available, so a style keeps its
-    // proportions on a screen of another size. Clamped afterwards: a nudge
-    // can move the box within its room and never out of it.
+    // The nudge is a fraction of the room the anchors use, so a style keeps
+    // its proportions on a screen of another size. Clamped to the screen and
+    // to nothing else: where the words go is the user's business, and the
+    // only place they are no use at all is off the edge.
     readonly property real boxX: clamped(areaX + (areaWidth - boxWidth) * anchorX
                                          + words.offsetX * areaWidth,
-                                         areaX, areaX + areaWidth - boxWidth)
+                                         0, Math.max(0, width - boxWidth))
     readonly property real boxY: clamped(areaY + (areaHeight - boxHeight) * anchorY
                                          + words.offsetY * areaHeight,
-                                         areaY, areaY + areaHeight - boxHeight)
+                                         0, Math.max(0, height - boxHeight))
 
     TextMetrics {
         id: metrics
@@ -327,7 +326,9 @@ Item {
     StatusOverlay {
         x: root.areaX
         width: root.areaWidth
-        y: root.height - root.words.safeAreaBottomPx - root.words.marginPx / 2 - height
+
+        // A margin clear of the bottom edge, where a taskbar usually is.
+        y: root.height - root.words.marginPx - height
 
         lyrics: root.lyrics
         words: root.words

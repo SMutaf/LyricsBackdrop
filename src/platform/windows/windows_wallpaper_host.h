@@ -4,7 +4,6 @@
 #include "platform/windows/desktop_hierarchy.h"
 
 #include <QColor>
-#include <QMargins>
 #include <QObject>
 #include <QPointer>
 #include <QRect>
@@ -52,9 +51,6 @@ public:
 
     [[nodiscard]] bool isDesktopVisible() const override;
 
-    [[nodiscard]] QMargins safeAreaMargins() const override;
-    [[nodiscard]] QMargins iconAreaMargins() const override;
-
     [[nodiscard]] QString diagnostics() const override;
 
     // How the desktop turned out to be arranged, for the diagnostics tool.
@@ -63,21 +59,12 @@ public:
 private:
     void readWallpaper();
     void applyGeometry();
-    void measureSafeArea();
-
-    // The lyrics follow whichever screen they are on, so the room that
-    // screen keeps for a taskbar is followed too.
-    void watchTheWorkArea();
     void onExplorerRestarted();
     void reattach();
     void setAttached(bool attached);
 
     QPointer<QWindow> m_window;
     QPointer<QScreen> m_screen;
-
-    // Dropped and made again whenever the screen changes, so only the screen
-    // the lyrics are on is listened to.
-    QMetaObject::Connection m_workAreaConnection;
 
     std::unique_ptr<WindowsShellWatcher> m_shellWatcher;
     std::unique_ptr<FullscreenWatcher> m_fullscreenWatcher;
@@ -87,8 +74,6 @@ private:
     DesktopLayout m_layout = DesktopLayout::Unknown;
     QUrl m_wallpaperUrl;
     QColor m_desktopColor;
-    QMargins m_safeArea;
-    QMargins m_iconArea;
     QString m_fitMode;
     bool m_attached = false;
 };

@@ -1,25 +1,24 @@
 #include "platform/windows/windows_desktop_icons.h"
 
-#include "platform/windows/desktop_icon_area.h"
-
 #include <QLoggingCategory>
 #include <QPoint>
 #include <QRect>
 #include <QSize>
 
+#include <array>
+#include <cwchar>
 #include <utility>
 #include <windows.h>
 
-// After windows.h, and each in a block of its own so the order survives:
-// exdisp.h describes interfaces built on OLE's own, which arrive with the
-// two below it, and WIN32_LEAN_AND_MEAN keeps windows.h from bringing them.
+// These come in this order and are not to be sorted: exdisp.h describes
+// interfaces built on OLE's own, which arrive with the two above it, and
+// WIN32_LEAN_AND_MEAN keeps windows.h from bringing them along itself.
+// clang-format off
 #include <ole2.h>
-
 #include <shlobj.h>
-
 #include <shobjidl.h>
-
 #include <exdisp.h>
+// clang-format on
 
 #include <winrt/base.h>
 
@@ -32,6 +31,70 @@ Q_LOGGING_CATEGORY(logIcons, "lw.platform.icons")
 // screen and then scaled down, small enough that two dozen of them are
 // nothing to carry.
 constexpr int kIconPixels = 48;
+
+constexpr const wchar_t* kProgmanClass = L"Progman";
+constexpr const wchar_t* kWorkerClass = L"WorkerW";
+constexpr const wchar_t* kIconHostClass = L"SHELLDLL_DefView";
+constexpr const wchar_t* kIconViewClass = L"SysListView32";
+
+[[nodiscard]] bool hasClass(HWND window, const wchar_t* className) {
+    std::array<wchar_t, 64> actual{};
+    if (GetClassNameW(window, actual.data(), static_cast<int>(actual.size())) == 0) {
+        return false;
+    }
+    return wcscmp(actual.data(), className) == 0;
+}
+
+BOOL CALLBACK findIconHost(HWND window, LPARAM parameter) {
+    auto* found = reinterpret_cast<HWND*>(parameter);
+
+    if (hasClass(window, kWorkerClass)) {
+        if (HWND host = FindWindowExW(window, nullptr, kIconHostClass, nullptr)) {
+            *found = host;
+            return FALSE;
+        }
+    }
+
+    return TRUE;
+}
+
+// The window the icons are in. It hangs off Progman on most builds and off
+// one of the worker windows on the rest, which is the same split the
+// wallpaper attaching has to deal with.
+[[nodiscard]] HWND findIconView() {
+    HWND host = nullptr;
+
+    if (HWND progman = FindWindowW(kProgmanClass, nullptr)) {
+        host = FindWindowExW(progman, nullptr, kIconHostClass, nullptr);
+    }
+
+    if (host == nullptr) {
+        EnumWindows(&findIconHost, reinterpret_cast<LPARAM>(&host));
+    }
+
+    if (host == nullptr) {
+        return nullptr;
+    }
+
+    return FindWindowExW(host, nullptr, kIconViewClass, nullptr);
+}
+
+// Where that window is, in pixels of the screen. The shell gives an icon's
+// position in the view's own coordinates, so drawing them anywhere else
+// needs to know where the view starts.
+[[nodiscard]] QRect iconViewRect() {
+    HWND view = findIconView();
+    if (view == nullptr) {
+        return {};
+    }
+
+    RECT rect{};
+    if (GetWindowRect(view, &rect) == FALSE) {
+        return {};
+    }
+
+    return QRect(QPoint(rect.left, rect.top), QPoint(rect.right - 1, rect.bottom - 1));
+}
 
 // A shell id list, freed the way the shell allocated it.
 class Pidl {
@@ -223,7 +286,7 @@ void WindowsDesktopIcons::refresh() {
     QList<DesktopIcon> found;
 
     const winrt::com_ptr<IFolderView> view = findDesktopView();
-    const QRect viewRect = desktopIconViewRect();
+    const QRect viewRect = iconViewRect();
 
     if (view != nullptr && !viewRect.isEmpty()) {
         int count = 0;

@@ -89,7 +89,6 @@ qt_add_resources(lw_app "lw_app_qml"
         qml/EditorThemePanel.qml
         qml/EditorPreviewPane.qml
         qml/PreviewIcons.qml
-        qml/PreviewSafeArea.qml
         qml/PreviewBoxHandles.qml
 )
 

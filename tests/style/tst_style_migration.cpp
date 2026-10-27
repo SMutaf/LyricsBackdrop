@@ -186,7 +186,6 @@ void TestStyleMigration::leavesWhatTheThemeDidNotMentionAtItsDefault() {
     // the defaults rather than at nothing.
     QCOMPARE(document.value(kLyrics, QStringLiteral("edgeFadePx")).toInt(), 48);
     QCOMPARE(document.value(kLyrics, QStringLiteral("activeScale")).toDouble(), 1.0);
-    QCOMPARE(document.value(kLyrics, QStringLiteral("safeAreaLeftPx")).toInt(), 0);
 }
 
 void TestStyleMigration::leavesAValueTheSchemaRefusesAtItsDefault() {

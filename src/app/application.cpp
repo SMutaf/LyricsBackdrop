@@ -28,7 +28,6 @@
 #include "platform/i_desktop_icons.h"
 #include "platform/i_wallpaper_host.h"
 #include "platform/media_source_factory.h"
-#include "platform/safe_area.h"
 #include "platform/wallpaper_host_factory.h"
 #include "state/in_process_state_source.h"
 #include "state/local_socket_state_server.h"
@@ -43,44 +42,14 @@
 #include <QGuiApplication>
 #include <QJsonObject>
 #include <QLoggingCategory>
-#include <QMargins>
 #include <QScreen>
 #include <QStandardPaths>
 
-#include <utility>
 
 namespace lw::app {
 namespace {
 
 Q_LOGGING_CATEGORY(logApp, "lw.app")
-
-// Raises the room the lyrics keep clear to cover what the desktop needs.
-//
-// The user may ask for more space than the icons take, never less: the point
-// of the measurement is that words over a column of file names are unreadable
-// whatever the style says.
-void raiseSafeArea(style::StyleDocument& document, const QMargins& needed) {
-    const QString lyrics = QString::fromUtf8(style::kLyricsLayerId);
-
-    const std::pair<const char*, int> edges[] = {
-        {"safeAreaLeftPx", needed.left()},
-        {"safeAreaTopPx", needed.top()},
-        {"safeAreaRightPx", needed.right()},
-        {"safeAreaBottomPx", needed.bottom()},
-    };
-
-    for (const auto& [key, needs] : edges) {
-        if (needs <= 0) {
-            continue;
-        }
-
-        const QString name = QString::fromUtf8(key);
-        const int chosen = document.value(lyrics, name).toInt();
-        if (needs > chosen) {
-            document.setValue(lyrics, name, needs);
-        }
-    }
-}
 
 [[nodiscard]] QString cachePath() {
     const QString directory = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
@@ -306,13 +275,6 @@ void Application::buildView() {
                 this,
                 &Application::onSystemResumed);
 
-        // Words over a column of file names are unreadable, so the room the
-        // icons take is measured and the lyrics are laid out without it.
-        connect(m_wallpaperHost.get(),
-                &platform::IWallpaperHost::safeAreaChanged,
-                this,
-                &Application::applyStyle);
-
         m_publisher.setDesktopVisible(m_wallpaperHost->isDesktopVisible());
         connect(m_wallpaperHost.get(),
                 &platform::IWallpaperHost::desktopVisibleChanged,
@@ -400,26 +362,13 @@ void Application::applyStyle() {
 }
 
 void Application::showStyle(const style::StyleDocument& document) {
-    style::StyleDocument shown = document;
-
-    if (m_wallpaperHost != nullptr) {
-        // The taskbar always; the icon columns only while the style asks to
-        // keep off them.
-        const bool avoidIcons =
-            shown.value(QString::fromUtf8(style::kLyricsLayerId), QStringLiteral("avoidIcons"))
-                .toBool();
-
-        raiseSafeArea(shown,
-                      platform::roomToKeep(m_wallpaperHost->safeAreaMargins(),
-                                           m_wallpaperHost->iconAreaMargins(),
-                                           avoidIcons));
-    }
+    const style::StyleDocument& shown = document;
 
     const QJsonObject asData = shown.toJson();
     m_publisher.setStyle(asData);
 
-    // The preview draws what the desktop draws, icon columns and all, so that
-    // what is being judged in the editor is the thing itself.
+    // The preview draws exactly what the desktop draws, so that what is
+    // being judged in the editor is the thing itself.
     if (m_stylePreview) {
         m_stylePreview->setStyle(asData);
     }
@@ -576,13 +525,6 @@ void Application::showWindow(const QString& section) {
                     m_desktopIcons->refresh();
                 }
             });
-
-            if (m_wallpaperHost) {
-                connect(m_wallpaperHost.get(),
-                        &platform::IWallpaperHost::safeAreaChanged,
-                        this,
-                        [this] { m_desktopIcons->refresh(); });
-            }
         }
 
         // The settings live in the same window, so what they need from the

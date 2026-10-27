@@ -75,10 +75,12 @@ private slots:
     void bringsTheBoxBackWhenItWouldNotFitTheScreen();
     void drawsOnlyTheLinesTheBoxHolds();
 
-    void staysOutOfTheRoomTheIconsNeed();
-    void staysOutOfTheRoomTheIconsNeedEvenWhenNudgedAtThem();
-    void neverWidensPastTheRoomItHas();
-    void neverGrowsTallerThanTheRoomItHas();
+    void goesWhereverItIsNudged();
+    void reachesEveryEdgeOfTheScreen_data();
+    void reachesEveryEdgeOfTheScreen();
+    void goesNoFurtherThanTheEdgeOfTheScreen();
+    void maySpanTheWholeScreen();
+    void neverGrowsTallerThanTheScreen();
     void staysInsideTheScreenAtEveryAnchor_data();
     void staysInsideTheScreenAtEveryAnchor();
 
@@ -270,24 +272,12 @@ void TestLyricsBox::drawsOnlyTheLinesTheBoxHolds() {
     QCOMPARE(drawnLines().size(), 6);
 }
 
-void TestLyricsBox::staysOutOfTheRoomTheIconsNeed() {
+// The margin is where the anchors lay the box out from, and nothing more.
+// A nudge takes it past that, because where the words go is the user's
+// business: the lyrics are behind the desktop's icons, which stay where
+// they are and stay clickable.
+void TestLyricsBox::goesWhereverItIsNudged() {
     StyleDocument document = StyleDocument::defaults();
-    QVERIFY(document.setValue(kLyrics, QStringLiteral("safeAreaLeftPx"), 400));
-    QVERIFY(document.setValue(kLyrics, QStringLiteral("anchor"), QStringLiteral("left")));
-
-    m_publisher->setLyrics(lw::core::LyricsDocument::plain(placeholderSong(60)));
-    show(document);
-
-    const int margin = document.value(kLyrics, QStringLiteral("marginPx")).toInt();
-
-    // Words over a column of file names are unreadable for both, so the box
-    // is laid out as though the screen started after the icons.
-    QVERIFY2(box()->x() >= 400 + margin, qPrintable(QString::number(box()->x())));
-}
-
-void TestLyricsBox::staysOutOfTheRoomTheIconsNeedEvenWhenNudgedAtThem() {
-    StyleDocument document = StyleDocument::defaults();
-    QVERIFY(document.setValue(kLyrics, QStringLiteral("safeAreaLeftPx"), 400));
     QVERIFY(document.setValue(kLyrics, QStringLiteral("offsetX"), -0.5));
 
     m_publisher->setLyrics(lw::core::LyricsDocument::plain(placeholderSong(60)));
@@ -295,10 +285,76 @@ void TestLyricsBox::staysOutOfTheRoomTheIconsNeedEvenWhenNudgedAtThem() {
 
     const int margin = document.value(kLyrics, QStringLiteral("marginPx")).toInt();
 
-    // A nudge moves the box within the room it has, never out of it. The
-    // kept-clear area is not the user's to overrule: the application raises
-    // it to whatever the icons actually need.
-    QVERIFY2(box()->x() >= 400 + margin, qPrintable(QString::number(box()->x())));
+    QVERIFY2(box()->x() < margin, qPrintable(QString::number(box()->x())));
+}
+
+void TestLyricsBox::reachesEveryEdgeOfTheScreen_data() {
+    QTest::addColumn<QString>("anchor");
+    QTest::addColumn<qreal>("offsetX");
+    QTest::addColumn<qreal>("offsetY");
+    QTest::addColumn<QString>("edge");
+
+    // Anchored at one corner and nudged at the opposite one, which is the
+    // longest journey the box can be asked to make.
+    QTest::newRow("left to right")
+        << QStringLiteral("bottomLeft") << 2.0 << 0.0 << QStringLiteral("right");
+    QTest::newRow("right to left")
+        << QStringLiteral("topRight") << -2.0 << 0.0 << QStringLiteral("left");
+    QTest::newRow("bottom to top")
+        << QStringLiteral("bottomLeft") << 0.0 << -2.0 << QStringLiteral("top");
+    QTest::newRow("top to bottom")
+        << QStringLiteral("topRight") << 0.0 << 2.0 << QStringLiteral("bottom");
+}
+
+// The nudge reaches as far as the screen does. It used to run out first,
+// which stopped a box that still had screen left to cross.
+void TestLyricsBox::reachesEveryEdgeOfTheScreen() {
+    QFETCH(QString, anchor);
+    QFETCH(qreal, offsetX);
+    QFETCH(qreal, offsetY);
+    QFETCH(QString, edge);
+
+    StyleDocument document = StyleDocument::defaults();
+    document.setValue(kLyrics, QStringLiteral("anchor"), anchor);
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("widthFraction"), 0.1));
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("marginPx"), 48));
+
+    if (offsetX != 0.0) {
+        QVERIFY(document.setValue(kLyrics, QStringLiteral("offsetX"), offsetX));
+    }
+    if (offsetY != 0.0) {
+        QVERIFY(document.setValue(kLyrics, QStringLiteral("offsetY"), offsetY));
+    }
+
+    m_publisher->setLyrics(lw::core::LyricsDocument::plain(placeholderSong(60)));
+    show(document);
+
+    if (edge == QLatin1String("right")) {
+        QCOMPARE(box()->x() + box()->width(), static_cast<qreal>(kViewWidth));
+    } else if (edge == QLatin1String("left")) {
+        QCOMPARE(box()->x(), 0.0);
+    } else if (edge == QLatin1String("top")) {
+        QCOMPARE(box()->y(), 0.0);
+    } else {
+        QCOMPARE(box()->y() + box()->height(), static_cast<qreal>(kViewHeight));
+    }
+}
+
+void TestLyricsBox::goesNoFurtherThanTheEdgeOfTheScreen() {
+    StyleDocument document = StyleDocument::defaults();
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("offsetX"), -2.0));
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("offsetY"), 2.0));
+
+    m_publisher->setLyrics(lw::core::LyricsDocument::plain(placeholderSong(60)));
+    show(document);
+
+    // The one place the words are no use at all is off the edge.
+    QVERIFY2(box()->x() >= -0.5, qPrintable(QString::number(box()->x())));
+    QVERIFY2(box()->y() >= -0.5, qPrintable(QString::number(box()->y())));
+    QVERIFY2(box()->x() + box()->width() <= kViewWidth + 0.5,
+             qPrintable(QString::number(box()->x() + box()->width())));
+    QVERIFY2(box()->y() + box()->height() <= kViewHeight + 0.5,
+             qPrintable(QString::number(box()->y() + box()->height())));
 }
 
 void TestLyricsBox::staysInsideTheScreenAtEveryAnchor_data() {
@@ -325,17 +381,18 @@ void TestLyricsBox::staysInsideTheScreenAtEveryAnchor() {
     // Not checked for a change: the middle is where a box starts, so setting
     // it there is setting it where it is.
     document.setValue(kLyrics, QStringLiteral("anchor"), anchor);
-    QVERIFY(document.setValue(kLyrics, QStringLiteral("safeAreaBottomPx"), 60));
 
     m_publisher->setLyrics(lw::core::LyricsDocument::plain(placeholderSong(60)));
     show(document);
 
     const int margin = document.value(kLyrics, QStringLiteral("marginPx")).toInt();
 
+    // A box nobody has nudged sits where its anchor puts it, which is
+    // inside the margin on every side.
     QVERIFY2(box()->x() >= margin, qPrintable(anchor));
     QVERIFY2(box()->x() + box()->width() <= kViewWidth - margin, qPrintable(anchor));
     QVERIFY2(box()->y() >= margin, qPrintable(anchor));
-    QVERIFY2(box()->y() + box()->height() <= kViewHeight - margin - 60, qPrintable(anchor));
+    QVERIFY2(box()->y() + box()->height() <= kViewHeight - margin, qPrintable(anchor));
 }
 
 void TestLyricsBox::fadesTheEdgeThatHasMoreBeyondIt() {
@@ -513,27 +570,21 @@ void TestLyricsBox::drawsNeitherWhenAskedForNeither() {
     QVERIFY(!line->findChild<QQuickItem*>(QStringLiteral("lineShadow"))->isVisible());
 }
 
-// The box can be sized by its handles in the preview, which is a way of
-// asking for a box bigger than the room there is. Room wins.
-void TestLyricsBox::neverWidensPastTheRoomItHas() {
+// The box is sized by its handles in the preview, and the widest it can be
+// asked for is the whole screen. It gets the whole screen.
+void TestLyricsBox::maySpanTheWholeScreen() {
     StyleDocument document = StyleDocument::defaults();
-    QVERIFY(document.setValue(kLyrics, QStringLiteral("safeAreaLeftPx"), 400));
-    QVERIFY(document.setValue(kLyrics, QStringLiteral("safeAreaBottomPx"), 48));
     QVERIFY(document.setValue(kLyrics, QStringLiteral("widthFraction"), 1.0));
 
     m_publisher->setLyrics(lw::core::LyricsDocument::plain(placeholderSong(60)));
     show(document);
 
-    const int margin = document.value(kLyrics, QStringLiteral("marginPx")).toInt();
-
-    QVERIFY2(box()->x() >= 400 + margin, qPrintable(QString::number(box()->x())));
-    QVERIFY2(box()->x() + box()->width() <= kViewWidth - margin + 0.5,
-             qPrintable(QString::number(box()->x() + box()->width())));
+    QCOMPARE(box()->width(), static_cast<qreal>(kViewWidth));
+    QCOMPARE(box()->x(), 0.0);
 }
 
-void TestLyricsBox::neverGrowsTallerThanTheRoomItHas() {
+void TestLyricsBox::neverGrowsTallerThanTheScreen() {
     StyleDocument document = StyleDocument::defaults();
-    QVERIFY(document.setValue(kLyrics, QStringLiteral("safeAreaBottomPx"), 48));
     QVERIFY(document.setValue(kLyrics, QStringLiteral("linesAbove"), 12));
     QVERIFY(document.setValue(kLyrics, QStringLiteral("linesBelow"), 12));
     QVERIFY(document.setValue(kLyrics, QStringLiteral("fontSizePx"), 64));
@@ -541,12 +592,10 @@ void TestLyricsBox::neverGrowsTallerThanTheRoomItHas() {
     m_publisher->setLyrics(lw::core::LyricsDocument::plain(placeholderSong(60)));
     show(document);
 
-    const int margin = document.value(kLyrics, QStringLiteral("marginPx")).toInt();
-
     // Twenty-five lines of sixty-four pixels do not fit on any screen this
-    // runs on, and the taskbar is not a place to put the ones that do not.
-    QVERIFY2(box()->y() >= margin, qPrintable(QString::number(box()->y())));
-    QVERIFY2(box()->y() + box()->height() <= kViewHeight - 48 - margin + 0.5,
+    // runs on, and a box taller than the screen has lines nobody can read.
+    QVERIFY2(box()->y() >= -0.5, qPrintable(QString::number(box()->y())));
+    QVERIFY2(box()->y() + box()->height() <= kViewHeight + 0.5,
              qPrintable(QString::number(box()->y() + box()->height())));
 }
 

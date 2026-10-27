@@ -67,24 +67,6 @@ Item {
             }
         }
 
-        // Why the box stops where it does, shown only while somebody is
-        // pushing against it.
-        PreviewSafeArea {
-            width: root.screenWidth
-            height: root.screenHeight
-            visible: dragArea.moving && view.item !== null
-
-            leftPx: view.item ? view.item.words.safeAreaLeftPx : 0
-            topPx: view.item ? view.item.words.safeAreaTopPx : 0
-            rightPx: view.item ? view.item.words.safeAreaRightPx : 0
-            bottomPx: view.item ? view.item.words.safeAreaBottomPx : 0
-
-            transform: Scale {
-                xScale: root.factor
-                yScale: root.factor
-            }
-        }
-
         // Dragging the words where they should go, which is the one thing
         // about position that is quicker done than described.
         //

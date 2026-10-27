@@ -19,6 +19,26 @@ const QString kTypeKey = QStringLiteral("type");
 const QString kEnabledKey = QStringLiteral("enabled");
 const QString kPropertiesKey = QStringLiteral("properties");
 
+// Properties that used to exist and no longer do.
+//
+// A file written by an older version mentions them, and there is nothing
+// wrong with that file: the thing they described is gone, not broken. They
+// are dropped without a word, where a property nobody ever declared is
+// dropped with one.
+[[nodiscard]] bool wasRetired(const QString& key) {
+    static const QStringList retired = {
+        // The lyrics kept off the desktop's icon columns and the taskbar
+        // until the user said where the words go instead.
+        QStringLiteral("safeAreaLeftPx"),
+        QStringLiteral("safeAreaTopPx"),
+        QStringLiteral("safeAreaRightPx"),
+        QStringLiteral("safeAreaBottomPx"),
+        QStringLiteral("avoidIcons"),
+    };
+
+    return retired.contains(key);
+}
+
 void note(QStringList* problems, const QString& problem) {
     if (problems != nullptr) {
         problems->append(problem);
@@ -315,9 +335,11 @@ StyleDocument StyleDocument::fromJson(const QJsonObject& object, QStringList* pr
              ++property) {
             const PropertySpec* spec = schema->property(property.key());
             if (spec == nullptr) {
-                note(problems,
-                     QStringLiteral("unknown property \"%1.%2\" was dropped")
-                         .arg(id, property.key()));
+                if (!wasRetired(property.key())) {
+                    note(problems,
+                         QStringLiteral("unknown property \"%1.%2\" was dropped")
+                             .arg(id, property.key()));
+                }
                 continue;
             }
 

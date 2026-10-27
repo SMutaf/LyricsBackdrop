@@ -334,12 +334,12 @@ void TestStyleDocument::bringsANumberOutsideItsRangeBackIn() {
     const StyleDocument document = StyleDocument::fromJson(jsonFrom(R"({
         "schemaVersion": 1,
         "layers": [{"id": "lyrics", "type": "lyrics",
-                    "properties": {"fontSizePx": 100000, "offsetY": -4.0}}]
+                    "properties": {"fontSizePx": 100000, "offsetY": -40.0}}]
     })"),
                                                            &problems);
 
     QCOMPARE(document.value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 400);
-    QCOMPARE(document.value(kLyrics, QStringLiteral("offsetY")).toDouble(), -0.5);
+    QCOMPARE(document.value(kLyrics, QStringLiteral("offsetY")).toDouble(), -2.0);
     QVERIFY2(mentions(problems, QStringLiteral("fontSizePx")),
              qPrintable(problems.join(QStringLiteral("; "))));
 }

@@ -12,13 +12,6 @@ lw_add_test(tst_plasma_wallpaper_config
     LIBS lw::core lw::platform
 )
 
-# What the shell keeps for itself is the same arithmetic on every machine,
-# so it is tested everywhere even though only one platform measures it today.
-lw_add_test(tst_safe_area
-    SOURCES tst_safe_area.cpp
-    LIBS lw::core lw::platform
-)
-
 # Both backends write a login entry; the test aims whichever one was
 # compiled at a throwaway location rather than at the real one.
 lw_add_test(tst_autostart
@@ -38,13 +31,6 @@ if(WIN32)
     # rearranged the desktop again.
     lw_add_test(tst_wallpaper_host
         SOURCES tst_wallpaper_host.cpp
-        LIBS lw::core lw::platform
-    )
-
-    # The column arithmetic is tested on its own; the measuring itself asks
-    # the real shell, so what is checked there is that the answer is usable.
-    lw_add_test(tst_desktop_icon_area
-        SOURCES tst_desktop_icon_area.cpp
         LIBS lw::core lw::platform
     )
 endif()

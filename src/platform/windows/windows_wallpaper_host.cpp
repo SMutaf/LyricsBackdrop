@@ -1,7 +1,5 @@
 #include "platform/windows/windows_wallpaper_host.h"
 
-#include "platform/safe_area.h"
-#include "platform/windows/desktop_icon_area.h"
 #include "platform/windows/fullscreen_watcher.h"
 #include "platform/windows/windows_shell_watcher.h"
 #include "platform/windows/windows_wallpaper_reader.h"
@@ -60,8 +58,6 @@ WindowsWallpaperHost::WindowsWallpaperHost(QObject* parent)
             &IWallpaperHost::desktopVisibleChanged);
 
     readWallpaper();
-    watchTheWorkArea();
-    measureSafeArea();
 }
 
 WindowsWallpaperHost::~WindowsWallpaperHost() {
@@ -169,23 +165,7 @@ void WindowsWallpaperHost::setTargetScreen(QScreen* screen) {
     }
 
     m_screen = screen;
-    watchTheWorkArea();
     applyGeometry();
-}
-
-// The taskbar can be moved, resized or set to hide itself while the
-// application is running, and each of those changes the room the lyrics have
-// without changing anything else.
-void WindowsWallpaperHost::watchTheWorkArea() {
-    disconnect(m_workAreaConnection);
-
-    const QScreen* screen = m_screen.isNull() ? QGuiApplication::primaryScreen() : m_screen.data();
-    if (screen == nullptr) {
-        return;
-    }
-
-    m_workAreaConnection =
-        connect(screen, &QScreen::availableGeometryChanged, this, [this] { measureSafeArea(); });
 }
 
 QRect WindowsWallpaperHost::targetGeometry() const {
@@ -225,48 +205,6 @@ void WindowsWallpaperHost::applyGeometry() {
                  SWP_NOACTIVATE | SWP_NOZORDER | SWP_SHOWWINDOW);
 
     emit targetGeometryChanged();
-
-    // The icons are laid out against the same screen, so a screen that has
-    // just changed is also a reason to measure them again.
-    measureSafeArea();
-}
-
-// Measured on starting and whenever the window is placed, which covers
-// everything that can move the icons: the screen changed, the displays were
-// rearranged, Explorer restarted. There is no notification for an icon being added, and watching
-// for one would mean asking over and over, which is exactly what this
-// application does not do.
-void WindowsWallpaperHost::measureSafeArea() {
-    const QMargins icons = measureDesktopIconArea(targetGeometry()).margins();
-
-    // The taskbar is drawn in front of the wallpaper, so anything the lyrics
-    // put under it is put where nobody can read it. The icons are a separate
-    // answer because they are in front of the wallpaper too, and yet the
-    // user is allowed to decide the words may go behind them.
-    QMargins shell;
-    const QScreen* screen = m_screen.isNull() ? QGuiApplication::primaryScreen() : m_screen.data();
-    if (screen != nullptr) {
-        shell = marginsKeptByTheShell(screen->geometry(), screen->availableGeometry());
-    }
-
-    if (m_safeArea == shell && m_iconArea == icons) {
-        return;
-    }
-
-    m_safeArea = shell;
-    m_iconArea = icons;
-
-    qCInfo(logHost) << "keeping clear: shell" << m_safeArea << "icons" << m_iconArea;
-
-    emit safeAreaChanged();
-}
-
-QMargins WindowsWallpaperHost::safeAreaMargins() const {
-    return m_safeArea;
-}
-
-QMargins WindowsWallpaperHost::iconAreaMargins() const {
-    return m_iconArea;
 }
 
 void WindowsWallpaperHost::readWallpaper() {
@@ -327,7 +265,6 @@ QString WindowsWallpaperHost::diagnostics() const {
     lines.append(QStringLiteral("desktop colour: %1").arg(m_desktopColor.name()));
     lines.append(QStringLiteral("desktop visible: %1")
                      .arg(isDesktopVisible() ? QStringLiteral("yes") : QStringLiteral("no")));
-    lines.append(QStringLiteral("kept clear for icons: %1 px on the left").arg(m_safeArea.left()));
     return lines.join(QLatin1Char('\n'));
 }
 

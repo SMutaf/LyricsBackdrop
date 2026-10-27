@@ -1,9 +1,9 @@
 # Platform backends. Exactly one is compiled into the `lw_platform` target;
 # the selection happens here and nowhere else.
 #
-# player_selector, plasma_wallpaper_config and safe_area are the exceptions
-# below: all three are policy and arithmetic with no platform calls in them,
-# so they are built everywhere and tested on every platform.
+# player_selector and plasma_wallpaper_config are the exceptions below: both
+# are policy and parsing with no platform calls in them, so they are built
+# everywhere and tested on every platform.
 set(LW_PLATFORM_SOURCES
     media_source_factory.h
     wallpaper_host_factory.h
@@ -12,8 +12,6 @@ set(LW_PLATFORM_SOURCES
     i_wallpaper_host.h
     player_selector.h
     player_selector.cpp
-    safe_area.h
-    safe_area.cpp
     plasma_wallpaper_config.h
     plasma_wallpaper_config.cpp
 )
@@ -27,8 +25,6 @@ if(WIN32)
         windows/autostart_windows.cpp
         windows/desktop_hierarchy.h
         windows/desktop_hierarchy.cpp
-        windows/desktop_icon_area.h
-        windows/desktop_icon_area.cpp
         windows/windows_desktop_icons.h
         windows/windows_desktop_icons.cpp
         windows/windows_shell_watcher.h

@@ -164,13 +164,12 @@ written to a file to carry to another machine or read back from one.
 
 Starting it a second time opens the window of the copy already running.
 
-The words keep out of the room the desktop keeps for itself: the icon
-columns, and the taskbar wherever it is. The view is the wallpaper, so
-anything drawn under those is drawn where nobody can read it. While the box
-is being dragged, that room is hatched, which is the answer to why it stops
-where it does. **Avoid desktop icons**, under Position, gives the icon
-columns back to the words for anybody who wants them there; the taskbar is
-never given back.
+Where the words go is yours to decide, icons and all: the lyrics are drawn
+behind the desktop's icons, which stay where they are and stay clickable.
+The box can be dragged and sized anywhere on the screen and stops only at
+its edges. **Screen margin**, under Position, is where the anchors lay an
+untouched box out from, not a wall. Your real icons are in the preview so
+that you can see what you are placing the words around.
 
 | Where things are kept | |
 | --- | --- |

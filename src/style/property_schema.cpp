@@ -198,15 +198,16 @@ const QStringList& easings() {
     layer.properties = {
         // Position: where the box of words sits.
         shownAs(choice("anchor", "Anchor", kGroupPosition, "center", anchors()), "anchorGrid"),
-        real("offsetX", "Nudge across", kGroupPosition, 0.0, -0.5, 0.5, 0.005),
-        real("offsetY", "Nudge down", kGroupPosition, 0.0, -0.5, 0.5, 0.005),
+        // Far enough to carry the box from wherever its anchor puts it to
+        // any edge of the screen, whatever the margin and however narrow
+        // the box. Half the room, which this used to be, is a wall of its
+        // own: it stopped a box that still had screen left to cross.
+        real("offsetX", "Nudge across", kGroupPosition, 0.0, -2.0, 2.0, 0.005),
+        real("offsetY", "Nudge down", kGroupPosition, 0.0, -2.0, 2.0, 0.005),
         real("widthFraction", "Box width", kGroupPosition, 0.62, 0.1, 1.0),
+        // Where the anchors lay the box out from. It is not a wall: the
+        // box can be dragged past it, to the edge of the screen.
         integer("marginPx", "Screen margin", kGroupPosition, 72, 0, 2000, 4, "px"),
-
-        // The lyrics are behind the icons rather than over them, so this is
-        // a choice rather than a rule. The taskbar is not: nothing the user
-        // can set will put words where the shell draws over them.
-        boolean("avoidIcons", "Avoid desktop icons", kGroupPosition, true),
 
         // Text.
         shownAs(text("fontFamily", "Font", kGroupText, ""), "fontFamily"),
@@ -244,13 +245,6 @@ const QStringList& easings() {
         integer("edgeFadePx", "Edge fade", kGroupLayout, 48, 0, 400, 4, "px"),
         real("inactiveOpacity", "Other lines fade", kGroupLayout, 0.45, 0.0, 1.0),
         real("pausedOpacity", "When paused", kGroupLayout, 0.55, 0.0, 1.0),
-
-        // Room the box keeps clear. The application raises these to cover
-        // the desktop's icon columns; the user can only ask for more.
-        integer("safeAreaLeftPx", "Keep clear: left", kGroupLayout, 0, 0, 2000, 8, "px"),
-        integer("safeAreaTopPx", "Keep clear: top", kGroupLayout, 0, 0, 2000, 8, "px"),
-        integer("safeAreaRightPx", "Keep clear: right", kGroupLayout, 0, 0, 2000, 8, "px"),
-        integer("safeAreaBottomPx", "Keep clear: bottom", kGroupLayout, 0, 0, 2000, 8, "px"),
     };
     return layer;
 }
