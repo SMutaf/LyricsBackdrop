@@ -1,0 +1,34 @@
+{
+    "schemaVersion": 1,
+    "name": "Poster",
+
+    "layers": [
+        {
+            "id": "background",
+            "type": "background",
+            "enabled": true,
+            "properties": {
+                "dimOpacity": 0.45,
+                "dimPadPx": 40
+            }
+        },
+        {
+            "id": "lyrics",
+            "type": "lyrics",
+            "enabled": true,
+            "properties": {
+                "anchor": "bottomLeft",
+                "textAlignment": "left",
+                "widthFraction": 0.5,
+                "marginPx": 80,
+                "fontSizePx": 40,
+                "fontWeight": 800,
+                "lineSpacingPx": 6,
+                "useAlbumArtColor": true,
+                "transition": "slide",
+                "linesAbove": 2,
+                "linesBelow": 3
+            }
+        }
+    ]
+}

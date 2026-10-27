@@ -18,6 +18,10 @@ lw_add_module(app
         style_preview.cpp
         style_editor_window.h
         style_editor_window.cpp
+        theme_library.h
+        theme_library.cpp
+        theme_model.h
+        theme_model.cpp
         search_model.h
         search_model.cpp
         manual_search_window.h
@@ -72,7 +76,10 @@ qt_add_resources(lw_app "lw_app_qml"
         qml/EditorTextField.qml
         qml/EditorPropertyRow.qml
         qml/EditorPropertyPanel.qml
+        qml/EditorCategoryRow.qml
         qml/EditorCategoryList.qml
+        qml/EditorThemeCard.qml
+        qml/EditorThemePanel.qml
         qml/EditorPreviewPane.qml
 )
 

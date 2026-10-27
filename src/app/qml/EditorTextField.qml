@@ -8,7 +8,15 @@ Item {
     property string value: ""
     property string placeholder: ""
 
+    // What is in the box this moment, for a caller with a button beside it
+    // rather than a value to put back.
+    readonly property alias typed: field.text
+
     signal edited(string value)
+
+    // Enter, which is not the same thing as leaving the box: a caller may
+    // treat one as pressing the button beside it and the other as nothing.
+    signal accepted(string value)
 
     implicitHeight: 30
 
@@ -49,6 +57,8 @@ Item {
                     root.edited(field.text);
                 }
             }
+
+            onAccepted: root.accepted(field.text)
         }
 
         Text {

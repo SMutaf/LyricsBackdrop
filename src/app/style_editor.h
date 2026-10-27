@@ -76,6 +76,11 @@ public:
     Q_INVOKABLE void resetValue(const QString& layerId, const QString& key);
     Q_INVOKABLE void resetAll();
 
+    // A whole look at once, which is what choosing a theme is. One step in
+    // the history like any other, so a preset tried and disliked is one
+    // undo away rather than a document to rebuild by hand.
+    void applyTheme(const style::StyleDocument& document);
+
     // Everything between these two is one step to undo. A control that
     // changes in one go, such as a switch, needs neither.
     Q_INVOKABLE void beginGesture();

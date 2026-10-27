@@ -1,11 +1,20 @@
 import QtQuick
 
-// The categories down the left.
+// What there is to change, down the left.
 //
-// They come from the schema, like everything else in this window: a group
-// added there appears here, named, without this file being opened.
+// The themes first, because starting from one of them is quicker than
+// setting twenty properties and is what most people want from an editor they
+// have just opened. Under them the categories, which come from the schema:
+// a group added there appears here, named, without this file being opened.
 Item {
     id: root
+
+    // True while the themes are the panel on the right rather than a
+    // category of properties.
+    property bool themesOpen: false
+
+    signal themesRequested()
+    signal categoryRequested(string id)
 
     EditorPalette { id: ui }
 
@@ -16,69 +25,39 @@ Item {
         anchors.margins: ui.pad
         spacing: 4
 
+        EditorCategoryRow {
+            width: parent.width
+
+            label: qsTr("Themes")
+            current: root.themesOpen
+            onClicked: root.themesRequested()
+        }
+
+        Item {
+            width: parent.width
+            height: 17
+
+            Rectangle {
+                anchors.centerIn: parent
+                width: parent.width
+                height: 1
+                color: ui.line
+            }
+        }
+
         Repeater {
             model: editor.categories
 
-            delegate: Item {
+            delegate: EditorCategoryRow {
                 id: entry
 
                 required property var modelData
 
-                readonly property bool current: entry.modelData.id === editor.category
-
                 width: parent.width
-                height: 40
 
-                Rectangle {
-                    anchors.fill: parent
-                    radius: 8
-
-                    color: {
-                        if (entry.current) {
-                            return ui.raised;
-                        }
-                        return area.containsMouse ? ui.panel : "transparent";
-                    }
-
-                    Behavior on color {
-                        ColorAnimation { duration: 90 }
-                    }
-                }
-
-                // The one mark that says which category is open. A filled
-                // row would compete with the preview, which is the thing
-                // worth looking at.
-                Rectangle {
-                    anchors.left: parent.left
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 3
-                    height: entry.current ? 20 : 0
-                    radius: 2
-                    color: ui.accent
-
-                    Behavior on height {
-                        NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
-                    }
-                }
-
-                Text {
-                    anchors.left: parent.left
-                    anchors.leftMargin: 16
-                    anchors.verticalCenter: parent.verticalCenter
-
-                    text: entry.modelData.label
-                    color: entry.current ? ui.text : ui.textDim
-                    font.pixelSize: ui.fontSize
-                }
-
-                MouseArea {
-                    id: area
-
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: editor.category = entry.modelData.id
-                }
+                label: entry.modelData.label
+                current: !root.themesOpen && entry.modelData.id === editor.category
+                onClicked: root.categoryRequested(entry.modelData.id)
             }
         }
     }

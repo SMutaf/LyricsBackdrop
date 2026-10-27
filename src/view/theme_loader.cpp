@@ -9,6 +9,8 @@
 #include <QLoggingCategory>
 #include <QStandardPaths>
 
+#include <algorithm>
+
 namespace lw::view {
 namespace {
 
@@ -16,20 +18,25 @@ Q_LOGGING_CATEGORY(logThemes, "lw.view.themes")
 
 const QString kSuffix = QStringLiteral(".json");
 
-// Where the compiled-in themes live. They are the last resort, and the reason
-// a build straight out of the build directory still draws something.
-const QString kBuiltInDirectory = QStringLiteral(":/lw/themes");
-
 }  // namespace
+
+QString ThemeLoader::userDirectory() {
+    const QString configDirectory =
+        QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
+    if (configDirectory.isEmpty()) {
+        return {};
+    }
+
+    return QDir(configDirectory).filePath(QStringLiteral("themes"));
+}
 
 ThemeLoader::ThemeLoader() {
     QStringList paths;
 
     // A theme the user wrote wins over the installed one of the same name.
-    const QString configDirectory =
-        QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
-    if (!configDirectory.isEmpty()) {
-        paths.append(QDir(configDirectory).filePath(QStringLiteral("themes")));
+    const QString mine = userDirectory();
+    if (!mine.isEmpty()) {
+        paths.append(mine);
     }
 
     // Next to the application, which covers both an installed copy and a
@@ -55,21 +62,39 @@ QStringList ThemeLoader::searchPaths() const {
 QStringList ThemeLoader::availableThemes() const {
     QStringList names;
 
+    for (const ThemeFile& file : themeFiles()) {
+        names.append(file.name);
+    }
+
+    return names;
+}
+
+QList<ThemeLoader::ThemeFile> ThemeLoader::themeFiles() const {
+    QList<ThemeFile> found;
+
     QStringList directories = m_searchPaths;
-    directories.append(kBuiltInDirectory);
+    directories.append(QString::fromUtf8(kBuiltInDirectory));
 
     for (const QString& directory : directories) {
         const QFileInfoList files =
             QDir(directory).entryInfoList({QStringLiteral("*") + kSuffix}, QDir::Files, QDir::Name);
         for (const QFileInfo& file : files) {
             const QString name = file.completeBaseName();
-            if (!names.contains(name, Qt::CaseInsensitive)) {
-                names.append(name);
+
+            // The first one found is the one that would be loaded, so it is
+            // also the one listed: whoever reads this list and then asks for
+            // that name gets the file named here.
+            const bool already =
+                std::any_of(found.cbegin(), found.cend(), [&name](const ThemeFile& each) {
+                    return each.name.compare(name, Qt::CaseInsensitive) == 0;
+                });
+            if (!already) {
+                found.append({name, file.absoluteFilePath()});
             }
         }
     }
 
-    return names;
+    return found;
 }
 
 QString ThemeLoader::findFile(const QString& name) const {
@@ -78,7 +103,7 @@ QString ThemeLoader::findFile(const QString& name) const {
     }
 
     QStringList directories = m_searchPaths;
-    directories.append(kBuiltInDirectory);
+    directories.append(QString::fromUtf8(kBuiltInDirectory));
 
     for (const QString& directory : directories) {
         const QString candidate = QDir(directory).filePath(name + kSuffix);

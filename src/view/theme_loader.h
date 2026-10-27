@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QJsonObject>
+#include <QList>
 #include <QString>
 #include <QStringList>
 
@@ -20,6 +21,22 @@ public:
     // The name every search falls back to.
     static constexpr const char* kDefaultThemeName = "default";
 
+    // Where the themes compiled into the application live. Looked at last,
+    // and the one place that is always there.
+    static constexpr const char* kBuiltInDirectory = ":/lw/themes";
+
+    // One theme file, as it was found.
+    struct ThemeFile {
+        // What the file is called, without the .json.
+        QString name;
+        QString path;
+    };
+
+    // Where a theme the user saves belongs: the themes directory inside
+    // their configuration directory, which is also the first place looked.
+    // Empty when the platform offers nowhere to write.
+    [[nodiscard]] static QString userDirectory();
+
     ThemeLoader();
 
     // Directories are searched in the order given, before the compiled-in
@@ -30,6 +47,10 @@ public:
     // Theme names, without the .json, in the order they would be found, with
     // a name appearing in two places listed once.
     [[nodiscard]] QStringList availableThemes() const;
+
+    // Every theme file, in the order they would be found, with a name that
+    // turns up in two places listed once: the one that wins.
+    [[nodiscard]] QList<ThemeFile> themeFiles() const;
 
     // Reads a theme by name, or an empty object when there is no such theme.
     [[nodiscard]] QJsonObject loadByName(const QString& name) const;

@@ -60,6 +60,8 @@ class ManualSearchWindow;
 class StyleEditor;
 class StyleEditorWindow;
 class StylePreview;
+class ThemeLibrary;
+class ThemeModel;
 class TrayIcon;
 
 // The composition root: the one place that creates every module and connects
@@ -154,6 +156,8 @@ private:
     // costs nothing until they do.
     std::unique_ptr<StyleEditor> m_styleEditor;
     std::unique_ptr<StylePreview> m_stylePreview;
+    std::unique_ptr<ThemeLibrary> m_themeLibrary;
+    std::unique_ptr<ThemeModel> m_themes;
     std::unique_ptr<StyleEditorWindow> m_styleEditorWindow;
 
     // Every lookup carries an id, so an answer for a song that is no longer

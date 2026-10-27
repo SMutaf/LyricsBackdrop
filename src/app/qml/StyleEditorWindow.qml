@@ -13,6 +13,10 @@ import QtQuick.Window
 Item {
     id: root
 
+    // Which panel is on the right: the themes, or the controls for one
+    // category of properties.
+    property bool themesOpen: false
+
     EditorPalette { id: ui }
 
     Rectangle {
@@ -90,6 +94,14 @@ Item {
         anchors.top: header.bottom
         anchors.bottom: parent.bottom
         width: 180
+
+        themesOpen: root.themesOpen
+
+        onThemesRequested: root.themesOpen = true
+        onCategoryRequested: function(id) {
+            root.themesOpen = false;
+            editor.category = id;
+        }
     }
 
     Rectangle {
@@ -100,13 +112,31 @@ Item {
         color: ui.line
     }
 
-    EditorPropertyPanel {
+    // The themes are not a category of properties, so they are not a list
+    // of controls either. A loader rather than two panels side by side: the
+    // cards are live views, and the ones nobody is looking at should not
+    // exist.
+    Loader {
         id: panel
 
         anchors.right: parent.right
         anchors.top: header.bottom
         anchors.bottom: parent.bottom
         width: 320
+
+        sourceComponent: root.themesOpen ? themePanel : propertyPanel
+    }
+
+    Component {
+        id: propertyPanel
+
+        EditorPropertyPanel {}
+    }
+
+    Component {
+        id: themePanel
+
+        EditorThemePanel {}
     }
 
     Rectangle {

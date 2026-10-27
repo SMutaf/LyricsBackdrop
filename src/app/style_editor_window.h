@@ -10,6 +10,7 @@ namespace lw::app {
 
 class StyleEditor;
 class StylePreview;
+class ThemeModel;
 
 // The style editor window.
 //
@@ -21,8 +22,11 @@ class StyleEditorWindow : public QObject {
     Q_OBJECT
 
 public:
-    // Both must outlive this window.
-    StyleEditorWindow(StyleEditor& editor, StylePreview& preview, QObject* parent = nullptr);
+    // All three must outlive this window.
+    StyleEditorWindow(StyleEditor& editor,
+                      StylePreview& preview,
+                      ThemeModel& themes,
+                      QObject* parent = nullptr);
     ~StyleEditorWindow() override;
 
     // Brings it up, building it the first time.
@@ -33,6 +37,7 @@ public:
 private:
     StyleEditor& m_editor;
     StylePreview& m_preview;
+    ThemeModel& m_themes;
     std::unique_ptr<QQuickView> m_window;
 };
 

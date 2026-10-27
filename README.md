@@ -110,7 +110,7 @@ src/view        QML lyrics view
 src/app         Composition root, tray icon, settings
 tests/          Qt Test suite, mirroring src/
 tools/          Developer debug tools, not part of the application
-themes/         Saved style documents as JSON data
+themes/         Presets, as saved style documents in JSON
 packaging/      Files an installed copy needs, such as the launcher entry
 docs/           Architecture, packaging and the KDE plugin
 ```
@@ -141,6 +141,12 @@ before the mouse is let go, and every one of them can be undone.
 The words can be dragged around the preview, there are nine places to anchor
 them to, and the colour of the current line can be taken from the album art of
 whatever is playing.
+
+**Themes**, at the top of the same list, is a set of looks to start from. Each
+card is the real view drawing that theme over your own wallpaper, so what a
+card shows is what picking it does, and picking one is a single undo away.
+Whatever you have made can be kept as a theme of your own, and a theme can be
+written to a file to carry to another machine or read back from one.
 
 Starting it a second time opens the settings of the copy already running.
 
@@ -315,7 +321,7 @@ directory automatically.
     1. Document, schema, migration, the view rendering it, the bounded lyrics box *(done)*
     2. Editor window: category panel, live preview, generated controls, undo *(done)*
     3. Categories and controls: position, text, colours, animation, layout *(done)*
-    4. Presets and themes: preset cards, saving, import and export
+    4. Presets and themes: preset cards, saving, import and export *(done)*
 
 ## License
 

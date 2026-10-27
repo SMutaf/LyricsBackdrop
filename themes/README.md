@@ -2,6 +2,12 @@
 
 A theme is a saved style document: one JSON file in this directory, no code.
 
+The files here are the presets the application ships with, and they are also
+compiled into the binary, so there is a card for each of them on a machine
+where nothing was installed beside it. A theme you save from the style editor
+goes to the `themes` directory inside your configuration directory, named
+after what you called it.
+
 The look is a scene made of layers. Each layer has typed properties, and the
 property list lives in the schema in `src/style/property_schema.cpp` rather
 than in any file here. That is what makes a theme small: it holds only the
@@ -99,3 +105,15 @@ back a version shows lyrics rather than nothing.
 In order: the `themes` directory in your configuration directory, then one
 beside the installed binary, then the one compiled into the application. A
 theme you wrote wins over an installed one of the same name.
+
+The editor shows them in that order too, your own last, under a heading of
+their own. A file that does not name itself is named after the file, so a
+theme somebody sent you is never called the same thing as everybody else's.
+
+## Moving one between machines
+
+**Export** writes the look being edited to wherever you say; **import** reads
+such a file, uses it, and keeps a copy in your own themes directory so that it
+is a card from then on. Both are plain JSON of the shape above, so a theme can
+equally be written by hand or dropped into the directory while the application
+is running: the editor reads them again every time it opens.

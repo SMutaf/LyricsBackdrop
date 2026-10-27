@@ -28,9 +28,16 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/StatusOverlay.qml
 )
 
+# The presets are compiled in for the same reason: a card for each of them
+# has to be there on a machine where nothing was installed beside the binary.
 qt_add_resources(lw_view "lw_view_themes"
     PREFIX "/lw/themes"
     BASE "${PROJECT_SOURCE_DIR}/themes"
     FILES
         "${PROJECT_SOURCE_DIR}/themes/default.json"
+        "${PROJECT_SOURCE_DIR}/themes/sidebar.json"
+        "${PROJECT_SOURCE_DIR}/themes/cinema.json"
+        "${PROJECT_SOURCE_DIR}/themes/quiet.json"
+        "${PROJECT_SOURCE_DIR}/themes/spotlight.json"
+        "${PROJECT_SOURCE_DIR}/themes/poster.json"
 )

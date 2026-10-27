@@ -152,6 +152,17 @@ void StyleEditor::resetAll() {
     push();
 }
 
+void StyleEditor::applyTheme(const style::StyleDocument& document) {
+    if (m_document == document) {
+        return;
+    }
+
+    m_document = document;
+
+    apply();
+    push();
+}
+
 void StyleEditor::beginGesture() {
     ++m_gestureDepth;
 }

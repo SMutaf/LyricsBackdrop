@@ -76,6 +76,10 @@ private slots:
     void saysWhenThereIsNothingToReset();
 
     void startsTheHistoryAgainForANewDocument();
+
+    void takesAWholeThemeAsOneStep();
+    void keepsAThemeThatWasChosen();
+    void ignoresAThemeThatIsTheLookAlready();
 };
 
 void TestStyleEditor::initTestCase() {
@@ -479,6 +483,52 @@ void TestStyleEditor::startsTheHistoryAgainForANewDocument() {
     QVERIFY(!editor.canUndo());
     QVERIFY(!editor.canRedo());
     QCOMPARE(editor.document(), opened);
+}
+
+void TestStyleEditor::takesAWholeThemeAsOneStep() {
+    StyleEditor editor;
+
+    StyleDocument theme = StyleDocument::defaults();
+    theme.setName(QStringLiteral("Night sky"));
+    QVERIFY(theme.setValue(kLyrics, QStringLiteral("fontSizePx"), 52));
+    QVERIFY(theme.setValue(kLyrics, QStringLiteral("linesAbove"), 1));
+
+    editor.applyTheme(theme);
+
+    QCOMPARE(editor.document(), theme);
+    QCOMPARE(editor.styleName(), QStringLiteral("Night sky"));
+
+    // A preset tried and disliked is one undo away, however many properties
+    // it changed.
+    QVERIFY(editor.canUndo());
+    editor.undo();
+    QCOMPARE(editor.document(), StyleDocument::defaults());
+}
+
+void TestStyleEditor::keepsAThemeThatWasChosen() {
+    StyleEditor editor;
+    QSignalSpy kept(&editor, &StyleEditor::committed);
+    QVERIFY(kept.isValid());
+
+    StyleDocument theme = StyleDocument::defaults();
+    QVERIFY(theme.setValue(kLyrics, QStringLiteral("fontSizePx"), 52));
+
+    editor.applyTheme(theme);
+
+    // Choosing a card is not a drag: there is nothing provisional about it.
+    QCOMPARE(kept.count(), 1);
+}
+
+void TestStyleEditor::ignoresAThemeThatIsTheLookAlready() {
+    StyleEditor editor;
+    QSignalSpy kept(&editor, &StyleEditor::committed);
+    QVERIFY(kept.isValid());
+
+    editor.applyTheme(StyleDocument::defaults());
+
+    // Nothing changed, so there is nothing to undo later.
+    QCOMPARE(kept.count(), 0);
+    QVERIFY(!editor.canUndo());
 }
 
 QTEST_GUILESS_MAIN(TestStyleEditor)

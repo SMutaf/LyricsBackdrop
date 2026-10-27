@@ -22,7 +22,12 @@ Item {
 
     required property var lyrics
 
-    readonly property var style: lyrics.style
+    // The look to draw. It normally arrives with the lyrics, over the same
+    // channel and from the same document; something drawing a look nobody is
+    // using yet, such as a thumbnail of a theme, hands over one of its own.
+    property var styleOverride: null
+
+    readonly property var style: styleOverride ? styleOverride : lyrics.style
 
     // The two layers this view knows how to draw. Everything below reads from
     // these maps, so a property added to the schema is readable here the

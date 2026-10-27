@@ -8,6 +8,8 @@ import QtQuick
 Item {
     id: root
 
+    objectName: "propertyPanel"
+
     EditorPalette { id: ui }
 
     ListView {

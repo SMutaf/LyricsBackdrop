@@ -2,6 +2,7 @@
 
 #include "app/style_editor.h"
 #include "app/style_preview.h"
+#include "app/theme_model.h"
 
 #include <QLoggingCategory>
 #include <QQmlContext>
@@ -24,8 +25,11 @@ constexpr int kMinimumHeight = 600;
 
 }  // namespace
 
-StyleEditorWindow::StyleEditorWindow(StyleEditor& editor, StylePreview& preview, QObject* parent)
-    : QObject(parent), m_editor(editor), m_preview(preview) {}
+StyleEditorWindow::StyleEditorWindow(StyleEditor& editor,
+                                     StylePreview& preview,
+                                     ThemeModel& themes,
+                                     QObject* parent)
+    : QObject(parent), m_editor(editor), m_preview(preview), m_themes(themes) {}
 
 StyleEditorWindow::~StyleEditorWindow() = default;
 
@@ -39,6 +43,7 @@ void StyleEditorWindow::show() {
 
         m_window->rootContext()->setContextProperty(QStringLiteral("editor"), &m_editor);
         m_window->rootContext()->setContextProperty(QStringLiteral("preview"), &m_preview);
+        m_window->rootContext()->setContextProperty(QStringLiteral("themes"), &m_themes);
         m_window->setSource(QUrl(QStringLiteral("qrc:/lw/app/StyleEditorWindow.qml")));
 
         if (m_window->status() == QQuickView::Error) {

@@ -57,7 +57,10 @@ void TestQmlCompiles::everyShippedFileCompiles_data() {
     QTest::newRow("editor text field") << QStringLiteral("qrc:/lw/app/EditorTextField.qml");
     QTest::newRow("editor property row") << QStringLiteral("qrc:/lw/app/EditorPropertyRow.qml");
     QTest::newRow("editor property panel") << QStringLiteral("qrc:/lw/app/EditorPropertyPanel.qml");
+    QTest::newRow("editor category row") << QStringLiteral("qrc:/lw/app/EditorCategoryRow.qml");
     QTest::newRow("editor category list") << QStringLiteral("qrc:/lw/app/EditorCategoryList.qml");
+    QTest::newRow("editor theme card") << QStringLiteral("qrc:/lw/app/EditorThemeCard.qml");
+    QTest::newRow("editor theme panel") << QStringLiteral("qrc:/lw/app/EditorThemePanel.qml");
     QTest::newRow("editor preview pane") << QStringLiteral("qrc:/lw/app/EditorPreviewPane.qml");
 }
 

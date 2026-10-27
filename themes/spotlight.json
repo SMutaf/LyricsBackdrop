@@ -1,0 +1,33 @@
+{
+    "schemaVersion": 1,
+    "name": "Spotlight",
+
+    "layers": [
+        {
+            "id": "background",
+            "type": "background",
+            "enabled": true,
+            "properties": {
+                "dimOpacity": 0.28,
+                "dimPadPx": 72,
+                "dimFeather": 0.5
+            }
+        },
+        {
+            "id": "lyrics",
+            "type": "lyrics",
+            "enabled": true,
+            "properties": {
+                "widthFraction": 0.7,
+                "fontSizePx": 56,
+                "fontWeight": 600,
+                "textEffect": "outline",
+                "transition": "scale",
+                "durationMs": 550,
+                "easing": "OutBack",
+                "linesAbove": 0,
+                "linesBelow": 0
+            }
+        }
+    ]
+}

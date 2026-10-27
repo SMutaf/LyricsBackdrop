@@ -1,0 +1,405 @@
+#include "app/theme_library.h"
+#include "style/property_schema.h"
+#include "style/style_document.h"
+#include "view/theme_loader.h"
+
+#include <QByteArray>
+#include <QDir>
+#include <QFile>
+#include <QList>
+#include <QObject>
+#include <QString>
+#include <QStringList>
+#include <QTemporaryDir>
+#include <QTest>
+
+using lw::app::ThemeLibrary;
+using lw::style::StyleDocument;
+using lw::view::ThemeLoader;
+
+namespace {
+
+const QString kLyrics = QStringLiteral("lyrics");
+const QString kFontSize = QStringLiteral("fontSizePx");
+
+[[nodiscard]] bool writeFile(const QString& path, const QByteArray& contents) {
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly)) {
+        return false;
+    }
+    return file.write(contents) == contents.size();
+}
+
+// A look that is not the default one, so that a document written out and
+// read back again can be told apart from an empty one.
+[[nodiscard]] StyleDocument someLook() {
+    StyleDocument document = StyleDocument::defaults();
+    document.setValue(kLyrics, kFontSize, 61);
+    return document;
+}
+
+[[nodiscard]] int countNamed(const QList<ThemeLibrary::Theme>& themes, const QString& name) {
+    int found = 0;
+    for (const ThemeLibrary::Theme& theme : themes) {
+        if (theme.name == name) {
+            ++found;
+        }
+    }
+    return found;
+}
+
+[[nodiscard]] ThemeLibrary::Theme firstNamed(const QList<ThemeLibrary::Theme>& themes,
+                                             const QString& name) {
+    for (const ThemeLibrary::Theme& theme : themes) {
+        if (theme.name == name) {
+            return theme;
+        }
+    }
+    return {};
+}
+
+// A library that can see one directory of its own, and the presets.
+//
+// The machine this runs on has a themes directory of its own, and a test
+// that found what is in it would pass or fail by what somebody happened to
+// have saved there.
+struct Isolated {
+    QTemporaryDir directory;
+    ThemeLoader loader;
+    ThemeLibrary library;
+
+    Isolated() : library(loader, directory.path()) {
+        loader.setSearchPaths({directory.path()});
+    }
+};
+
+}  // namespace
+
+class TestThemeLibrary : public QObject {
+    Q_OBJECT
+
+private slots:
+    void offersThePresetsThatShipWithTheApplication();
+    void marksThePresetsAsNotTheUsersOwn();
+    void putsThePresetsBeforeTheUsersOwn();
+
+    void savesAThemeThatCanBePickedAgain();
+    void namesTheFileAfterTheTheme();
+    void givesTheDocumentTheNameItWasSavedUnder();
+    void replacesAThemeOfTheSameName();
+    void letsTheUsersThemeWinOverAPresetOfTheSameName();
+
+    void refusesANameNothingSurvivesOf_data();
+    void refusesANameNothingSurvivesOf();
+    void refusesToSaveWhereThereIsNowhereToSave();
+    void turnsANameIntoAFileName_data();
+    void turnsANameIntoAFileName();
+
+    void readsAThemeFromAnywhere();
+    void namesAThemeAfterItsFileWhenTheDocumentDoesNot();
+    void readsAFileThatMentionsOneProperty();
+    void refusesAFileThatIsNotATheme_data();
+    void refusesAFileThatIsNotATheme();
+
+    void writesAFileThatCanBeReadBack();
+    void addsTheSuffixWhenTheUserDidNot();
+    void saysWhyItCouldNotWrite();
+};
+
+void TestThemeLibrary::offersThePresetsThatShipWithTheApplication() {
+    const Isolated world;
+
+    // Compiled in, so there is a card for each of them on a machine where
+    // nothing was installed beside the binary.
+    const QList<ThemeLibrary::Theme> themes = world.library.themes();
+    QVERIFY(!themes.isEmpty());
+    QCOMPARE(countNamed(themes, QStringLiteral("Default")), 1);
+}
+
+void TestThemeLibrary::marksThePresetsAsNotTheUsersOwn() {
+    const Isolated world;
+
+    for (const ThemeLibrary::Theme& theme : world.library.themes()) {
+        QVERIFY2(!theme.yours, qPrintable(theme.name));
+    }
+}
+
+void TestThemeLibrary::putsThePresetsBeforeTheUsersOwn() {
+    Isolated world;
+    QVERIFY(world.library.save(QStringLiteral("Mine"), someLook(), nullptr, nullptr));
+
+    const QList<ThemeLibrary::Theme> themes = world.library.themes();
+    QVERIFY(themes.size() > 1);
+
+    // Whatever the user saved comes last, which is what lets the list show
+    // two headings without sorting anything itself.
+    bool seenYours = false;
+    for (const ThemeLibrary::Theme& theme : themes) {
+        if (theme.yours) {
+            seenYours = true;
+        } else {
+            QVERIFY2(!seenYours, qPrintable(theme.name));
+        }
+    }
+
+    QVERIFY(seenYours);
+}
+
+void TestThemeLibrary::savesAThemeThatCanBePickedAgain() {
+    Isolated world;
+
+    ThemeLibrary::Theme saved;
+    QString error;
+    QVERIFY2(world.library.save(QStringLiteral("Night sky"), someLook(), &saved, &error),
+             qPrintable(error));
+
+    QCOMPARE(saved.name, QStringLiteral("Night sky"));
+    QVERIFY(saved.yours);
+
+    const ThemeLibrary::Theme found =
+        firstNamed(world.library.themes(), QStringLiteral("Night sky"));
+    QVERIFY(found.yours);
+    QCOMPARE(found.document.value(kLyrics, kFontSize).toInt(), 61);
+}
+
+void TestThemeLibrary::namesTheFileAfterTheTheme() {
+    Isolated world;
+    QVERIFY(world.library.save(QStringLiteral("Night sky"), someLook(), nullptr, nullptr));
+
+    // A theme is a file somebody can find, copy and send on, so the file is
+    // called what the theme is called.
+    QVERIFY(QFile::exists(QDir(world.directory.path()).filePath(QStringLiteral("night-sky.json"))));
+}
+
+void TestThemeLibrary::givesTheDocumentTheNameItWasSavedUnder() {
+    Isolated world;
+
+    ThemeLibrary::Theme saved;
+    QVERIFY(world.library.save(
+        QStringLiteral("Night sky"), StyleDocument::defaults(), &saved, nullptr));
+
+    // The name is part of the look from now on, so that what the editor
+    // calls it and what the card calls it are one thing.
+    QCOMPARE(saved.document.name(), QStringLiteral("Night sky"));
+}
+
+void TestThemeLibrary::replacesAThemeOfTheSameName() {
+    Isolated world;
+    QVERIFY(
+        world.library.save(QStringLiteral("Mine"), StyleDocument::defaults(), nullptr, nullptr));
+    QVERIFY(world.library.save(QStringLiteral("Mine"), someLook(), nullptr, nullptr));
+
+    const QList<ThemeLibrary::Theme> themes = world.library.themes();
+    QCOMPARE(countNamed(themes, QStringLiteral("Mine")), 1);
+    QCOMPARE(firstNamed(themes, QStringLiteral("Mine")).document.value(kLyrics, kFontSize).toInt(),
+             61);
+}
+
+void TestThemeLibrary::letsTheUsersThemeWinOverAPresetOfTheSameName() {
+    Isolated world;
+    QVERIFY(world.library.save(QStringLiteral("Default"), someLook(), nullptr, nullptr));
+
+    // The loader has always preferred the user's own file. The list says the
+    // same thing, so that what a card shows is what would be loaded.
+    const QList<ThemeLibrary::Theme> themes = world.library.themes();
+    QCOMPARE(countNamed(themes, QStringLiteral("Default")), 1);
+
+    const ThemeLibrary::Theme found = firstNamed(themes, QStringLiteral("Default"));
+    QVERIFY(found.yours);
+    QCOMPARE(found.document.value(kLyrics, kFontSize).toInt(), 61);
+}
+
+void TestThemeLibrary::refusesANameNothingSurvivesOf_data() {
+    QTest::addColumn<QString>("name");
+
+    QTest::newRow("nothing") << QString{};
+    QTest::newRow("spaces") << QStringLiteral("   ");
+    QTest::newRow("punctuation") << QStringLiteral("!!!");
+    QTest::newRow("dashes") << QStringLiteral("- - -");
+}
+
+void TestThemeLibrary::refusesANameNothingSurvivesOf() {
+    QFETCH(QString, name);
+
+    Isolated world;
+
+    QString error;
+    QVERIFY(!world.library.save(name, someLook(), nullptr, &error));
+
+    // Refusing without saying why would leave the user pressing the button
+    // again.
+    QVERIFY(!error.isEmpty());
+}
+
+void TestThemeLibrary::refusesToSaveWhereThereIsNowhereToSave() {
+    ThemeLoader loader;
+    ThemeLibrary library(loader, QString{});
+
+    QString error;
+    QVERIFY(!library.save(QStringLiteral("Mine"), someLook(), nullptr, &error));
+    QVERIFY(!error.isEmpty());
+}
+
+void TestThemeLibrary::turnsANameIntoAFileName_data() {
+    QTest::addColumn<QString>("name");
+    QTest::addColumn<QString>("fileName");
+
+    QTest::newRow("one word") << QStringLiteral("Cinema") << QStringLiteral("cinema");
+    QTest::newRow("two words") << QStringLiteral("Night sky") << QStringLiteral("night-sky");
+    QTest::newRow("punctuation") << QStringLiteral("My  theme!  (2)")
+                                 << QStringLiteral("my-theme-2");
+    QTest::newRow("trimmed") << QStringLiteral("  edges  ") << QStringLiteral("edges");
+    QTest::newRow("nothing usable") << QStringLiteral("***") << QString{};
+
+    // Letters outside the English alphabet are letters too: a file somebody
+    // recognises is worth more than a row of dashes.
+    QTest::newRow("other letters")
+        << QString::fromUtf8("Gece Mavisi") << QStringLiteral("gece-mavisi");
+}
+
+void TestThemeLibrary::turnsANameIntoAFileName() {
+    QFETCH(QString, name);
+    QFETCH(QString, fileName);
+
+    QCOMPARE(ThemeLibrary::fileNameFor(name), fileName);
+}
+
+void TestThemeLibrary::readsAThemeFromAnywhere() {
+    Isolated world;
+
+    QTemporaryDir elsewhere;
+    QVERIFY(elsewhere.isValid());
+
+    const QString path = QDir(elsewhere.path()).filePath(QStringLiteral("brought-in.json"));
+    QVERIFY(!world.library.exportTo(path, someLook(), nullptr).isEmpty());
+
+    ThemeLibrary::Theme theme;
+    QString error;
+    QVERIFY2(world.library.read(path, &theme, &error), qPrintable(error));
+
+    QCOMPARE(theme.document.value(kLyrics, kFontSize).toInt(), 61);
+
+    // Reading is not keeping: the file is still wherever it was.
+    QVERIFY(!theme.yours);
+}
+
+void TestThemeLibrary::namesAThemeAfterItsFileWhenTheDocumentDoesNot() {
+    Isolated world;
+
+    QTemporaryDir elsewhere;
+    QVERIFY(elsewhere.isValid());
+
+    const QString path = QDir(elsewhere.path()).filePath(QStringLiteral("no-name-inside.json"));
+    QVERIFY(writeFile(path, QByteArrayLiteral(R"({"schemaVersion": 1, "layers": []})")));
+
+    ThemeLibrary::Theme theme;
+    QVERIFY(world.library.read(path, &theme, nullptr));
+    QCOMPARE(theme.name, QStringLiteral("no-name-inside"));
+}
+
+void TestThemeLibrary::readsAFileThatMentionsOneProperty() {
+    Isolated world;
+
+    QTemporaryDir elsewhere;
+    QVERIFY(elsewhere.isValid());
+
+    const QString path = QDir(elsewhere.path()).filePath(QStringLiteral("tiny.json"));
+    QVERIFY(writeFile(path, QByteArrayLiteral(R"({
+        "schemaVersion": 1,
+        "name": "Tiny",
+        "layers": [
+            {"id": "lyrics", "type": "lyrics", "properties": {"fontSizePx": 99}}
+        ]
+    })")));
+
+    ThemeLibrary::Theme theme;
+    QVERIFY(world.library.read(path, &theme, nullptr));
+
+    QCOMPARE(theme.name, QStringLiteral("Tiny"));
+    QCOMPARE(theme.document.value(kLyrics, kFontSize).toInt(), 99);
+
+    // Everything the file does not mention arrives at its default, which is
+    // what makes a theme file worth writing by hand.
+    QCOMPARE(theme.document.value(kLyrics, QStringLiteral("linesAbove")).toInt(),
+             StyleDocument::defaults().value(kLyrics, QStringLiteral("linesAbove")).toInt());
+}
+
+void TestThemeLibrary::refusesAFileThatIsNotATheme_data() {
+    QTest::addColumn<QByteArray>("contents");
+    QTest::addColumn<bool>("write");
+
+    QTest::newRow("no such file") << QByteArray{} << false;
+    QTest::newRow("words") << QByteArrayLiteral("this is not a theme") << true;
+    QTest::newRow("a list") << QByteArrayLiteral("[1, 2, 3]") << true;
+    QTest::newRow("nothing at all") << QByteArray{} << true;
+}
+
+void TestThemeLibrary::refusesAFileThatIsNotATheme() {
+    QFETCH(QByteArray, contents);
+    QFETCH(bool, write);
+
+    Isolated world;
+
+    QTemporaryDir elsewhere;
+    QVERIFY(elsewhere.isValid());
+
+    const QString path = QDir(elsewhere.path()).filePath(QStringLiteral("whatever.json"));
+    if (write) {
+        QVERIFY(writeFile(path, contents));
+    }
+
+    QString error;
+    QVERIFY(!world.library.read(path, nullptr, &error));
+    QVERIFY(!error.isEmpty());
+}
+
+void TestThemeLibrary::writesAFileThatCanBeReadBack() {
+    Isolated world;
+
+    QTemporaryDir elsewhere;
+    QVERIFY(elsewhere.isValid());
+
+    StyleDocument sent = someLook();
+    sent.setName(QStringLiteral("Handed over"));
+
+    const QString path = QDir(elsewhere.path()).filePath(QStringLiteral("handed-over.json"));
+    QString error;
+    QCOMPARE(world.library.exportTo(path, sent, &error), path);
+    QVERIFY(error.isEmpty());
+
+    ThemeLibrary::Theme theme;
+    QVERIFY(world.library.read(path, &theme, nullptr));
+
+    // What leaves this machine is what arrives on the next one.
+    QCOMPARE(theme.document, sent);
+}
+
+void TestThemeLibrary::addsTheSuffixWhenTheUserDidNot() {
+    Isolated world;
+
+    QTemporaryDir elsewhere;
+    QVERIFY(elsewhere.isValid());
+
+    const QString asked = QDir(elsewhere.path()).filePath(QStringLiteral("no-suffix"));
+    const QString written = world.library.exportTo(asked, someLook(), nullptr);
+
+    QCOMPARE(written, asked + QStringLiteral(".json"));
+    QVERIFY(QFile::exists(written));
+}
+
+void TestThemeLibrary::saysWhyItCouldNotWrite() {
+    Isolated world;
+
+    // A directory that is not there, which is what a path typed by hand
+    // tends to be.
+    const QString path =
+        QDir(world.directory.path()).filePath(QStringLiteral("nowhere/deeper/theme.json"));
+
+    QString error;
+    QVERIFY(world.library.exportTo(path, someLook(), &error).isEmpty());
+    QVERIFY(!error.isEmpty());
+}
+
+QTEST_GUILESS_MAIN(TestThemeLibrary)
+
+#include "tst_theme_library.moc"

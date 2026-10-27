@@ -7,6 +7,8 @@
 #include "app/style_editor.h"
 #include "app/style_editor_window.h"
 #include "app/style_preview.h"
+#include "app/theme_library.h"
+#include "app/theme_model.h"
 #include "app/tray_icon.h"
 #include "app/tray_notification_sink.h"
 #include "classifier/content_classifier.h"
@@ -525,21 +527,44 @@ void Application::showStyleEditor() {
         m_styleEditor = std::make_unique<StyleEditor>();
         m_stylePreview = std::make_unique<StylePreview>();
 
+        // The themes are files, and this is the only place that knows where
+        // the user's files go.
+        m_themeLibrary =
+            std::make_unique<ThemeLibrary>(m_themeLoader, view::ThemeLoader::userDirectory());
+        m_themes = std::make_unique<ThemeModel>(*m_themeLibrary);
+
         // Two signals, because an edit halfway through a drag is worth
         // showing and not worth keeping.
         connect(m_styleEditor.get(), &StyleEditor::previewRequested, this, &Application::showStyle);
         connect(m_styleEditor.get(),
                 &StyleEditor::committed,
                 this,
-                [this](const style::StyleDocument& document) { m_settings.setStyle(document); });
+                [this](const style::StyleDocument& document) {
+                    m_settings.setStyle(document);
+
+                    // Which saved theme the look came from, kept in step so
+                    // that the two never disagree about what it is called.
+                    m_settings.setThemeName(document.name());
+                });
+
+        // Choosing a card is an edit, and the model has never heard of the
+        // history that makes it one.
+        connect(m_themes.get(), &ThemeModel::chosen, m_styleEditor.get(), &StyleEditor::applyTheme);
+        connect(m_styleEditor.get(), &StyleEditor::documentChanged, this, [this] {
+            m_themes->setCurrentDocument(m_styleEditor->document());
+        });
 
         m_styleEditorWindow =
-            std::make_unique<StyleEditorWindow>(*m_styleEditor, *m_stylePreview, this);
+            std::make_unique<StyleEditorWindow>(*m_styleEditor, *m_stylePreview, *m_themes, this);
     }
 
     // Whatever the application is using now is where the editing starts, and
     // the history starts there with it.
     m_styleEditor->setDocument(m_settings.style());
+
+    // Read again every time: a theme file may have been copied in since the
+    // editor was last open.
+    m_themes->refresh();
 
     refreshPreview();
     m_stylePreview->setAccentColor(m_accentColor);

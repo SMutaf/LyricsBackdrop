@@ -1,0 +1,34 @@
+{
+    "schemaVersion": 1,
+    "name": "Cinema",
+
+    "layers": [
+        {
+            "id": "background",
+            "type": "background",
+            "enabled": true,
+            "properties": {
+                "dimOpacity": 0.6,
+                "dimPadPx": 48,
+                "dimFeather": 0.35
+            }
+        },
+        {
+            "id": "lyrics",
+            "type": "lyrics",
+            "enabled": true,
+            "properties": {
+                "anchor": "bottom",
+                "widthFraction": 0.8,
+                "marginPx": 96,
+                "fontSizePx": 44,
+                "activeScale": 1.08,
+                "inactiveScale": 0.8,
+                "transition": "slide",
+                "durationMs": 300,
+                "linesAbove": 1,
+                "linesBelow": 1
+            }
+        }
+    ]
+}

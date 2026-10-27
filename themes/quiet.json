@@ -1,0 +1,34 @@
+{
+    "schemaVersion": 1,
+    "name": "Quiet",
+
+    "layers": [
+        {
+            "id": "background",
+            "type": "background",
+            "enabled": true,
+            "properties": {
+                "dimOpacity": 0.0
+            }
+        },
+        {
+            "id": "lyrics",
+            "type": "lyrics",
+            "enabled": true,
+            "properties": {
+                "anchor": "topRight",
+                "textAlignment": "right",
+                "widthFraction": 0.38,
+                "marginPx": 56,
+                "fontSizePx": 24,
+                "fontWeight": 400,
+                "transition": "fade",
+                "durationMs": 500,
+                "linesAbove": 1,
+                "linesBelow": 3,
+                "inactiveOpacity": 0.3,
+                "shadowOpacity": 0.5
+            }
+        }
+    ]
+}

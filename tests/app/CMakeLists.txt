@@ -30,6 +30,28 @@ lw_add_test(tst_style_editor
     LIBS lw::app lw::style
 )
 
+# The themes as files: what is found, what is written and what is said when
+# a file cannot be read or kept.
+lw_add_test(tst_theme_library
+    SOURCES tst_theme_library.cpp
+    LIBS lw::app lw::style lw::view
+)
+
+# The cards: which theme each one draws, which is marked as the one in use,
+# and what saving, importing and exporting come to.
+lw_add_test(tst_theme_model
+    SOURCES tst_theme_model.cpp
+    LIBS lw::app lw::style lw::view
+)
+
+# The editor as it is actually built and drawn. Compiling the QML says
+# nothing about whether a binding reads a property that exists, and the cards
+# are the one place where each item draws a document of its own.
+lw_add_test(tst_theme_cards
+    SOURCES tst_theme_cards.cpp
+    LIBS Qt6::Quick lw::app lw::style lw::view
+)
+
 # The preview's loop and what it is made to draw.
 lw_add_test(tst_style_preview
     SOURCES tst_style_preview.cpp

@@ -302,6 +302,32 @@ every time it is opened, and lyrics are not decoration. The loop is the one
 timer in the application that is not driven by music, and it runs only while
 the editor window is on screen.
 
+### A theme is a saved document, and a card is the view drawing it
+
+Nothing about a theme is a new kind of thing: it is a style document with a
+name, written out as the JSON it already turns into. That is what lets a
+preset, a theme somebody saved and a theme that arrived in an email all be
+the same object, and it is why picking one is an edit like any other rather
+than a mode the editor has to be in.
+
+A card is not a picture of a theme. It is the real view, drawing that theme's
+document over the same placeholder song and the same wallpaper as the big
+preview, scaled down. A picture would have to be made when the theme was
+saved and would be wrong the moment the view learned to draw anything new;
+this cannot be out of date with what picking the card does, because it is the
+same component doing the same thing.
+
+The view normally reads the look from the lyrics, over the stream, because
+that is the one channel it has when it is running inside somebody else's
+desktop shell. A card hands it a style of its own instead. Only the source
+changes: everything the view does with a document is the same either way.
+
+Files are one class, the cards are another, and neither knows about the undo
+history. The library reads and writes; the model turns what it finds into
+rows and reports what the user asked for; the composition root connects that
+report to the editor. The editor has never heard of a file and the library
+has never heard of a window.
+
 ### A property may ask for a better control than its type
 
 The editor builds a control out of each property's type, and for most of them
@@ -396,9 +422,10 @@ D-Bus, and rules are what get them wrong.
   icons auto-arranged from one edge, and an estimate for icons the user has
   dropped where they liked. Windows will say how many icons there are and how
   big a cell is; where each one sits is a question only the shell can answer.
-- **Presets and themes are not in the editor.** A theme file still has to be
-  put in place by hand; saving the current look as one, and the preset cards
-  to start from, come last.
+- **A theme cannot be deleted from the editor.** Saving under a name that is
+  already yours replaces it, which is the only way to tidy up from inside;
+  the files are in a directory of their own and are a file manager's business
+  until there is a reason to disagree.
 - **The album art is read on Windows only so far.** The MPRIS side reads the
   file a player points at and ignores a picture that is somewhere on the web,
   which would mean a network request that class has no business making. None
