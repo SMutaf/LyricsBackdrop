@@ -160,6 +160,10 @@ written to a file to carry to another machine or read back from one.
 
 Starting it a second time opens the window of the copy already running.
 
+The words keep out of the room the desktop keeps for itself: the icon
+columns, and the taskbar wherever it is. The view is the wallpaper, so
+anything drawn under those is drawn where nobody can read it.
+
 | Where things are kept | |
 | --- | --- |
 | Settings | the configuration directory, as `settings.json` |

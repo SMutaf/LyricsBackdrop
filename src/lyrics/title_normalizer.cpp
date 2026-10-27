@@ -102,6 +102,27 @@ const QRegularExpression& trailingFeaturePattern() {
 
 // Splits on the first dash that has whitespace on both sides, which is how
 // video titles separate the artist from the song.
+// A name with nothing between its letters: no case, no spaces, no
+// punctuation.
+//
+// A channel is named by whoever registered it, and the same artist is
+// "First Artist", "FirstArtist", "first.artist" and "First_Artist" depending
+// on what was free at the time. Comparing the two spellings letter by letter
+// is the only way to tell that the name in the title and the name of the
+// channel are the same person.
+[[nodiscard]] QString foldName(const QString& name) {
+    QString folded;
+    folded.reserve(name.size());
+
+    for (const QChar character : name.toCaseFolded()) {
+        if (character.isLetterOrNumber()) {
+            folded.append(character);
+        }
+    }
+
+    return folded;
+}
+
 [[nodiscard]] bool splitOnDash(const QString& text, QString& left, QString& right) {
     static const QRegularExpression separator(QStringLiteral(R"(\s+[-–—]\s+)"));
 
@@ -193,9 +214,17 @@ NormalizedTrack normalize(const core::TrackInfo& track) {
             // A video title that carries both names and no artist field.
             normalized.artist = normalizeArtist(left);
             normalized.title = right;
-        } else if (QString::compare(left, normalized.artist, Qt::CaseInsensitive) == 0) {
-            // The artist's name repeated inside the title.
+        } else if (foldName(left) == foldName(normalized.artist) && !foldName(left).isEmpty()) {
+            // The artist's name repeated inside the title, however the
+            // channel it came from happens to spell it.
             normalized.title = right;
+
+            // A title is written for people to read and a channel name is a
+            // handle, so where they differ only in spacing the title's
+            // version is the one a lyrics service will recognise.
+            if (left.contains(QLatin1Char(' ')) && !normalized.artist.contains(QLatin1Char(' '))) {
+                normalized.artist = left;
+            }
         }
 
         // Anything else is left alone: a dash in a song name is ordinary, and

@@ -63,12 +63,20 @@ private:
     void readWallpaper();
     void applyGeometry();
     void measureSafeArea();
+
+    // The lyrics follow whichever screen they are on, so the room that
+    // screen keeps for a taskbar is followed too.
+    void watchTheWorkArea();
     void onExplorerRestarted();
     void reattach();
     void setAttached(bool attached);
 
     QPointer<QWindow> m_window;
     QPointer<QScreen> m_screen;
+
+    // Dropped and made again whenever the screen changes, so only the screen
+    // the lyrics are on is listened to.
+    QMetaObject::Connection m_workAreaConnection;
 
     std::unique_ptr<WindowsShellWatcher> m_shellWatcher;
     std::unique_ptr<FullscreenWatcher> m_fullscreenWatcher;

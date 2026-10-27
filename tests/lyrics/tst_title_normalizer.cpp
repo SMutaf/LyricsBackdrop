@@ -157,6 +157,25 @@ void TestTitleNormalizer::splitsArtistAndTitle_data() {
         << QStringLiteral("FIRST ARTIST - First Song") << artist << song << artist;
     QTest::newRow("topic channel") << QStringLiteral("First Artist - First Song")
                                    << QStringLiteral("First Artist - Topic") << song << artist;
+
+    // What a browser actually reports: the video's title in one field and
+    // the channel's handle in the other, spelled however it was registered.
+    QTest::newRow("channel without the space") << QStringLiteral("First Artist - First Song")
+                                               << QStringLiteral("FirstArtist") << song << artist;
+    QTest::newRow("channel with a dot") << QStringLiteral("First Artist - First Song")
+                                        << QStringLiteral("first.artist") << song << artist;
+    QTest::newRow("channel with an underscore") << QStringLiteral("First Artist - First Song")
+                                                << QStringLiteral("First_Artist") << song << artist;
+    QTest::newRow("run-together channel on a vevo account")
+        << QStringLiteral("First Artist - First Song") << QStringLiteral("FirstArtistVEVO") << song
+        << artist;
+
+    // Somebody else's name in the title is somebody else. Guessing here
+    // would search for a song that does not exist.
+    QTest::newRow("a different name in the title")
+        << QStringLiteral("Second Artist - First Song") << QStringLiteral("FirstArtist")
+        << QStringLiteral("Second Artist - First Song") << QStringLiteral("FirstArtist");
+
     QTest::newRow("already separate") << song << artist << song << artist;
 }
 

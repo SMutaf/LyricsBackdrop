@@ -12,6 +12,13 @@ lw_add_test(tst_plasma_wallpaper_config
     LIBS lw::core lw::platform
 )
 
+# What the shell keeps for itself is the same arithmetic on every machine,
+# so it is tested everywhere even though only one platform measures it today.
+lw_add_test(tst_safe_area
+    SOURCES tst_safe_area.cpp
+    LIBS lw::core lw::platform
+)
+
 # Both backends write a login entry; the test aims whichever one was
 # compiled at a throwaway location rather than at the real one.
 lw_add_test(tst_autostart

@@ -231,13 +231,22 @@ For the same reason the view is given lines rather than a block of text.
 Unsynced lyrics are split into lines before they reach it, so there is one
 kind of thing to draw and one box to fit it in.
 
-The room the desktop keeps for its icons is part of that layout. Words behind
-a column of file names are unreadable for both, so the icon columns are
-measured and the box is laid out as though the screen did not extend that far.
+The room the desktop keeps for itself is part of that layout. Words behind a
+column of file names are unreadable for both, and words under the taskbar are
+not words at all: the view is the wallpaper, so everything in front of it is
+in front of the lyrics. Both are measured and the box is laid out as though
+the screen did not extend that far.
+
+Two things keeping the same edge clear do not add up. The icon columns start
+after whatever the taskbar takes on that edge, so what is needed is the wider
+of the two and never the sum.
+
 The measurement arrives through the wallpaper host, because only the platform
 can know; it lands in the document as the kept-clear properties, which the
 application raises and the user can only raise further. On a desktop where
-there is nothing to measure, nothing is kept clear.
+there is nothing to measure, nothing is kept clear. The arithmetic itself is
+apart from the platform calls, so what can be wrong on any machine is tested
+on every machine.
 
 ### Animations are data too, and the beat has somewhere to come from
 
@@ -443,6 +452,9 @@ D-Bus, and rules are what get them wrong.
 - **The LRC `[offset:]` tag** is read and reported but not applied. Players
   disagree about whether a positive value shifts lyrics earlier or later, and
   guessing would silently misplace every line of any file that uses it.
+- **Panels are measured on Windows only.** The taskbar is taken off the room
+  the lyrics may use, wherever the user has put it. On KDE the view is a
+  plugin inside the shell and nothing asks the shell what its panels take.
 - **Counting the desktop's icon columns** is exact for the usual arrangement,
   icons auto-arranged from one edge, and an estimate for icons the user has
   dropped where they liked. Windows will say how many icons there are and how

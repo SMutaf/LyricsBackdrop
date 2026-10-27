@@ -1,5 +1,6 @@
 #include "platform/windows/windows_wallpaper_host.h"
 
+#include "platform/safe_area.h"
 #include "platform/windows/desktop_icon_area.h"
 #include "platform/windows/fullscreen_watcher.h"
 #include "platform/windows/windows_shell_watcher.h"
@@ -59,6 +60,7 @@ WindowsWallpaperHost::WindowsWallpaperHost(QObject* parent)
             &IWallpaperHost::desktopVisibleChanged);
 
     readWallpaper();
+    watchTheWorkArea();
     measureSafeArea();
 }
 
@@ -167,7 +169,23 @@ void WindowsWallpaperHost::setTargetScreen(QScreen* screen) {
     }
 
     m_screen = screen;
+    watchTheWorkArea();
     applyGeometry();
+}
+
+// The taskbar can be moved, resized or set to hide itself while the
+// application is running, and each of those changes the room the lyrics have
+// without changing anything else.
+void WindowsWallpaperHost::watchTheWorkArea() {
+    disconnect(m_workAreaConnection);
+
+    const QScreen* screen = m_screen.isNull() ? QGuiApplication::primaryScreen() : m_screen.data();
+    if (screen == nullptr) {
+        return;
+    }
+
+    m_workAreaConnection =
+        connect(screen, &QScreen::availableGeometryChanged, this, [this] { measureSafeArea(); });
 }
 
 QRect WindowsWallpaperHost::targetGeometry() const {
@@ -219,12 +237,26 @@ void WindowsWallpaperHost::applyGeometry() {
 // for one would mean asking over and over, which is exactly what this
 // application does not do.
 void WindowsWallpaperHost::measureSafeArea() {
-    const QMargins measured = measureDesktopIconArea(targetGeometry()).margins();
+    QMargins measured = measureDesktopIconArea(targetGeometry()).margins();
+
+    // The taskbar is drawn in front of the wallpaper, so anything the lyrics
+    // put under it is put where nobody can read it. Whatever the shell keeps
+    // for itself is kept clear here too, wherever the user has put it.
+    const QScreen* screen = m_screen.isNull() ? QGuiApplication::primaryScreen() : m_screen.data();
+    if (screen != nullptr) {
+        measured = widest(measured,
+                          marginsKeptByTheShell(screen->geometry(), screen->availableGeometry()));
+    }
+
     if (m_safeArea == measured) {
         return;
     }
 
     m_safeArea = measured;
+    qCInfo(logHost) << "keeping clear:" << m_safeArea.left() << "px left," << m_safeArea.top()
+                    << "px top," << m_safeArea.right() << "px right," << m_safeArea.bottom()
+                    << "px bottom";
+
     emit safeAreaChanged();
 }
 
