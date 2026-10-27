@@ -91,6 +91,14 @@ namespace {
     return spec;
 }
 
+// Asks the editor for a particular control rather than the one the type
+// would give. Wrapped around a property rather than passed to every builder,
+// because almost nothing needs it.
+[[nodiscard]] PropertySpec shownAs(PropertySpec spec, const char* control) {
+    spec.control = QString::fromUtf8(control);
+    return spec;
+}
+
 [[nodiscard]] PropertySpec text(const char* key,
                                 const char* label,
                                 const char* group,
@@ -126,6 +134,18 @@ const QStringList& alignments() {
         QStringLiteral("left"),
         QStringLiteral("center"),
         QStringLiteral("right"),
+    };
+    return values;
+}
+
+// How a line is kept apart from the wallpaper behind it. A shadow is a
+// second copy of the words offset by a pixel or two; an outline is drawn
+// around them.
+const QStringList& textEffects() {
+    static const QStringList values = {
+        QStringLiteral("none"),
+        QStringLiteral("shadow"),
+        QStringLiteral("outline"),
     };
     return values;
 }
@@ -177,17 +197,18 @@ const QStringList& easings() {
     layer.label = QStringLiteral("Lyrics");
     layer.properties = {
         // Position: where the box of words sits.
-        choice("anchor", "Anchor", kGroupPosition, "center", anchors()),
+        shownAs(choice("anchor", "Anchor", kGroupPosition, "center", anchors()), "anchorGrid"),
         real("offsetX", "Nudge across", kGroupPosition, 0.0, -0.5, 0.5, 0.005),
         real("offsetY", "Nudge down", kGroupPosition, 0.0, -0.5, 0.5, 0.005),
         real("widthFraction", "Box width", kGroupPosition, 0.62, 0.1, 1.0),
         integer("marginPx", "Screen margin", kGroupPosition, 72, 0, 2000, 4, "px"),
 
         // Text.
-        text("fontFamily", "Font", kGroupText, ""),
+        shownAs(text("fontFamily", "Font", kGroupText, ""), "fontFamily"),
         integer("fontSizePx", "Text size", kGroupText, 34, 8, 400, 1, "px"),
         integer("fontWeight", "Weight", kGroupText, 500, 100, 900, 100),
-        choice("textAlignment", "Alignment", kGroupText, "center", alignments()),
+        shownAs(choice("textAlignment", "Alignment", kGroupText, "center", alignments()),
+                "alignment"),
         real("activeScale", "Active line size", kGroupText, 1.0, 0.5, 2.0),
         real("inactiveScale", "Other lines size", kGroupText, 0.84, 0.2, 2.0),
         integer("lineSpacingPx", "Line spacing", kGroupText, 14, 0, 200, 1, "px"),
@@ -197,8 +218,13 @@ const QStringList& easings() {
         color("activeColor", "Active line", kGroupColors, "#ffffff"),
         color("inactiveColor", "Other lines", kGroupColors, "#e6e6e6"),
         color("statusColor", "Status text", kGroupColors, "#f0f0f0"),
-        color("shadowColor", "Shadow", kGroupColors, "#000000"),
-        real("shadowOpacity", "Shadow strength", kGroupColors, 0.7, 0.0, 1.0),
+        // Taking the colour from the album art is a choice about colour, so
+        // it sits with the colours rather than off on its own.
+        boolean("useAlbumArtColor", "Colour from the album art", kGroupColors, false),
+
+        choice("textEffect", "Edge", kGroupColors, "shadow", textEffects()),
+        color("shadowColor", "Edge colour", kGroupColors, "#000000"),
+        real("shadowOpacity", "Edge strength", kGroupColors, 0.7, 0.0, 1.0),
         integer("shadowOffsetPx", "Shadow offset", kGroupColors, 2, 0, 40, 1, "px"),
 
         // Animation.

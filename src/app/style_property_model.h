@@ -36,6 +36,10 @@ public:
         // "color", "enum" or "text".
         TypeRole,
 
+        // A particular control the schema asked for instead, or empty for
+        // whatever the type calls for.
+        ControlRole,
+
         LabelRole,
         UnitRole,
         OptionsRole,
@@ -72,6 +76,7 @@ private:
         QString layerLabel;
         QString key;
         QString type;
+        QString control;
         QString label;
         QString unit;
         QStringList options;

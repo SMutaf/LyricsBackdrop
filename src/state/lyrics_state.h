@@ -40,6 +40,11 @@ struct LyricsState {
     // document can gain a layer or a property without the protocol changing.
     QJsonObject style;
 
+    // A colour taken from the album art, as text, or empty when there is no
+    // art or nothing could be taken from it. Text rather than a colour
+    // because the stream carries data and knows nothing about drawing.
+    QString accentColor;
+
     // The user can hide the lyrics without stopping the application.
     bool lyricsVisible = true;
 
@@ -61,6 +66,7 @@ enum class StateField {
     Playback,
     Status,
     Style,
+    Accent,
     Visibility,
     DesktopVisibility,
 };

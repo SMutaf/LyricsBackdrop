@@ -302,6 +302,41 @@ every time it is opened, and lyrics are not decoration. The loop is the one
 timer in the application that is not driven by music, and it runs only while
 the editor window is on screen.
 
+### A property may ask for a better control than its type
+
+The editor builds a control out of each property's type, and for most of them
+that is the right answer: a number is a slider, a colour is a swatch. For a
+handful it is not. Nine anchors are nine places on a screen, not nine words in
+a row; a font is one of the hundreds installed on this machine, not something
+to be typed correctly from memory.
+
+So a property may name a control in the schema. Empty, which is the usual
+case, means whatever the type calls for, and that is what keeps adding a
+property free. Naming one is the single thing that reaches the editor's own
+code, and a test says the schema only ever names controls the editor can
+actually build.
+
+### The colour from the album art is a colour, not a picture
+
+What is wanted from a cover is not what colour it is, which is usually a muddy
+brown, but what colour lyrics can be written in over a wallpaper. Those are
+different questions. The picture is sorted into coarse buckets of hue, the
+busiest bucket that is colourful enough wins, and anything too dark to read is
+lifted until it is not. A cover with no colour in it has no answer and says so
+rather than offering grey.
+
+The art arrives as bytes, because nothing in `core` may depend on the GUI and
+a media source has it as a file anyway. It is not cleared when the track
+changes: it comes from the same read of the metadata that the track does and
+usually arrives first, since the track is debounced and it is not. A source
+says there is no art by sending none, which both of them do for every track.
+
+The colour travels to the view as text, for the same reason the style document
+travels as data: the stream carries what the view needs and knows nothing
+about drawing. Nothing to borrow is said with a fully transparent colour
+rather than an invalid one, because an invalid QColor still reports full alpha
+and would be drawn as black.
+
 ### Offsets arrive through a provider
 
 The engine asks one object for an offset and has no idea where the number
@@ -361,11 +396,13 @@ D-Bus, and rules are what get them wrong.
   icons auto-arranged from one edge, and an estimate for icons the user has
   dropped where they liked. Windows will say how many icons there are and how
   big a cell is; where each one sits is a question only the shell can answer.
-- **The editor's controls are the generic ones.** Every property has a
-  control built from its type, which is what the schema is for, but the ones
-  that deserve something better than a generic control do not have it yet: the
-  nine anchors are a row of names rather than a grid, and the box cannot be
-  dragged in the preview. Those are the next sub-step.
 - **Presets and themes are not in the editor.** A theme file still has to be
   put in place by hand; saving the current look as one, and the preset cards
   to start from, come last.
+- **The album art is read on Windows only so far.** The MPRIS side reads the
+  file a player points at and ignores a picture that is somewhere on the web,
+  which would mean a network request that class has no business making. None
+  of it has been run on a Linux desktop.
+- **An outline has no thickness.** Qt draws text outlines one pixel wide and
+  offers no say in it, so there is no property for something the view could
+  not honour.

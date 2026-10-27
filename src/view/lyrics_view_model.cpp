@@ -31,6 +31,9 @@ LyricsViewModel::LyricsViewModel(state::ILyricsStateSource& source, QObject* par
                 // all rather than being read from a file here.
                 m_style.setFromJson(style);
             });
+    connect(&m_source, &state::ILyricsStateSource::accentColorChanged, this, [this] {
+        emit accentColorChanged();
+    });
     connect(&m_source, &state::ILyricsStateSource::lyricsVisibilityChanged, this, [this] {
         emit lyricsVisibleChanged();
     });
@@ -60,6 +63,7 @@ void LyricsViewModel::refreshEverything() {
     emit lyricsVisibleChanged();
     emit desktopVisibleChanged();
     emit connectedChanged();
+    emit accentColorChanged();
 }
 
 void LyricsViewModel::onLyricsChanged() {
@@ -167,6 +171,19 @@ void LyricsViewModel::setDesktopColor(const QColor& color) {
 
 bool LyricsViewModel::isDesktopVisible() const {
     return m_source.state().desktopVisible;
+}
+
+QColor LyricsViewModel::accentColor() const {
+    const QString named = m_source.state().accentColor;
+    if (named.isEmpty()) {
+        return Qt::transparent;
+    }
+
+    // Transparent for anything unreadable too: an invalid colour reports
+    // full alpha, so whoever asked whether there is one would be told yes
+    // and shown black.
+    const QColor accent = QColor::fromString(named);
+    return accent.isValid() ? accent : QColor(Qt::transparent);
 }
 
 style::StyleModel* LyricsViewModel::style() {

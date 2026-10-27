@@ -34,6 +34,9 @@ public:
     void setPlaybackState(core::PlaybackState playbackState);
     void setStatus(const QString& message, const QStringList& tags);
     void setStyle(const QJsonObject& style);
+
+    // A colour taken from the album art, or empty once there is none.
+    void setAccentColor(const QString& color);
     void setLyricsVisible(bool visible);
 
     // Set by whatever watches the desktop on this platform.

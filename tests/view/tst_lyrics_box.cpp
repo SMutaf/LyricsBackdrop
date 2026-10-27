@@ -5,6 +5,7 @@
 #include "style/style_document.h"
 #include "view/lyrics_view_model.h"
 
+#include <QColor>
 #include <QEasingCurve>
 #include <QGuiApplication>
 #include <QImage>
@@ -85,8 +86,15 @@ private slots:
     void readsTheEasingTheDocumentNames();
     void stopsEverythingWhenTheDesktopIsCovered();
 
+    void borrowsTheColourFromTheAlbumArtWhenAsked();
+    void keepsItsOwnColourWhenThereIsNothingToBorrow();
+    void keepsItsOwnColourWhenNobodyAsked();
+    void drawsAnOutlineInsteadOfAShadowWhenAsked();
+    void drawsNeitherWhenAskedForNeither();
+
 private:
     void show(const StyleDocument& document);
+    [[nodiscard]] QQuickItem* currentLine() const;
     [[nodiscard]] QQuickItem* root() const;
     [[nodiscard]] QQuickItem* box() const;
     [[nodiscard]] QQuickItem* column() const;
@@ -141,6 +149,16 @@ void TestLyricsBox::show(const StyleDocument& document) {
 
     QTRY_VERIFY(box()->height() > 0);
     QTRY_VERIFY(column()->height() > 0);
+}
+
+// The line that is the current one, which is the one drawn differently.
+QQuickItem* TestLyricsBox::currentLine() const {
+    for (QQuickItem* line : drawnLines()) {
+        if (line->property("isActive").toBool()) {
+            return line;
+        }
+    }
+    return nullptr;
 }
 
 QQuickItem* TestLyricsBox::root() const {
@@ -407,6 +425,90 @@ void TestLyricsBox::stopsEverythingWhenTheDesktopIsCovered() {
     // Animating what nobody can see is the one thing this application must
     // never spend a frame on.
     QVERIFY(!root()->property("animationsEnabled").toBool());
+}
+
+void TestLyricsBox::borrowsTheColourFromTheAlbumArtWhenAsked() {
+    StyleDocument document = StyleDocument::defaults();
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("useAlbumArtColor"), true));
+
+    m_publisher->setLyrics(syncedSong(20));
+    m_publisher->setActiveLineIndex(4);
+    m_publisher->setAccentColor(QStringLiteral("#c04030"));
+    show(document);
+
+    QQuickItem* line = currentLine();
+    QVERIFY(line != nullptr);
+
+    QQuickItem* label = line->findChild<QQuickItem*>(QStringLiteral("lineLabel"));
+    QVERIFY(label != nullptr);
+
+    QCOMPARE(label->property("color").value<QColor>(), QColor(0xc0, 0x40, 0x30));
+}
+
+void TestLyricsBox::keepsItsOwnColourWhenThereIsNothingToBorrow() {
+    StyleDocument document = StyleDocument::defaults();
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("useAlbumArtColor"), true));
+
+    m_publisher->setLyrics(syncedSong(20));
+    m_publisher->setActiveLineIndex(4);
+    show(document);
+
+    QQuickItem* label = currentLine()->findChild<QQuickItem*>(QStringLiteral("lineLabel"));
+    QVERIFY(label != nullptr);
+
+    // Asking for a colour from a cover that is not there, or that had no
+    // colour worth taking, leaves the style's own rather than nothing.
+    QCOMPARE(label->property("color").value<QColor>(), QColor(0xff, 0xff, 0xff));
+}
+
+void TestLyricsBox::keepsItsOwnColourWhenNobodyAsked() {
+    m_publisher->setLyrics(syncedSong(20));
+    m_publisher->setActiveLineIndex(4);
+    m_publisher->setAccentColor(QStringLiteral("#c04030"));
+    show(StyleDocument::defaults());
+
+    QQuickItem* label = currentLine()->findChild<QQuickItem*>(QStringLiteral("lineLabel"));
+    QVERIFY(label != nullptr);
+
+    // There is a colour to borrow and the document did not ask for it.
+    QCOMPARE(label->property("color").value<QColor>(), QColor(0xff, 0xff, 0xff));
+}
+
+void TestLyricsBox::drawsAnOutlineInsteadOfAShadowWhenAsked() {
+    StyleDocument document = StyleDocument::defaults();
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("textEffect"), QStringLiteral("outline")));
+
+    m_publisher->setLyrics(syncedSong(20));
+    m_publisher->setActiveLineIndex(4);
+    show(document);
+
+    QQuickItem* line = currentLine();
+    QVERIFY(line != nullptr);
+
+    QQuickItem* label = line->findChild<QQuickItem*>(QStringLiteral("lineLabel"));
+    QQuickItem* shadow = line->findChild<QQuickItem*>(QStringLiteral("lineShadow"));
+    QVERIFY(label != nullptr);
+    QVERIFY(shadow != nullptr);
+
+    // One or the other, never both: a shadow behind an outline is a mess.
+    QCOMPARE(label->property("style").toInt(), 1);
+    QVERIFY(!shadow->isVisible());
+}
+
+void TestLyricsBox::drawsNeitherWhenAskedForNeither() {
+    StyleDocument document = StyleDocument::defaults();
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("textEffect"), QStringLiteral("none")));
+
+    m_publisher->setLyrics(syncedSong(20));
+    m_publisher->setActiveLineIndex(4);
+    show(document);
+
+    QQuickItem* line = currentLine();
+    QVERIFY(line != nullptr);
+
+    QCOMPARE(line->findChild<QQuickItem*>(QStringLiteral("lineLabel"))->property("style").toInt(),
+             0);
+    QVERIFY(!line->findChild<QQuickItem*>(QStringLiteral("lineShadow"))->isVisible());
 }
 
 // Not QTEST_MAIN: the renderer has to be chosen before any window exists.

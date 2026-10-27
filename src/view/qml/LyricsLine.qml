@@ -28,6 +28,10 @@ Item {
     // The lyrics layer's properties, straight from the document.
     required property var words
 
+    // What the current line is drawn in, which the document may have asked
+    // to take from the album art.
+    required property color activeColor
+
     required property bool animationsEnabled
     required property bool fadesWords
     required property bool scalesLines
@@ -87,14 +91,20 @@ Item {
         }
     }
 
+    // A second copy of the words behind the first, offset by a pixel or two.
+    // A blur would be recomputed on every frame of every scroll; this is
+    // drawn once and cached by the scene graph.
     Text {
         id: shadow
+
+        objectName: "lineShadow"
 
         x: root.words.shadowOffsetPx
         y: root.words.shadowOffsetPx
         width: label.width
 
-        visible: root.words.shadowOffsetPx > 0 && root.words.shadowOpacity > 0
+        visible: root.words.textEffect === "shadow" && root.words.shadowOffsetPx > 0
+                 && root.words.shadowOpacity > 0
         opacity: root.words.shadowOpacity
 
         text: label.text
@@ -109,10 +119,20 @@ Item {
     Text {
         id: label
 
+        objectName: "lineLabel"
+
         width: parent.width
 
         text: root.lineText
-        color: root.isActive ? root.words.activeColor : root.words.inactiveColor
+        color: root.isActive ? root.activeColor : root.words.inactiveColor
+
+        // An outline is drawn around the words instead of behind them, which
+        // is what carries a light colour over a light wallpaper.
+        style: root.words.textEffect === "outline" ? Text.Outline : Text.Normal
+        styleColor: Qt.rgba(root.words.shadowColor.r,
+                            root.words.shadowColor.g,
+                            root.words.shadowColor.b,
+                            root.words.shadowOpacity)
 
         font.family: root.words.fontFamily === ""
                      ? Qt.application.font.family

@@ -58,6 +58,16 @@ struct PropertySpec {
     // "px", "ms", or empty. Shown after the number; never part of the value.
     QString unit;
 
+    // A better control than the type alone would give: a grid of nine
+    // anchors rather than nine names in a row, a list of the fonts on this
+    // machine rather than a box to type one into.
+    //
+    // Empty, which is the usual case, means the editor builds whatever the
+    // type calls for. That is what keeps adding a property free: naming a
+    // control here is the one thing that reaches the editor's code, and only
+    // for the handful of properties that deserve better.
+    QString control;
+
     [[nodiscard]] bool isNumeric() const;
 
     // The value as this property's type, with numbers held inside the range.

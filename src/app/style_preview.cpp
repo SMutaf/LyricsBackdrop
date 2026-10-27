@@ -136,6 +136,10 @@ void StylePreview::setStyle(const QJsonObject& style) {
     m_publisher->setStyle(style);
 }
 
+void StylePreview::setAccentColor(const QString& color) {
+    m_publisher->setAccentColor(color);
+}
+
 void StylePreview::setWallpaper(const QUrl& url, const QColor& desktopColor) {
     m_model->setWallpaperUrl(url);
     m_model->setDesktopColor(desktopColor);

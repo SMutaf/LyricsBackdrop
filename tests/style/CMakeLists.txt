@@ -19,3 +19,9 @@ lw_add_test(tst_style_model
     SOURCES tst_style_model.cpp
     LIBS lw::style
 )
+
+# Reading a colour out of a picture needs the GUI, so this one is a GUI test.
+lw_add_test(tst_album_accent
+    SOURCES tst_album_accent.cpp
+    LIBS Qt6::Gui lw::style
+)

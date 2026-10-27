@@ -5,6 +5,7 @@
 #include "core/track_debouncer.h"
 #include "core/track_info.h"
 
+#include <QByteArray>
 #include <QLoggingCategory>
 #include <QMetaObject>
 #include <QString>
@@ -14,12 +15,14 @@
 #include <chrono>
 #include <mutex>
 #include <utility>
+#include <vector>
 
 // The WinRT headers pull in windows.h, so they come last and the preprocessor
 // noise windows.h brings with it is switched off in the build configuration.
 #include <unknwn.h>
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.Media.Control.h>
+#include <winrt/Windows.Storage.Streams.h>
 
 namespace lw::platform {
 namespace {
@@ -28,15 +31,27 @@ Q_LOGGING_CATEGORY(logMediaSource, "lw.platform.media")
 
 using winrt::Windows::Foundation::AsyncStatus;
 using winrt::Windows::Foundation::IAsyncOperation;
+using winrt::Windows::Foundation::IAsyncOperationWithProgress;
 using winrt::Windows::Media::Control::GlobalSystemMediaTransportControlsSession;
 using winrt::Windows::Media::Control::GlobalSystemMediaTransportControlsSessionManager;
 using winrt::Windows::Media::Control::GlobalSystemMediaTransportControlsSessionMediaProperties;
 using winrt::Windows::Media::Control::GlobalSystemMediaTransportControlsSessionPlaybackStatus;
+using winrt::Windows::Storage::Streams::Buffer;
+using winrt::Windows::Storage::Streams::DataReader;
+using winrt::Windows::Storage::Streams::IBuffer;
+using winrt::Windows::Storage::Streams::InputStreamOptions;
+using winrt::Windows::Storage::Streams::IRandomAccessStreamReference;
+using winrt::Windows::Storage::Streams::IRandomAccessStreamWithContentType;
 
 // Positions reported by Windows that are further than this from the moment the
 // session last updated them are treated as unusable and ignored, because the
 // extrapolation they would feed is meaningless.
 constexpr qint64 kMaxSampleAgeMs = 60000;
+
+// Album art is a cover, not a photograph. Anything past this is not one, and
+// reading it into memory on the strength of a number a player reported is not
+// something to do without a limit.
+constexpr uint32_t kMaxArtworkBytes = 8u * 1024u * 1024u;
 
 QString toQString(const winrt::hstring& value) {
     return QString::fromWCharArray(value.c_str(), static_cast<qsizetype>(value.size()));
@@ -306,7 +321,82 @@ private:
                 }
 
                 bridge->post([this, track] { applyMetadata(track); });
+
+                try {
+                    readThumbnail(completed.GetResults().Thumbnail());
+                } catch (const winrt::hresult_error&) {
+                    bridge->post([this] { emit m_owner.artworkChanged({}); });
+                }
             });
+    }
+
+    // The album art, in three steps because that is how many the Windows
+    // Runtime takes: ask for the stream, read it into a buffer, copy the
+    // buffer out. Every one of them can fail, and every failure means the
+    // same thing to the application: there is no art for this track.
+    void readThumbnail(const IRandomAccessStreamReference& reference) {
+        const auto bridge = m_bridge;
+
+        if (!reference) {
+            bridge->post([this] { emit m_owner.artworkChanged({}); });
+            return;
+        }
+
+        IAsyncOperation<IRandomAccessStreamWithContentType> opening{nullptr};
+        try {
+            opening = reference.OpenReadAsync();
+        } catch (const winrt::hresult_error&) {
+            bridge->post([this] { emit m_owner.artworkChanged({}); });
+            return;
+        }
+
+        opening.Completed([bridge,
+                           this](const IAsyncOperation<IRandomAccessStreamWithContentType>& opened,
+                                 AsyncStatus status) {
+            if (status != AsyncStatus::Completed) {
+                bridge->post([this] { emit m_owner.artworkChanged({}); });
+                return;
+            }
+
+            IRandomAccessStreamWithContentType stream{nullptr};
+            uint32_t size = 0;
+            IAsyncOperationWithProgress<IBuffer, uint32_t> reading{nullptr};
+            try {
+                stream = opened.GetResults();
+                size = static_cast<uint32_t>(std::min<uint64_t>(stream.Size(), kMaxArtworkBytes));
+                if (size == 0) {
+                    bridge->post([this] { emit m_owner.artworkChanged({}); });
+                    return;
+                }
+
+                reading = stream.ReadAsync(Buffer(size), size, InputStreamOptions::None);
+            } catch (const winrt::hresult_error&) {
+                bridge->post([this] { emit m_owner.artworkChanged({}); });
+                return;
+            }
+
+            reading.Completed(
+                [bridge, this, stream](const IAsyncOperationWithProgress<IBuffer, uint32_t>& read,
+                                       AsyncStatus readStatus) {
+                    QByteArray artwork;
+
+                    if (readStatus == AsyncStatus::Completed) {
+                        try {
+                            const IBuffer buffer = read.GetResults();
+                            std::vector<uint8_t> raw(buffer.Length());
+                            if (!raw.empty()) {
+                                DataReader::FromBuffer(buffer).ReadBytes(raw);
+                                artwork = QByteArray(reinterpret_cast<const char*>(raw.data()),
+                                                     static_cast<qsizetype>(raw.size()));
+                            }
+                        } catch (const winrt::hresult_error&) {
+                            artwork.clear();
+                        }
+                    }
+
+                    bridge->post([this, artwork] { emit m_owner.artworkChanged(artwork); });
+                });
+        });
     }
 
     void readPlaybackInfo() {

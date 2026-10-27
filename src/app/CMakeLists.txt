@@ -65,6 +65,9 @@ qt_add_resources(lw_app "lw_app_qml"
         qml/EditorSlider.qml
         qml/EditorToggle.qml
         qml/EditorChoice.qml
+        qml/EditorAnchorGrid.qml
+        qml/EditorAlignment.qml
+        qml/EditorFontField.qml
         qml/EditorColorField.qml
         qml/EditorTextField.qml
         qml/EditorPropertyRow.qml

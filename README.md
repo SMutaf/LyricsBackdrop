@@ -138,6 +138,10 @@ the left, a live preview of your own wallpaper in the middle, and the controls
 for whichever category is open on the right. Every change is on the desktop
 before the mouse is let go, and every one of them can be undone.
 
+The words can be dragged around the preview, there are nine places to anchor
+them to, and the colour of the current line can be taken from the album art of
+whatever is playing.
+
 Starting it a second time opens the settings of the copy already running.
 
 | Where things are kept | |
@@ -310,7 +314,7 @@ directory automatically.
 17. **Visual style editor** — the look as a layered document, edited live
     1. Document, schema, migration, the view rendering it, the bounded lyrics box *(done)*
     2. Editor window: category panel, live preview, generated controls, undo *(done)*
-    3. Categories and controls: position, text, colours, animation, layout
+    3. Categories and controls: position, text, colours, animation, layout *(done)*
     4. Presets and themes: preset cards, saving, import and export
 
 ## License

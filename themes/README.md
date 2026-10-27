@@ -77,6 +77,12 @@ A few are worth a word:
   movement away a step at a time.
 - **`easing`** is spelled the way Qt spells its curves, for example `OutCubic`
   or `InOutQuad`, because the view looks the curve up by that name.
+- **`textEffect`** is how the words are kept apart from the wallpaper behind
+  them: `none`, `shadow` or `outline`. `shadowColor` and `shadowOpacity` serve
+  both; `shadowOffsetPx` is the shadow only.
+- **`useAlbumArtColor`** draws the current line in a colour taken from the
+  cover of whatever is playing, falling back to `activeColor` when there is no
+  cover or no colour worth taking from it.
 
 ## Anything wrong with a file
 

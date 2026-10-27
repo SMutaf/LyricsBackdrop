@@ -4,6 +4,7 @@
 #include "core/track_debouncer.h"
 #include "platform/player_selector.h"
 
+#include <QByteArray>
 #include <QDBusConnection>
 #include <QObject>
 #include <QString>
@@ -68,6 +69,7 @@ private:
     void onSelectedPlayerChanged(const QString& service);
     void onPlayerStateChanged(const QString& service, core::PlaybackState state);
     void onPlayerTrackChanged(const QString& service, const core::TrackInfo& track);
+    void onPlayerArtworkChanged(const QString& service, const QByteArray& imageData);
     void onPlayerPositionSampled(const QString& service, qint64 positionMs);
 
     [[nodiscard]] MprisPlayer* selected() const;

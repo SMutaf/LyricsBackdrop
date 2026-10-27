@@ -63,6 +63,15 @@ void LyricsStatePublisher::setStyle(const QJsonObject& style) {
     announce(StateField::Style);
 }
 
+void LyricsStatePublisher::setAccentColor(const QString& color) {
+    if (m_state.accentColor == color) {
+        return;
+    }
+
+    m_state.accentColor = color;
+    announce(StateField::Accent);
+}
+
 void LyricsStatePublisher::setLyricsVisible(bool visible) {
     if (m_state.lyricsVisible == visible) {
         return;

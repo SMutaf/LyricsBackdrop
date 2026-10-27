@@ -52,6 +52,96 @@ Item {
             Component.onCompleted: setSource("qrc:/lw/view/LyricsView.qml",
                                              {"lyrics": preview.lyrics})
         }
+
+        // Dragging the words where they should go, which is the one thing
+        // about position that is quicker done than described.
+        //
+        // The view works out where its box ended up and offers it; this
+        // turns a drag across the preview back into the fractions the
+        // document holds, so that a style keeps its proportions on a screen
+        // of another size.
+        MouseArea {
+            id: dragArea
+
+            anchors.fill: parent
+            hoverEnabled: true
+            preventStealing: true
+
+            property bool moving: false
+            property real grabbedX: 0
+            property real grabbedY: 0
+            property real offsetAtGrabX: 0
+            property real offsetAtGrabY: 0
+
+            function overTheBox(x, y) {
+                const drawn = view.item;
+                if (!drawn) {
+                    return false;
+                }
+
+                const left = drawn.boxX * root.factor;
+                const top = drawn.boxY * root.factor;
+                return x >= left && y >= top
+                       && x <= left + drawn.boxWidth * root.factor
+                       && y <= top + drawn.boxHeight * root.factor;
+            }
+
+            cursorShape: moving
+                         ? Qt.ClosedHandCursor
+                         : (overTheBox(mouseX, mouseY) ? Qt.OpenHandCursor : Qt.ArrowCursor)
+
+            onPressed: function(mouse) {
+                if (!overTheBox(mouse.x, mouse.y)) {
+                    mouse.accepted = false;
+                    return;
+                }
+
+                moving = true;
+                grabbedX = mouse.x;
+                grabbedY = mouse.y;
+                offsetAtGrabX = Number(editor.style.lyrics.offsetX);
+                offsetAtGrabY = Number(editor.style.lyrics.offsetY);
+
+                // One step to undo for the whole drag.
+                editor.beginGesture();
+            }
+
+            onPositionChanged: function(mouse) {
+                if (!moving) {
+                    return;
+                }
+
+                const drawn = view.item;
+                if (!drawn || root.factor <= 0) {
+                    return;
+                }
+
+                // Back from pixels of the preview to pixels of the real
+                // screen, and from there to a fraction of the room the box
+                // has to move in.
+                const acrossPx = (mouse.x - grabbedX) / root.factor;
+                const downPx = (mouse.y - grabbedY) / root.factor;
+
+                if (drawn.areaWidth > 0) {
+                    editor.setValue("lyrics", "offsetX",
+                                    offsetAtGrabX + acrossPx / drawn.areaWidth);
+                }
+                if (drawn.areaHeight > 0) {
+                    editor.setValue("lyrics", "offsetY",
+                                    offsetAtGrabY + downPx / drawn.areaHeight);
+                }
+            }
+
+            function finish() {
+                if (moving) {
+                    moving = false;
+                    editor.endGesture();
+                }
+            }
+
+            onReleased: finish()
+            onCanceled: finish()
+        }
     }
 
     Text {
@@ -61,7 +151,8 @@ Item {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: ui.pad
 
-        text: qsTr("%1 · %2×%3 · the words are a placeholder song")
+        text: qsTr("%1 · %2×%3 · the words are a placeholder song, "
+                   + "and can be dragged")
                   .arg(editor.styleName)
                   .arg(root.screenWidth)
                   .arg(root.screenHeight)

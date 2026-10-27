@@ -3,6 +3,7 @@
 #include "core/enums.h"
 #include "core/track_info.h"
 
+#include <QByteArray>
 #include <QDBusConnection>
 #include <QObject>
 #include <QString>
@@ -56,6 +57,10 @@ signals:
     void trackChanged(const QString& service, const lw::core::TrackInfo& track);
     void positionSampled(const QString& service, qint64 positionMs);
 
+    // The album art, as the bytes of the file the player pointed at, or
+    // empty when there is none to be had.
+    void artworkChanged(const QString& service, const QByteArray& imageData);
+
 private slots:
     void onPropertiesChanged(const QString& interfaceName,
                              const QVariantMap& changed,
@@ -64,11 +69,15 @@ private slots:
 
 private:
     void applyPlayerProperties(const QVariantMap& properties);
+    void readArtwork(const QString& artUrl);
     void requestIdentity();
     void updatePollTimer();
 
     QDBusConnection m_bus;
     QString m_service;
+
+    // The last art the player pointed at, so the same one is not read twice.
+    QString m_artUrl;
     core::PlaybackState m_state = core::PlaybackState::Stopped;
     core::TrackInfo m_track;
     QTimer m_positionTimer;

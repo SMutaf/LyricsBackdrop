@@ -37,6 +37,7 @@ state::LyricsState makeState() {
     lyricsState.statusTags = {QStringLiteral("not synced"), QStringLiteral("timing may be off")};
     lyricsState.style = QJsonObject{{QStringLiteral("name"), QStringLiteral("placeholder")},
                                     {QStringLiteral("fontSize"), 32}};
+    lyricsState.accentColor = QStringLiteral("#c04030");
     lyricsState.lyricsVisible = false;
     return lyricsState;
 }
@@ -140,6 +141,7 @@ void TestStateMessage::fieldMessagesCarryOnlyTheirField_data() {
     QTest::newRow("playback") << state::StateField::Playback << MessageType::Playback;
     QTest::newRow("status") << state::StateField::Status << MessageType::Status;
     QTest::newRow("style") << state::StateField::Style << MessageType::Style;
+    QTest::newRow("accent") << state::StateField::Accent << MessageType::Accent;
     QTest::newRow("visibility") << state::StateField::Visibility << MessageType::Visibility;
 }
 
@@ -174,6 +176,7 @@ void TestStateMessage::everyFieldHasAMessageAndBack() {
                                           state::StateField::Playback,
                                           state::StateField::Status,
                                           state::StateField::Style,
+                                          state::StateField::Accent,
                                           state::StateField::Visibility}) {
         QVERIFY(state::applyMessage(state::messageForField(field, full), rebuilt));
     }

@@ -170,6 +170,9 @@ void LocalSocketStateSource::handleMessage(const Message& message) {
     case StateField::Style:
         emit styleChanged(m_state.style);
         break;
+    case StateField::Accent:
+        emit accentColorChanged(m_state.accentColor);
+        break;
     case StateField::Visibility:
         emit lyricsVisibilityChanged(m_state.lyricsVisible);
         break;

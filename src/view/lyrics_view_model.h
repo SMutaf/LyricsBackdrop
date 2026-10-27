@@ -72,6 +72,13 @@ class LyricsViewModel : public QObject {
     // know.
     Q_PROPERTY(bool desktopVisible READ isDesktopVisible NOTIFY desktopVisibleChanged)
 
+    // A colour taken from the album art of what is playing, or a fully
+    // transparent one when there is none. Transparent rather than invalid,
+    // because an invalid QColor still reports full alpha and reads as black
+    // everywhere it is used. The style document decides whether to use it;
+    // this only says what it is.
+    Q_PROPERTY(QColor accentColor READ accentColor NOTIFY accentColorChanged)
+
     // The look, as the document the view renders.
     Q_PROPERTY(lw::style::StyleModel* style READ style CONSTANT)
 
@@ -111,6 +118,8 @@ public:
 
     [[nodiscard]] bool isDesktopVisible() const;
 
+    [[nodiscard]] QColor accentColor() const;
+
     [[nodiscard]] style::StyleModel* style();
     [[nodiscard]] core::IRhythmSource* rhythm();
 
@@ -125,6 +134,7 @@ signals:
     void wallpaperUrlChanged();
     void desktopColorChanged();
     void desktopVisibleChanged();
+    void accentColorChanged();
 
 private:
     void refreshEverything();

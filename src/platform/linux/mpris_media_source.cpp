@@ -163,6 +163,10 @@ void MprisMediaSource::addPlayer(const QString& service) {
     connect(
         player.get(), &MprisPlayer::trackChanged, this, &MprisMediaSource::onPlayerTrackChanged);
     connect(player.get(),
+            &MprisPlayer::artworkChanged,
+            this,
+            &MprisMediaSource::onPlayerArtworkChanged);
+    connect(player.get(),
             &MprisPlayer::positionSampled,
             this,
             &MprisMediaSource::onPlayerPositionSampled);
@@ -210,6 +214,14 @@ void MprisMediaSource::onPlayerStateChanged(const QString& service, core::Playba
         m_publishedState = state;
         emit playbackStateChanged(state);
     }
+}
+
+void MprisMediaSource::onPlayerArtworkChanged(const QString& service, const QByteArray& imageData) {
+    if (service != m_selector.selectedPlayer()) {
+        return;
+    }
+
+    emit artworkChanged(imageData);
 }
 
 void MprisMediaSource::onPlayerTrackChanged(const QString& service, const core::TrackInfo& track) {

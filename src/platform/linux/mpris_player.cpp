@@ -1,18 +1,25 @@
 #include "platform/linux/mpris_player.h"
 
+#include <QByteArray>
 #include <QDBusArgument>
 #include <QDBusMessage>
 #include <QDBusPendingCall>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
 #include <QDBusVariant>
+#include <QFile>
 #include <QLoggingCategory>
+#include <QUrl>
 #include <QVariant>
 
 #include <utility>
 
 namespace lw::platform {
 namespace {
+
+// Album art is a cover, not a photograph. A player that points at something
+// larger is pointing at something else.
+constexpr qint64 kMaxArtworkBytes = 8 * 1024 * 1024;
 
 Q_LOGGING_CATEGORY(logMpris, "lw.platform.media")
 
@@ -213,6 +220,8 @@ void MprisPlayer::applyPlayerProperties(const QVariantMap& properties) {
             m_track = track;
             emit trackChanged(m_service, m_track);
         }
+
+        readArtwork(unwrap(metadata.value(QStringLiteral("mpris:artUrl"))).toString());
     }
 
     if (properties.contains(QStringLiteral("PlaybackStatus"))) {
@@ -229,6 +238,31 @@ void MprisPlayer::applyPlayerProperties(const QVariantMap& properties) {
         emit positionSampled(
             m_service, microsecondsToMs(unwrap(properties.value(QStringLiteral("Position")))));
     }
+}
+
+void MprisPlayer::readArtwork(const QString& artUrl) {
+    if (artUrl == m_artUrl) {
+        return;
+    }
+    m_artUrl = artUrl;
+
+    // Players point at a file far more often than not, usually one they have
+    // just written into a cache directory. A picture somewhere on the web is
+    // left alone: fetching it would be a network request this class has no
+    // business making, and the lyrics do not depend on it.
+    const QUrl url(artUrl);
+    if (artUrl.isEmpty() || !url.isLocalFile()) {
+        emit artworkChanged(m_service, {});
+        return;
+    }
+
+    QFile file(url.toLocalFile());
+    if (!file.open(QIODevice::ReadOnly) || file.size() > kMaxArtworkBytes) {
+        emit artworkChanged(m_service, {});
+        return;
+    }
+
+    emit artworkChanged(m_service, file.readAll());
 }
 
 void MprisPlayer::requestIdentity() {

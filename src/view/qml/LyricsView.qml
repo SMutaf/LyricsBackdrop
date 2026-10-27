@@ -42,6 +42,13 @@ Item {
 
     readonly property bool synced: lyrics.hasSyncedLyrics
 
+    // The current line's colour, which the document may have asked to take
+    // from the album art instead. Decided here rather than in each line, so
+    // that every line is drawn from one answer.
+    readonly property color activeColor: (words.useAlbumArtColor && lyrics.accentColor.a > 0)
+                                         ? lyrics.accentColor
+                                         : words.activeColor
+
     // How present the lyrics are: gone when nothing is playing, a little
     // stepped back when paused, full when playing.
     property real presence: !showLyrics ? 0.0 : (lyrics.paused ? words.pausedOpacity : 1.0)
@@ -297,6 +304,7 @@ Item {
                                   : index <= root.visibleLines
 
                     words: root.words
+                    activeColor: root.activeColor
                     animationsEnabled: root.animationsEnabled
                     fadesWords: root.fadesWords
                     scalesLines: root.scalesLines

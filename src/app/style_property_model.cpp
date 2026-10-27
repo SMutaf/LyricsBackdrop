@@ -50,6 +50,8 @@ QVariant StylePropertyModel::data(const QModelIndex& index, int role) const {
         return row.key;
     case TypeRole:
         return row.type;
+    case ControlRole:
+        return row.control;
     case LabelRole:
         return row.label;
     case UnitRole:
@@ -77,6 +79,7 @@ QHash<int, QByteArray> StylePropertyModel::roleNames() const {
         {LayerLabelRole, QByteArrayLiteral("layerLabel")},
         {KeyRole, QByteArrayLiteral("key")},
         {TypeRole, QByteArrayLiteral("type")},
+        {ControlRole, QByteArrayLiteral("control")},
         {LabelRole, QByteArrayLiteral("label")},
         {UnitRole, QByteArrayLiteral("unit")},
         {OptionsRole, QByteArrayLiteral("options")},
@@ -111,6 +114,7 @@ void StylePropertyModel::rebuild(const style::StyleDocument& document, const QSt
             row.layerLabel = schema->label;
             row.key = spec.key;
             row.type = nameOfType(spec.type);
+            row.control = spec.control;
             row.label = spec.label;
             row.unit = spec.unit;
             row.options = spec.options;

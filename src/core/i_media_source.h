@@ -3,6 +3,7 @@
 #include "core/enums.h"
 #include "core/track_info.h"
 
+#include <QByteArray>
 #include <QObject>
 #include <QtGlobal>
 
@@ -38,6 +39,17 @@ signals:
     // timestamp at which it was valid. The core needs both to extrapolate the
     // current position without polling.
     void positionUpdated(qint64 positionMs, qint64 sampledAtMs);
+
+    // The album art, as the bytes of whatever image format the platform
+    // handed over, or empty when there is none.
+    //
+    // Bytes rather than an image because nothing in `core` may depend on the
+    // GUI, and because a source has them as bytes anyway: decoding one is
+    // the job of whoever wants to look at it.
+    //
+    // It arrives after the track does, often well after, so it is a signal of
+    // its own rather than a field on the metadata.
+    void artworkChanged(const QByteArray& imageData);
 };
 
 }  // namespace lw::core

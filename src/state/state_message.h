@@ -45,6 +45,7 @@ enum class MessageType {
     Playback,
     Status,
     Style,
+    Accent,
     Visibility,
     DesktopVisibility,
 };

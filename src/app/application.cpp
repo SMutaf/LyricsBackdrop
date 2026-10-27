@@ -27,6 +27,7 @@
 #include "platform/wallpaper_host_factory.h"
 #include "state/in_process_state_source.h"
 #include "state/local_socket_state_server.h"
+#include "style/album_accent.h"
 #include "style/property_schema.h"
 #include "style/style_document.h"
 #include "style/style_migration.h"
@@ -155,6 +156,17 @@ void Application::buildMedia() {
                 &core::IMediaSource::trackChanged,
                 this,
                 &Application::onTrackChanged);
+
+        // The art is not cleared when the track changes. It arrives from the
+        // same read of the metadata that the track does and often reaches
+        // here first, because the track is debounced and it is not; clearing
+        // on the track would throw away the colour that had just arrived.
+        // A source says there is no art by sending none, which both of them
+        // do for every track.
+        connect(m_mediaSource.get(),
+                &core::IMediaSource::artworkChanged,
+                this,
+                &Application::onArtworkChanged);
     }
 
     connect(m_engine.get(), &core::SyncEngine::activeLineChanged, this, [this](int index) {
@@ -465,6 +477,26 @@ void Application::onClassified(quint64 requestId, classifier::ContentClass resul
     m_notifications.setContentClass(result);
 }
 
+void Application::onArtworkChanged(const QByteArray& imageData) {
+    const QColor accent = style::accentFromArtwork(imageData);
+    const QString borrowed = accent.isValid() ? accent.name() : QString{};
+
+    if (borrowed != m_accentColor) {
+        // Worth a line: a style set to take its colour from the album art
+        // looks broken when there is no art, and this is the difference
+        // between no art, art nothing could be taken from, and a colour.
+        qCInfo(logApp) << "album art:" << imageData.size() << "bytes, colour"
+                       << (borrowed.isEmpty() ? QStringLiteral("none") : borrowed);
+    }
+
+    m_accentColor = borrowed;
+
+    m_publisher.setAccentColor(m_accentColor);
+    if (m_stylePreview) {
+        m_stylePreview->setAccentColor(m_accentColor);
+    }
+}
+
 void Application::onSystemResumed() {
     // The machine has been asleep. Whatever the clock thought the position
     // was is meaningless now, and the player will say where it really is.
@@ -510,6 +542,7 @@ void Application::showStyleEditor() {
     m_styleEditor->setDocument(m_settings.style());
 
     refreshPreview();
+    m_stylePreview->setAccentColor(m_accentColor);
     showStyle(m_settings.style());
 
     m_styleEditorWindow->show();

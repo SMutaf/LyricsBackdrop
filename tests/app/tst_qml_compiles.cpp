@@ -50,6 +50,9 @@ void TestQmlCompiles::everyShippedFileCompiles_data() {
     QTest::newRow("editor slider") << QStringLiteral("qrc:/lw/app/EditorSlider.qml");
     QTest::newRow("editor toggle") << QStringLiteral("qrc:/lw/app/EditorToggle.qml");
     QTest::newRow("editor choice") << QStringLiteral("qrc:/lw/app/EditorChoice.qml");
+    QTest::newRow("editor anchor grid") << QStringLiteral("qrc:/lw/app/EditorAnchorGrid.qml");
+    QTest::newRow("editor alignment") << QStringLiteral("qrc:/lw/app/EditorAlignment.qml");
+    QTest::newRow("editor font field") << QStringLiteral("qrc:/lw/app/EditorFontField.qml");
     QTest::newRow("editor colour field") << QStringLiteral("qrc:/lw/app/EditorColorField.qml");
     QTest::newRow("editor text field") << QStringLiteral("qrc:/lw/app/EditorTextField.qml");
     QTest::newRow("editor property row") << QStringLiteral("qrc:/lw/app/EditorPropertyRow.qml");

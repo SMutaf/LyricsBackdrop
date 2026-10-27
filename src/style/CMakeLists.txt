@@ -4,6 +4,8 @@
 # renders a document, the editor edits one, and both depend on this.
 lw_add_module(style
     SOURCES
+        album_accent.h
+        album_accent.cpp
         property_schema.h
         property_schema.cpp
         style_document.h

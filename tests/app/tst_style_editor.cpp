@@ -51,6 +51,7 @@ private slots:
     void buildsTheControlsFromTheSchema();
     void everyPropertyInTheSchemaCanBeReached();
     void describesEachControlWellEnoughToBuildIt();
+    void onlyAsksForControlsTheEditorCanBuild();
     void changingCategoryRebuildsTheControls();
 
     void showsAnEditAtOnce();
@@ -189,6 +190,30 @@ void TestStyleEditor::describesEachControlWellEnoughToBuildIt() {
                 QVERIFY2(!index.data(StylePropertyModel::OptionsRole).toStringList().isEmpty(),
                          qPrintable(where));
             }
+        }
+    }
+}
+
+void TestStyleEditor::onlyAsksForControlsTheEditorCanBuild() {
+    // A property may ask for a better control than its type would give. The
+    // editor can build these and no others, so a hint it has never heard of
+    // would leave that property with no control at all.
+    static const QStringList known = {
+        QStringLiteral("anchorGrid"),
+        QStringLiteral("alignment"),
+        QStringLiteral("fontFamily"),
+    };
+
+    for (const LayerSchema& layer : styleSchema().layers()) {
+        for (const PropertySpec& spec : layer.properties) {
+            if (spec.control.isEmpty()) {
+                continue;
+            }
+
+            QVERIFY2(known.contains(spec.control),
+                     qPrintable(layer.type + QLatin1Char('.') + spec.key +
+                                QStringLiteral(" asks for \"") + spec.control +
+                                QStringLiteral("\", which the editor cannot build")));
         }
     }
 }

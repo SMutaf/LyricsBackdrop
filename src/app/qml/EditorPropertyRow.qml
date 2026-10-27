@@ -15,6 +15,11 @@ Item {
     required property string layerId
     required property string key
     required property string type
+
+    // A particular control the schema asked for, or empty for whatever the
+    // type calls for.
+    required property string control
+
     required property string label
     required property string unit
     required property var options
@@ -24,7 +29,7 @@ Item {
     required property var value
     required property bool isDefault
 
-    implicitHeight: header.height + 6 + control.height + 18
+    implicitHeight: header.height + 6 + controlLoader.height + 18
 
     EditorPalette { id: ui }
 
@@ -94,12 +99,21 @@ Item {
     }
 
     Loader {
-        id: control
+        id: controlLoader
 
         width: parent.width
         y: header.height + 6
 
         sourceComponent: {
+            // A property may ask for a better control than its type alone
+            // would give. Anything that does not is built from the type, so
+            // adding a property still reaches nothing here.
+            switch (root.control) {
+            case "anchorGrid": return anchorGrid;
+            case "alignment": return alignment;
+            case "fontFamily": return fontFamily;
+            }
+
             switch (root.type) {
             case "bool": return toggle;
             case "int":
@@ -108,6 +122,35 @@ Item {
             case "enum": return choice;
             default: return words;
             }
+        }
+    }
+
+    Component {
+        id: anchorGrid
+
+        EditorAnchorGrid {
+            options: root.options
+            value: String(root.value)
+            onChosen: function(chosen) { editor.setValue(root.layerId, root.key, chosen); }
+        }
+    }
+
+    Component {
+        id: alignment
+
+        EditorAlignment {
+            options: root.options
+            value: String(root.value)
+            onChosen: function(chosen) { editor.setValue(root.layerId, root.key, chosen); }
+        }
+    }
+
+    Component {
+        id: fontFamily
+
+        EditorFontField {
+            value: String(root.value)
+            onPicked: function(family) { editor.setValue(root.layerId, root.key, family); }
         }
     }
 

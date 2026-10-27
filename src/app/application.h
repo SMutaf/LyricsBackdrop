@@ -13,6 +13,7 @@
 #include "state/lyrics_state_publisher.h"
 #include "view/theme_loader.h"
 
+#include <QByteArray>
 #include <QObject>
 #include <QString>
 #include <QtGlobal>
@@ -112,6 +113,7 @@ private:
     void onLyricsReady(quint64 requestId, const core::LyricsResult& result);
     void onLookupFailed(quint64 requestId, const core::StatusEvent& status);
     void onClassified(quint64 requestId, classifier::ContentClass result);
+    void onArtworkChanged(const QByteArray& imageData);
     void onSystemResumed();
 
     core::MonotonicClock m_clock;
@@ -158,6 +160,10 @@ private:
     // playing is recognised as stale and dropped.
     quint64 m_nextRequestId = 1;
     quint64 m_currentRequestId = 0;
+
+    // The colour borrowed from the album art of what is playing, or empty.
+    // Kept so that opening the editor can show it in the preview.
+    QString m_accentColor;
 };
 
 }  // namespace lw::app

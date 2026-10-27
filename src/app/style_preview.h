@@ -71,6 +71,10 @@ public:
     // The wallpaper underneath, which is the user's own.
     void setWallpaper(const QUrl& url, const QColor& desktopColor);
 
+    // The colour borrowed from the album art of whatever is really playing,
+    // so that turning that option on shows what it will actually do.
+    void setAccentColor(const QString& color);
+
 signals:
     void screenSizeChanged();
     void runningChanged();

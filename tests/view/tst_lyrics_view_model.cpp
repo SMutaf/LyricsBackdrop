@@ -7,6 +7,7 @@
 #include "style/style_model.h"
 #include "view/lyrics_view_model.h"
 
+#include <QColor>
 #include <QJsonObject>
 #include <QObject>
 #include <QSignalSpy>
@@ -55,6 +56,7 @@ private slots:
     void followsVisibility();
     void appliesAStyleFromTheStream();
     void offersSomewhereForABeatToComeFrom();
+    void passesOnTheColourBorrowedFromTheAlbumArt();
     void keepsTheWallpaperItself();
     void followsDesktopVisibility();
     void reportsEverythingAfterASnapshot();
@@ -223,6 +225,27 @@ void TestLyricsViewModel::offersSomewhereForABeatToComeFrom() {
     QVERIFY(!m_model->rhythm()->isActive());
     QCOMPARE(m_model->rhythm()->beatStrength(), 0.0);
     QCOMPARE(m_model->rhythm()->tempoBpm(), 0.0);
+}
+
+void TestLyricsViewModel::passesOnTheColourBorrowedFromTheAlbumArt() {
+    QSignalSpy spy(m_model.get(), &view::LyricsViewModel::accentColorChanged);
+    QVERIFY(spy.isValid());
+
+    // Nothing to borrow until something is playing with a cover. Fully
+    // transparent is how that is said: an invalid colour would report full
+    // alpha and be drawn as black.
+    QCOMPARE(m_model->accentColor().alpha(), 0);
+
+    m_publisher->setAccentColor(QStringLiteral("#c04030"));
+
+    QCOMPARE(spy.count(), 1);
+    QCOMPARE(m_model->accentColor(), QColor(0xc0, 0x40, 0x30));
+
+    m_publisher->setAccentColor(QString{});
+    QCOMPARE(m_model->accentColor().alpha(), 0);
+
+    m_publisher->setAccentColor(QStringLiteral("not a colour"));
+    QCOMPARE(m_model->accentColor().alpha(), 0);
 }
 
 void TestLyricsViewModel::keepsTheWallpaperItself() {
