@@ -7,6 +7,7 @@
 set(LW_PLATFORM_SOURCES
     media_source_factory.h
     wallpaper_host_factory.h
+    i_audio_capture.h
     i_autostart.h
     i_desktop_icons.h
     i_wallpaper_host.h
@@ -27,6 +28,8 @@ if(WIN32)
         windows/desktop_hierarchy.cpp
         windows/windows_desktop_icons.h
         windows/windows_desktop_icons.cpp
+        windows/windows_audio_capture.h
+        windows/windows_audio_capture.cpp
         windows/windows_shell_watcher.h
         windows/windows_shell_watcher.cpp
         windows/windows_wallpaper_reader.h
@@ -49,6 +52,7 @@ elseif(UNIX AND NOT APPLE)
         linux/kde_wallpaper_host.cpp
         linux/autostart_linux.cpp
         linux/desktop_icons_linux.cpp
+        linux/linux_audio_capture.cpp
     )
     set(LW_PLATFORM_LIBS Qt6::Core Qt6::Gui Qt6::DBus lw::core)
 else()
@@ -62,6 +66,24 @@ lw_add_module(platform
     PUBLIC_LIBS
         ${LW_PLATFORM_LIBS}
 )
+
+if(UNIX AND NOT APPLE)
+    # Listening to what the speakers are playing needs the sound server's
+    # own client library. Without it the build is fine and this desktop
+    # simply has no beat detection, which every listener already expects.
+    find_package(PkgConfig QUIET)
+    if(PkgConfig_FOUND)
+        pkg_check_modules(LW_PULSE QUIET libpulse-simple)
+    endif()
+
+    if(LW_PULSE_FOUND)
+        target_compile_definitions(lw_platform PRIVATE LW_HAS_PULSE)
+        target_include_directories(lw_platform PRIVATE ${LW_PULSE_INCLUDE_DIRS})
+        target_link_libraries(lw_platform PRIVATE ${LW_PULSE_LIBRARIES})
+    else()
+        message(STATUS "libpulse-simple was not found: no beat detection in this build")
+    endif()
+endif()
 
 if(WIN32)
     # C++/WinRT reaches the Windows Runtime through this umbrella import

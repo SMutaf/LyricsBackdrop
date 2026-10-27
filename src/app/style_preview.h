@@ -1,5 +1,6 @@
 #pragma once
 
+#include "audio/simulated_rhythm_source.h"
 #include "view/lyrics_view_model.h"
 
 #include <QColor>
@@ -96,6 +97,12 @@ private:
     std::unique_ptr<view::LyricsViewModel> m_model;
 
     QTimer m_timer;
+
+    // The beat the preview moves to. Invented, because what is playing
+    // while somebody designs is usually nothing, and a scene that stands
+    // still cannot be judged.
+    audio::SimulatedRhythmSource m_rhythm;
+
     QSize m_screenSize;
     bool m_showIcons = true;
     int m_line = -1;

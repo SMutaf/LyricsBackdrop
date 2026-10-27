@@ -64,6 +64,10 @@ StylePreview::StylePreview(QObject* parent)
     m_source = std::make_unique<state::InProcessStateSource>(*m_publisher);
     m_model = std::make_unique<view::LyricsViewModel>(*m_source);
 
+    // The preview follows the invented beat rather than the silence of a
+    // desktop with nothing playing.
+    m_model->setRhythmSource(&m_rhythm);
+
     m_publisher->beginTrack(placeholderTrack());
     m_publisher->setLyrics(placeholderSong());
     m_publisher->setPlaybackState(core::PlaybackState::Playing);
@@ -111,6 +115,8 @@ void StylePreview::setRunning(bool running) {
     // Nothing moves while the editor is closed. A loop running behind a
     // window nobody is looking at is exactly the kind of work this
     // application does not do.
+    m_rhythm.setRunning(running);
+
     if (running) {
         m_timer.start();
     } else {

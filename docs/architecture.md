@@ -253,6 +253,37 @@ is a better answer to the same question: instead of the layout deciding
 where the words will not be in the way, the person deciding can see what
 they are placing them around.
 
+### The music is heard on a thread of its own, and kept nowhere
+
+A device hands over a few milliseconds of sound at a time, many times a
+second, and each block has a transform run over it. That is real work, and
+doing it where the window is drawn would show up as the window stuttering on
+every beat, which is the one thing something that draws beats must not do.
+So the capture has a thread, the analysis has another, and what crosses back
+is a frame: three levels, a beat, a tempo, a phase and a list of band
+levels.
+
+One frame rather than seven signals, because all of it is measured from the
+same block. Handing the parts over one at a time would let something read a
+beat from one moment and a bass level from another.
+
+Nothing of the audio survives the measurement. A block is measured and
+dropped; there is no buffer of it anywhere, which is also why nothing here
+can record anything.
+
+The analysis is driven by the samples themselves rather than by a clock: a
+beat at the ten thousandth sample happened when the music was ten thousand
+samples old, whoever was playing it. That is what lets ten seconds of a
+pulse train go through a test in a millisecond and land on exactly the
+numbers ten real seconds would have.
+
+Two things about real machines are worth stating. An endpoint may describe
+itself in a format the engine will not hand back for listening — this
+machine's speakers say eight channels and refuse — so a plain stereo format
+at the same rate is tried next. And a tempo measured from onsets is folded
+into the range people count in, because a pattern with something on every
+half beat measures as twice the tempo and is the same music.
+
 ### Animations are data too, and the beat has somewhere to come from
 
 The transition between one line and the next is described by the document —
@@ -476,6 +507,13 @@ D-Bus, and rules are what get them wrong.
   and the view honours it; only the detection is missing, and it needs a route
   through the compositor.
 - **The KDE plugin has never been run.** It compiles in CI; nothing more.
+- **Listening to the music is Windows only so far.** The Linux side opens
+  the monitor of the default sink through the sound server's own client
+  library, and is left out of the build when that library is not installed.
+  None of it has been compiled or run on a Linux desktop.
+- **Nothing consumes the beat yet.** The analysis, the interface and the
+  invented beat for the preview are all here; what binds a property to them
+  is the sub-step after this one.
 - **Multiple monitors** are selectable but only lightly exercised.
 - **The LRC `[offset:]` tag** is read and reported but not applied. Players
   disagree about whether a positive value shifts lyrics earlier or later, and

@@ -1,6 +1,7 @@
 # Module libraries. The dependency direction is strictly one way:
 #
 #   core        -> (nothing)
+#   audio       -> core
 #   state       -> core
 #   lyrics      -> core
 #   classifier  -> core, lyrics
@@ -13,6 +14,7 @@
 # `core` and `lyrics` must never include platform headers.
 
 add_subdirectory(core)
+add_subdirectory(audio)
 add_subdirectory(state)
 add_subdirectory(lyrics)
 add_subdirectory(classifier)

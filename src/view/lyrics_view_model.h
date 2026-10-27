@@ -82,10 +82,9 @@ class LyricsViewModel : public QObject {
     // The look, as the document the view renders.
     Q_PROPERTY(lw::style::StyleModel* style READ style CONSTANT)
 
-    // Where a beat would come from. Nothing produces one yet, so anything
-    // bound to it stands still; it is here so that animations can be written
-    // against it rather than around it.
-    Q_PROPERTY(lw::core::IRhythmSource* rhythm READ rhythm CONSTANT)
+    // Where the beat comes from. Silent until something is listening, so
+    // anything bound to it stands still rather than guessing.
+    Q_PROPERTY(lw::core::IRhythmSource* rhythm READ rhythm NOTIFY rhythmChanged)
 
 public:
     // The source must outlive this object.
@@ -123,6 +122,11 @@ public:
     [[nodiscard]] style::StyleModel* style();
     [[nodiscard]] core::IRhythmSource* rhythm();
 
+    // Whose beat to follow. Null puts it back on the silent one, which is
+    // what a desktop with no capture uses for good. The source must outlive
+    // this object.
+    void setRhythmSource(core::IRhythmSource* source);
+
 signals:
     void trackChanged();
     void linesChanged();
@@ -135,6 +139,7 @@ signals:
     void desktopColorChanged();
     void desktopVisibleChanged();
     void accentColorChanged();
+    void rhythmChanged();
 
 private:
     void refreshEverything();
@@ -142,7 +147,8 @@ private:
 
     state::ILyricsStateSource& m_source;
     style::StyleModel m_style;
-    core::SilentRhythmSource m_rhythm;
+    core::SilentRhythmSource m_silentRhythm;
+    core::IRhythmSource* m_rhythm = nullptr;
 
     QStringList m_lines;
     QString m_plainText;

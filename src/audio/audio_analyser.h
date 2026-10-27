@@ -1,0 +1,124 @@
+#pragma once
+
+#include "core/i_rhythm_source.h"
+
+#include <QList>
+#include <QObject>
+#include <QtGlobal>
+
+#include <deque>
+#include <vector>
+
+namespace lw::audio {
+
+// What the analysis is asked to measure.
+//
+// The ranges are settings rather than constants because what counts as bass
+// is a matter of taste, and because a test wants to put a sine in one band
+// and nothing in the others.
+struct AnalysisSettings {
+    // Samples per transform, a power of two. Bigger hears lower frequencies
+    // apart; smaller answers sooner.
+    int blockSize = 2048;
+
+    // How far the block moves each time. A quarter of the block means an
+    // answer about ninety times a second at the usual sample rate, which is
+    // more often than any screen is redrawn.
+    int hopSize = 512;
+
+    // How many log-spaced bands the spectrum is reported as. Up to a
+    // hundred and twenty-eight, which is more bars than any screen needs.
+    int binCount = 32;
+
+    double binLowHz = 30.0;
+    double binHighHz = 16000.0;
+
+    double bassFromHz = 20.0;
+    double bassToHz = 250.0;
+    double midFromHz = 250.0;
+    double midToHz = 4000.0;
+    double trebleFromHz = 4000.0;
+    double trebleToHz = 16000.0;
+
+    // How much of the previous answer each level keeps, from nothing to
+    // almost everything. A level with no smoothing at all flickers on music
+    // that is perfectly steady.
+    double levelSmoothing = 0.4;
+
+    // How far above its recent average the spectrum has to jump for a beat
+    // to be called.
+    double beatSensitivity = 1.6;
+
+    // Two beats closer together than this are one beat heard twice.
+    int minimumBeatGapMs = 180;
+
+    [[nodiscard]] bool isUsable() const;
+};
+
+// The sound, as the thing bound to it needs to hear it.
+//
+// Samples in, frames out: levels, a beat, a tempo and the spectrum. It keeps
+// no audio. A block is measured, the numbers are kept and the samples are
+// dropped, which is also why nothing here can record anything.
+//
+// Everything is driven by the samples themselves rather than by a clock, so
+// a test can play ten seconds of a pulse train through it in a millisecond
+// and get exactly what a real ten seconds would have given.
+class AudioAnalyser : public QObject {
+    Q_OBJECT
+
+public:
+    explicit AudioAnalyser(QObject* parent = nullptr);
+
+    void setSettings(const AnalysisSettings& settings);
+    [[nodiscard]] AnalysisSettings settings() const;
+
+    // What the last block came to, for a caller that drives this directly
+    // rather than listening.
+    [[nodiscard]] core::RhythmFrame frame() const;
+
+public slots:
+    // However many samples arrived, already mixed down to one channel.
+    // Whatever does not fill a block waits for the samples that follow it.
+    void takeSamples(const QList<float>& mono, int sampleRate);
+
+    // Nothing is playing any more: let go of what was heard. Says nothing
+    // afterwards, because having heard nothing is not something heard.
+    void reset();
+
+signals:
+    void analysed(const lw::core::RhythmFrame& frame);
+    void beatDetected(qreal strength);
+
+private:
+    void analyseBlock(const std::vector<float>& block);
+    [[nodiscard]] qreal levelBetween(const std::vector<float>& magnitudes,
+                                     double fromHz,
+                                     double toHz) const;
+    [[nodiscard]] QList<qreal> binsOf(const std::vector<float>& magnitudes) const;
+    [[nodiscard]] double flux(const std::vector<float>& magnitudes);
+    [[nodiscard]] qreal tempoFromBeats() const;
+
+    AnalysisSettings m_settings;
+
+    int m_sampleRate = 48000;
+
+    // Samples waiting to fill a block, and how many have gone through in
+    // total. The count is the clock: a beat at sample ten thousand happened
+    // when the music was ten thousand samples old, whoever is playing it.
+    std::deque<float> m_waiting;
+    qint64 m_samplesSeen = 0;
+
+    std::vector<float> m_previousMagnitudes;
+
+    // Recent flux, for the average a beat has to stand out from.
+    std::deque<double> m_recentFlux;
+
+    // When the recent beats landed, in milliseconds of music.
+    std::deque<qint64> m_beats;
+    qint64 m_lastBeatMs = -1;
+
+    core::RhythmFrame m_frame;
+};
+
+}  // namespace lw::audio

@@ -101,6 +101,7 @@ build with both sanitizers enabled).
 ```
 cmake/          Shared CMake modules (warnings, sanitizers, module helper)
 src/core        Models, interfaces, LRC parser, clock, sync engine, offsets
+src/audio       Listening to the music: the transform, levels, beat, tempo
 src/lyrics      Title normalizer, the lyrics sources, SQLite cache
 src/classifier  Music vs. non-music classification, MusicBrainz client
 src/notifications  Notification service and sinks
@@ -204,6 +205,21 @@ already cached is kept if the second look finds nothing better.
 
 `--verbose` logs everything, including each request made.
 
+### Listening to the music
+
+Effects that move with the music need to hear it, so the application can read
+what the speakers are playing: on Windows through the audio engine's loopback
+on the default output device, on Linux through the monitor of the default
+sink. Never a microphone.
+
+**The audio is analysed in memory and nothing else.** A few milliseconds of
+sound at a time is measured for its levels, its beat and its spectrum, and
+then dropped. Nothing is recorded, nothing is written to disk and nothing is
+sent anywhere. What leaves the analysis is a handful of numbers.
+
+Nothing is listened to until something needs it: with no reactive effect on
+screen, no device is opened at all.
+
 ## Debug tools
 
 `media-monitor` prints every event the platform media source reports, so the
@@ -251,6 +267,22 @@ build/debug/bin/view-preview --socket             # follow a running lyrics-moni
 | `--state <playing\|paused\|stopped>` | Playback state for the placeholder song, for checking the paused and idle looks. |
 | `--desktop` | Put the view on the actual desktop, behind the icons, instead of in a window. Closing it puts the desktop back. |
 | `--screenshot <path>` | Save a picture of the window and exit. |
+
+### audio-probe
+
+Prints what this machine is playing, as the analysis hears it: the levels,
+the beat, the tempo and a row of bars for the spectrum. This is how the
+listening is checked against real music rather than a test signal.
+
+```
+build\debuginudio-probe.exe
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--bins <count>` | How many frequency bands to print, up to 128. |
+| `--pretend` | Use the invented beat the editor's preview uses and listen to nothing. |
+| `--seconds <n>` | Stop after this long. |
 
 ### desktop-probe
 
@@ -343,6 +375,8 @@ directory automatically.
     2. Editor window: category panel, live preview, generated controls, undo *(done)*
     3. Categories and controls: position, text, colours, animation, layout *(done)*
     4. Presets and themes: preset cards, saving, import and export *(done)*
+18. **Audio-reactive scene editor** — effects that move with the music
+    1. Audio capture and analysis: levels, beat, tempo, frequency bands *(done)*
 
 ## License
 

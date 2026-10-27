@@ -1,30 +1,60 @@
 #pragma once
 
+#include <QList>
+#include <QMetaType>
 #include <QObject>
 #include <QtGlobal>
 
 namespace lw::core {
 
+// What the music is doing this instant.
+//
+// One value type for the whole answer, because every part of it is measured
+// from the same block of audio: handing them over one at a time would let a
+// listener read a beat from one moment and a bass level from another.
+struct RhythmFrame {
+    // How loud each part of the spectrum is, from nothing to full. The
+    // ranges they cover are the analyser's business, not the listener's.
+    qreal bass = 0.0;
+    qreal mid = 0.0;
+    qreal treble = 0.0;
+
+    // How strong the beat is right now. It falls back towards zero between
+    // beats, so a binding on it is a curve rather than a switch.
+    qreal beatStrength = 0.0;
+
+    // Beats per minute, or zero when nothing knows yet.
+    qreal tempoBpm = 0.0;
+
+    // Where this instant sits between one beat and the next, from zero to
+    // one. Something that should sweep rather than pulse binds to this.
+    qreal tempoPhase = 0.0;
+
+    // The spectrum, as however many log-spaced bands were asked for, each
+    // from nothing to full. Empty until something is listening.
+    QList<qreal> bins;
+};
+
 // Where the beat comes from.
 //
-// Nothing produces a beat yet. This exists so that animation properties have
-// something to be bound to when something does: an implementation that
-// listens to the audio, or one driven by a tempo the lyrics file states, can
-// be dropped in without the view or the style document changing shape.
+// Animation properties bind to this. What is behind it may be the sound
+// coming out of the speakers, a tempo the lyrics file states, or a pretence
+// for the editor's preview; none of that reaches whoever is bound to it.
 //
-// Everything is offered as a property so that QML can follow it. A view that
-// reads `beatStrength` today reads zero and animates nothing, which is the
-// right thing for a desktop with no beat detection on it.
+// The values live here rather than behind pure virtuals: every source
+// measures the same things, and a source that had to write out seven getters
+// would be a source with seven chances to disagree with the others. What an
+// implementation does is produce frames.
 class IRhythmSource : public QObject {
     Q_OBJECT
 
-    // How strong the beat is right now, from nothing to full. It falls back
-    // towards zero between beats, so a binding on it is a curve rather than
-    // a switch.
-    Q_PROPERTY(qreal beatStrength READ beatStrength NOTIFY beatStrengthChanged)
-
-    // Beats per minute, or zero when nothing knows.
-    Q_PROPERTY(qreal tempoBpm READ tempoBpm NOTIFY tempoChanged)
+    Q_PROPERTY(qreal bass READ bass NOTIFY changed)
+    Q_PROPERTY(qreal mid READ mid NOTIFY changed)
+    Q_PROPERTY(qreal treble READ treble NOTIFY changed)
+    Q_PROPERTY(qreal beatStrength READ beatStrength NOTIFY changed)
+    Q_PROPERTY(qreal tempoBpm READ tempoBpm NOTIFY changed)
+    Q_PROPERTY(qreal tempoPhase READ tempoPhase NOTIFY changed)
+    Q_PROPERTY(QList<qreal> bins READ bins NOTIFY changed)
 
     // False when there is nothing listening. An animation bound to the beat
     // has to be able to tell "no beat right now" from "no beat ever", because
@@ -34,41 +64,85 @@ class IRhythmSource : public QObject {
 public:
     explicit IRhythmSource(QObject* parent = nullptr) : QObject(parent) {}
 
-    [[nodiscard]] virtual qreal beatStrength() const = 0;
-    [[nodiscard]] virtual qreal tempoBpm() const = 0;
-    [[nodiscard]] virtual bool isActive() const = 0;
+    [[nodiscard]] const RhythmFrame& frame() const {
+        return m_frame;
+    }
+
+    [[nodiscard]] qreal bass() const {
+        return m_frame.bass;
+    }
+
+    [[nodiscard]] qreal mid() const {
+        return m_frame.mid;
+    }
+
+    [[nodiscard]] qreal treble() const {
+        return m_frame.treble;
+    }
+
+    [[nodiscard]] qreal beatStrength() const {
+        return m_frame.beatStrength;
+    }
+
+    [[nodiscard]] qreal tempoBpm() const {
+        return m_frame.tempoBpm;
+    }
+
+    [[nodiscard]] qreal tempoPhase() const {
+        return m_frame.tempoPhase;
+    }
+
+    [[nodiscard]] QList<qreal> bins() const {
+        return m_frame.bins;
+    }
+
+    [[nodiscard]] bool isActive() const {
+        return m_active;
+    }
 
 signals:
     // A beat landed. Carries its strength so that one handler can serve a
     // gentle beat and a hard one.
     void beat(qreal strength);
 
-    void beatStrengthChanged();
-    void tempoChanged();
+    // The frame changed. One signal for all of it, because all of it was
+    // measured together.
+    void changed();
+
     void activeChanged(bool active);
+
+protected:
+    // What an implementation does: hand over what it just measured.
+    void setFrame(const RhythmFrame& frame) {
+        m_frame = frame;
+        emit changed();
+    }
+
+    void setActive(bool active) {
+        if (m_active == active) {
+            return;
+        }
+
+        m_active = active;
+        emit activeChanged(m_active);
+    }
+
+private:
+    RhythmFrame m_frame;
+    bool m_active = false;
 };
 
-// The one there is: it hears nothing and says so.
+// The one for a machine that is not listening: it hears nothing and says so.
 //
-// Not a placeholder to be replaced, but what a machine with no beat detection
+// Not a placeholder to be replaced, but what a desktop with no audio capture
 // uses for good. Everything bound to the beat reads zero and stands still.
 class SilentRhythmSource final : public IRhythmSource {
     Q_OBJECT
 
 public:
     explicit SilentRhythmSource(QObject* parent = nullptr) : IRhythmSource(parent) {}
-
-    [[nodiscard]] qreal beatStrength() const override {
-        return 0.0;
-    }
-
-    [[nodiscard]] qreal tempoBpm() const override {
-        return 0.0;
-    }
-
-    [[nodiscard]] bool isActive() const override {
-        return false;
-    }
 };
 
 }  // namespace lw::core
+
+Q_DECLARE_METATYPE(lw::core::RhythmFrame)

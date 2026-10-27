@@ -191,7 +191,16 @@ style::StyleModel* LyricsViewModel::style() {
 }
 
 core::IRhythmSource* LyricsViewModel::rhythm() {
-    return &m_rhythm;
+    return m_rhythm == nullptr ? &m_silentRhythm : m_rhythm;
+}
+
+void LyricsViewModel::setRhythmSource(core::IRhythmSource* source) {
+    if (m_rhythm == source) {
+        return;
+    }
+
+    m_rhythm = source;
+    emit rhythmChanged();
 }
 
 }  // namespace lw::view
