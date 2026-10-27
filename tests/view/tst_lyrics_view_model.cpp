@@ -3,8 +3,9 @@
 #include "core/track_info.h"
 #include "state/in_process_state_source.h"
 #include "state/lyrics_state_publisher.h"
+#include "style/style_document.h"
+#include "style/style_model.h"
 #include "view/lyrics_view_model.h"
-#include "view/theme.h"
 
 #include <QJsonObject>
 #include <QObject>
@@ -52,7 +53,8 @@ private slots:
     void followsPlayback();
     void followsTheStatus();
     void followsVisibility();
-    void appliesAThemeFromTheStream();
+    void appliesAStyleFromTheStream();
+    void offersSomewhereForABeatToComeFrom();
     void keepsTheWallpaperItself();
     void followsDesktopVisibility();
     void reportsEverythingAfterASnapshot();
@@ -79,9 +81,9 @@ void TestLyricsViewModel::startsEmptyButUsable() {
     QVERIFY(m_model->lyricsVisible());
     QVERIFY(m_model->isDesktopVisible());
 
-    // A view built before anything is playing has a theme to draw with.
-    QVERIFY(m_model->theme() != nullptr);
-    QCOMPARE(m_model->theme()->property("fontSizePx").toInt(), 34);
+    // A view built before anything is playing has a style to draw with.
+    QVERIFY(m_model->style() != nullptr);
+    QCOMPARE(m_model->style()->lyrics().value(QStringLiteral("fontSizePx")).toInt(), 34);
 }
 
 void TestLyricsViewModel::followsTheTrack() {
@@ -125,8 +127,13 @@ void TestLyricsViewModel::reportsPlainLyricsSeparately() {
 
     QVERIFY(m_model->hasLyrics());
     QVERIFY(!m_model->hasSyncedLyrics());
-    QVERIFY(m_model->lines().isEmpty());
     QCOMPARE(m_model->plainText(), QStringLiteral("First line\nSecond line"));
+
+    // Split into lines here rather than in the view, so that the view has
+    // one kind of thing to draw and one box to fit it in. A single item the
+    // height of a whole song is what used to run off the screen.
+    QCOMPARE(m_model->lines(),
+             QStringList({QStringLiteral("First line"), QStringLiteral("Second line")}));
 }
 
 void TestLyricsViewModel::forgetsLyricsWhenTheTrackChanges() {
@@ -191,20 +198,31 @@ void TestLyricsViewModel::followsVisibility() {
     QVERIFY(!m_model->lyricsVisible());
 }
 
-void TestLyricsViewModel::appliesAThemeFromTheStream() {
-    QSignalSpy spy(m_model->theme(), &view::Theme::changed);
+void TestLyricsViewModel::appliesAStyleFromTheStream() {
+    QSignalSpy spy(m_model->style(), &lw::style::StyleModel::changed);
     QVERIFY(spy.isValid());
 
-    m_publisher->setTheme(QJsonObject{
-        {QStringLiteral("name"), QStringLiteral("Placeholder")},
-        {QStringLiteral("font"), QJsonObject{{QStringLiteral("sizePx"), 60}}},
-    });
+    lw::style::StyleDocument document = lw::style::StyleDocument::defaults();
+    document.setName(QStringLiteral("Placeholder"));
+    QVERIFY(document.setValue(QStringLiteral("lyrics"), QStringLiteral("fontSizePx"), 60));
+    m_publisher->setStyle(document.toJson());
 
-    // A theme changed in the settings window redraws what is already on
-    // screen, which is the reason it travels with the state at all.
+    // An edit in the style editor redraws what is already on screen, which is
+    // the reason the document travels with the state at all.
     QCOMPARE(spy.count(), 1);
-    QCOMPARE(m_model->theme()->property("fontSizePx").toInt(), 60);
-    QCOMPARE(m_model->theme()->property("name").toString(), QStringLiteral("Placeholder"));
+    QCOMPARE(m_model->style()->lyrics().value(QStringLiteral("fontSizePx")).toInt(), 60);
+    QCOMPARE(m_model->style()->name(), QStringLiteral("Placeholder"));
+}
+
+void TestLyricsViewModel::offersSomewhereForABeatToComeFrom() {
+    QVERIFY(m_model->rhythm() != nullptr);
+
+    // Nothing produces a beat yet, and the view has to be able to tell that
+    // apart from a quiet moment: an animation bound to it stands still rather
+    // than waiting for something that is never coming.
+    QVERIFY(!m_model->rhythm()->isActive());
+    QCOMPARE(m_model->rhythm()->beatStrength(), 0.0);
+    QCOMPARE(m_model->rhythm()->tempoBpm(), 0.0);
 }
 
 void TestLyricsViewModel::keepsTheWallpaperItself() {

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "style/style_document.h"
+
 #include <QColor>
 #include <QJsonObject>
 #include <QObject>
@@ -21,15 +23,10 @@ namespace lw::app {
 class Settings : public QObject {
     Q_OBJECT
 
-    // Appearance. The theme is a file; these three are the adjustments the
-    // settings window offers on top of it, so a user can enlarge the text
-    // without having to write a theme.
+    // Appearance. The look itself is the style document below; this is only
+    // which saved theme it was last loaded from, which is what the editor
+    // shows as the current one.
     Q_PROPERTY(QString themeName READ themeName WRITE setThemeName NOTIFY changed)
-    Q_PROPERTY(int fontSizePx READ fontSizePx WRITE setFontSizePx NOTIFY changed)
-    Q_PROPERTY(QString horizontalAlignment READ horizontalAlignment WRITE setHorizontalAlignment
-                   NOTIFY changed)
-    Q_PROPERTY(int linesAbove READ linesAbove WRITE setLinesAbove NOTIFY changed)
-    Q_PROPERTY(int linesBelow READ linesBelow WRITE setLinesBelow NOTIFY changed)
 
     // Sync. Positive means the lyrics should be shown later.
     Q_PROPERTY(qint64 manualOffsetMs READ manualOffsetMs WRITE setManualOffsetMs NOTIFY changed)
@@ -60,7 +57,11 @@ class Settings : public QObject {
 public:
     // Raised when the meaning of a setting changes, never for adding one:
     // anything missing already falls back to its default.
-    static constexpr int kSchemaVersion = 1;
+    //
+    // Version 2 moved the look out of the five appearance settings and into a
+    // style document. A version 1 file still has those settings, and they are
+    // carried into a document rather than dropped.
+    static constexpr int kSchemaVersion = 2;
 
     explicit Settings(QObject* parent = nullptr);
 
@@ -85,24 +86,24 @@ public:
     [[nodiscard]] QJsonObject toJson() const;
     void fromJson(const QJsonObject& object);
 
-    // The settings that are adjustments to a theme, in the shape a theme
-    // file uses, ready to be merged over the theme the user chose.
-    [[nodiscard]] QJsonObject themeOverrides() const;
-
     [[nodiscard]] QString themeName() const;
     void setThemeName(const QString& name);
 
-    [[nodiscard]] int fontSizePx() const;
-    void setFontSizePx(int sizePx);
+    // The whole look. Held here rather than in a file of its own so that one
+    // save covers everything the user has chosen, and so that carrying an
+    // older file forward has the old appearance settings to hand.
+    [[nodiscard]] const style::StyleDocument& style() const;
+    void setStyle(const style::StyleDocument& document);
 
-    [[nodiscard]] QString horizontalAlignment() const;
-    void setHorizontalAlignment(const QString& alignment);
+    // False when the file said nothing about the look: a first run, or a file
+    // written before the style document existed. Whoever is composing the
+    // application builds the first document in that case, because it is the
+    // only thing that can read the theme the user had chosen.
+    [[nodiscard]] bool hasStyle() const;
 
-    [[nodiscard]] int linesAbove() const;
-    void setLinesAbove(int lines);
-
-    [[nodiscard]] int linesBelow() const;
-    void setLinesBelow(int lines);
+    // The appearance section of a version 1 file, for building that first
+    // document. Empty once a document has been saved.
+    [[nodiscard]] QJsonObject legacyAppearance() const;
 
     [[nodiscard]] qint64 manualOffsetMs() const;
     void setManualOffsetMs(qint64 offsetMs);
@@ -154,10 +155,10 @@ private:
     bool m_readOnly = false;
 
     QString m_themeName;
-    int m_fontSizePx = 0;  // zero means "whatever the theme says"
-    QString m_horizontalAlignment;
-    int m_linesAbove = -1;  // negative means "whatever the theme says"
-    int m_linesBelow = -1;
+
+    style::StyleDocument m_style = style::StyleDocument::defaults();
+    bool m_hasStyle = false;
+    QJsonObject m_legacyAppearance;
 
     qint64 m_manualOffsetMs = 0;
     QString m_preferredPlayer;

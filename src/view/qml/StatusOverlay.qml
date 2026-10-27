@@ -11,12 +11,18 @@ Item {
     id: root
 
     required property var lyrics
-    required property var theme
-    required property bool animationsEnabled
 
-    readonly property int alignment: theme.horizontalAlignment === "left"
+    // The same two layers the lyrics are drawn from, so a status message is
+    // in the same font and the same colours as the words it is about.
+    required property var words
+    required property var backdrop
+
+    required property bool animationsEnabled
+    required property int easingType
+
+    readonly property int alignment: words.textAlignment === "left"
                                      ? Qt.AlignLeft
-                                     : (theme.horizontalAlignment === "right"
+                                     : (words.textAlignment === "right"
                                         ? Qt.AlignRight : Qt.AlignHCenter)
 
     implicitHeight: tagRow.height + (message.visible ? message.height + spacing : 0)
@@ -52,7 +58,7 @@ Item {
                 height: tagLabel.implicitHeight + 8
                 radius: height / 2
 
-                color: root.theme.scrimColor
+                color: root.backdrop.dimColor
                 opacity: 0.55
 
                 Text {
@@ -61,12 +67,12 @@ Item {
                     anchors.centerIn: parent
 
                     text: tag.modelData
-                    color: root.theme.statusColor
+                    color: root.words.statusColor
 
-                    font.family: root.theme.fontFamily === ""
+                    font.family: root.words.fontFamily === ""
                                  ? Qt.application.font.family
-                                 : root.theme.fontFamily
-                    font.pixelSize: Math.max(10, Math.round(root.theme.fontSizePx * 0.4))
+                                 : root.words.fontFamily
+                    font.pixelSize: Math.max(10, Math.round(root.words.fontSizePx * 0.4))
                 }
             }
         }
@@ -79,17 +85,17 @@ Item {
         y: tagRow.height + (tagRow.height > 0 ? root.spacing : 0)
 
         text: root.lyrics.statusMessage
-        color: root.theme.statusColor
+        color: root.words.statusColor
 
         // Faded rather than hidden, so a message that has just been withdrawn
         // goes quietly instead of blinking out.
         opacity: text === "" ? 0.0 : 0.85
         visible: opacity > 0
 
-        font.family: root.theme.fontFamily === ""
+        font.family: root.words.fontFamily === ""
                      ? Qt.application.font.family
-                     : root.theme.fontFamily
-        font.pixelSize: Math.max(11, Math.round(root.theme.fontSizePx * 0.45))
+                     : root.words.fontFamily
+        font.pixelSize: Math.max(11, Math.round(root.words.fontSizePx * 0.45))
 
         horizontalAlignment: root.alignment === Qt.AlignLeft
                              ? Text.AlignLeft
@@ -98,10 +104,10 @@ Item {
         wrapMode: Text.WordWrap
 
         Behavior on opacity {
-            enabled: root.animationsEnabled && root.theme.fadeDurationMs > 0
+            enabled: root.animationsEnabled && root.words.fadeDurationMs > 0
             NumberAnimation {
-                duration: root.theme.fadeDurationMs
-                easing.type: Easing.OutCubic
+                duration: root.words.fadeDurationMs
+                easing.type: root.easingType
             }
         }
     }

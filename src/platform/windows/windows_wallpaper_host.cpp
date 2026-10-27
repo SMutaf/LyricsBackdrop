@@ -1,5 +1,6 @@
 #include "platform/windows/windows_wallpaper_host.h"
 
+#include "platform/windows/desktop_icon_area.h"
 #include "platform/windows/fullscreen_watcher.h"
 #include "platform/windows/windows_shell_watcher.h"
 #include "platform/windows/windows_wallpaper_reader.h"
@@ -58,6 +59,7 @@ WindowsWallpaperHost::WindowsWallpaperHost(QObject* parent)
             &IWallpaperHost::desktopVisibleChanged);
 
     readWallpaper();
+    measureSafeArea();
 }
 
 WindowsWallpaperHost::~WindowsWallpaperHost() {
@@ -205,6 +207,29 @@ void WindowsWallpaperHost::applyGeometry() {
                  SWP_NOACTIVATE | SWP_NOZORDER | SWP_SHOWWINDOW);
 
     emit targetGeometryChanged();
+
+    // The icons are laid out against the same screen, so a screen that has
+    // just changed is also a reason to measure them again.
+    measureSafeArea();
+}
+
+// Measured on starting and whenever the window is placed, which covers
+// everything that can move the icons: the screen changed, the displays were
+// rearranged, Explorer restarted. There is no notification for an icon being added, and watching
+// for one would mean asking over and over, which is exactly what this
+// application does not do.
+void WindowsWallpaperHost::measureSafeArea() {
+    const QMargins measured = measureDesktopIconArea(targetGeometry()).margins();
+    if (m_safeArea == measured) {
+        return;
+    }
+
+    m_safeArea = measured;
+    emit safeAreaChanged();
+}
+
+QMargins WindowsWallpaperHost::safeAreaMargins() const {
+    return m_safeArea;
 }
 
 void WindowsWallpaperHost::readWallpaper() {
@@ -265,6 +290,7 @@ QString WindowsWallpaperHost::diagnostics() const {
     lines.append(QStringLiteral("desktop colour: %1").arg(m_desktopColor.name()));
     lines.append(QStringLiteral("desktop visible: %1")
                      .arg(isDesktopVisible() ? QStringLiteral("yes") : QStringLiteral("no")));
+    lines.append(QStringLiteral("kept clear for icons: %1 px on the left").arg(m_safeArea.left()));
     return lines.join(QLatin1Char('\n'));
 }
 

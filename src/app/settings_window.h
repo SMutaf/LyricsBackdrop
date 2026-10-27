@@ -26,7 +26,6 @@ class Settings;
 class SettingsWindow : public QObject {
     Q_OBJECT
 
-    Q_PROPERTY(QStringList availableThemes READ availableThemes CONSTANT)
     Q_PROPERTY(QStringList availableScreens READ availableScreens NOTIFY screensChanged)
     Q_PROPERTY(bool autostartSupported READ autostartSupported CONSTANT)
     Q_PROPERTY(QString autostartLocation READ autostartLocation CONSTANT)
@@ -35,17 +34,13 @@ class SettingsWindow : public QObject {
     Q_PROPERTY(QString logLocation READ logLocation CONSTANT)
 
 public:
-    SettingsWindow(Settings& settings,
-                   platform::IAutostart* autostart,
-                   const QStringList& themes,
-                   QObject* parent = nullptr);
+    SettingsWindow(Settings& settings, platform::IAutostart* autostart, QObject* parent = nullptr);
     ~SettingsWindow() override;
 
     // Brings it up, building it the first time. A window nobody has opened
     // costs nothing until they do.
     void show();
 
-    [[nodiscard]] QStringList availableThemes() const;
     [[nodiscard]] QStringList availableScreens() const;
     [[nodiscard]] bool autostartSupported() const;
     [[nodiscard]] QString autostartLocation() const;
@@ -66,7 +61,6 @@ signals:
 private:
     Settings& m_settings;
     platform::IAutostart* m_autostart = nullptr;
-    QStringList m_themes;
     std::unique_ptr<QQuickView> m_window;
 };
 

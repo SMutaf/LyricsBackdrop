@@ -11,7 +11,6 @@
 #include "notifications/tray_status_sink.h"
 #include "notifications/wallpaper_status_sink.h"
 #include "state/lyrics_state_publisher.h"
-#include "view/theme.h"
 #include "view/theme_loader.h"
 
 #include <QObject>
@@ -96,7 +95,8 @@ private:
     void buildNotifications();
     void buildView();
     void applySettings();
-    void applyTheme();
+    void buildFirstStyle();
+    void applyStyle();
 
     void onTrackChanged(const core::TrackInfo& track);
     void onLyricsReady(quint64 requestId, const core::LyricsResult& result);

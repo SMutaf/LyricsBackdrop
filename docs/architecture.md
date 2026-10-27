@@ -183,16 +183,75 @@ eligible notification is held until the verdict is in rather than dropped for
 want of one. Which of the two answers first should not decide what the user
 sees.
 
-### Themes are data
+### The look is a document, and the schema is its only description
 
-Every number the view draws with comes from a JSON file. Adding a theme is
-adding a file. A theme may set one colour and say nothing else; anything it
-does not mention keeps its value, and anything nonsensical is refused rather
-than applied, so a theme can look wrong without making the view unusable.
+Every number the view draws with comes from a style document: a scene of
+layers, each with typed properties, held as JSON. The view renders a document
+and the editor edits one; neither owns the look.
 
-The settings window's Appearance section does not replace the theme: it writes
-a small set of overrides that are merged over it. A setting the user never
-touched is absent from the overrides, so the theme's own value survives.
+What a document may contain is declared once, in `src/style`, as a table of
+properties. Each says what type it is, what it may range over, what it
+defaults to, what to call it and which group of the editor it belongs in.
+Three things are derived from that one table rather than written three times:
+the defaults a document falls back to, the validation a document is read
+through, and the controls the editor builds. Adding a property is adding a
+row; nothing has to be told about it, which is the whole reason the table
+exists.
+
+A document holds only what differs from those defaults. So a saved theme reads
+as a list of decisions rather than of every number, setting a property back to
+how it started leaves the document as it started, and a property added in a
+later version arrives at its default rather than missing.
+
+Anything the schema does not recognise is dropped and said out loud: an
+unknown layer type, an unknown property, a value of the wrong type, a number
+outside its range. A document can therefore be odd without being unusable,
+which is what keeps a hand-edited file from leaving a blank desktop.
+
+The document travels to the view as the data it already is, down the same
+stream as the lyrics. The stream does not look inside it, so the look can gain
+a layer or a property without the protocol changing.
+
+### The words live in a box, not on the screen
+
+The lyrics are drawn in a box with a size of its own: as tall as the number of
+lines the document asks for, as wide as the fraction of the screen it asks
+for, placed by an anchor and a nudge in the room left over. Everything that
+leaves the box is clipped, and anything reaching its top or bottom edge fades
+out over a few dozen pixels, so the clip is an edge rather than a cut.
+
+It is the unsynced lyrics that made this necessary. A song with no timestamps
+is a whole song at once, with no current line to follow and nothing to scroll
+to. Drawn as one piece of text centred on the screen, any real song ran off
+the top and the bottom and straight through the desktop's icons. The box binds
+it instead: the first lines are shown, the rest is below the edge, and the
+fade says there is more.
+
+For the same reason the view is given lines rather than a block of text.
+Unsynced lyrics are split into lines before they reach it, so there is one
+kind of thing to draw and one box to fit it in.
+
+The room the desktop keeps for its icons is part of that layout. Words behind
+a column of file names are unreadable for both, so the icon columns are
+measured and the box is laid out as though the screen did not extend that far.
+The measurement arrives through the wallpaper host, because only the platform
+can know; it lands in the document as the kept-clear properties, which the
+application raises and the user can only raise further. On a desktop where
+there is nothing to measure, nothing is kept clear.
+
+### Animations are data too, and the beat has somewhere to come from
+
+The transition between one line and the next is described by the document —
+its kind, how long it takes, which curve it follows — and not by the QML. The
+view reads the curve by the name the document holds rather than matching it
+against a list of its own, so an easing added to the schema needs no change
+in the view.
+
+There is also an interface for a rhythm source, which reports no beat and
+always will until something is written to produce one. It is here so that an
+animation can be written against a beat rather than around one: a view bound
+to it today reads zero and stands still, and it can tell "no beat right now"
+from "nothing is listening", which are different things to animate.
 
 ### Offsets arrive through a provider
 
@@ -249,3 +308,11 @@ D-Bus, and rules are what get them wrong.
 - **The LRC `[offset:]` tag** is read and reported but not applied. Players
   disagree about whether a positive value shifts lyrics earlier or later, and
   guessing would silently misplace every line of any file that uses it.
+- **Counting the desktop's icon columns** is exact for the usual arrangement,
+  icons auto-arranged from one edge, and an estimate for icons the user has
+  dropped where they liked. Windows will say how many icons there are and how
+  big a cell is; where each one sits is a question only the shell can answer.
+- **There is no appearance UI between sub-steps.** The settings window's
+  Appearance section is gone, because the settings behind it are gone; the
+  style editor that replaces it is the next sub-step. A theme file still
+  changes the look in the meantime.

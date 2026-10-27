@@ -25,7 +25,7 @@ namespace lw::state {
 // Raised whenever the meaning of a message changes. A reader that does not
 // recognise the version refuses the stream instead of guessing, because a
 // plugin and an application are updated separately and will not always match.
-inline constexpr int kProtocolVersion = 1;
+inline constexpr int kProtocolVersion = 2;
 
 // A single message may not exceed this. A length that claims more is a
 // garbled or hostile stream, not a very long song.
@@ -44,7 +44,7 @@ enum class MessageType {
     ActiveLine,
     Playback,
     Status,
-    Theme,
+    Style,
     Visibility,
     DesktopVisibility,
 };

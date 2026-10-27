@@ -1,0 +1,123 @@
+#pragma once
+
+#include <QList>
+#include <QString>
+#include <QStringList>
+#include <QVariant>
+
+namespace lw::style {
+
+// What a style document may contain, declared once.
+//
+// Every property says what type it is, what it may range over, what it
+// defaults to and what to call it. That is enough for three different things
+// to be derived from this one table rather than written three times: the
+// defaults a document falls back to, the validation a document is read
+// through, and the controls the editor shows.
+//
+// Adding a property is adding an entry here. Nothing else has to know about
+// it: the editor builds a control from the type and the range, and a document
+// that predates the property simply falls back to its default.
+
+enum class PropertyType {
+    Bool,
+    Int,
+    Real,
+    Color,
+    Enum,
+    Text,
+};
+
+// The categories the editor groups controls into. Ids rather than labels
+// because the id is what a property refers to and what a saved document
+// records; the label is only ever shown.
+struct GroupSpec {
+    QString id;
+    QString label;
+};
+
+struct PropertySpec {
+    QString key;
+    PropertyType type = PropertyType::Real;
+
+    // What the editor shows beside the control, and which group it goes in.
+    QString label;
+    QString group;
+
+    QVariant defaultValue;
+
+    // Int and Real only, and inclusive at both ends. `step` is what one
+    // notch of a slider or spin box moves by.
+    qreal minimum = 0.0;
+    qreal maximum = 0.0;
+    qreal step = 0.0;
+
+    // Enum only: the values the property may take, in the order to show them.
+    QStringList options;
+
+    // "px", "ms", or empty. Shown after the number; never part of the value.
+    QString unit;
+
+    [[nodiscard]] bool isNumeric() const;
+
+    // The value as this property's type, with numbers held inside the range.
+    //
+    // An invalid QVariant means the value cannot be read as this type at all,
+    // which is what a document holding a colour where a number belongs gets:
+    // it is dropped rather than guessed at.
+    [[nodiscard]] QVariant coerce(const QVariant& value) const;
+};
+
+struct LayerSchema {
+    QString type;
+    QString label;
+    QList<PropertySpec> properties;
+
+    // Null when this layer has no such property, which is how an unknown key
+    // in a saved document is recognised.
+    [[nodiscard]] const PropertySpec* property(const QString& key) const;
+
+    // Every property with its default, which is what a document is read on
+    // top of.
+    [[nodiscard]] QVariantMap defaults() const;
+};
+
+class StyleSchema {
+public:
+    StyleSchema() = default;
+
+    [[nodiscard]] const QList<LayerSchema>& layers() const;
+    [[nodiscard]] const LayerSchema* layer(const QString& type) const;
+
+    // The editor's categories, in the order to show them.
+    [[nodiscard]] const QList<GroupSpec>& groups() const;
+    [[nodiscard]] QString groupLabel(const QString& id) const;
+
+    // Used by the schema's own test, which is the thing that has to be able
+    // to build one.
+    void addLayer(LayerSchema layer);
+    void addGroup(GroupSpec group);
+
+private:
+    QList<LayerSchema> m_layers;
+    QList<GroupSpec> m_groups;
+};
+
+// The schema this build knows. A constant table, built once and never
+// changed, so there is nothing here for anybody to own.
+[[nodiscard]] const StyleSchema& styleSchema();
+
+// The two layers the view knows how to draw. Future effect layers need no
+// name here: the view walks whatever the document holds.
+inline constexpr const char* kBackgroundLayerId = "background";
+inline constexpr const char* kLyricsLayerId = "lyrics";
+
+// Group ids, named so that a property spec cannot refer to a group that does
+// not exist without the compiler saying so.
+inline constexpr const char* kGroupPosition = "position";
+inline constexpr const char* kGroupText = "text";
+inline constexpr const char* kGroupColors = "colors";
+inline constexpr const char* kGroupAnimation = "animation";
+inline constexpr const char* kGroupLayout = "layout";
+
+}  // namespace lw::style

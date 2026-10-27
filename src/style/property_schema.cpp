@@ -1,0 +1,354 @@
+#include "style/property_schema.h"
+
+#include <QColor>
+
+#include <algorithm>
+
+namespace lw::style {
+namespace {
+
+// Builders, so that the table below reads as a list of properties rather
+// than a list of struct initialisers.
+
+[[nodiscard]] PropertySpec boolean(const char* key,
+                                   const char* label,
+                                   const char* group,
+                                   bool defaultValue) {
+    PropertySpec spec;
+    spec.key = QString::fromUtf8(key);
+    spec.type = PropertyType::Bool;
+    spec.label = QString::fromUtf8(label);
+    spec.group = QString::fromUtf8(group);
+    spec.defaultValue = defaultValue;
+    return spec;
+}
+
+[[nodiscard]] PropertySpec integer(const char* key,
+                                   const char* label,
+                                   const char* group,
+                                   int defaultValue,
+                                   int minimum,
+                                   int maximum,
+                                   int step = 1,
+                                   const char* unit = "") {
+    PropertySpec spec;
+    spec.key = QString::fromUtf8(key);
+    spec.type = PropertyType::Int;
+    spec.label = QString::fromUtf8(label);
+    spec.group = QString::fromUtf8(group);
+    spec.defaultValue = defaultValue;
+    spec.minimum = minimum;
+    spec.maximum = maximum;
+    spec.step = step;
+    spec.unit = QString::fromUtf8(unit);
+    return spec;
+}
+
+[[nodiscard]] PropertySpec real(const char* key,
+                                const char* label,
+                                const char* group,
+                                qreal defaultValue,
+                                qreal minimum,
+                                qreal maximum,
+                                qreal step = 0.01) {
+    PropertySpec spec;
+    spec.key = QString::fromUtf8(key);
+    spec.type = PropertyType::Real;
+    spec.label = QString::fromUtf8(label);
+    spec.group = QString::fromUtf8(group);
+    spec.defaultValue = defaultValue;
+    spec.minimum = minimum;
+    spec.maximum = maximum;
+    spec.step = step;
+    return spec;
+}
+
+[[nodiscard]] PropertySpec color(const char* key,
+                                 const char* label,
+                                 const char* group,
+                                 const char* defaultValue) {
+    PropertySpec spec;
+    spec.key = QString::fromUtf8(key);
+    spec.type = PropertyType::Color;
+    spec.label = QString::fromUtf8(label);
+    spec.group = QString::fromUtf8(group);
+    spec.defaultValue = QColor::fromString(QString::fromUtf8(defaultValue));
+    return spec;
+}
+
+[[nodiscard]] PropertySpec choice(const char* key,
+                                  const char* label,
+                                  const char* group,
+                                  const char* defaultValue,
+                                  const QStringList& options) {
+    PropertySpec spec;
+    spec.key = QString::fromUtf8(key);
+    spec.type = PropertyType::Enum;
+    spec.label = QString::fromUtf8(label);
+    spec.group = QString::fromUtf8(group);
+    spec.defaultValue = QString::fromUtf8(defaultValue);
+    spec.options = options;
+    return spec;
+}
+
+[[nodiscard]] PropertySpec text(const char* key,
+                                const char* label,
+                                const char* group,
+                                const char* defaultValue) {
+    PropertySpec spec;
+    spec.key = QString::fromUtf8(key);
+    spec.type = PropertyType::Text;
+    spec.label = QString::fromUtf8(label);
+    spec.group = QString::fromUtf8(group);
+    spec.defaultValue = QString::fromUtf8(defaultValue);
+    return spec;
+}
+
+// Where the box sits in the area left over once the margins and the icon
+// columns are taken off. Nine of them, which is what a preset grid offers.
+const QStringList& anchors() {
+    static const QStringList values = {
+        QStringLiteral("topLeft"),
+        QStringLiteral("top"),
+        QStringLiteral("topRight"),
+        QStringLiteral("left"),
+        QStringLiteral("center"),
+        QStringLiteral("right"),
+        QStringLiteral("bottomLeft"),
+        QStringLiteral("bottom"),
+        QStringLiteral("bottomRight"),
+    };
+    return values;
+}
+
+const QStringList& alignments() {
+    static const QStringList values = {
+        QStringLiteral("left"),
+        QStringLiteral("center"),
+        QStringLiteral("right"),
+    };
+    return values;
+}
+
+// What happens when the current line changes. Each one is a superset of the
+// one before it, so turning the transition down is turning movement off a
+// step at a time rather than swapping one effect for another.
+const QStringList& transitions() {
+    static const QStringList values = {
+        QStringLiteral("none"),   // everything snaps
+        QStringLiteral("fade"),   // the words fade, the column snaps
+        QStringLiteral("slide"),  // the column travels as well
+        QStringLiteral("scale"),  // and the line grows into place
+    };
+    return values;
+}
+
+// Spelled as QML spells them, so that the view maps a name to a curve by
+// looking it up rather than by a list of its own.
+const QStringList& easings() {
+    static const QStringList values = {
+        QStringLiteral("Linear"),
+        QStringLiteral("InQuad"),
+        QStringLiteral("OutQuad"),
+        QStringLiteral("InOutQuad"),
+        QStringLiteral("OutCubic"),
+        QStringLiteral("InOutCubic"),
+        QStringLiteral("OutBack"),
+    };
+    return values;
+}
+
+[[nodiscard]] LayerSchema backgroundLayer() {
+    LayerSchema layer;
+    layer.type = QString::fromUtf8(kBackgroundLayerId);
+    layer.label = QStringLiteral("Background");
+    layer.properties = {
+        color("dimColor", "Dim colour", kGroupColors, "#000000"),
+        real("dimOpacity", "Background dim", kGroupLayout, 0.38, 0.0, 1.0),
+        integer("dimPadPx", "Dim padding", kGroupLayout, 24, 0, 400, 2, "px"),
+        real("dimFeather", "Dim softness", kGroupLayout, 0.25, 0.0, 0.5),
+    };
+    return layer;
+}
+
+[[nodiscard]] LayerSchema lyricsLayer() {
+    LayerSchema layer;
+    layer.type = QString::fromUtf8(kLyricsLayerId);
+    layer.label = QStringLiteral("Lyrics");
+    layer.properties = {
+        // Position: where the box of words sits.
+        choice("anchor", "Anchor", kGroupPosition, "center", anchors()),
+        real("offsetX", "Nudge across", kGroupPosition, 0.0, -0.5, 0.5, 0.005),
+        real("offsetY", "Nudge down", kGroupPosition, 0.0, -0.5, 0.5, 0.005),
+        real("widthFraction", "Box width", kGroupPosition, 0.62, 0.1, 1.0),
+        integer("marginPx", "Screen margin", kGroupPosition, 72, 0, 2000, 4, "px"),
+
+        // Text.
+        text("fontFamily", "Font", kGroupText, ""),
+        integer("fontSizePx", "Text size", kGroupText, 34, 8, 400, 1, "px"),
+        integer("fontWeight", "Weight", kGroupText, 500, 100, 900, 100),
+        choice("textAlignment", "Alignment", kGroupText, "center", alignments()),
+        real("activeScale", "Active line size", kGroupText, 1.0, 0.5, 2.0),
+        real("inactiveScale", "Other lines size", kGroupText, 0.84, 0.2, 2.0),
+        integer("lineSpacingPx", "Line spacing", kGroupText, 14, 0, 200, 1, "px"),
+        integer("maxWrappedRows", "Rows per line", kGroupText, 3, 1, 6),
+
+        // Colours.
+        color("activeColor", "Active line", kGroupColors, "#ffffff"),
+        color("inactiveColor", "Other lines", kGroupColors, "#e6e6e6"),
+        color("statusColor", "Status text", kGroupColors, "#f0f0f0"),
+        color("shadowColor", "Shadow", kGroupColors, "#000000"),
+        real("shadowOpacity", "Shadow strength", kGroupColors, 0.7, 0.0, 1.0),
+        integer("shadowOffsetPx", "Shadow offset", kGroupColors, 2, 0, 40, 1, "px"),
+
+        // Animation.
+        choice("transition", "Transition", kGroupAnimation, "scale", transitions()),
+        integer("durationMs", "Duration", kGroupAnimation, 400, 0, 5000, 50, "ms"),
+        choice("easing", "Easing", kGroupAnimation, "OutCubic", easings()),
+        integer("fadeDurationMs", "Fade in and out", kGroupAnimation, 700, 0, 5000, 50, "ms"),
+
+        // Layout: how tall the box is and how it ends.
+        integer("linesAbove", "Lines above", kGroupLayout, 3, 0, 12),
+        integer("linesBelow", "Lines below", kGroupLayout, 4, 0, 12),
+        integer("edgeFadePx", "Edge fade", kGroupLayout, 48, 0, 400, 4, "px"),
+        real("inactiveOpacity", "Other lines fade", kGroupLayout, 0.45, 0.0, 1.0),
+        real("pausedOpacity", "When paused", kGroupLayout, 0.55, 0.0, 1.0),
+
+        // Room the box keeps clear. The application raises these to cover
+        // the desktop's icon columns; the user can only ask for more.
+        integer("safeAreaLeftPx", "Keep clear: left", kGroupLayout, 0, 0, 2000, 8, "px"),
+        integer("safeAreaTopPx", "Keep clear: top", kGroupLayout, 0, 0, 2000, 8, "px"),
+        integer("safeAreaRightPx", "Keep clear: right", kGroupLayout, 0, 0, 2000, 8, "px"),
+        integer("safeAreaBottomPx", "Keep clear: bottom", kGroupLayout, 0, 0, 2000, 8, "px"),
+    };
+    return layer;
+}
+
+[[nodiscard]] StyleSchema buildSchema() {
+    StyleSchema schema;
+
+    schema.addGroup({QString::fromUtf8(kGroupPosition), QStringLiteral("Position")});
+    schema.addGroup({QString::fromUtf8(kGroupText), QStringLiteral("Text")});
+    schema.addGroup({QString::fromUtf8(kGroupColors), QStringLiteral("Colours")});
+    schema.addGroup({QString::fromUtf8(kGroupAnimation), QStringLiteral("Animation")});
+    schema.addGroup({QString::fromUtf8(kGroupLayout), QStringLiteral("Layout")});
+
+    // Bottom layer first, which is also the order the view draws them in.
+    schema.addLayer(backgroundLayer());
+    schema.addLayer(lyricsLayer());
+    return schema;
+}
+
+}  // namespace
+
+bool PropertySpec::isNumeric() const {
+    return type == PropertyType::Int || type == PropertyType::Real;
+}
+
+QVariant PropertySpec::coerce(const QVariant& value) const {
+    switch (type) {
+    case PropertyType::Bool:
+        // Only an actual boolean. Reading 1 or "yes" as true would mean a
+        // document could set a switch by accident.
+        if (value.typeId() != QMetaType::Bool) {
+            return {};
+        }
+        return value.toBool();
+
+    case PropertyType::Int:
+    case PropertyType::Real: {
+        if (value.typeId() != QMetaType::Int && value.typeId() != QMetaType::LongLong &&
+            value.typeId() != QMetaType::Double && value.typeId() != QMetaType::Float) {
+            return {};
+        }
+
+        const qreal held = std::clamp(value.toDouble(), minimum, maximum);
+        if (type == PropertyType::Int) {
+            return static_cast<int>(qRound(held));
+        }
+        return held;
+    }
+
+    case PropertyType::Color: {
+        if (value.typeId() == QMetaType::QColor) {
+            const QColor held = value.value<QColor>();
+            return held.isValid() ? QVariant::fromValue(held) : QVariant{};
+        }
+        if (value.typeId() != QMetaType::QString) {
+            return {};
+        }
+
+        // An unreadable colour is dropped rather than applied as black on
+        // black.
+        const QColor parsed = QColor::fromString(value.toString());
+        return parsed.isValid() ? QVariant::fromValue(parsed) : QVariant{};
+    }
+
+    case PropertyType::Enum:
+        if (value.typeId() != QMetaType::QString) {
+            return {};
+        }
+        // A name nobody declared would leave the view with nothing to do, so
+        // it is refused here rather than silently falling back later.
+        return options.contains(value.toString()) ? value.toString() : QVariant{};
+
+    case PropertyType::Text:
+        if (value.typeId() != QMetaType::QString) {
+            return {};
+        }
+        return value.toString();
+    }
+
+    return {};
+}
+
+const PropertySpec* LayerSchema::property(const QString& key) const {
+    const auto found = std::find_if(properties.cbegin(),
+                                    properties.cend(),
+                                    [&key](const PropertySpec& spec) { return spec.key == key; });
+    return found == properties.cend() ? nullptr : &*found;
+}
+
+QVariantMap LayerSchema::defaults() const {
+    QVariantMap values;
+    for (const PropertySpec& spec : properties) {
+        values.insert(spec.key, spec.defaultValue);
+    }
+    return values;
+}
+
+const QList<LayerSchema>& StyleSchema::layers() const {
+    return m_layers;
+}
+
+const LayerSchema* StyleSchema::layer(const QString& type) const {
+    const auto found = std::find_if(m_layers.cbegin(),
+                                    m_layers.cend(),
+                                    [&type](const LayerSchema& each) { return each.type == type; });
+    return found == m_layers.cend() ? nullptr : &*found;
+}
+
+const QList<GroupSpec>& StyleSchema::groups() const {
+    return m_groups;
+}
+
+QString StyleSchema::groupLabel(const QString& id) const {
+    const auto found = std::find_if(
+        m_groups.cbegin(), m_groups.cend(), [&id](const GroupSpec& each) { return each.id == id; });
+    return found == m_groups.cend() ? QString{} : found->label;
+}
+
+void StyleSchema::addLayer(LayerSchema layer) {
+    m_layers.append(std::move(layer));
+}
+
+void StyleSchema::addGroup(GroupSpec group) {
+    m_groups.append(std::move(group));
+}
+
+const StyleSchema& styleSchema() {
+    static const StyleSchema schema = buildSchema();
+    return schema;
+}
+
+}  // namespace lw::style

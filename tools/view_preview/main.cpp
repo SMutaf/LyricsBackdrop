@@ -13,8 +13,9 @@
 #include "state/local_socket_state_server.h"
 #include "state/local_socket_state_source.h"
 #include "state/lyrics_state_publisher.h"
+#include "style/style_migration.h"
+#include "style/style_model.h"
 #include "view/lyrics_view_model.h"
-#include "view/theme.h"
 #include "view/theme_loader.h"
 
 #include <QColor>
@@ -165,7 +166,9 @@ int main(int argc, char* argv[]) {
 
     lw::view::LyricsViewModel model(*source);
     if (!themeJson.isEmpty()) {
-        model.theme()->setFromJson(themeJson);
+        // Read whichever shape the file is in, so a theme written before the
+        // style document can still be looked at.
+        model.style()->setDocument(lw::style::readStyleOrLegacy(themeJson));
     }
     if (parser.isSet(wallpaperOption)) {
         model.setWallpaperUrl(
@@ -284,8 +287,8 @@ int main(int argc, char* argv[]) {
         });
     }
 
-    out() << QStringLiteral("Theme \"%1\". Close the window or press Ctrl+C to quit.")
-                 .arg(model.theme()->property("name").toString())
+    out() << QStringLiteral("Style \"%1\". Close the window or press Ctrl+C to quit.")
+                 .arg(model.style()->name())
           << Qt::endl;
 
     return QGuiApplication::exec();

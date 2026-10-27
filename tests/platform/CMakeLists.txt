@@ -33,4 +33,11 @@ if(WIN32)
         SOURCES tst_wallpaper_host.cpp
         LIBS lw::core lw::platform
     )
+
+    # The column arithmetic is tested on its own; the measuring itself asks
+    # the real shell, so what is checked there is that the answer is usable.
+    lw_add_test(tst_desktop_icon_area
+        SOURCES tst_desktop_icon_area.cpp
+        LIBS lw::core lw::platform
+    )
 endif()

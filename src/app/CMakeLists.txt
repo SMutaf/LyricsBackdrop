@@ -37,6 +37,7 @@ lw_add_module(app
         lw::notifications
         lw::platform
         lw::state
+        lw::style
         lw::view
 )
 

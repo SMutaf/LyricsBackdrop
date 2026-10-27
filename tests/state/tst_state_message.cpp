@@ -35,7 +35,7 @@ state::LyricsState makeState() {
     lyricsState.playbackState = core::PlaybackState::Playing;
     lyricsState.statusMessage = QStringLiteral("No lyrics found");
     lyricsState.statusTags = {QStringLiteral("not synced"), QStringLiteral("timing may be off")};
-    lyricsState.theme = QJsonObject{{QStringLiteral("name"), QStringLiteral("placeholder")},
+    lyricsState.style = QJsonObject{{QStringLiteral("name"), QStringLiteral("placeholder")},
                                     {QStringLiteral("fontSize"), 32}};
     lyricsState.lyricsVisible = false;
     return lyricsState;
@@ -139,7 +139,7 @@ void TestStateMessage::fieldMessagesCarryOnlyTheirField_data() {
     QTest::newRow("active line") << state::StateField::ActiveLine << MessageType::ActiveLine;
     QTest::newRow("playback") << state::StateField::Playback << MessageType::Playback;
     QTest::newRow("status") << state::StateField::Status << MessageType::Status;
-    QTest::newRow("theme") << state::StateField::Theme << MessageType::Theme;
+    QTest::newRow("style") << state::StateField::Style << MessageType::Style;
     QTest::newRow("visibility") << state::StateField::Visibility << MessageType::Visibility;
 }
 
@@ -173,7 +173,7 @@ void TestStateMessage::everyFieldHasAMessageAndBack() {
                                           state::StateField::ActiveLine,
                                           state::StateField::Playback,
                                           state::StateField::Status,
-                                          state::StateField::Theme,
+                                          state::StateField::Style,
                                           state::StateField::Visibility}) {
         QVERIFY(state::applyMessage(state::messageForField(field, full), rebuilt));
     }

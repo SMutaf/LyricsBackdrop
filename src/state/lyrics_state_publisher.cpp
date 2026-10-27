@@ -54,13 +54,13 @@ void LyricsStatePublisher::setStatus(const QString& message, const QStringList& 
     announce(StateField::Status);
 }
 
-void LyricsStatePublisher::setTheme(const QJsonObject& theme) {
-    if (m_state.theme == theme) {
+void LyricsStatePublisher::setStyle(const QJsonObject& style) {
+    if (m_state.style == style) {
         return;
     }
 
-    m_state.theme = theme;
-    announce(StateField::Theme);
+    m_state.style = style;
+    announce(StateField::Style);
 }
 
 void LyricsStatePublisher::setLyricsVisible(bool visible) {

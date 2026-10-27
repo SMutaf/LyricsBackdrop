@@ -24,6 +24,9 @@
 #include "platform/wallpaper_host_factory.h"
 #include "state/in_process_state_source.h"
 #include "state/local_socket_state_server.h"
+#include "style/property_schema.h"
+#include "style/style_document.h"
+#include "style/style_migration.h"
 #include "view/lyrics_view_model.h"
 
 #include <QCoreApplication>
@@ -31,29 +34,43 @@
 #include <QGuiApplication>
 #include <QJsonObject>
 #include <QLoggingCategory>
+#include <QMargins>
 #include <QScreen>
 #include <QStandardPaths>
+
+#include <utility>
 
 namespace lw::app {
 namespace {
 
 Q_LOGGING_CATEGORY(logApp, "lw.app")
 
-// Merges the user's adjustments over a theme file. A setting the user never
-// touched is absent from the overrides, so the theme's own value survives.
-[[nodiscard]] QJsonObject mergeTheme(const QJsonObject& theme, const QJsonObject& overrides) {
-    QJsonObject merged = theme;
+// Raises the room the lyrics keep clear to cover what the desktop needs.
+//
+// The user may ask for more space than the icons take, never less: the point
+// of the measurement is that words over a column of file names are unreadable
+// whatever the style says.
+void raiseSafeArea(style::StyleDocument& document, const QMargins& needed) {
+    const QString lyrics = QString::fromUtf8(style::kLyricsLayerId);
 
-    for (auto section = overrides.constBegin(); section != overrides.constEnd(); ++section) {
-        QJsonObject target = merged.value(section.key()).toObject();
-        const QJsonObject source = section.value().toObject();
-        for (auto entry = source.constBegin(); entry != source.constEnd(); ++entry) {
-            target.insert(entry.key(), entry.value());
+    const std::pair<const char*, int> edges[] = {
+        {"safeAreaLeftPx", needed.left()},
+        {"safeAreaTopPx", needed.top()},
+        {"safeAreaRightPx", needed.right()},
+        {"safeAreaBottomPx", needed.bottom()},
+    };
+
+    for (const auto& [key, needs] : edges) {
+        if (needs <= 0) {
+            continue;
         }
-        merged.insert(section.key(), target);
-    }
 
-    return merged;
+        const QString name = QString::fromUtf8(key);
+        const int chosen = document.value(lyrics, name).toInt();
+        if (needs > chosen) {
+            document.setValue(lyrics, name, needs);
+        }
+    }
 }
 
 [[nodiscard]] QString cachePath() {
@@ -89,6 +106,12 @@ bool Application::start() {
     buildLyrics();
     buildNotifications();
     buildView();
+
+    // After the view, because the wallpaper host is what knows how much room
+    // the desktop icons need.
+    if (!m_settings.hasStyle()) {
+        buildFirstStyle();
+    }
 
     applySettings();
 
@@ -262,6 +285,13 @@ void Application::buildView() {
                 this,
                 &Application::onSystemResumed);
 
+        // Words over a column of file names are unreadable, so the room the
+        // icons take is measured and the lyrics are laid out without it.
+        connect(m_wallpaperHost.get(),
+                &platform::IWallpaperHost::safeAreaChanged,
+                this,
+                &Application::applyStyle);
+
         m_publisher.setDesktopVisible(m_wallpaperHost->isDesktopVisible());
         connect(m_wallpaperHost.get(),
                 &platform::IWallpaperHost::desktopVisibleChanged,
@@ -303,7 +333,7 @@ void Application::applySettings() {
         m_desktopView->setScreen(chosen);
     }
 
-    applyTheme();
+    applyStyle();
 
     // Written as it changes rather than on exit, so a crash or a power cut
     // does not lose what the user just chose.
@@ -311,13 +341,36 @@ void Application::applySettings() {
     Q_UNUSED(saved)
 }
 
-void Application::applyTheme() {
+// The first document, for a first run or for settings written before the
+// style editor existed. This is the only place that can build it: the theme
+// the user had chosen is a file, and the loader that finds it lives here.
+void Application::buildFirstStyle() {
     const QString name = m_settings.themeName().isEmpty()
                              ? QString::fromUtf8(view::ThemeLoader::kDefaultThemeName)
                              : m_settings.themeName();
 
-    const QJsonObject theme = m_themeLoader.loadByName(name);
-    m_publisher.setTheme(mergeTheme(theme, m_settings.themeOverrides()));
+    QStringList problems;
+    style::StyleDocument document =
+        style::readStyleOrLegacy(m_themeLoader.loadByName(name), &problems);
+    for (const QString& problem : problems) {
+        qCInfo(logApp) << "theme" << name << ":" << problem;
+    }
+
+    // Whatever the user had adjusted on top of that theme in the old settings
+    // window, so that their text size and alignment survive the move.
+    style::applyLegacyAppearance(document, m_settings.legacyAppearance());
+
+    m_settings.setStyle(document);
+}
+
+void Application::applyStyle() {
+    style::StyleDocument document = m_settings.style();
+
+    if (m_wallpaperHost != nullptr) {
+        raiseSafeArea(document, m_wallpaperHost->safeAreaMargins());
+    }
+
+    m_publisher.setStyle(document.toJson());
 }
 
 void Application::onTrackChanged(const core::TrackInfo& track) {
@@ -388,8 +441,7 @@ void Application::showSettings() {
     // nothing until they do.
     static std::unique_ptr<SettingsWindow> window;
     if (!window) {
-        window = std::make_unique<SettingsWindow>(
-            m_settings, m_autostart.get(), m_themeLoader.availableThemes());
+        window = std::make_unique<SettingsWindow>(m_settings, m_autostart.get());
         connect(window.get(), &SettingsWindow::clearCacheRequested, this, &Application::clearCache);
     }
 

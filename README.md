@@ -15,9 +15,9 @@ designed to do almost nothing while no lyric line is changing.
 
 ![The lyrics scrolling over a wallpaper](docs/images/lyrics-default.png)
 
-The look is a theme, which is a JSON file. The same song with a theme that
-moves the words to the side, changes the colour and shows more of what is
-coming:
+The look is a style document: a layered scene described in JSON, which a
+theme is a saved copy of. The same song with the words moved to the side, in
+another colour, showing more of what is coming:
 
 ![The same lyrics with a different theme](docs/images/lyrics-sidebar.png)
 
@@ -105,11 +105,12 @@ src/classifier  Music vs. non-music classification, MusicBrainz client
 src/notifications  Notification service and sinks
 src/state       Lyrics state stream contract and transports
 src/platform    Windows, Linux and KDE specific backends
-src/view        QML lyrics view and themes
+src/style       The style document: property schema, layers, migration
+src/view        QML lyrics view
 src/app         Composition root, tray icon, settings
 tests/          Qt Test suite, mirroring src/
 tools/          Developer debug tools, not part of the application
-themes/         Theme definitions as JSON data
+themes/         Saved style documents as JSON data
 packaging/      Files an installed copy needs, such as the launcher entry
 docs/           Architecture, packaging and the KDE plugin
 ```
@@ -256,7 +257,8 @@ for what it cannot do yet.
 [docs/architecture.md](docs/architecture.md) describes the shape of it and why
 the seams are where they are: why the view is given nothing but a struct, why
 the engine schedules instead of ticking, why the cache wraps the lyrics
-sources rather than joining them, and what each platform does differently.
+sources rather than joining them, why the words live in a box of their own,
+and what each platform does differently.
 
 ## Installing
 
@@ -300,6 +302,11 @@ directory automatically.
 14. **Manual search and version picker** — choosing a version by hand *(done)*
 15. **Polish** — documentation and packaging notes *(done)*
 16. **Several lyrics sources at once** — parallel lookup, best answer wins *(done)*
+17. **Visual style editor** — the look as a layered document, edited live
+    1. Document, schema, migration, the view rendering it, the bounded lyrics box *(done)*
+    2. Editor window: category panel, live preview, generated controls, undo
+    3. Categories and controls: position, text, colours, animation, layout
+    4. Presets and themes: preset cards, saving, import and export
 
 ## License
 

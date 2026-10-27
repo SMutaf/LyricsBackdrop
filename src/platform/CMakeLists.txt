@@ -28,6 +28,8 @@ if(WIN32)
         windows/autostart_windows.cpp
         windows/desktop_hierarchy.h
         windows/desktop_hierarchy.cpp
+        windows/desktop_icon_area.h
+        windows/desktop_icon_area.cpp
         windows/windows_shell_watcher.h
         windows/windows_shell_watcher.cpp
         windows/windows_wallpaper_reader.h

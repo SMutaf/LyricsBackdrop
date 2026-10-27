@@ -83,11 +83,11 @@ public:
                              order.append(QStringLiteral("status"));
                          });
         QObject::connect(&source,
-                         &state::ILyricsStateSource::themeChanged,
+                         &state::ILyricsStateSource::styleChanged,
                          &source,
-                         [this](const QJsonObject& theme) {
-                             themes.append(theme);
-                             order.append(QStringLiteral("theme"));
+                         [this](const QJsonObject& style) {
+                             styles.append(style);
+                             order.append(QStringLiteral("style"));
                          });
         QObject::connect(&source,
                          &state::ILyricsStateSource::lyricsVisibilityChanged,
@@ -111,7 +111,7 @@ public:
     QList<core::PlaybackState> playbackStates;
     QStringList statusMessages;
     QList<QStringList> statusTags;
-    QList<QJsonObject> themes;
+    QList<QJsonObject> styles;
     QList<bool> visibilities;
     QList<state::LyricsState> snapshots;
     QStringList order;
@@ -169,7 +169,7 @@ void TestStateTransports::publisherReportsEachChangeOnce() {
     m_publisher->setActiveLineIndex(1);
     m_publisher->setPlaybackState(core::PlaybackState::Playing);
     m_publisher->setStatus(QStringLiteral("No lyrics found"), {QStringLiteral("not synced")});
-    m_publisher->setTheme(QJsonObject{{QStringLiteral("name"), QStringLiteral("placeholder")}});
+    m_publisher->setStyle(QJsonObject{{QStringLiteral("name"), QStringLiteral("placeholder")}});
     m_publisher->setLyricsVisible(false);
 
     QCOMPARE(spy.count(), 7);
@@ -235,7 +235,7 @@ void TestStateTransports::inProcessSourceReportsEveryField() {
     m_publisher->setActiveLineIndex(1);
     m_publisher->setPlaybackState(core::PlaybackState::Playing);
     m_publisher->setStatus(QStringLiteral("No lyrics found"), {QStringLiteral("not synced")});
-    m_publisher->setTheme(QJsonObject{{QStringLiteral("fontSize"), 32}});
+    m_publisher->setStyle(QJsonObject{{QStringLiteral("fontSize"), 32}});
     m_publisher->setLyricsVisible(false);
 
     QCOMPARE(recorder.tracks.size(), 1);
@@ -244,7 +244,7 @@ void TestStateTransports::inProcessSourceReportsEveryField() {
     QCOMPARE(recorder.lines, QList<int>({1}));
     QCOMPARE(recorder.playbackStates.size(), 1);
     QCOMPARE(recorder.statusMessages, QStringList({QStringLiteral("No lyrics found")}));
-    QCOMPARE(recorder.themes.size(), 1);
+    QCOMPARE(recorder.styles.size(), 1);
     QCOMPARE(recorder.visibilities, QList<bool>({false}));
 }
 
@@ -329,7 +329,7 @@ void TestStateTransports::socketSourceCarriesTheWholeStateFaithfully() {
     }));
     m_publisher->setStatus(QStringLiteral("No lyrics found"),
                            {QStringLiteral("not synced"), QStringLiteral("timing may be off")});
-    m_publisher->setTheme(QJsonObject{{QStringLiteral("name"), QStringLiteral("placeholder")},
+    m_publisher->setStyle(QJsonObject{{QStringLiteral("name"), QStringLiteral("placeholder")},
                                       {QStringLiteral("fontSize"), 32}});
     m_publisher->setLyricsVisible(false);
 
@@ -339,7 +339,7 @@ void TestStateTransports::socketSourceCarriesTheWholeStateFaithfully() {
     QCOMPARE(source.state().document.lines().at(1).text, QStringLiteral("[Second] line"));
     QVERIFY(source.state().document.lines().at(2).text.isEmpty());
     QCOMPARE(source.state().statusTags.size(), 2);
-    QCOMPARE(source.state().theme.value(QStringLiteral("fontSize")).toInt(), 32);
+    QCOMPARE(source.state().style.value(QStringLiteral("fontSize")).toInt(), 32);
 }
 
 void TestStateTransports::socketSourceReportsLosingTheApplication() {

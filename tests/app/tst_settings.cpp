@@ -1,4 +1,5 @@
 #include "app/settings.h"
+#include "style/style_document.h"
 
 #include <QDir>
 #include <QFile>
@@ -11,6 +12,22 @@
 #include <QTest>
 
 using lw::app::Settings;
+using lw::style::StyleDocument;
+
+namespace {
+
+const QString kLyrics = QStringLiteral("lyrics");
+
+// A document that differs from the defaults in one visible way, so that a
+// value lost on the way through a file shows up as the default.
+[[nodiscard]] StyleDocument documentWithABiggerFont() {
+    StyleDocument document = StyleDocument::defaults();
+    document.setName(QStringLiteral("Placeholder"));
+    document.setValue(kLyrics, QStringLiteral("fontSizePx"), 52);
+    return document;
+}
+
+}  // namespace
 
 namespace {
 
@@ -44,9 +61,7 @@ private slots:
     void reportsEveryChange();
     void reportsNothingWhenSettingWhatIsAlreadySet();
 
-    void clampsValuesOutOfRange_data();
-    void clampsValuesOutOfRange();
-    void refusesAnUnknownAlignment();
+    void clampsTheOffsetToACorrection();
     void keepsMutedArtistsTidy();
     void everyLyricsSourceStartsOn();
     void turnsALyricsSourceOffAndOnAgain();
@@ -61,8 +76,11 @@ private slots:
     void readsAFileFromANewerVersionWithoutChangingIt();
     void writesTheSchemaVersion();
 
-    void offersOnlyWhatTheUserSetAsThemeOverrides();
-    void offersNoOverridesWhenNothingWasSet();
+    void startsWithNoStyleOfItsOwn();
+    void keepsTheStyleDocumentThroughARoundTrip();
+    void offersAVersionOneFilesAppearanceForTheMigration();
+    void forgetsTheOldAppearanceOnceThereIsADocument();
+    void readsAStyleWrittenInTheOldThemeShape();
 
     void keepsSettingsAwayFromTheCache();
 
@@ -81,7 +99,7 @@ void TestSettings::startsOnTheDefaults() {
     const Settings settings;
 
     QVERIFY(settings.themeName().isEmpty());
-    QCOMPARE(settings.fontSizePx(), 0);
+    QCOMPARE(settings.style(), StyleDocument::defaults());
     QCOMPARE(settings.manualOffsetMs(), 0);
     QVERIFY(settings.preferredPlayer().isEmpty());
     QVERIFY(settings.notificationsEnabled());
@@ -107,10 +125,7 @@ void TestSettings::survivesARoundTrip() {
     QVERIFY(original.load(m_path));
 
     original.setThemeName(QStringLiteral("placeholder"));
-    original.setFontSizePx(48);
-    original.setHorizontalAlignment(QStringLiteral("left"));
-    original.setLinesAbove(1);
-    original.setLinesBelow(6);
+    original.setStyle(documentWithABiggerFont());
     original.setManualOffsetMs(-250);
     original.setPreferredPlayer(QStringLiteral("org.mpris.MediaPlayer2.placeholder"));
     original.setLyricsSourceEnabled(QStringLiteral("netease"), false);
@@ -127,10 +142,7 @@ void TestSettings::survivesARoundTrip() {
     QVERIFY(restored.load(m_path));
 
     QCOMPARE(restored.themeName(), QStringLiteral("placeholder"));
-    QCOMPARE(restored.fontSizePx(), 48);
-    QCOMPARE(restored.horizontalAlignment(), QStringLiteral("left"));
-    QCOMPARE(restored.linesAbove(), 1);
-    QCOMPARE(restored.linesBelow(), 6);
+    QCOMPARE(restored.style(), documentWithABiggerFont());
     QCOMPARE(restored.manualOffsetMs(), -250);
     QCOMPARE(restored.preferredPlayer(), QStringLiteral("org.mpris.MediaPlayer2.placeholder"));
     QVERIFY(!restored.isLyricsSourceEnabled(QStringLiteral("netease")));
@@ -151,7 +163,7 @@ void TestSettings::reportsEveryChange() {
     // The settings window has no save button, so every change has to be
     // reported as it is made.
     settings.setThemeName(QStringLiteral("placeholder"));
-    settings.setFontSizePx(48);
+    settings.setStyle(documentWithABiggerFont());
     settings.setManualOffsetMs(300);
 
     QCOMPARE(spy.count(), 3);
@@ -159,32 +171,18 @@ void TestSettings::reportsEveryChange() {
 
 void TestSettings::reportsNothingWhenSettingWhatIsAlreadySet() {
     Settings settings;
-    settings.setFontSizePx(48);
+    settings.setStyle(documentWithABiggerFont());
 
     QSignalSpy spy(&settings, &Settings::changed);
-    settings.setFontSizePx(48);
+    settings.setStyle(documentWithABiggerFont());
     settings.setThemeName(QString{});
     settings.setNotificationsEnabled(true);
 
     QCOMPARE(spy.count(), 0);
 }
 
-void TestSettings::clampsValuesOutOfRange_data() {
-    QTest::addColumn<int>("fontSize");
-    QTest::addColumn<int>("expectedFontSize");
-
-    QTest::newRow("far too large") << 100000 << 400;
-    QTest::newRow("negative") << -20 << 0;
-    QTest::newRow("in range") << 48 << 48;
-}
-
-void TestSettings::clampsValuesOutOfRange() {
-    QFETCH(int, fontSize);
-    QFETCH(int, expectedFontSize);
-
+void TestSettings::clampsTheOffsetToACorrection() {
     Settings settings;
-    settings.setFontSizePx(fontSize);
-    QCOMPARE(settings.fontSizePx(), expectedFontSize);
 
     // Beyond a few seconds an offset stops being a correction and starts
     // being a different song.
@@ -192,16 +190,6 @@ void TestSettings::clampsValuesOutOfRange() {
     QCOMPARE(settings.manualOffsetMs(), 10000);
     settings.setManualOffsetMs(-99999999);
     QCOMPARE(settings.manualOffsetMs(), -10000);
-}
-
-void TestSettings::refusesAnUnknownAlignment() {
-    Settings settings;
-    settings.setHorizontalAlignment(QStringLiteral("left"));
-    settings.setHorizontalAlignment(QStringLiteral("diagonal"));
-
-    // Empty means the theme decides, which is the right fallback for a value
-    // nothing can draw.
-    QVERIFY(settings.horizontalAlignment().isEmpty());
 }
 
 void TestSettings::keepsMutedArtistsTidy() {
@@ -283,16 +271,20 @@ void TestSettings::reportsNothingWhenASourceIsAlreadyInThatState() {
 }
 
 void TestSettings::readsAFileWrittenByThisVersion() {
-    const QByteArray contents = QByteArrayLiteral(
-        R"({"schemaVersion":1,"appearance":{"theme":"placeholder","fontSizePx":40},)"
-        R"("sync":{"manualOffsetMs":500},"general":{"startOnLogin":true}})");
+    const QByteArray contents =
+        QByteArrayLiteral(R"({"schemaVersion":2,"appearance":{"theme":"placeholder"},)"
+                          R"("style":{"schemaVersion":1,"name":"Placeholder","layers":[)"
+                          R"({"id":"background","type":"background","properties":{}},)"
+                          R"({"id":"lyrics","type":"lyrics","properties":{"fontSizePx":52}}]},)"
+                          R"("sync":{"manualOffsetMs":500},"general":{"startOnLogin":true}})");
     QVERIFY(writeFile(m_path, contents));
 
     Settings settings;
     QVERIFY(settings.load(m_path));
     QVERIFY(!settings.isReadOnly());
     QCOMPARE(settings.themeName(), QStringLiteral("placeholder"));
-    QCOMPARE(settings.fontSizePx(), 40);
+    QVERIFY(settings.hasStyle());
+    QCOMPARE(settings.style(), documentWithABiggerFont());
     QCOMPARE(settings.manualOffsetMs(), 500);
     QVERIFY(settings.startOnLogin());
 
@@ -307,7 +299,7 @@ void TestSettings::survivesABrokenFile() {
     QVERIFY(!settings.load(m_path));
 
     // Unusable settings are not a reason to start without any.
-    QCOMPARE(settings.fontSizePx(), 0);
+    QCOMPARE(settings.style(), StyleDocument::defaults());
     QVERIFY(settings.notificationsEnabled());
 }
 
@@ -318,7 +310,7 @@ void TestSettings::doesNotOverwriteABrokenFile() {
     Settings settings;
     QVERIFY(!settings.load(m_path));
 
-    settings.setFontSizePx(48);
+    settings.setStyle(documentWithABiggerFont());
     QVERIFY(!settings.save());
 
     // Kept as it is, so it can be looked at rather than replaced by defaults
@@ -328,7 +320,7 @@ void TestSettings::doesNotOverwriteABrokenFile() {
 
 void TestSettings::readsAFileFromANewerVersionWithoutChangingIt() {
     const QByteArray newer =
-        QByteArrayLiteral(R"({"schemaVersion":99,"appearance":{"fontSizePx":60},)"
+        QByteArrayLiteral(R"({"schemaVersion":99,"appearance":{"theme":"placeholder"},)"
                           R"("somethingNew":{"value":true}})");
     QVERIFY(writeFile(m_path, newer));
 
@@ -336,12 +328,12 @@ void TestSettings::readsAFileFromANewerVersionWithoutChangingIt() {
     QVERIFY(settings.load(m_path));
 
     // What can be read is read.
-    QCOMPARE(settings.fontSizePx(), 60);
+    QCOMPARE(settings.themeName(), QStringLiteral("placeholder"));
 
     // But writing would quietly discard whatever this build cannot read,
     // which is what a user who went back a version would least expect.
     QVERIFY(settings.isReadOnly());
-    settings.setFontSizePx(20);
+    settings.setStyle(documentWithABiggerFont());
     QVERIFY(!settings.save());
     QCOMPARE(readFile(m_path), newer);
 }
@@ -355,28 +347,88 @@ void TestSettings::writesTheSchemaVersion() {
     QCOMPARE(written.value(QStringLiteral("schemaVersion")).toInt(), Settings::kSchemaVersion);
 }
 
-void TestSettings::offersOnlyWhatTheUserSetAsThemeOverrides() {
+void TestSettings::startsWithNoStyleOfItsOwn() {
     Settings settings;
-    settings.setFontSizePx(48);
-    settings.setLinesAbove(2);
+    QVERIFY(settings.load(m_path));
 
-    const QJsonObject overrides = settings.themeOverrides();
-    QCOMPARE(
-        overrides.value(QStringLiteral("font")).toObject().value(QStringLiteral("sizePx")).toInt(),
-        48);
-
-    const QJsonObject layout = overrides.value(QStringLiteral("layout")).toObject();
-    QCOMPARE(layout.value(QStringLiteral("linesAbove")).toInt(), 2);
-
-    // Untouched settings are absent, so the theme's own values survive the
-    // merge rather than being replaced by zeroes.
-    QVERIFY(!layout.contains(QStringLiteral("linesBelow")));
-    QVERIFY(!layout.contains(QStringLiteral("horizontalAlignment")));
+    // A first run has no document yet. Saying so is what sends the
+    // application off to build the first one out of the theme it finds, which
+    // is the only thing that can: the theme is a file, and nothing here knows
+    // where the files are.
+    QVERIFY(!settings.hasStyle());
+    QCOMPARE(settings.style(), StyleDocument::defaults());
 }
 
-void TestSettings::offersNoOverridesWhenNothingWasSet() {
-    const Settings settings;
-    QVERIFY(settings.themeOverrides().isEmpty());
+void TestSettings::keepsTheStyleDocumentThroughARoundTrip() {
+    Settings original;
+    QVERIFY(original.load(m_path));
+    original.setStyle(documentWithABiggerFont());
+    QVERIFY(original.save());
+
+    Settings restored;
+    QVERIFY(restored.load(m_path));
+
+    QVERIFY(restored.hasStyle());
+    QCOMPARE(restored.style(), documentWithABiggerFont());
+    QCOMPARE(restored.style().name(), QStringLiteral("Placeholder"));
+}
+
+void TestSettings::offersAVersionOneFilesAppearanceForTheMigration() {
+    const QByteArray version1 = QByteArrayLiteral(
+        R"({"schemaVersion":1,"appearance":{"theme":"placeholder","fontSizePx":60,)"
+        R"("horizontalAlignment":"right","linesAbove":2,"linesBelow":0},)"
+        R"("sync":{"manualOffsetMs":500}})");
+    QVERIFY(writeFile(m_path, version1));
+
+    Settings settings;
+    QVERIFY(settings.load(m_path));
+
+    // Version 1 kept the look in five appearance settings. They are handed
+    // over whole rather than read here, because what they mean in a document
+    // depends on the theme they were adjustments to.
+    QVERIFY(!settings.hasStyle());
+    QCOMPARE(settings.themeName(), QStringLiteral("placeholder"));
+
+    const QJsonObject appearance = settings.legacyAppearance();
+    QCOMPARE(appearance.value(QStringLiteral("fontSizePx")).toInt(), 60);
+    QCOMPARE(appearance.value(QStringLiteral("horizontalAlignment")).toString(),
+             QStringLiteral("right"));
+    QCOMPARE(appearance.value(QStringLiteral("linesAbove")).toInt(), 2);
+
+    // Everything that was not about the look is read as it always was.
+    QCOMPARE(settings.manualOffsetMs(), 500);
+    QVERIFY(!settings.isReadOnly());
+}
+
+void TestSettings::forgetsTheOldAppearanceOnceThereIsADocument() {
+    const QByteArray version1 =
+        QByteArrayLiteral(R"({"schemaVersion":1,"appearance":{"fontSizePx":60}})");
+    QVERIFY(writeFile(m_path, version1));
+
+    Settings settings;
+    QVERIFY(settings.load(m_path));
+    QVERIFY(!settings.legacyAppearance().isEmpty());
+
+    settings.setStyle(documentWithABiggerFont());
+
+    // Applied once. A second application would overwrite whatever the user
+    // has since chosen in the editor with what they chose before the move.
+    QVERIFY(settings.hasStyle());
+    QVERIFY(settings.legacyAppearance().isEmpty());
+}
+
+void TestSettings::readsAStyleWrittenInTheOldThemeShape() {
+    const QByteArray contents = QByteArrayLiteral(
+        R"({"schemaVersion":2,"style":{"name":"Placeholder","font":{"sizePx":52}}})");
+    QVERIFY(writeFile(m_path, contents));
+
+    Settings settings;
+    QVERIFY(settings.load(m_path));
+
+    // Either shape is read, so a document hand-edited into the old sections
+    // still works rather than silently going back to the defaults.
+    QVERIFY(settings.hasStyle());
+    QCOMPARE(settings.style(), documentWithABiggerFont());
 }
 
 void TestSettings::keepsSettingsAwayFromTheCache() {

@@ -1,5 +1,7 @@
 #include "app/settings.h"
 
+#include "style/style_migration.h"
+
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -19,30 +21,14 @@ Q_LOGGING_CATEGORY(logSettings, "lw.app.settings")
 
 const QString kVersionKey = QStringLiteral("schemaVersion");
 
-const QStringList& alignments() {
-    static const QStringList values = {
-        QStringLiteral("left"),
-        QStringLiteral("center"),
-        QStringLiteral("right"),
-    };
-    return values;
-}
-
-// Settings files are written by hand often enough that a value out of range
-// should look odd rather than break anything.
-[[nodiscard]] int readInt(
-    const QJsonObject& object, const QString& key, int fallback, int minimum, int maximum) {
-    const QJsonValue value = object.value(key);
-    if (!value.isDouble()) {
-        return fallback;
-    }
-    return std::clamp(value.toInt(fallback), minimum, maximum);
-}
-
-// Carries a file forward from the version it was written at. There is only
-// one version so far, so this does nothing yet; it exists so that the first
-// change has an obvious place to go, rather than being bolted on later.
-void migrate(QJsonObject& object, int fromVersion) {
+// Carries a file forward from the version it was written at.
+//
+// Nothing is rewritten here. Version 1 kept the look in five appearance
+// settings and version 2 keeps it in a style document, and the appearance
+// section is read either way: a file with no document is recognised by not
+// having one, and the section it does have is what the first document is
+// built from.
+void migrate(const QJsonObject& object, int fromVersion) {
     Q_UNUSED(object)
 
     if (fromVersion < Settings::kSchemaVersion) {
@@ -161,10 +147,6 @@ bool Settings::saveTo(const QString& filePath) const {
 QJsonObject Settings::toJson() const {
     QJsonObject appearance;
     appearance.insert(QStringLiteral("theme"), m_themeName);
-    appearance.insert(QStringLiteral("fontSizePx"), m_fontSizePx);
-    appearance.insert(QStringLiteral("horizontalAlignment"), m_horizontalAlignment);
-    appearance.insert(QStringLiteral("linesAbove"), m_linesAbove);
-    appearance.insert(QStringLiteral("linesBelow"), m_linesBelow);
 
     QJsonObject sync;
     sync.insert(QStringLiteral("manualOffsetMs"), static_cast<double>(m_manualOffsetMs));
@@ -198,6 +180,7 @@ QJsonObject Settings::toJson() const {
     QJsonObject object;
     object.insert(kVersionKey, kSchemaVersion);
     object.insert(QStringLiteral("appearance"), appearance);
+    object.insert(QStringLiteral("style"), m_style.toJson());
     object.insert(QStringLiteral("sync"), sync);
     object.insert(QStringLiteral("sources"), sources);
     object.insert(QStringLiteral("notifications"), notifications);
@@ -209,12 +192,25 @@ QJsonObject Settings::toJson() const {
 void Settings::fromJson(const QJsonObject& object) {
     const QJsonObject appearance = object.value(QStringLiteral("appearance")).toObject();
     m_themeName = appearance.value(QStringLiteral("theme")).toString();
-    m_fontSizePx = readInt(appearance, QStringLiteral("fontSizePx"), 0, 0, 400);
-    m_linesAbove = readInt(appearance, QStringLiteral("linesAbove"), -1, -1, 12);
-    m_linesBelow = readInt(appearance, QStringLiteral("linesBelow"), -1, -1, 12);
 
-    const QString alignment = appearance.value(QStringLiteral("horizontalAlignment")).toString();
-    m_horizontalAlignment = alignments().contains(alignment) ? alignment : QString{};
+    const QJsonValue style = object.value(QStringLiteral("style"));
+    m_hasStyle = style.isObject();
+
+    if (m_hasStyle) {
+        QStringList problems;
+        m_style = style::readStyleOrLegacy(style.toObject(), &problems);
+        for (const QString& problem : problems) {
+            qCWarning(logSettings) << "style document:" << problem;
+        }
+        m_legacyAppearance = {};
+    } else {
+        // Either a first run or a file from before the document existed. The
+        // appearance section is kept so that whoever composes the application
+        // can build the first document out of it together with the theme file
+        // the user had chosen.
+        m_style = style::StyleDocument::defaults();
+        m_legacyAppearance = appearance;
+    }
 
     const QJsonObject sync = object.value(QStringLiteral("sync")).toObject();
     m_manualOffsetMs =
@@ -256,35 +252,6 @@ void Settings::fromJson(const QJsonObject& object) {
     emit changed();
 }
 
-QJsonObject Settings::themeOverrides() const {
-    // Only what the user actually set. Anything left alone is absent, so the
-    // theme's own value survives the merge.
-    QJsonObject font;
-    if (m_fontSizePx > 0) {
-        font.insert(QStringLiteral("sizePx"), m_fontSizePx);
-    }
-
-    QJsonObject layout;
-    if (!m_horizontalAlignment.isEmpty()) {
-        layout.insert(QStringLiteral("horizontalAlignment"), m_horizontalAlignment);
-    }
-    if (m_linesAbove >= 0) {
-        layout.insert(QStringLiteral("linesAbove"), m_linesAbove);
-    }
-    if (m_linesBelow >= 0) {
-        layout.insert(QStringLiteral("linesBelow"), m_linesBelow);
-    }
-
-    QJsonObject overrides;
-    if (!font.isEmpty()) {
-        overrides.insert(QStringLiteral("font"), font);
-    }
-    if (!layout.isEmpty()) {
-        overrides.insert(QStringLiteral("layout"), layout);
-    }
-    return overrides;
-}
-
 QString Settings::themeName() const {
     return m_themeName;
 }
@@ -293,36 +260,31 @@ void Settings::setThemeName(const QString& name) {
     assign(m_themeName, name);
 }
 
-int Settings::fontSizePx() const {
-    return m_fontSizePx;
+const style::StyleDocument& Settings::style() const {
+    return m_style;
 }
 
-void Settings::setFontSizePx(int sizePx) {
-    assign(m_fontSizePx, std::clamp(sizePx, 0, 400));
+void Settings::setStyle(const style::StyleDocument& document) {
+    if (m_style == document && m_hasStyle) {
+        return;
+    }
+
+    m_style = document;
+
+    // Once there is a document, the old appearance settings have nothing left
+    // to say and must not be applied a second time.
+    m_hasStyle = true;
+    m_legacyAppearance = {};
+
+    emit changed();
 }
 
-QString Settings::horizontalAlignment() const {
-    return m_horizontalAlignment;
+bool Settings::hasStyle() const {
+    return m_hasStyle;
 }
 
-void Settings::setHorizontalAlignment(const QString& alignment) {
-    assign(m_horizontalAlignment, alignments().contains(alignment) ? alignment : QString{});
-}
-
-int Settings::linesAbove() const {
-    return m_linesAbove;
-}
-
-void Settings::setLinesAbove(int lines) {
-    assign(m_linesAbove, std::clamp(lines, -1, 12));
-}
-
-int Settings::linesBelow() const {
-    return m_linesBelow;
-}
-
-void Settings::setLinesBelow(int lines) {
-    assign(m_linesBelow, std::clamp(lines, -1, 12));
+QJsonObject Settings::legacyAppearance() const {
+    return m_legacyAppearance;
 }
 
 qint64 Settings::manualOffsetMs() const {

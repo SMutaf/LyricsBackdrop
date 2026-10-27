@@ -1,7 +1,8 @@
 #pragma once
 
 #include "core/enums.h"
-#include "view/theme.h"
+#include "core/i_rhythm_source.h"
+#include "style/style_model.h"
 
 #include <QColor>
 #include <QObject>
@@ -18,10 +19,10 @@ namespace lw::view {
 // What the QML reads.
 //
 // It turns the state stream into plain properties, and that is all it does:
-// no decisions about what to show, which belong to the theme and the QML, and
-// no knowledge of where the state came from. The view behaves identically
-// whether the application is in this process or at the other end of a socket,
-// because this is the only thing it ever talks to.
+// no decisions about what to show, which belong to the style document and the
+// QML, and no knowledge of where the state came from. The view behaves
+// identically whether the application is in this process or at the other end
+// of a socket, because this is the only thing it ever talks to.
 class LyricsViewModel : public QObject {
     Q_OBJECT
 
@@ -30,6 +31,11 @@ class LyricsViewModel : public QObject {
 
     // The lines as text, which is all the view draws. Timestamps stay behind:
     // deciding which line is current is the engine's job and is already done.
+    //
+    // Lyrics with no timestamps are split into lines here as well, so that the
+    // view draws one kind of thing. Without that, a block of unsynced text is
+    // a single item the height of the whole song, which is exactly what used
+    // to run off the screen.
     Q_PROPERTY(QStringList lines READ lines NOTIFY linesChanged)
     Q_PROPERTY(QString plainText READ plainText NOTIFY linesChanged)
     Q_PROPERTY(bool hasSyncedLyrics READ hasSyncedLyrics NOTIFY linesChanged)
@@ -66,7 +72,13 @@ class LyricsViewModel : public QObject {
     // know.
     Q_PROPERTY(bool desktopVisible READ isDesktopVisible NOTIFY desktopVisibleChanged)
 
-    Q_PROPERTY(lw::view::Theme* theme READ theme CONSTANT)
+    // The look, as the document the view renders.
+    Q_PROPERTY(lw::style::StyleModel* style READ style CONSTANT)
+
+    // Where a beat would come from. Nothing produces one yet, so anything
+    // bound to it stands still; it is here so that animations can be written
+    // against it rather than around it.
+    Q_PROPERTY(lw::core::IRhythmSource* rhythm READ rhythm CONSTANT)
 
 public:
     // The source must outlive this object.
@@ -99,7 +111,8 @@ public:
 
     [[nodiscard]] bool isDesktopVisible() const;
 
-    [[nodiscard]] Theme* theme();
+    [[nodiscard]] style::StyleModel* style();
+    [[nodiscard]] core::IRhythmSource* rhythm();
 
 signals:
     void trackChanged();
@@ -118,7 +131,8 @@ private:
     void onLyricsChanged();
 
     state::ILyricsStateSource& m_source;
-    Theme m_theme;
+    style::StyleModel m_style;
+    core::SilentRhythmSource m_rhythm;
 
     QStringList m_lines;
     QString m_plainText;

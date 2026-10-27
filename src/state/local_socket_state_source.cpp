@@ -167,8 +167,8 @@ void LocalSocketStateSource::handleMessage(const Message& message) {
     case StateField::Status:
         emit statusChanged(m_state.statusMessage, m_state.statusTags);
         break;
-    case StateField::Theme:
-        emit themeChanged(m_state.theme);
+    case StateField::Style:
+        emit styleChanged(m_state.style);
         break;
     case StateField::Visibility:
         emit lyricsVisibilityChanged(m_state.lyricsVisible);

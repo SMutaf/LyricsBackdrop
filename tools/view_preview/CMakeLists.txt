@@ -12,6 +12,7 @@ target_link_libraries(view-preview PRIVATE
     lw::core
     lw::platform
     lw::state
+    lw::style
     lw::view
     lw::warnings
     lw::sanitizers

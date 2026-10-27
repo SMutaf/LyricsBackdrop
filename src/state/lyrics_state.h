@@ -35,10 +35,10 @@ struct LyricsState {
     // Short tags describing the lyrics on screen, such as "not synced".
     QStringList statusTags;
 
-    // The theme, carried as the data it already is. The stream does not look
-    // inside: what a theme contains is the view's business, so a theme can
-    // gain a setting without the protocol changing.
-    QJsonObject theme;
+    // The style document, carried as the data it already is. The stream does
+    // not look inside: what a look is made of is the view's business, so the
+    // document can gain a layer or a property without the protocol changing.
+    QJsonObject style;
 
     // The user can hide the lyrics without stopping the application.
     bool lyricsVisible = true;
@@ -60,7 +60,7 @@ enum class StateField {
     ActiveLine,
     Playback,
     Status,
-    Theme,
+    Style,
     Visibility,
     DesktopVisibility,
 };

@@ -77,9 +77,10 @@ picture behind the lyrics, set it on the plugin's own settings page:
 **Configure Desktop and Wallpaper → Lyrics**.
 
 That page covers only the picture underneath. How the lyrics look — font,
-colours, position — is a theme, and belongs to the application's settings, so
-that a theme you choose applies whether the lyrics are on a desktop or in a
-window.
+colours, position, how the lines move — is the style document, and belongs to
+the application, so that a look you choose applies whether the lyrics are on a
+desktop or in a window. The document travels down the same socket as the
+lyrics, so an edit shows here without the plugin being touched.
 
 ## When nothing appears
 

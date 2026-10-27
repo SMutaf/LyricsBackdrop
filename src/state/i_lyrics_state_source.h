@@ -41,7 +41,7 @@ signals:
     void activeLineChanged(int index);
     void playbackStateChanged(lw::core::PlaybackState state);
     void statusChanged(const QString& message, const QStringList& tags);
-    void themeChanged(const QJsonObject& theme);
+    void styleChanged(const QJsonObject& style);
     void lyricsVisibilityChanged(bool visible);
 
     // Something is covering the desktop, or no longer is. The view stops

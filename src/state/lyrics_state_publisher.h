@@ -33,7 +33,7 @@ public:
     void setActiveLineIndex(int index);
     void setPlaybackState(core::PlaybackState playbackState);
     void setStatus(const QString& message, const QStringList& tags);
-    void setTheme(const QJsonObject& theme);
+    void setStyle(const QJsonObject& style);
     void setLyricsVisible(bool visible);
 
     // Set by whatever watches the desktop on this platform.

@@ -1,0 +1,425 @@
+#include "core/enums.h"
+#include "core/lyrics_document.h"
+#include "state/in_process_state_source.h"
+#include "state/lyrics_state_publisher.h"
+#include "style/style_document.h"
+#include "view/lyrics_view_model.h"
+
+#include <QEasingCurve>
+#include <QGuiApplication>
+#include <QImage>
+#include <QList>
+#include <QObject>
+#include <QQuickItem>
+#include <QQuickView>
+#include <QQuickWindow>
+#include <QRectF>
+#include <QSGRendererInterface>
+#include <QString>
+#include <QStringList>
+#include <QTest>
+#include <QUrl>
+#include <QVariant>
+#include <QVariantMap>
+
+#include <memory>
+
+using lw::style::StyleDocument;
+
+namespace {
+
+constexpr int kViewWidth = 1920;
+constexpr int kViewHeight = 1080;
+
+const QString kLyrics = QStringLiteral("lyrics");
+
+// A song that does not exist, long enough that it would not fit on a screen.
+// The words are invented: a test must never carry real lyrics.
+[[nodiscard]] QString placeholderSong(int lines) {
+    QStringList text;
+    text.reserve(lines);
+    for (int number = 1; number <= lines; ++number) {
+        text.append(QStringLiteral("Placeholder line number %1").arg(number));
+    }
+    return text.join(QLatin1Char('\n'));
+}
+
+[[nodiscard]] lw::core::LyricsDocument syncedSong(int lines) {
+    QList<lw::core::LyricsLine> timed;
+    timed.reserve(lines);
+    for (int number = 0; number < lines; ++number) {
+        timed.append({number * 2000, QStringLiteral("Placeholder line number %1").arg(number + 1)});
+    }
+    return lw::core::LyricsDocument::synced(timed);
+}
+
+}  // namespace
+
+// The lyrics box, as the view actually lays it out.
+//
+// Unsynced lyrics are a whole song at once. Before the box they were drawn as
+// one item centred on the screen, which for any real song meant words running
+// off the top and the bottom and straight through the desktop's icons. These
+// are the tests that say it cannot happen again, and they ask the real QML
+// rather than a copy of its arithmetic.
+class TestLyricsBox : public QObject {
+    Q_OBJECT
+
+private slots:
+    void init();
+    void cleanup();
+
+    void keepsUnsyncedWordsInABoxOfItsOwn();
+    void keepsTheBoxAsTallAsTheLinesAskedFor();
+    void bringsTheBoxBackWhenItWouldNotFitTheScreen();
+    void drawsOnlyTheLinesTheBoxHolds();
+
+    void staysOutOfTheRoomTheIconsNeed();
+    void staysOutOfTheRoomTheIconsNeedEvenWhenNudgedAtThem();
+    void staysInsideTheScreenAtEveryAnchor_data();
+    void staysInsideTheScreenAtEveryAnchor();
+
+    void fadesTheEdgeThatHasMoreBeyondIt();
+    void leavesTheEdgeAloneWhenThereIsNothingBeyondIt();
+
+    void readsTheEasingTheDocumentNames();
+    void stopsEverythingWhenTheDesktopIsCovered();
+
+private:
+    void show(const StyleDocument& document);
+    [[nodiscard]] QQuickItem* root() const;
+    [[nodiscard]] QQuickItem* box() const;
+    [[nodiscard]] QQuickItem* column() const;
+    [[nodiscard]] QList<QQuickItem*> drawnLines() const;
+
+    std::unique_ptr<lw::state::LyricsStatePublisher> m_publisher;
+    std::unique_ptr<lw::state::InProcessStateSource> m_source;
+    std::unique_ptr<lw::view::LyricsViewModel> m_model;
+    std::unique_ptr<QQuickView> m_view;
+};
+
+void TestLyricsBox::init() {
+    m_publisher = std::make_unique<lw::state::LyricsStatePublisher>();
+    m_source = std::make_unique<lw::state::InProcessStateSource>(*m_publisher);
+    m_model = std::make_unique<lw::view::LyricsViewModel>(*m_source);
+
+    // Something has to be playing for the lyrics to be on screen at all.
+    m_publisher->setPlaybackState(lw::core::PlaybackState::Playing);
+}
+
+void TestLyricsBox::cleanup() {
+    m_view.reset();
+    m_model.reset();
+    m_source.reset();
+    m_publisher.reset();
+}
+
+void TestLyricsBox::show(const StyleDocument& document) {
+    m_publisher->setStyle(document.toJson());
+
+    m_view = std::make_unique<QQuickView>();
+    m_view->setInitialProperties(
+        {{QStringLiteral("lyrics"), QVariant::fromValue(static_cast<QObject*>(m_model.get()))}});
+    m_view->setResizeMode(QQuickView::SizeRootObjectToView);
+    m_view->resize(kViewWidth, kViewHeight);
+    m_view->setSource(QUrl(QStringLiteral("qrc:/lw/view/LyricsView.qml")));
+
+    QVERIFY2(
+        m_view->status() != QQuickView::Error,
+        qPrintable(m_view->errors().isEmpty() ? QString{} : m_view->errors().first().toString()));
+    m_view->show();
+
+    QVERIFY(root() != nullptr);
+    QVERIFY(box() != nullptr);
+    QVERIFY(column() != nullptr);
+
+    // Drawn once, on purpose. Laying text out and stacking it into a column
+    // happens as part of drawing, so until something has been drawn there is
+    // nothing to measure: every line would still be at the top of the box.
+    const QImage drawn = m_view->grabWindow();
+    QVERIFY(!drawn.isNull());
+
+    QTRY_VERIFY(box()->height() > 0);
+    QTRY_VERIFY(column()->height() > 0);
+}
+
+QQuickItem* TestLyricsBox::root() const {
+    return m_view == nullptr ? nullptr : m_view->rootObject();
+}
+
+QQuickItem* TestLyricsBox::box() const {
+    return root() == nullptr ? nullptr
+                             : root()->findChild<QQuickItem*>(QStringLiteral("lyricsBox"));
+}
+
+QQuickItem* TestLyricsBox::column() const {
+    return root() == nullptr ? nullptr
+                             : root()->findChild<QQuickItem*>(QStringLiteral("lyricsColumn"));
+}
+
+QList<QQuickItem*> TestLyricsBox::drawnLines() const {
+    QList<QQuickItem*> drawn;
+    if (column() == nullptr) {
+        return drawn;
+    }
+
+    for (QQuickItem* child : column()->childItems()) {
+        // The repeater is a child of the column too, and is not a line.
+        // Carrying the text is what tells one apart.
+        if (child->isVisible() && child->property("lineText").isValid()) {
+            drawn.append(child);
+        }
+    }
+    return drawn;
+}
+
+void TestLyricsBox::keepsUnsyncedWordsInABoxOfItsOwn() {
+    m_publisher->setLyrics(lw::core::LyricsDocument::plain(placeholderSong(60)));
+    show(StyleDocument::defaults());
+
+    const QRectF where(box()->x(), box()->y(), box()->width(), box()->height());
+
+    // This is the bug, stated as a test: sixty lines of unsynced words used
+    // to be one item taller than the screen, drawn from the middle outwards.
+    QVERIFY2(where.height() < kViewHeight / 2.0, qPrintable(QString::number(where.height())));
+    QVERIFY(where.top() >= 0.0);
+    QVERIFY(where.bottom() <= kViewHeight);
+    QVERIFY(where.left() >= 0.0);
+    QVERIFY(where.right() <= kViewWidth);
+
+    // And whatever does not fit is cut off at the box rather than drawn
+    // across the rest of the desktop.
+    QVERIFY(box()->clip());
+}
+
+void TestLyricsBox::keepsTheBoxAsTallAsTheLinesAskedFor() {
+    StyleDocument document = StyleDocument::defaults();
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("linesAbove"), 1));
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("linesBelow"), 1));
+
+    m_publisher->setLyrics(lw::core::LyricsDocument::plain(placeholderSong(60)));
+    show(document);
+
+    const qreal three = box()->height();
+
+    cleanup();
+    init();
+
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("linesAbove"), 4));
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("linesBelow"), 4));
+
+    m_publisher->setLyrics(lw::core::LyricsDocument::plain(placeholderSong(60)));
+    show(document);
+
+    const qreal nine = box()->height();
+
+    // Three lines and nine lines, so the second box is about three times the
+    // first. Exactly three would mean guessing the font's line height here,
+    // which is the view's business and not the test's.
+    QVERIFY2(nine > three * 2.5 && nine < three * 3.5,
+             qPrintable(QStringLiteral("%1 then %2").arg(three).arg(nine)));
+}
+
+void TestLyricsBox::bringsTheBoxBackWhenItWouldNotFitTheScreen() {
+    StyleDocument document = StyleDocument::defaults();
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("linesAbove"), 12));
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("linesBelow"), 12));
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("fontSizePx"), 90));
+
+    m_publisher->setLyrics(lw::core::LyricsDocument::plain(placeholderSong(60)));
+    show(document);
+
+    // Twenty-five lines at ninety pixels is more than a screen holds. Asking
+    // for more than there is room for gets the room there is, not a box
+    // hanging off both ends.
+    QVERIFY(box()->y() >= 0.0);
+    QVERIFY(box()->y() + box()->height() <= kViewHeight);
+}
+
+void TestLyricsBox::drawsOnlyTheLinesTheBoxHolds() {
+    StyleDocument document = StyleDocument::defaults();
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("linesAbove"), 2));
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("linesBelow"), 2));
+
+    m_publisher->setLyrics(lw::core::LyricsDocument::plain(placeholderSong(60)));
+    show(document);
+
+    // Five lines in the box, and one more built so that it can fade in at the
+    // edge rather than appear there. A sixty line song must not cost sixty
+    // pieces of text.
+    QCOMPARE(drawnLines().size(), 6);
+}
+
+void TestLyricsBox::staysOutOfTheRoomTheIconsNeed() {
+    StyleDocument document = StyleDocument::defaults();
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("safeAreaLeftPx"), 400));
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("anchor"), QStringLiteral("left")));
+
+    m_publisher->setLyrics(lw::core::LyricsDocument::plain(placeholderSong(60)));
+    show(document);
+
+    const int margin = document.value(kLyrics, QStringLiteral("marginPx")).toInt();
+
+    // Words over a column of file names are unreadable for both, so the box
+    // is laid out as though the screen started after the icons.
+    QVERIFY2(box()->x() >= 400 + margin, qPrintable(QString::number(box()->x())));
+}
+
+void TestLyricsBox::staysOutOfTheRoomTheIconsNeedEvenWhenNudgedAtThem() {
+    StyleDocument document = StyleDocument::defaults();
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("safeAreaLeftPx"), 400));
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("offsetX"), -0.5));
+
+    m_publisher->setLyrics(lw::core::LyricsDocument::plain(placeholderSong(60)));
+    show(document);
+
+    const int margin = document.value(kLyrics, QStringLiteral("marginPx")).toInt();
+
+    // A nudge moves the box within the room it has, never out of it. The
+    // kept-clear area is not the user's to overrule: the application raises
+    // it to whatever the icons actually need.
+    QVERIFY2(box()->x() >= 400 + margin, qPrintable(QString::number(box()->x())));
+}
+
+void TestLyricsBox::staysInsideTheScreenAtEveryAnchor_data() {
+    QTest::addColumn<QString>("anchor");
+
+    for (const QString& anchor : {QStringLiteral("topLeft"),
+                                  QStringLiteral("top"),
+                                  QStringLiteral("topRight"),
+                                  QStringLiteral("left"),
+                                  QStringLiteral("center"),
+                                  QStringLiteral("right"),
+                                  QStringLiteral("bottomLeft"),
+                                  QStringLiteral("bottom"),
+                                  QStringLiteral("bottomRight")}) {
+        QTest::newRow(qPrintable(anchor)) << anchor;
+    }
+}
+
+void TestLyricsBox::staysInsideTheScreenAtEveryAnchor() {
+    QFETCH(QString, anchor);
+
+    StyleDocument document = StyleDocument::defaults();
+
+    // Not checked for a change: the middle is where a box starts, so setting
+    // it there is setting it where it is.
+    document.setValue(kLyrics, QStringLiteral("anchor"), anchor);
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("safeAreaBottomPx"), 60));
+
+    m_publisher->setLyrics(lw::core::LyricsDocument::plain(placeholderSong(60)));
+    show(document);
+
+    const int margin = document.value(kLyrics, QStringLiteral("marginPx")).toInt();
+
+    QVERIFY2(box()->x() >= margin, qPrintable(anchor));
+    QVERIFY2(box()->x() + box()->width() <= kViewWidth - margin, qPrintable(anchor));
+    QVERIFY2(box()->y() >= margin, qPrintable(anchor));
+    QVERIFY2(box()->y() + box()->height() <= kViewHeight - margin - 60, qPrintable(anchor));
+}
+
+void TestLyricsBox::fadesTheEdgeThatHasMoreBeyondIt() {
+    StyleDocument document = StyleDocument::defaults();
+
+    // No transition, so nothing is part way through an animation while the
+    // opacities are being read.
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("transition"), QStringLiteral("none")));
+
+    // A fade reaching across several lines, so that what is being measured is
+    // the fade and not where one line happens to land in it.
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("edgeFadePx"), 200));
+
+    m_publisher->setLyrics(lw::core::LyricsDocument::plain(placeholderSong(60)));
+    show(document);
+
+    const QList<QQuickItem*> drawn = drawnLines();
+    QVERIFY(drawn.size() >= 3);
+
+    // The song carries on past the bottom of the box, so the lines reaching
+    // that edge are on their way out rather than cut in half.
+    int fading = 0;
+    for (QQuickItem* line : drawn) {
+        const qreal opacity = line->opacity();
+        QVERIFY(opacity >= 0.0 && opacity <= 1.0);
+        if (opacity > 0.01 && opacity < 0.99) {
+            ++fading;
+        }
+    }
+
+    QStringList report;
+    report.append(QStringLiteral("box %1, column %2 at %3, fadeBottom %4")
+                      .arg(box()->height())
+                      .arg(column()->height())
+                      .arg(column()->y())
+                      .arg(box()->property("fadeBottomPx").toDouble()));
+    for (QQuickItem* line : drawn) {
+        report.append(QStringLiteral("y %1 h %2 o %3")
+                          .arg(line->y())
+                          .arg(line->height())
+                          .arg(line->opacity()));
+    }
+
+    QVERIFY2(fading > 0, qPrintable(report.join(QStringLiteral(" | "))));
+
+    // And the further down, the fainter: the last line built is past the edge
+    // entirely.
+    QVERIFY(drawn.last()->opacity() < drawn.first()->opacity());
+}
+
+void TestLyricsBox::leavesTheEdgeAloneWhenThereIsNothingBeyondIt() {
+    StyleDocument document = StyleDocument::defaults();
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("transition"), QStringLiteral("none")));
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("edgeFadePx"), 200));
+
+    m_publisher->setLyrics(lw::core::LyricsDocument::plain(placeholderSong(60)));
+    show(document);
+
+    const QList<QQuickItem*> drawn = drawnLines();
+    QVERIFY(!drawn.isEmpty());
+
+    // An edge with nothing past it is not an edge to fade: the first line of
+    // an unsynced song is where the words start, not a line leaving the box.
+    QCOMPARE(drawn.first()->opacity(), 1.0);
+}
+
+void TestLyricsBox::readsTheEasingTheDocumentNames() {
+    StyleDocument document = StyleDocument::defaults();
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("easing"), QStringLiteral("InQuad")));
+
+    m_publisher->setLyrics(syncedSong(20));
+    show(document);
+
+    // The view looks the curve up by the name the document holds rather than
+    // matching it against a list of its own, so an easing added to the schema
+    // needs no change in the QML. If that lookup ever stopped working it
+    // would fall back to the default without a word.
+    QCOMPARE(root()->property("easingType").toInt(), static_cast<int>(QEasingCurve::InQuad));
+}
+
+void TestLyricsBox::stopsEverythingWhenTheDesktopIsCovered() {
+    m_publisher->setLyrics(syncedSong(20));
+    show(StyleDocument::defaults());
+
+    QVERIFY(root()->property("animationsEnabled").toBool());
+
+    m_publisher->setDesktopVisible(false);
+
+    // Animating what nobody can see is the one thing this application must
+    // never spend a frame on.
+    QVERIFY(!root()->property("animationsEnabled").toBool());
+}
+
+// Not QTEST_MAIN: the renderer has to be chosen before any window exists.
+// The software one draws without a graphics device, which is what lets this
+// test measure a real layout on a machine with no display.
+int main(int argc, char* argv[]) {
+    QQuickWindow::setGraphicsApi(QSGRendererInterface::Software);
+
+    QGuiApplication app(argc, argv);
+    QGuiApplication::setAttribute(Qt::AA_Use96Dpi, true);
+
+    TestLyricsBox test;
+    return QTest::qExec(&test, argc, argv);
+}
+
+#include "tst_lyrics_box.moc"

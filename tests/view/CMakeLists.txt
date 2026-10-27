@@ -1,9 +1,19 @@
-lw_add_test(tst_theme
-    SOURCES tst_theme.cpp
-    LIBS lw::view
+# Finding theme files is the same on every machine, so it is tested
+# everywhere even though only an installed copy has such a directory.
+lw_add_test(tst_theme_loader
+    SOURCES tst_theme_loader.cpp
+    LIBS lw::style lw::view
 )
 
 lw_add_test(tst_lyrics_view_model
     SOURCES tst_lyrics_view_model.cpp
-    LIBS lw::core lw::state lw::view
+    LIBS lw::core lw::state lw::style lw::view
+)
+
+# This one loads the real QML and measures where it put things. Compiling the
+# QML says nothing about layout, and the layout is where the lyrics used to
+# run off the screen.
+lw_add_test(tst_lyrics_box
+    SOURCES tst_lyrics_box.cpp
+    LIBS Qt6::Quick lw::core lw::state lw::style lw::view
 )

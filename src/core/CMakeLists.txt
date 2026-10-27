@@ -15,6 +15,7 @@ lw_add_module(core
         i_media_source.h
         i_lyrics_provider.h
         i_offset_provider.h
+        i_rhythm_source.h
         monotonic_clock.h
         monotonic_clock.cpp
         fake_clock.h

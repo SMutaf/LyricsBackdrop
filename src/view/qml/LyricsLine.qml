@@ -4,7 +4,8 @@ import QtQuick
 //
 // The further a line is from the current one, the fainter and smaller it gets,
 // which is what makes the current line stand out without hiding what is
-// coming.
+// coming. A line that reaches the top or bottom of the box fades out as it
+// goes, so the edge of the box is soft rather than a cut.
 //
 // The shadow is a second copy of the text behind the first, offset by a pixel
 // or two, rather than a blur. A blur would be recomputed on every frame of
@@ -16,59 +17,89 @@ Item {
 
     required property string lineText
     required property int distance
-    required property var theme
+    required property bool isActive
+
+    // Whether this line is worth building at all. Set from outside, and never
+    // from anything that depends on where this line ended up: the column
+    // leaves out what is not visible, so a visibility that moved with the
+    // layout would move the layout.
+    required property bool withinWindow
+
+    // The lyrics layer's properties, straight from the document.
+    required property var words
+
     required property bool animationsEnabled
+    required property bool fadesWords
+    required property bool scalesLines
+    required property int easingType
 
-    // Nothing outside the window the theme asks for is drawn at all, so a song
-    // with three hundred lines costs what one with ten costs.
-    readonly property bool withinWindow: distance <= 0
-                                         ? -distance <= theme.linesAbove
-                                         : distance <= theme.linesBelow
+    // The box's top and bottom in the column's coordinates, and how far from
+    // each the fade reaches. Zero means there is nothing beyond that edge, so
+    // nothing there to fade.
+    required property real viewTop
+    required property real viewBottom
+    required property real fadeTopPx
+    required property real fadeBottomPx
 
-    readonly property bool isActive: distance === 0
+    // Full in the middle of the box, nothing once past an edge.
+    readonly property real edgeOpacity: {
+        const centre = y + height / 2;
+
+        let factor = 1.0;
+        if (fadeTopPx > 0) {
+            factor = Math.min(factor, (centre - viewTop) / fadeTopPx);
+        }
+        if (fadeBottomPx > 0) {
+            factor = Math.min(factor, (viewBottom - centre) / fadeBottomPx);
+        }
+
+        return Math.max(0.0, Math.min(1.0, factor));
+    }
+
+    readonly property real lineOpacity: isActive ? 1.0 : words.inactiveOpacity
 
     width: parent ? parent.width : 0
     height: label.height
 
-    visible: withinWindow && opacity > 0
-    opacity: !withinWindow ? 0.0 : (isActive ? 1.0 : theme.inactiveOpacity)
+    visible: withinWindow
+    opacity: lineOpacity * edgeOpacity
 
-    // Scaled about the anchored edge, so growing the active line does not
-    // nudge it off the alignment the theme asked for.
-    scale: isActive ? 1.0 : theme.inactiveScale
-    transformOrigin: theme.horizontalAlignment === "left"
+    // Scaled about the anchored edge, so growing the current line does not
+    // nudge it off the alignment the document asked for.
+    scale: isActive ? words.activeScale : words.inactiveScale
+    transformOrigin: words.textAlignment === "left"
                      ? Item.Left
-                     : (theme.horizontalAlignment === "right" ? Item.Right : Item.Center)
+                     : (words.textAlignment === "right" ? Item.Right : Item.Center)
 
     Behavior on opacity {
-        enabled: root.animationsEnabled && root.theme.animationDurationMs > 0
+        enabled: root.animationsEnabled && root.fadesWords && root.words.durationMs > 0
         NumberAnimation {
-            duration: root.theme.animationDurationMs
-            easing.type: Easing.OutCubic
+            duration: root.words.durationMs
+            easing.type: root.easingType
         }
     }
 
     Behavior on scale {
-        enabled: root.animationsEnabled && root.theme.animationDurationMs > 0
+        enabled: root.animationsEnabled && root.scalesLines && root.words.durationMs > 0
         NumberAnimation {
-            duration: root.theme.animationDurationMs
-            easing.type: Easing.OutCubic
+            duration: root.words.durationMs
+            easing.type: root.easingType
         }
     }
 
     Text {
         id: shadow
 
-        x: root.theme.shadowOffsetPx
-        y: root.theme.shadowOffsetPx
+        x: root.words.shadowOffsetPx
+        y: root.words.shadowOffsetPx
         width: label.width
 
-        visible: root.theme.shadowOffsetPx > 0 && root.theme.shadowOpacity > 0
-        opacity: root.theme.shadowOpacity
+        visible: root.words.shadowOffsetPx > 0 && root.words.shadowOpacity > 0
+        opacity: root.words.shadowOpacity
 
         text: label.text
         font: label.font
-        color: root.theme.shadowColor
+        color: root.words.shadowColor
         horizontalAlignment: label.horizontalAlignment
         wrapMode: label.wrapMode
         maximumLineCount: label.maximumLineCount
@@ -81,27 +112,27 @@ Item {
         width: parent.width
 
         text: root.lineText
-        color: root.isActive ? root.theme.activeLineColor : root.theme.inactiveLineColor
+        color: root.isActive ? root.words.activeColor : root.words.inactiveColor
 
-        font.family: root.theme.fontFamily === ""
+        font.family: root.words.fontFamily === ""
                      ? Qt.application.font.family
-                     : root.theme.fontFamily
-        font.pixelSize: root.theme.fontSizePx
-        font.weight: root.theme.fontWeight
+                     : root.words.fontFamily
+        font.pixelSize: root.words.fontSizePx
+        font.weight: root.words.fontWeight
 
-        horizontalAlignment: root.theme.horizontalAlignment === "left"
+        horizontalAlignment: root.words.textAlignment === "left"
                              ? Text.AlignLeft
-                             : (root.theme.horizontalAlignment === "right"
+                             : (root.words.textAlignment === "right"
                                 ? Text.AlignRight : Text.AlignHCenter)
 
         wrapMode: Text.WordWrap
-        maximumLineCount: 3
+        maximumLineCount: root.words.maxWrappedRows
         elide: Text.ElideRight
 
         Behavior on color {
-            enabled: root.animationsEnabled && root.theme.animationDurationMs > 0
+            enabled: root.animationsEnabled && root.fadesWords && root.words.durationMs > 0
             ColorAnimation {
-                duration: root.theme.animationDurationMs
+                duration: root.words.durationMs
             }
         }
     }

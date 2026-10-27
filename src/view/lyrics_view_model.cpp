@@ -23,12 +23,13 @@ LyricsViewModel::LyricsViewModel(state::ILyricsStateSource& source, QObject* par
         emit statusChanged();
     });
     connect(&m_source,
-            &state::ILyricsStateSource::themeChanged,
+            &state::ILyricsStateSource::styleChanged,
             this,
-            [this](const QJsonObject& theme) {
-                // A theme changed in the settings window redraws what is on screen,
-                // which is why the theme travels with the state at all.
-                m_theme.setFromJson(theme);
+            [this](const QJsonObject& style) {
+                // An edit in the style editor redraws what is already on
+                // screen, which is why the document travels with the state at
+                // all rather than being read from a file here.
+                m_style.setFromJson(style);
             });
     connect(&m_source, &state::ILyricsStateSource::lyricsVisibilityChanged, this, [this] {
         emit lyricsVisibleChanged();
@@ -50,9 +51,7 @@ void LyricsViewModel::refreshEverything() {
     const state::LyricsState current = m_source.state();
 
     onLyricsChanged();
-    if (!current.theme.isEmpty()) {
-        m_theme.setFromJson(current.theme);
-    }
+    m_style.setFromJson(current.style);
 
     emit trackChanged();
     emit activeLineChanged();
@@ -72,9 +71,17 @@ void LyricsViewModel::onLyricsChanged() {
     m_plainText = document.plainText();
 
     m_lines.clear();
-    m_lines.reserve(document.lines().size());
-    for (const core::LyricsLine& line : document.lines()) {
-        m_lines.append(line.text);
+
+    if (m_synced) {
+        m_lines.reserve(document.lines().size());
+        for (const core::LyricsLine& line : document.lines()) {
+            m_lines.append(line.text);
+        }
+    } else if (!m_plainText.isEmpty()) {
+        // Split here rather than in the view, so that the view has one kind
+        // of thing to draw and one box to fit it in. Keeping the blank lines
+        // keeps the verses apart.
+        m_lines = m_plainText.split(QLatin1Char('\n'));
     }
 
     emit linesChanged();
@@ -101,7 +108,7 @@ bool LyricsViewModel::hasSyncedLyrics() const {
 }
 
 bool LyricsViewModel::hasLyrics() const {
-    return !m_lines.isEmpty() || !m_plainText.isEmpty();
+    return !m_lines.isEmpty();
 }
 
 int LyricsViewModel::activeLineIndex() const {
@@ -162,8 +169,12 @@ bool LyricsViewModel::isDesktopVisible() const {
     return m_source.state().desktopVisible;
 }
 
-Theme* LyricsViewModel::theme() {
-    return &m_theme;
+style::StyleModel* LyricsViewModel::style() {
+    return &m_style;
+}
+
+core::IRhythmSource* LyricsViewModel::rhythm() {
+    return &m_rhythm;
 }
 
 }  // namespace lw::view

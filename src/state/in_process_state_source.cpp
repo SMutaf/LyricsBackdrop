@@ -37,8 +37,8 @@ void InProcessStateSource::onFieldChanged(StateField field, const LyricsState& s
     case StateField::Status:
         emit statusChanged(state.statusMessage, state.statusTags);
         break;
-    case StateField::Theme:
-        emit themeChanged(state.theme);
+    case StateField::Style:
+        emit styleChanged(state.style);
         break;
     case StateField::Visibility:
         emit lyricsVisibilityChanged(state.lyricsVisible);

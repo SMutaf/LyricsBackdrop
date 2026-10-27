@@ -1,8 +1,6 @@
-# QML lyrics view and theme loading.
+# QML lyrics view, and finding the theme files a style document is saved as.
 lw_add_module(view
     SOURCES
-        theme.h
-        theme.cpp
         theme_loader.h
         theme_loader.cpp
         lyrics_view_model.h
@@ -14,6 +12,7 @@ lw_add_module(view
         Qt6::Quick
         lw::core
         lw::state
+        lw::style
 )
 
 # The QML and the default theme are compiled in rather than installed next to

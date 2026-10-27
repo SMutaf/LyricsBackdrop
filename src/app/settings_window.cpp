@@ -21,11 +21,8 @@ Q_LOGGING_CATEGORY(logSettingsWindow, "lw.app.settings")
 
 }  // namespace
 
-SettingsWindow::SettingsWindow(Settings& settings,
-                               platform::IAutostart* autostart,
-                               const QStringList& themes,
-                               QObject* parent)
-    : QObject(parent), m_settings(settings), m_autostart(autostart), m_themes(themes) {
+SettingsWindow::SettingsWindow(Settings& settings, platform::IAutostart* autostart, QObject* parent)
+    : QObject(parent), m_settings(settings), m_autostart(autostart) {
     connect(qGuiApp, &QGuiApplication::screenAdded, this, &SettingsWindow::screensChanged);
     connect(qGuiApp, &QGuiApplication::screenRemoved, this, &SettingsWindow::screensChanged);
 }
@@ -54,10 +51,6 @@ void SettingsWindow::show() {
     m_window->show();
     m_window->raise();
     m_window->requestActivate();
-}
-
-QStringList SettingsWindow::availableThemes() const {
-    return m_themes;
 }
 
 QStringList SettingsWindow::availableScreens() const {
