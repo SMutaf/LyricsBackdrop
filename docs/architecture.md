@@ -241,6 +241,14 @@ Two things keeping the same edge clear do not add up. The icon columns start
 after whatever the taskbar takes on that edge, so what is needed is the wider
 of the two and never the sum.
 
+The two are kept apart all the same, because they are not the same kind of
+claim. A word under the taskbar is a word nobody will ever see, whatever the
+style says. A word behind the icons is only a word somebody may not want
+there, and the lyrics are behind the icons rather than over them, so the
+style decides: the icon columns are kept clear while it asks for that and
+given back when it does not. Which of the two to honour is a function of its
+own, tested on every machine.
+
 The measurement arrives through the wallpaper host, because only the platform
 can know; it lands in the document as the kept-clear properties, which the
 application raises and the user can only raise further. On a desktop where
@@ -335,6 +343,30 @@ whether this desktop can start the application at login, where the log is.
 Those have a class of their own, and the first run lives there too, because
 the welcome asks two of the same questions and is gone for good once they are
 answered.
+
+### The preview shows the real desktop, not an idea of one
+
+Somebody placing their words around their icons was placing them around a
+number: the icon columns were measured and kept clear, and nothing said
+where the icons were. The preview draws the real ones now, at the positions
+the shell has them, with their own pictures and names, faded and with a
+switch to put them away.
+
+They are read through the shell's own automation rather than by sending list
+messages to the icon window. The folder view Explorer is drawing answers in
+this process; a message would carry structures that would have to live in
+Explorer's memory, which means writing into another process to ask where an
+icon is. The supported route costs more code and no trust.
+
+Nothing polls for them. The shell has no notification for an icon being
+dragged, so they are read when the window opens, when the preview starts
+again, and when the desktop reports a change big enough to move the columns.
+An icon moved while the window is open is noticed the next time one of those
+happens, which is the price of not asking over and over.
+
+The pictures travel to the view as data rather than through an image
+provider, so each one is owned by the row that holds it and lives exactly as
+long as it does.
 
 ### A theme is a saved document, and a card is the view drawing it
 

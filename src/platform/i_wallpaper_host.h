@@ -46,14 +46,21 @@ public:
     // stops while it is.
     [[nodiscard]] virtual bool isDesktopVisible() const = 0;
 
-    // Room on the screen the lyrics have to stay out of, such as the columns
-    // the desktop icons occupy.
+    // Room the shell keeps in front of the wallpaper, such as a taskbar or
+    // a panel. Words drawn there are drawn where nobody can read them, so
+    // this is kept clear whatever the style says.
     //
-    // Nothing by default, and not pure for that reason: a desktop whose icons
-    // are not ours to find has nothing to report, and a host that cannot
-    // measure them should say nothing rather than guess at a number the
-    // layout would then honour.
+    // Nothing by default, and not pure for that reason: a host that cannot
+    // measure it should say nothing rather than guess at a number the layout
+    // would then honour.
     [[nodiscard]] virtual QMargins safeAreaMargins() const {
+        return {};
+    }
+
+    // Room the desktop's icons occupy. Kept apart from the above because the
+    // user may decide the lyrics are allowed behind their icons, and they
+    // may never decide the lyrics are allowed under the taskbar.
+    [[nodiscard]] virtual QMargins iconAreaMargins() const {
         return {};
     }
 

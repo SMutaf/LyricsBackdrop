@@ -30,4 +30,13 @@ namespace lw::platform {
 // for both.
 [[nodiscard]] QMargins widest(const QMargins& first, const QMargins& second);
 
+// All the room to keep clear, given what the shell holds in front of the
+// wallpaper and what the icons take.
+//
+// The shell's room is kept whatever happens: a word under the taskbar is a
+// word nobody will ever see. The icons' room is kept only while the user
+// wants it, because the lyrics are behind the icons rather than over them,
+// and somebody who likes their words there is not wrong.
+[[nodiscard]] QMargins roomToKeep(const QMargins& shell, const QMargins& icons, bool avoidIcons);
+
 }  // namespace lw::platform

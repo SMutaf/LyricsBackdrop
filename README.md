@@ -143,7 +143,11 @@ the same room: **Change how the lyrics look** opens it at the themes and
 **Settings** opens it at the settings.
 
 A look section puts a live preview of your own wallpaper in the middle with
-the controls for that category beside it. Every change is on the desktop
+the controls for that category beside it. Your real desktop icons are drawn
+over it, where they really are, so the words can be placed around the icons
+you actually have; a switch under the preview puts them away. The box of
+words can be dragged, and sized by the handles on its edges: across is how
+wide it is, up and down is how many lines it holds. Every change is on the desktop
 before the mouse is let go, and every one of them can be undone. A settings
 section is a page of its own, because there is nothing to preview about which
 player to follow.
@@ -162,7 +166,11 @@ Starting it a second time opens the window of the copy already running.
 
 The words keep out of the room the desktop keeps for itself: the icon
 columns, and the taskbar wherever it is. The view is the wallpaper, so
-anything drawn under those is drawn where nobody can read it.
+anything drawn under those is drawn where nobody can read it. While the box
+is being dragged, that room is hatched, which is the answer to why it stops
+where it does. **Avoid desktop icons**, under Position, gives the icon
+columns back to the words for anybody who wants them there; the taskbar is
+never given back.
 
 | Where things are kept | |
 | --- | --- |

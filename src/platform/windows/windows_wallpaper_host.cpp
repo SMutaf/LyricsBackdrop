@@ -237,31 +237,36 @@ void WindowsWallpaperHost::applyGeometry() {
 // for one would mean asking over and over, which is exactly what this
 // application does not do.
 void WindowsWallpaperHost::measureSafeArea() {
-    QMargins measured = measureDesktopIconArea(targetGeometry()).margins();
+    const QMargins icons = measureDesktopIconArea(targetGeometry()).margins();
 
     // The taskbar is drawn in front of the wallpaper, so anything the lyrics
-    // put under it is put where nobody can read it. Whatever the shell keeps
-    // for itself is kept clear here too, wherever the user has put it.
+    // put under it is put where nobody can read it. The icons are a separate
+    // answer because they are in front of the wallpaper too, and yet the
+    // user is allowed to decide the words may go behind them.
+    QMargins shell;
     const QScreen* screen = m_screen.isNull() ? QGuiApplication::primaryScreen() : m_screen.data();
     if (screen != nullptr) {
-        measured = widest(measured,
-                          marginsKeptByTheShell(screen->geometry(), screen->availableGeometry()));
+        shell = marginsKeptByTheShell(screen->geometry(), screen->availableGeometry());
     }
 
-    if (m_safeArea == measured) {
+    if (m_safeArea == shell && m_iconArea == icons) {
         return;
     }
 
-    m_safeArea = measured;
-    qCInfo(logHost) << "keeping clear:" << m_safeArea.left() << "px left," << m_safeArea.top()
-                    << "px top," << m_safeArea.right() << "px right," << m_safeArea.bottom()
-                    << "px bottom";
+    m_safeArea = shell;
+    m_iconArea = icons;
+
+    qCInfo(logHost) << "keeping clear: shell" << m_safeArea << "icons" << m_iconArea;
 
     emit safeAreaChanged();
 }
 
 QMargins WindowsWallpaperHost::safeAreaMargins() const {
     return m_safeArea;
+}
+
+QMargins WindowsWallpaperHost::iconAreaMargins() const {
+    return m_iconArea;
 }
 
 void WindowsWallpaperHost::readWallpaper() {

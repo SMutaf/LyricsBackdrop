@@ -1,4 +1,5 @@
-﻿#include "app/main_window.h"
+﻿#include "app/desktop_icon_model.h"
+#include "app/main_window.h"
 #include "app/settings.h"
 #include "app/settings_page.h"
 #include "app/style_editor.h"
@@ -30,6 +31,7 @@
 
 #include <memory>
 
+using lw::app::DesktopIconModel;
 using lw::app::Settings;
 using lw::app::SettingsPage;
 using lw::app::StyleEditor;
@@ -136,6 +138,7 @@ private:
     std::unique_ptr<StylePreview> m_preview;
     std::unique_ptr<Settings> m_settings;
     std::unique_ptr<SettingsPage> m_page;
+    std::unique_ptr<DesktopIconModel> m_icons;
     std::unique_ptr<QQuickView> m_view;
 };
 
@@ -166,10 +169,15 @@ void TestMainWindow::init() {
     m_settings->setFirstRunComplete(true);
 
     m_page = std::make_unique<SettingsPage>(*m_settings, nullptr);
+
+    // The icons of a desktop that does not exist here. The rows are what
+    // the preview binds to, and an empty set is as real an answer as any.
+    m_icons = std::make_unique<DesktopIconModel>();
 }
 
 void TestMainWindow::cleanup() {
     m_view.reset();
+    m_icons.reset();
     m_page.reset();
     m_settings.reset();
     m_preview.reset();
@@ -188,6 +196,7 @@ void TestMainWindow::show() {
     m_view->rootContext()->setContextProperty(QStringLiteral("themes"), m_themes.get());
     m_view->rootContext()->setContextProperty(QStringLiteral("settings"), m_settings.get());
     m_view->rootContext()->setContextProperty(QStringLiteral("machine"), m_page.get());
+    m_view->rootContext()->setContextProperty(QStringLiteral("desktopIcons"), m_icons.get());
 
     m_view->setResizeMode(QQuickView::SizeRootObjectToView);
     m_view->resize(kWindowWidth, kWindowHeight);

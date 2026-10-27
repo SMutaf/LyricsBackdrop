@@ -53,6 +53,38 @@ Item {
                                              {"lyrics": preview.lyrics})
         }
 
+        // The real desktop's icons, over the words exactly as they are on
+        // the desktop itself, so that placing the words around them is a
+        // matter of looking rather than guessing.
+        PreviewIcons {
+            width: root.screenWidth
+            height: root.screenHeight
+            visible: preview.showIcons
+
+            transform: Scale {
+                xScale: root.factor
+                yScale: root.factor
+            }
+        }
+
+        // Why the box stops where it does, shown only while somebody is
+        // pushing against it.
+        PreviewSafeArea {
+            width: root.screenWidth
+            height: root.screenHeight
+            visible: dragArea.moving && view.item !== null
+
+            leftPx: view.item ? view.item.words.safeAreaLeftPx : 0
+            topPx: view.item ? view.item.words.safeAreaTopPx : 0
+            rightPx: view.item ? view.item.words.safeAreaRightPx : 0
+            bottomPx: view.item ? view.item.words.safeAreaBottomPx : 0
+
+            transform: Scale {
+                xScale: root.factor
+                yScale: root.factor
+            }
+        }
+
         // Dragging the words where they should go, which is the one thing
         // about position that is quicker done than described.
         //
@@ -141,6 +173,44 @@ Item {
 
             onReleased: finish()
             onCanceled: finish()
+        }
+
+        // Last, so that a press on a handle is a size rather than a move:
+        // the handles sit on the edges of the box, which is also where the
+        // dragging starts.
+        PreviewBoxHandles {
+            anchors.fill: parent
+
+            drawn: view.item
+            factor: root.factor
+        }
+    }
+
+    // Whether the icons are drawn. A preview of a desktop with no icons in
+    // it is also worth having.
+    Row {
+        anchors.left: parent.left
+        anchors.leftMargin: ui.pad
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: ui.pad - 4
+
+        visible: desktopIcons.any
+        spacing: 8
+
+        EditorToggle {
+            width: 40
+            anchors.verticalCenter: parent.verticalCenter
+
+            checked: preview.showIcons
+            onToggled: function(state) { preview.showIcons = state; }
+        }
+
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+
+            text: qsTr("Desktop icons")
+            color: ui.textDim
+            font.pixelSize: ui.smallFontSize
         }
     }
 

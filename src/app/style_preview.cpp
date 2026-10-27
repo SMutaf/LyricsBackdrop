@@ -120,6 +120,19 @@ void StylePreview::setRunning(bool running) {
     emit runningChanged();
 }
 
+bool StylePreview::showsIcons() const {
+    return m_showIcons;
+}
+
+void StylePreview::setShowIcons(bool show) {
+    if (m_showIcons == show) {
+        return;
+    }
+
+    m_showIcons = show;
+    emit showIconsChanged();
+}
+
 void StylePreview::setLineIntervalMs(int intervalMs) {
     m_timer.setInterval(qMax(1, intervalMs));
 }

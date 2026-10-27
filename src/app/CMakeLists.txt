@@ -6,6 +6,8 @@
 # testing on their own, settings above all, can be.
 lw_add_module(app
     SOURCES
+        desktop_icon_model.h
+        desktop_icon_model.cpp
         settings.h
         settings.cpp
         settings_page.h
@@ -86,6 +88,9 @@ qt_add_resources(lw_app "lw_app_qml"
         qml/EditorThemeCard.qml
         qml/EditorThemePanel.qml
         qml/EditorPreviewPane.qml
+        qml/PreviewIcons.qml
+        qml/PreviewSafeArea.qml
+        qml/PreviewBoxHandles.qml
 )
 
 # WIN32 so that starting it does not flash a console window: everything it

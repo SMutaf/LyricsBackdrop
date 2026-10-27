@@ -6,6 +6,7 @@
 #include <QTest>
 
 using lw::platform::marginsKeptByTheShell;
+using lw::platform::roomToKeep;
 using lw::platform::widest;
 
 // The room the lyrics have to stay out of.
@@ -27,6 +28,10 @@ private slots:
 
     void keepsTheWiderOfEachSide();
     void doesNotAddUpTwoThingsKeepingTheSameEdge();
+
+    void keepsBothWhileTheIconsAreAvoided();
+    void givesTheIconRoomBackWhenNobodyAsksForIt();
+    void keepsTheShellsRoomEvenThen();
 };
 
 void TestSafeArea::findsTheBarWhereverItIs_data() {
@@ -99,6 +104,30 @@ void TestSafeArea::doesNotAddUpTwoThingsKeepingTheSameEdge() {
     const QMargins taskbar(72, 0, 0, 0);
 
     QCOMPARE(widest(icons, taskbar), QMargins(220, 0, 0, 0));
+}
+
+void TestSafeArea::keepsBothWhileTheIconsAreAvoided() {
+    const QMargins shell(0, 0, 0, 48);
+    const QMargins icons(150, 0, 0, 0);
+
+    QCOMPARE(roomToKeep(shell, icons, true), QMargins(150, 0, 0, 48));
+}
+
+void TestSafeArea::givesTheIconRoomBackWhenNobodyAsksForIt() {
+    const QMargins shell(0, 0, 0, 48);
+    const QMargins icons(150, 0, 0, 0);
+
+    // The words are behind the icons, so somebody who wants them there is
+    // not wrong, and the room the icons took is theirs again.
+    QCOMPARE(roomToKeep(shell, icons, false), shell);
+}
+
+void TestSafeArea::keepsTheShellsRoomEvenThen() {
+    const QMargins shell(0, 0, 0, 48);
+
+    // Whatever the style asks for, a word under the taskbar is a word
+    // nobody will ever see.
+    QCOMPARE(roomToKeep(shell, QMargins(150, 0, 0, 0), false).bottom(), 48);
 }
 
 QTEST_APPLESS_MAIN(TestSafeArea)

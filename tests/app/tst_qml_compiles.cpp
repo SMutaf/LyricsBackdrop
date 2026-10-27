@@ -68,6 +68,9 @@ void TestQmlCompiles::everyShippedFileCompiles_data() {
     QTest::newRow("editor theme card") << QStringLiteral("qrc:/lw/app/EditorThemeCard.qml");
     QTest::newRow("editor theme panel") << QStringLiteral("qrc:/lw/app/EditorThemePanel.qml");
     QTest::newRow("editor preview pane") << QStringLiteral("qrc:/lw/app/EditorPreviewPane.qml");
+    QTest::newRow("preview icons") << QStringLiteral("qrc:/lw/app/PreviewIcons.qml");
+    QTest::newRow("preview safe area") << QStringLiteral("qrc:/lw/app/PreviewSafeArea.qml");
+    QTest::newRow("preview box handles") << QStringLiteral("qrc:/lw/app/PreviewBoxHandles.qml");
 }
 
 void TestQmlCompiles::everyShippedFileCompiles() {

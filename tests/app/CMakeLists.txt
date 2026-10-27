@@ -44,6 +44,13 @@ lw_add_test(tst_theme_model
     LIBS lw::app lw::style lw::view
 )
 
+# The desktop's icons as the preview reads them. Where they are comes from
+# the shell; what is asked here is that a row says enough to draw one.
+lw_add_test(tst_desktop_icon_model
+    SOURCES tst_desktop_icon_model.cpp
+    LIBS Qt6::Gui lw::app lw::platform
+)
+
 # The window as it is actually built and drawn, section by section.
 # Compiling the QML says nothing about whether a binding reads a property
 # that exists, and this is the one window the application has.

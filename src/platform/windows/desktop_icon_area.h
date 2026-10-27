@@ -44,4 +44,11 @@ struct IconArea {
 // Measures the icons on the screen the given rectangle covers.
 [[nodiscard]] IconArea measureDesktopIconArea(const QRect& screenPx);
 
+// Where the icon view itself is, in pixels of the screen. Empty when there
+// is none to find.
+//
+// The shell gives an icon's position in the view's own coordinates, so
+// anything drawing them somewhere else needs to know where the view starts.
+[[nodiscard]] QRect desktopIconViewRect();
+
 }  // namespace lw::platform

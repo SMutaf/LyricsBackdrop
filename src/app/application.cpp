@@ -1,5 +1,6 @@
 #include "app/application.h"
 
+#include "app/desktop_icon_model.h"
 #include "app/desktop_view.h"
 #include "app/logging.h"
 #include "app/main_window.h"
@@ -24,8 +25,10 @@
 #include "lyrics/parallel_aggregator.h"
 #include "notifications/status_notices.h"
 #include "platform/i_autostart.h"
+#include "platform/i_desktop_icons.h"
 #include "platform/i_wallpaper_host.h"
 #include "platform/media_source_factory.h"
+#include "platform/safe_area.h"
 #include "platform/wallpaper_host_factory.h"
 #include "state/in_process_state_source.h"
 #include "state/local_socket_state_server.h"
@@ -400,7 +403,16 @@ void Application::showStyle(const style::StyleDocument& document) {
     style::StyleDocument shown = document;
 
     if (m_wallpaperHost != nullptr) {
-        raiseSafeArea(shown, m_wallpaperHost->safeAreaMargins());
+        // The taskbar always; the icon columns only while the style asks to
+        // keep off them.
+        const bool avoidIcons =
+            shown.value(QString::fromUtf8(style::kLyricsLayerId), QStringLiteral("avoidIcons"))
+                .toBool();
+
+        raiseSafeArea(shown,
+                      platform::roomToKeep(m_wallpaperHost->safeAreaMargins(),
+                                           m_wallpaperHost->iconAreaMargins(),
+                                           avoidIcons));
     }
 
     const QJsonObject asData = shown.toJson();
@@ -546,6 +558,33 @@ void Application::showWindow(const QString& section) {
             m_themes->setCurrentDocument(m_styleEditor->document());
         });
 
+        // The icons of the real desktop, so that somebody placing their
+        // words can see what they are placing them around. Read when the
+        // window opens rather than watched: the shell has no way to say
+        // that an icon was dragged.
+        m_iconModel = std::make_unique<DesktopIconModel>();
+        m_desktopIcons = platform::createDesktopIcons();
+        if (m_desktopIcons) {
+            connect(m_desktopIcons.get(), &platform::IDesktopIcons::changed, this, [this] {
+                m_iconModel->setIcons(m_desktopIcons->icons());
+            });
+
+            // Coming back to a section that draws them is as good a moment
+            // as any to ask again.
+            connect(m_stylePreview.get(), &StylePreview::runningChanged, this, [this] {
+                if (m_stylePreview->isRunning()) {
+                    m_desktopIcons->refresh();
+                }
+            });
+
+            if (m_wallpaperHost) {
+                connect(m_wallpaperHost.get(),
+                        &platform::IWallpaperHost::safeAreaChanged,
+                        this,
+                        [this] { m_desktopIcons->refresh(); });
+            }
+        }
+
         // The settings live in the same window, so what they need from the
         // machine is built with it.
         m_settingsPage = std::make_unique<SettingsPage>(m_settings, m_autostart.get());
@@ -554,8 +593,13 @@ void Application::showWindow(const QString& section) {
                 this,
                 &Application::clearCache);
 
-        m_window = std::make_unique<MainWindow>(
-            *m_styleEditor, *m_stylePreview, *m_themes, m_settings, *m_settingsPage, this);
+        m_window = std::make_unique<MainWindow>(*m_styleEditor,
+                                                *m_stylePreview,
+                                                *m_themes,
+                                                m_settings,
+                                                *m_settingsPage,
+                                                *m_iconModel,
+                                                this);
     }
 
     // Whatever the application is using now is where the editing starts, and
@@ -568,6 +612,10 @@ void Application::showWindow(const QString& section) {
 
     refreshPreview();
     m_stylePreview->setAccentColor(m_accentColor);
+
+    if (m_desktopIcons) {
+        m_desktopIcons->refresh();
+    }
     showStyle(m_settings.style());
 
     m_window->show(section);

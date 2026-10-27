@@ -203,6 +203,11 @@ const QStringList& easings() {
         real("widthFraction", "Box width", kGroupPosition, 0.62, 0.1, 1.0),
         integer("marginPx", "Screen margin", kGroupPosition, 72, 0, 2000, 4, "px"),
 
+        // The lyrics are behind the icons rather than over them, so this is
+        // a choice rather than a rule. The taskbar is not: nothing the user
+        // can set will put words where the shell draws over them.
+        boolean("avoidIcons", "Avoid desktop icons", kGroupPosition, true),
+
         // Text.
         shownAs(text("fontFamily", "Font", kGroupText, ""), "fontFamily"),
         integer("fontSizePx", "Text size", kGroupText, 34, 8, 400, 1, "px"),

@@ -77,6 +77,8 @@ private slots:
 
     void staysOutOfTheRoomTheIconsNeed();
     void staysOutOfTheRoomTheIconsNeedEvenWhenNudgedAtThem();
+    void neverWidensPastTheRoomItHas();
+    void neverGrowsTallerThanTheRoomItHas();
     void staysInsideTheScreenAtEveryAnchor_data();
     void staysInsideTheScreenAtEveryAnchor();
 
@@ -509,6 +511,43 @@ void TestLyricsBox::drawsNeitherWhenAskedForNeither() {
     QCOMPARE(line->findChild<QQuickItem*>(QStringLiteral("lineLabel"))->property("style").toInt(),
              0);
     QVERIFY(!line->findChild<QQuickItem*>(QStringLiteral("lineShadow"))->isVisible());
+}
+
+// The box can be sized by its handles in the preview, which is a way of
+// asking for a box bigger than the room there is. Room wins.
+void TestLyricsBox::neverWidensPastTheRoomItHas() {
+    StyleDocument document = StyleDocument::defaults();
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("safeAreaLeftPx"), 400));
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("safeAreaBottomPx"), 48));
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("widthFraction"), 1.0));
+
+    m_publisher->setLyrics(lw::core::LyricsDocument::plain(placeholderSong(60)));
+    show(document);
+
+    const int margin = document.value(kLyrics, QStringLiteral("marginPx")).toInt();
+
+    QVERIFY2(box()->x() >= 400 + margin, qPrintable(QString::number(box()->x())));
+    QVERIFY2(box()->x() + box()->width() <= kViewWidth - margin + 0.5,
+             qPrintable(QString::number(box()->x() + box()->width())));
+}
+
+void TestLyricsBox::neverGrowsTallerThanTheRoomItHas() {
+    StyleDocument document = StyleDocument::defaults();
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("safeAreaBottomPx"), 48));
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("linesAbove"), 12));
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("linesBelow"), 12));
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("fontSizePx"), 64));
+
+    m_publisher->setLyrics(lw::core::LyricsDocument::plain(placeholderSong(60)));
+    show(document);
+
+    const int margin = document.value(kLyrics, QStringLiteral("marginPx")).toInt();
+
+    // Twenty-five lines of sixty-four pixels do not fit on any screen this
+    // runs on, and the taskbar is not a place to put the ones that do not.
+    QVERIFY2(box()->y() >= margin, qPrintable(QString::number(box()->y())));
+    QVERIFY2(box()->y() + box()->height() <= kViewHeight - 48 - margin + 0.5,
+             qPrintable(QString::number(box()->y() + box()->height())));
 }
 
 // Not QTEST_MAIN: the renderer has to be chosen before any window exists.

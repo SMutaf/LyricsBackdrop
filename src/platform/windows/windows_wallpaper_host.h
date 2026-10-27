@@ -53,6 +53,7 @@ public:
     [[nodiscard]] bool isDesktopVisible() const override;
 
     [[nodiscard]] QMargins safeAreaMargins() const override;
+    [[nodiscard]] QMargins iconAreaMargins() const override;
 
     [[nodiscard]] QString diagnostics() const override;
 
@@ -87,6 +88,7 @@ private:
     QUrl m_wallpaperUrl;
     QColor m_desktopColor;
     QMargins m_safeArea;
+    QMargins m_iconArea;
     QString m_fitMode;
     bool m_attached = false;
 };

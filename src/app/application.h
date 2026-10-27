@@ -41,6 +41,7 @@ class ParallelAggregator;
 
 namespace lw::platform {
 class IAutostart;
+class IDesktopIcons;
 class IWallpaperHost;
 }  // namespace lw::platform
 
@@ -55,6 +56,7 @@ class LyricsViewModel;
 
 namespace lw::app {
 
+class DesktopIconModel;
 class DesktopView;
 class MainWindow;
 class ManualSearchWindow;
@@ -163,6 +165,8 @@ private:
     std::unique_ptr<ThemeLibrary> m_themeLibrary;
     std::unique_ptr<ThemeModel> m_themes;
     std::unique_ptr<SettingsPage> m_settingsPage;
+    std::unique_ptr<platform::IDesktopIcons> m_desktopIcons;
+    std::unique_ptr<DesktopIconModel> m_iconModel;
     std::unique_ptr<MainWindow> m_window;
 
     // Every lookup carries an id, so an answer for a song that is no longer

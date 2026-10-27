@@ -108,6 +108,11 @@ int iconColumnsFor(int iconCount, int rowsPerColumn) {
     return (iconCount + rowsPerColumn - 1) / rowsPerColumn;
 }
 
+QRect desktopIconViewRect() {
+    HWND view = findIconView();
+    return view == nullptr ? QRect{} : screenRectOf(view);
+}
+
 IconArea measureDesktopIconArea(const QRect& screenPx) {
     HWND view = findIconView();
     if (view == nullptr) {

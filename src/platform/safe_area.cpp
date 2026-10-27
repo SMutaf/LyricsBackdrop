@@ -28,4 +28,8 @@ QMargins widest(const QMargins& first, const QMargins& second) {
                     std::max(first.bottom(), second.bottom()));
 }
 
+QMargins roomToKeep(const QMargins& shell, const QMargins& icons, bool avoidIcons) {
+    return avoidIcons ? widest(shell, icons) : shell;
+}
+
 }  // namespace lw::platform

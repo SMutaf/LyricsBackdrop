@@ -41,6 +41,11 @@ class StylePreview : public QObject {
 
     Q_PROPERTY(bool running READ isRunning WRITE setRunning NOTIFY runningChanged)
 
+    // Whether the real desktop's icons are drawn over the preview. Kept
+    // here rather than in the style, because it is about looking at the
+    // preview rather than about how the lyrics look.
+    Q_PROPERTY(bool showIcons READ showsIcons WRITE setShowIcons NOTIFY showIconsChanged)
+
 public:
     // Long enough to watch a line arrive and settle, short enough that a
     // change to the timing can be judged without waiting for a song.
@@ -56,6 +61,9 @@ public:
 
     [[nodiscard]] bool isRunning() const;
     void setRunning(bool running);
+
+    [[nodiscard]] bool showsIcons() const;
+    void setShowIcons(bool show);
 
     // How long a line stays. Replaceable so that a test does not have to sit
     // through a song to watch the loop go round.
@@ -78,6 +86,7 @@ public:
 signals:
     void screenSizeChanged();
     void runningChanged();
+    void showIconsChanged();
 
 private:
     void step();
@@ -88,6 +97,7 @@ private:
 
     QTimer m_timer;
     QSize m_screenSize;
+    bool m_showIcons = true;
     int m_line = -1;
 };
 
