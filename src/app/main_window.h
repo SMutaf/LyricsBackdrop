@@ -14,6 +14,7 @@ class Settings;
 class SettingsPage;
 class StyleEditor;
 class StylePreview;
+class LyricStyleModel;
 class ThemeModel;
 
 // The application's window. There is one.
@@ -39,6 +40,7 @@ public:
     MainWindow(StyleEditor& editor,
                StylePreview& preview,
                ThemeModel& themes,
+               LyricStyleModel& lyricStyles,
                Settings& settings,
                SettingsPage& page,
                DesktopIconModel& icons,
@@ -55,6 +57,7 @@ private:
     StyleEditor& m_editor;
     StylePreview& m_preview;
     ThemeModel& m_themes;
+    LyricStyleModel& m_lyricStyles;
     Settings& m_settings;
     SettingsPage& m_page;
     DesktopIconModel& m_icons;

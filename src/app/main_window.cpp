@@ -1,6 +1,7 @@
 #include "app/main_window.h"
 
 #include "app/desktop_icon_model.h"
+#include "app/lyric_style_model.h"
 #include "app/settings.h"
 #include "app/settings_page.h"
 #include "app/style_editor.h"
@@ -32,12 +33,13 @@ constexpr int kMinimumHeight = 600;
 MainWindow::MainWindow(StyleEditor& editor,
                        StylePreview& preview,
                        ThemeModel& themes,
+                       LyricStyleModel& lyricStyles,
                        Settings& settings,
                        SettingsPage& page,
                        DesktopIconModel& icons,
                        QObject* parent)
-    : QObject(parent), m_editor(editor), m_preview(preview), m_themes(themes), m_settings(settings),
-      m_page(page), m_icons(icons) {}
+    : QObject(parent), m_editor(editor), m_preview(preview), m_themes(themes),
+      m_lyricStyles(lyricStyles), m_settings(settings), m_page(page), m_icons(icons) {}
 
 MainWindow::~MainWindow() = default;
 
@@ -52,6 +54,7 @@ void MainWindow::show(const QString& section) {
         m_window->rootContext()->setContextProperty(QStringLiteral("editor"), &m_editor);
         m_window->rootContext()->setContextProperty(QStringLiteral("preview"), &m_preview);
         m_window->rootContext()->setContextProperty(QStringLiteral("themes"), &m_themes);
+        m_window->rootContext()->setContextProperty(QStringLiteral("lyricStyles"), &m_lyricStyles);
         m_window->rootContext()->setContextProperty(QStringLiteral("settings"), &m_settings);
         m_window->rootContext()->setContextProperty(QStringLiteral("machine"), &m_page);
         m_window->rootContext()->setContextProperty(QStringLiteral("desktopIcons"), &m_icons);

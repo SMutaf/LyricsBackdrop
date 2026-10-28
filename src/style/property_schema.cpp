@@ -1,6 +1,7 @@
 #include "style/property_schema.h"
 
 #include <QColor>
+#include <QHash>
 
 #include <algorithm>
 
@@ -98,6 +99,14 @@ namespace {
 // because almost nothing needs it.
 [[nodiscard]] PropertySpec shownAs(PropertySpec spec, const char* control) {
     spec.control = QString::fromUtf8(control);
+    return spec;
+}
+
+// Says that a property only means anything while another one holds one of
+// these values.
+[[nodiscard]] PropertySpec onlyFor(PropertySpec spec, const char* key, const QStringList& values) {
+    spec.dependsOnKey = QString::fromUtf8(key);
+    spec.dependsOnValues = values;
     return spec;
 }
 
@@ -250,14 +259,18 @@ const QStringList& easings() {
     layer.properties = {
         // How the words are shown, which is chosen apart from the theme:
         // any look can be drawn in any of these.
-        choice("lyricStyle", "Style", kGroupLyricStyle, "list", lyricStyles()),
+        shownAs(choice("lyricStyle", "Style", kGroupLyricStyle, "list", lyricStyles()), "cards"),
 
         // What each of them adds. A setting shown for every style would be
         // a setting that does nothing in most of them, so these are few and
         // each belongs to one: the caret to the typewriter, the bounce to
         // the words that pop in.
-        boolean("showCaret", "Caret", kGroupLyricStyle, true),
-        choice("bounce", "Bounce", kGroupLyricStyle, "subtle", bounces()),
+        onlyFor(boolean("showCaret", "Caret", kGroupLyricStyle, true),
+                "lyricStyle",
+                {QStringLiteral("typewriter")}),
+        onlyFor(choice("bounce", "Bounce", kGroupLyricStyle, "subtle", bounces()),
+                "lyricStyle",
+                {QStringLiteral("pop")}),
 
         // Position: where the box of words sits.
         shownAs(choice("anchor", "Anchor", kGroupPosition, "center", anchors()), "anchorGrid"),
@@ -477,6 +490,31 @@ void appendCommon(LayerSchema& layer) {
 }
 
 }  // namespace
+
+QString lyricStyleLabel(const QString& id) {
+    static const QHash<QString, QString> names = {
+        {QStringLiteral("list"), QStringLiteral("List")},
+        {QStringLiteral("karaoke"), QStringLiteral("Karaoke")},
+        {QStringLiteral("typewriter"), QStringLiteral("Typewriter")},
+        {QStringLiteral("single"), QStringLiteral("Single line")},
+        {QStringLiteral("pop"), QStringLiteral("Word pop")},
+        {QStringLiteral("composition"), QStringLiteral("Composition")},
+        {QStringLiteral("fade"), QStringLiteral("Fade")},
+    };
+
+    return names.value(id, id);
+}
+
+bool PropertySpec::appliesTo(const QVariantMap& values) const {
+    if (dependsOnKey.isEmpty()) {
+        return true;
+    }
+
+    // A layer that says nothing about what this depends on is a layer the
+    // condition cannot be met on.
+    const QVariant held = values.value(dependsOnKey);
+    return held.isValid() && dependsOnValues.contains(held.toString());
+}
 
 bool PropertySpec::isNumeric() const {
     return type == PropertyType::Int || type == PropertyType::Real;

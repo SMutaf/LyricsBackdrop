@@ -218,6 +218,17 @@ it; one that does not never hears of it. Adding a style is adding a file, a
 line in the registry and an id in the schema, and no existing style is
 touched.
 
+In the editor a style is picked from cards rather than from a row of names,
+because what a style does cannot be read off its name. A card is the same card
+the themes use: the real view drawing the look being edited, here in each
+style instead of in each theme.
+
+A property may also say that it belongs to a choice — the caret to the
+typewriter, the bounce to the words that pop in — and the editor leaves out a
+row whose choice was not made, so a setting that would do nothing is never
+offered. It is still a property like any other: it keeps its value, and a
+document holding it is not changed by the condition being false.
+
 Everything but the list needs word timing, and a file with no timestamps
 cannot give it. Rather than drawing those styles against a guess, lyrics with
 no timing fall back to the list, which is the one style that asks for none.

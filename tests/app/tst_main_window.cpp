@@ -1,4 +1,5 @@
 ﻿#include "app/desktop_icon_model.h"
+#include "app/lyric_style_model.h"
 #include "app/main_window.h"
 #include "app/settings.h"
 #include "app/settings_page.h"
@@ -32,6 +33,7 @@
 #include <memory>
 
 using lw::app::DesktopIconModel;
+using lw::app::LyricStyleModel;
 using lw::app::Settings;
 using lw::app::SettingsPage;
 using lw::app::StyleEditor;
@@ -134,6 +136,7 @@ private:
     std::unique_ptr<lw::view::ThemeLoader> m_loader;
     std::unique_ptr<ThemeLibrary> m_library;
     std::unique_ptr<ThemeModel> m_themes;
+    std::unique_ptr<LyricStyleModel> m_lyricStyles;
     std::unique_ptr<StyleEditor> m_editor;
     std::unique_ptr<StylePreview> m_preview;
     std::unique_ptr<Settings> m_settings;
@@ -156,6 +159,8 @@ void TestMainWindow::init() {
     m_library = std::make_unique<ThemeLibrary>(*m_loader, m_directory->path());
     m_themes = std::make_unique<ThemeModel>(*m_library);
     m_themes->refresh();
+
+    m_lyricStyles = std::make_unique<LyricStyleModel>();
 
     m_editor = std::make_unique<StyleEditor>();
     m_preview = std::make_unique<StylePreview>();
@@ -182,6 +187,7 @@ void TestMainWindow::cleanup() {
     m_settings.reset();
     m_preview.reset();
     m_editor.reset();
+    m_lyricStyles.reset();
     m_themes.reset();
     m_library.reset();
     m_loader.reset();
@@ -194,6 +200,7 @@ void TestMainWindow::show() {
     m_view->rootContext()->setContextProperty(QStringLiteral("editor"), m_editor.get());
     m_view->rootContext()->setContextProperty(QStringLiteral("preview"), m_preview.get());
     m_view->rootContext()->setContextProperty(QStringLiteral("themes"), m_themes.get());
+    m_view->rootContext()->setContextProperty(QStringLiteral("lyricStyles"), m_lyricStyles.get());
     m_view->rootContext()->setContextProperty(QStringLiteral("settings"), m_settings.get());
     m_view->rootContext()->setContextProperty(QStringLiteral("machine"), m_page.get());
     m_view->rootContext()->setContextProperty(QStringLiteral("desktopIcons"), m_icons.get());

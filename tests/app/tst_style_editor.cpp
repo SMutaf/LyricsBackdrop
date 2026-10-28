@@ -155,14 +155,36 @@ void TestStyleEditor::buildsTheControlsFromTheSchema() {
 void TestStyleEditor::everyPropertyInTheSchemaCanBeReached() {
     StyleEditor editor;
 
-    QSet<QString> reached;
-    for (const QVariant& entry : editor.categories()) {
-        editor.setCategory(entry.toMap().value(QStringLiteral("id")).toString());
+    // A property that belongs to one choice is only offered while that
+    // choice is made, so each of those is asked for in its own right.
+    QStringList conditions;
+    for (const LayerSchema& layer : styleSchema().layers()) {
+        for (const PropertySpec& spec : layer.properties) {
+            if (!spec.dependsOnKey.isEmpty() && !spec.dependsOnValues.isEmpty()) {
+                conditions.append(spec.dependsOnKey + QLatin1Char('=') +
+                                  spec.dependsOnValues.first());
+            }
+        }
+    }
 
-        const QAbstractItemModel* model = editor.properties();
-        for (int row = 0; row < model->rowCount(); ++row) {
-            reached.insert(roleOf(*model, row, StylePropertyModel::LayerIdRole) + QLatin1Char('.') +
-                           roleOf(*model, row, StylePropertyModel::KeyRole));
+    conditions.removeDuplicates();
+    conditions.prepend(QString{});
+
+    QSet<QString> reached;
+    for (const QString& condition : conditions) {
+        if (!condition.isEmpty()) {
+            const QStringList parts = condition.split(QLatin1Char('='));
+            editor.setValue(QStringLiteral("lyrics"), parts.first(), parts.last());
+        }
+
+        for (const QVariant& entry : editor.categories()) {
+            editor.setCategory(entry.toMap().value(QStringLiteral("id")).toString());
+
+            const QAbstractItemModel* model = editor.properties();
+            for (int row = 0; row < model->rowCount(); ++row) {
+                reached.insert(roleOf(*model, row, StylePropertyModel::LayerIdRole) +
+                               QLatin1Char('.') + roleOf(*model, row, StylePropertyModel::KeyRole));
+            }
         }
     }
 
@@ -224,8 +246,11 @@ void TestStyleEditor::onlyAsksForControlsTheEditorCanBuild() {
         QStringLiteral("fontFamily"),
 
         // Shown as nothing at all: the points of a path are dragged on the
-        // preview rather than typed into a panel.
+        // preview rather than typed into a panel, and the lyric style is
+        // picked from cards above the settings rather than from a row of
+        // names, because what a style does cannot be read off its name.
         QStringLiteral("canvas"),
+        QStringLiteral("cards"),
     };
 
     for (const LayerSchema& layer : styleSchema().layers()) {

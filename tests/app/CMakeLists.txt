@@ -39,6 +39,13 @@ lw_add_test(tst_theme_library
 
 # The cards: which theme each one draws, which is marked as the one in use,
 # and what saving, importing and exporting come to.
+# The cards for the ways the words can be shown: one per style the schema
+# offers, each drawing the look being edited.
+lw_add_test(tst_lyric_style_model
+    SOURCES tst_lyric_style_model.cpp
+    LIBS lw::app lw::style
+)
+
 lw_add_test(tst_theme_model
     SOURCES tst_theme_model.cpp
     LIBS lw::app lw::style lw::view

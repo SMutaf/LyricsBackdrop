@@ -24,6 +24,8 @@ lw_add_module(app
         theme_library.cpp
         theme_model.h
         theme_model.cpp
+        lyric_style_model.h
+        lyric_style_model.cpp
         search_model.h
         search_model.cpp
         manual_search_window.h
@@ -88,6 +90,8 @@ qt_add_resources(lw_app "lw_app_qml"
         qml/SettingsSwitch.qml
         qml/EditorThemeCard.qml
         qml/EditorThemePanel.qml
+        qml/EditorLyricStyleCard.qml
+        qml/EditorLyricStylePanel.qml
         qml/EditorPreviewPane.qml
         qml/PreviewIcons.qml
         qml/PreviewBoxHandles.qml

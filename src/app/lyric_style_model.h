@@ -1,0 +1,79 @@
+#pragma once
+
+#include "style/style_document.h"
+
+#include <QAbstractListModel>
+#include <QByteArray>
+#include <QHash>
+#include <QList>
+#include <QString>
+#include <QVariant>
+
+namespace lw::core {
+class IRhythmSource;
+}
+
+namespace lw::style {
+class StyleModel;
+}
+
+namespace lw::app {
+
+// The ways the words can be shown, as cards.
+//
+// A card is not a picture of a style: it is the real view drawing the look
+// being edited in that style, over the same placeholder song as the big
+// preview. What a card shows is therefore exactly what choosing it does, and
+// a style that moves with the singing moves on its card.
+//
+// Which styles there are comes from the schema, so a style added there has a
+// card without anything here being touched.
+class LyricStyleModel : public QAbstractListModel {
+    Q_OBJECT
+
+public:
+    enum Role {
+        // The id the document holds, and what to call it on the card.
+        IdRole = Qt::UserRole + 1,
+        NameRole,
+
+        // True while this is the style the look being edited uses.
+        IsCurrentRole,
+
+        // The look, in this style, as the view reads one.
+        LookRole,
+
+        // Always false. The cards are the same cards the themes use, and a
+        // style is nobody's own.
+        YoursRole,
+    };
+
+    explicit LyricStyleModel(QObject* parent = nullptr);
+
+    // Whose beat the cards follow, for a look that moves with the music.
+    // The source must outlive this model.
+    void setRhythmSource(core::IRhythmSource* source);
+
+    [[nodiscard]] int rowCount(const QModelIndex& parent = {}) const override;
+    [[nodiscard]] QVariant data(const QModelIndex& index, int role) const override;
+    [[nodiscard]] QHash<int, QByteArray> roleNames() const override;
+
+    // The look being edited. Every card draws it, each in its own style, so
+    // the cards show the user's own words rather than a sample of somebody
+    // else's taste.
+    void setCurrentDocument(const style::StyleDocument& document);
+
+    // The id of the style in that row, for whoever is applying the choice.
+    [[nodiscard]] Q_INVOKABLE QString idAt(int row) const;
+
+private:
+    void refreshLooks();
+
+    QStringList m_ids;
+    QList<style::StyleModel*> m_looks;
+
+    style::StyleDocument m_current;
+    core::IRhythmSource* m_rhythm = nullptr;
+};
+
+}  // namespace lw::app

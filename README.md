@@ -179,6 +179,12 @@ theme, so any look can be drawn in any of them:
 | **Composition** | The line is set like a small poster, a few words carrying it. |
 | **Fade** | One line at a time, arriving out of a blur and leaving in a fade. |
 
+Each is a card showing your own look in that style, over the placeholder
+song, so what a card shows is what choosing it does. Whatever the chosen style
+has to be set appears under the cards, and nothing that belongs to another
+one: the caret is offered while the words are being typed out and not
+otherwise.
+
 All of them use the same text settings: font, size, colours, alignment and the
 box. Lyrics with no timestamps fall back to the list, because every other
 style needs to know when each word is sung and a file without timestamps

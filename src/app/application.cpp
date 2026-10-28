@@ -3,6 +3,7 @@
 #include "app/desktop_icon_model.h"
 #include "app/desktop_view.h"
 #include "app/logging.h"
+#include "app/lyric_style_model.h"
 #include "app/main_window.h"
 #include "app/manual_search_window.h"
 #include "app/settings_page.h"
@@ -564,6 +565,11 @@ void Application::showWindow(const QString& section) {
             std::make_unique<ThemeLibrary>(m_themeLoader, view::ThemeLoader::userDirectory());
         m_themes = std::make_unique<ThemeModel>(*m_themeLibrary);
 
+        // The ways the words themselves can be shown. The cards are live
+        // views like the theme cards, so they follow the same invented beat.
+        m_lyricStyles = std::make_unique<LyricStyleModel>();
+        m_lyricStyles->setRhythmSource(m_stylePreview->rhythm());
+
         // A card is the real view drawing that theme, so a theme that moves
         // with the music moves on its card too: the same invented beat the
         // big preview runs on.
@@ -588,6 +594,10 @@ void Application::showWindow(const QString& section) {
         connect(m_themes.get(), &ThemeModel::chosen, m_styleEditor.get(), &StyleEditor::applyTheme);
         connect(m_styleEditor.get(), &StyleEditor::documentChanged, this, [this] {
             m_themes->setCurrentDocument(m_styleEditor->document());
+
+            // Every style card draws the look being edited, so an edit
+            // anywhere shows up on all of them.
+            m_lyricStyles->setCurrentDocument(m_styleEditor->document());
         });
 
         // The icons of the real desktop, so that somebody placing their
@@ -621,6 +631,7 @@ void Application::showWindow(const QString& section) {
         m_window = std::make_unique<MainWindow>(*m_styleEditor,
                                                 *m_stylePreview,
                                                 *m_themes,
+                                                *m_lyricStyles,
                                                 m_settings,
                                                 *m_settingsPage,
                                                 *m_iconModel,

@@ -185,7 +185,20 @@ Item {
             width: 320
 
             active: root.looking
-            sourceComponent: root.section === "themes" ? themePanel : propertyPanel
+            sourceComponent: {
+                if (root.section === "themes") {
+                    return themePanel;
+                }
+
+                // The lyric styles are a category of properties, but the one
+                // that matters is chosen from cards rather than from a row
+                // of names: what a style does cannot be read off its name.
+                if (root.section === "lyricStyle") {
+                    return lyricStylePanel;
+                }
+
+                return propertyPanel;
+            }
         }
 
         Component {
@@ -198,6 +211,12 @@ Item {
             id: themePanel
 
             EditorThemePanel {}
+        }
+
+        Component {
+            id: lyricStylePanel
+
+            EditorLyricStylePanel {}
         }
 
         Rectangle {

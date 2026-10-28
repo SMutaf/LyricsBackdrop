@@ -29,9 +29,11 @@ Item {
     required property var value
     required property bool isDefault
 
-    // A property drawn on the canvas has no row: there is nothing to show
-    // beside a shape that is edited by being dragged.
+    // A property with no row of its own: a shape that is edited by being
+    // dragged on the preview, or a choice made from cards above these
+    // settings rather than from a row of names.
     readonly property bool onTheCanvas: root.control === "canvas"
+                                        || root.control === "cards"
 
     visible: !root.onTheCanvas
     implicitHeight: root.onTheCanvas ? 0 : header.height + 6 + controlLoader.height + 18

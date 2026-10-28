@@ -87,7 +87,13 @@ private:
         bool isDefault = true;
     };
 
+    [[nodiscard]] QStringList keysFor(const style::StyleDocument& document) const;
+
     QList<Row> m_rows;
+
+    // Which category the rows were built for, so that an edit which changes
+    // what belongs in it can build them again.
+    QString m_group;
 };
 
 }  // namespace lw::app

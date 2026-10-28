@@ -92,6 +92,8 @@ QHash<int, QByteArray> StylePropertyModel::roleNames() const {
 }
 
 void StylePropertyModel::rebuild(const style::StyleDocument& document, const QString& group) {
+    m_group = group;
+
     beginResetModel();
 
     m_rows.clear();
@@ -104,8 +106,17 @@ void StylePropertyModel::rebuild(const style::StyleDocument& document, const QSt
             continue;
         }
 
+        const QVariantMap values = document.resolved(layer.id);
+
         for (const style::PropertySpec& spec : schema->properties) {
             if (spec.group != group) {
+                continue;
+            }
+
+            // A setting that belongs to a choice nobody made is a setting
+            // that would do nothing: the caret while the words are not being
+            // typed out, the bounce while nothing pops in.
+            if (!spec.appliesTo(values)) {
                 continue;
             }
 
@@ -130,7 +141,44 @@ void StylePropertyModel::rebuild(const style::StyleDocument& document, const QSt
     endResetModel();
 }
 
+// Which properties belong in the open category, for the document as it is
+// now. A setting that depends on a choice comes and goes with it.
+QStringList StylePropertyModel::keysFor(const style::StyleDocument& document) const {
+    QStringList keys;
+
+    for (const style::StyleLayer& layer : document.layers()) {
+        const style::LayerSchema* schema = style::styleSchema().layer(layer.type);
+        if (schema == nullptr) {
+            continue;
+        }
+
+        const QVariantMap values = document.resolved(layer.id);
+
+        for (const style::PropertySpec& spec : schema->properties) {
+            if (spec.group == m_group && spec.appliesTo(values)) {
+                keys.append(layer.id + QLatin1Char('.') + spec.key);
+            }
+        }
+    }
+
+    return keys;
+}
+
 void StylePropertyModel::refresh(const style::StyleDocument& document) {
+    // The rows are kept across an edit so that a control being dragged
+    // survives its own effect. That holds only while the same rows belong:
+    // choosing a style the caret does not apply to takes a row away.
+    QStringList held;
+    held.reserve(m_rows.size());
+    for (const Row& row : m_rows) {
+        held.append(row.layerId + QLatin1Char('.') + row.key);
+    }
+
+    if (held != keysFor(document)) {
+        rebuild(document, m_group);
+        return;
+    }
+
     for (int index = 0; index < m_rows.size(); ++index) {
         Row& row = m_rows[index];
 

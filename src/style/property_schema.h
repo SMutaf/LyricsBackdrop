@@ -4,6 +4,7 @@
 #include <QString>
 #include <QStringList>
 #include <QVariant>
+#include <QVariantMap>
 
 namespace lw::style {
 
@@ -68,7 +69,22 @@ struct PropertySpec {
     // for the handful of properties that deserve better.
     QString control;
 
+    // A property that only means anything while another property on the same
+    // layer holds one of a few values: the caret belongs to the typewriter,
+    // the bounce to the words that pop in. Empty, the usual case, means the
+    // property always applies.
+    //
+    // The editor leaves out a row whose condition is not met, so a setting
+    // that would do nothing is not offered. It is still a property like any
+    // other: it keeps its value, and a document that holds it is not changed
+    // by the condition being false.
+    QString dependsOnKey;
+    QStringList dependsOnValues;
+
     [[nodiscard]] bool isNumeric() const;
+
+    // True when this property applies to a layer holding those values.
+    [[nodiscard]] bool appliesTo(const QVariantMap& values) const;
 
     // The value as this property's type, with numbers held inside the range.
     //
@@ -124,6 +140,11 @@ private:
     QList<LayerSchema> m_layers;
     QList<GroupSpec> m_groups;
 };
+
+// What a lyric style is called where somebody has to read it. The id itself
+// for one nobody has named, which is what a document from a newer version
+// would hold.
+[[nodiscard]] QString lyricStyleLabel(const QString& id);
 
 // The schema this build knows. A constant table, built once and never
 // changed, so there is nothing here for anybody to own.
