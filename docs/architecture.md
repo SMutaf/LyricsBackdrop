@@ -284,6 +284,64 @@ at the same rate is tried next. And a tempo measured from onsets is folded
 into the range people count in, because a pattern with something on every
 half beat measures as twice the tempo and is the same music.
 
+### A scene is elements, and a reaction belongs to the element it moves
+
+The document was two layers with properties on them. It is now a list of
+elements, of kinds the schema declares: a backdrop, the words, and whatever
+circles, rings, rectangles, paths and pictures somebody added. Two of them
+are in every scene, one of those cannot be removed, and the rest are only
+there because they were added. Everything else about them is what it always
+was: typed properties, read on top of the schema's defaults, written out as
+the handful that differ.
+
+Where they make sense the drawn kinds share the same named properties, so a
+reaction written for one shape means the same thing on another.
+
+A reaction is kept with its element rather than in a list of its own.
+Deleting an element then takes its reactions with it, and there is no second
+place to go wrong. A reaction naming a property that does not exist is kept
+and does nothing, the same way an unknown property in a theme file is: the
+file may have been written by a newer version, and throwing it away would
+quietly lose somebody's work.
+
+What a reaction can be is deliberately little: a source, an amount, how
+quickly it rises, how slowly it falls, and one of two curves. Two reactions
+on one property add up, which is how anything more elaborate is written
+without anything more elaborate existing.
+
+### What the music is doing to a scene lives outside the document
+
+A property with an attack and a release has a value that depends on what it
+was a moment ago. That memory is not the document: the document is what the
+user made, and the envelopes are what the music is doing to it. They live in
+an engine of their own, keyed by element and reaction, and the document can
+be swapped under it without anything that was already moving jumping back to
+where it started.
+
+Silence is told rather than inferred. A source that is not listening reads
+as nothing however loud its last frame was, so everything lets go at its own
+release and the scene settles instead of freezing.
+
+### Nothing moves unless somebody can see it move
+
+A scene that reacts has a clock; a scene that does not has nothing at all.
+The model starts its own timer only when the document holds at least one
+reaction and the beat is actually arriving, and stops it again once every
+envelope has settled. A theme with nothing bound to the music therefore
+costs exactly what it cost before any of this existed.
+
+The same question is asked once more, further out. The audio device is
+opened only while a look that reacts is on screen, music is playing and the
+desktop can be seen. Pausing closes it, silence closes it, hiding the lyrics
+closes it and anything covering the desktop closes it; and with the device
+closed every reaction lets go, the scene settles and the clock stops on its
+own. One rule, enforced in the one place that knows all three answers.
+
+Only the scene is redrawn on those frames. The words and the backdrop are
+told to lay themselves out again only when something they own is what the
+music is moving, because laying text out sixty times a second to draw a
+line that moved is the kind of work this application exists not to do.
+
 ### Animations are data too, and the beat has somewhere to come from
 
 The transition between one line and the next is described by the document —

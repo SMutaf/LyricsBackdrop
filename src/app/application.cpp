@@ -12,6 +12,7 @@
 #include "app/theme_model.h"
 #include "app/tray_icon.h"
 #include "app/tray_notification_sink.h"
+#include "audio/audio_rhythm_source.h"
 #include "classifier/content_classifier.h"
 #include "classifier/musicbrainz_client.h"
 #include "core/composite_offset_provider.h"
@@ -24,6 +25,7 @@
 #include "lyrics/netease_client.h"
 #include "lyrics/parallel_aggregator.h"
 #include "notifications/status_notices.h"
+#include "platform/i_audio_capture.h"
 #include "platform/i_autostart.h"
 #include "platform/i_desktop_icons.h"
 #include "platform/i_wallpaper_host.h"
@@ -44,7 +46,6 @@
 #include <QLoggingCategory>
 #include <QScreen>
 #include <QStandardPaths>
-
 
 namespace lw::app {
 namespace {
@@ -117,6 +118,9 @@ void Application::buildMedia() {
                 [this](core::PlaybackState state) {
                     m_playbackClock->setPlaybackState(state);
                     m_publisher.setPlaybackState(state);
+
+                    // Nothing to hear while nothing is playing.
+                    considerListening();
                 });
 
         connect(m_mediaSource.get(),
@@ -224,6 +228,26 @@ void Application::buildView() {
     m_stateSource = std::make_unique<state::InProcessStateSource>(m_publisher);
     m_viewModel = std::make_unique<view::LyricsViewModel>(*m_stateSource);
 
+    // What the scene follows when something in it is bound to the music.
+    // Built now and listening to nothing: the device is opened only when
+    // there is a reason, which is a look that reacts and music playing.
+    m_audioRhythm = std::make_unique<audio::AudioRhythmSource>();
+    m_audioCapture = platform::createAudioCapture();
+
+    if (m_audioCapture) {
+        connect(m_audioCapture.get(),
+                &platform::IAudioCapture::samplesReady,
+                m_audioRhythm.get(),
+                &audio::AudioRhythmSource::takeSamples);
+
+        connect(m_audioCapture.get(),
+                &platform::IAudioCapture::deviceChanged,
+                this,
+                [](const QString& name) { qCInfo(logApp) << "following the sound of" << name; });
+    }
+
+    m_viewModel->setRhythmSource(m_audioRhythm.get());
+
     // Served on a socket as well, for a view that runs in the desktop shell
     // rather than here. Costing nothing when nobody connects is what makes it
     // reasonable to always offer.
@@ -279,7 +303,14 @@ void Application::buildView() {
         connect(m_wallpaperHost.get(),
                 &platform::IWallpaperHost::desktopVisibleChanged,
                 this,
-                [this](bool visible) { m_publisher.setDesktopVisible(visible); });
+                [this](bool visible) {
+                    m_publisher.setDesktopVisible(visible);
+
+                    // Something covering the desktop is something covering
+                    // the scene, and nothing behind it needs drawing or
+                    // hearing.
+                    considerListening();
+                });
 
         // The editor's preview draws the user's own wallpaper, so it follows
         // the same two things the desktop does.
@@ -359,6 +390,44 @@ void Application::buildFirstStyle() {
 
 void Application::applyStyle() {
     showStyle(m_settings.style());
+
+    // A look with nothing bound to the music needs no microphone of any
+    // kind opened for it, and most looks are that.
+    considerListening();
+}
+
+// Whether to open the audio device at all.
+//
+// The rule is the one the eye would use: there has to be something on
+// screen that moves to the music, music playing, and somebody able to see
+// it. Anything else and the device is closed, which is also what stops the
+// scene drawing: with nothing listening, every reaction lets go and the
+// scene settles.
+void Application::considerListening() {
+    if (!m_audioCapture) {
+        return;
+    }
+
+    const bool reacts = m_settings.style().hasAnyReaction();
+    const bool playing = m_playbackClock != nullptr &&
+                         m_playbackClock->playbackState() == core::PlaybackState::Playing;
+    const bool onScreen = m_settings.lyricsVisible() &&
+                          (m_wallpaperHost == nullptr || m_wallpaperHost->isDesktopVisible());
+
+    const bool wanted = reacts && playing && onScreen;
+    if (wanted == m_audioCapture->isCapturing()) {
+        return;
+    }
+
+    if (wanted) {
+        qCInfo(logApp) << "listening to the music: something on screen moves with it";
+        m_audioCapture->start();
+        return;
+    }
+
+    qCInfo(logApp) << "not listening any more";
+    m_audioCapture->stop();
+    m_audioRhythm->silence();
 }
 
 void Application::showStyle(const style::StyleDocument& document) {

@@ -138,6 +138,19 @@ const QStringList& alignments() {
     return values;
 }
 
+// How a shape is mixed with what is already there. Added light is what a
+// glowing thing does over a dark wallpaper, which is most of what these
+// are for.
+const QStringList& blendModes() {
+    static const QStringList values = {
+        QStringLiteral("normal"),
+        QStringLiteral("add"),
+        QStringLiteral("screen"),
+        QStringLiteral("multiply"),
+    };
+    return values;
+}
+
 // How a line is kept apart from the wallpaper behind it. A shadow is a
 // second copy of the words offset by a pixel or two; an outline is drawn
 // around them.
@@ -182,6 +195,7 @@ const QStringList& easings() {
     LayerSchema layer;
     layer.type = QString::fromUtf8(kBackgroundLayerId);
     layer.label = QStringLiteral("Background");
+    layer.inEveryScene = true;
     layer.properties = {
         color("dimColor", "Dim colour", kGroupColors, "#000000"),
         real("dimOpacity", "Background dim", kGroupLayout, 0.38, 0.0, 1.0),
@@ -195,6 +209,11 @@ const QStringList& easings() {
     LayerSchema layer;
     layer.type = QString::fromUtf8(kLyricsLayerId);
     layer.label = QStringLiteral("Lyrics");
+
+    // There is one and it stays: the words are what this application is
+    // for, and a scene without them is a wallpaper.
+    layer.inEveryScene = true;
+    layer.removable = false;
     layer.properties = {
         // Position: where the box of words sits.
         shownAs(choice("anchor", "Anchor", kGroupPosition, "center", anchors()), "anchorGrid"),
@@ -249,18 +268,129 @@ const QStringList& easings() {
     return layer;
 }
 
+// What every drawn element has, whatever shape it is.
+//
+// Position and size are fractions of the screen rather than pixels, so a
+// scene made on one monitor is the same scene on another.
+void appendCommon(LayerSchema& layer) {
+    layer.properties.append({
+        real("x", "Across", kGroupPosition, 0.5, -0.5, 1.5, 0.002),
+        real("y", "Down", kGroupPosition, 0.5, -0.5, 1.5, 0.002),
+        real("rotation", "Rotation", kGroupPosition, 0.0, -180.0, 180.0, 1.0),
+
+        color("color", "Colour", kGroupColors, "#ffffff"),
+
+        // How far round the colour wheel to turn that colour, from nothing
+        // to all the way round. A number rather than a colour, so the music
+        // can carry it: a reaction moves numbers.
+        real("hueShift", "Hue shift", kGroupColors, 0.0, 0.0, 1.0, 0.005),
+
+        real("opacity", "Opacity", kGroupColors, 0.9, 0.0, 1.0),
+        choice("blendMode", "Blending", kGroupColors, "normal", blendModes()),
+        real("glow", "Glow", kGroupColors, 0.0, 0.0, 1.0),
+    });
+}
+
+[[nodiscard]] LayerSchema circleLayer() {
+    LayerSchema layer;
+    layer.type = QString::fromUtf8(kCircleType);
+    layer.label = QStringLiteral("Circle");
+    layer.properties = {
+        real("radius", "Radius", kGroupShape, 0.08, 0.001, 1.5),
+    };
+
+    appendCommon(layer);
+    return layer;
+}
+
+[[nodiscard]] LayerSchema ringLayer() {
+    LayerSchema layer;
+    layer.type = QString::fromUtf8(kRingType);
+    layer.label = QStringLiteral("Ring");
+    layer.properties = {
+        real("radius", "Radius", kGroupShape, 0.12, 0.001, 1.5),
+        real("thickness", "Thickness", kGroupShape, 0.01, 0.0005, 0.5),
+    };
+
+    appendCommon(layer);
+    return layer;
+}
+
+[[nodiscard]] LayerSchema rectangleLayer() {
+    LayerSchema layer;
+    layer.type = QString::fromUtf8(kRectangleType);
+    layer.label = QStringLiteral("Rectangle");
+    layer.properties = {
+        real("width", "Width", kGroupShape, 0.2, 0.001, 2.0),
+        real("height", "Height", kGroupShape, 0.1, 0.001, 2.0),
+        real("cornerRadius", "Corners", kGroupShape, 0.0, 0.0, 0.5),
+    };
+
+    appendCommon(layer);
+    return layer;
+}
+
+[[nodiscard]] LayerSchema pathLayer() {
+    LayerSchema layer;
+    layer.type = QString::fromUtf8(kPathType);
+    layer.label = QStringLiteral("Path");
+    layer.properties = {
+        // Drawn on the canvas rather than typed, so the editor leaves it
+        // to the canvas and shows no control for it.
+        shownAs(text("points", "Points", kGroupShape, "0.2,0.5 0.5,0.5 0.8,0.5"), "canvas"),
+
+        real("thickness", "Thickness", kGroupShape, 0.006, 0.0005, 0.5),
+        boolean("closed", "Closed", kGroupShape, false),
+        boolean("filled", "Filled", kGroupShape, false),
+
+        // The wave that travels along the line. Pinned at the ends of an
+        // open path, so a line across the screen stays attached to both
+        // sides however hard it moves.
+        real("wobble", "Wobble", kGroupAnimation, 0.0, 0.0, 0.5),
+        real("wobbleWaves", "Wobble waves", kGroupAnimation, 3.0, 0.25, 24.0, 0.25),
+        real("wobbleSpeed", "Wobble speed", kGroupAnimation, 1.0, 0.0, 8.0, 0.05),
+    };
+
+    appendCommon(layer);
+    return layer;
+}
+
+[[nodiscard]] LayerSchema imageLayer() {
+    LayerSchema layer;
+    layer.type = QString::fromUtf8(kImageType);
+    layer.label = QStringLiteral("Image");
+    layer.properties = {
+        text("source", "File", kGroupShape, ""),
+        real("width", "Width", kGroupShape, 0.25, 0.001, 2.0),
+        real("height", "Height", kGroupShape, 0.25, 0.001, 2.0),
+    };
+
+    appendCommon(layer);
+    return layer;
+}
+
 [[nodiscard]] StyleSchema buildSchema() {
     StyleSchema schema;
 
     schema.addGroup({QString::fromUtf8(kGroupPosition), QStringLiteral("Position")});
+    schema.addGroup({QString::fromUtf8(kGroupShape), QStringLiteral("Shape")});
     schema.addGroup({QString::fromUtf8(kGroupText), QStringLiteral("Text")});
     schema.addGroup({QString::fromUtf8(kGroupColors), QStringLiteral("Colours")});
     schema.addGroup({QString::fromUtf8(kGroupAnimation), QStringLiteral("Animation")});
     schema.addGroup({QString::fromUtf8(kGroupLayout), QStringLiteral("Layout")});
 
-    // Bottom layer first, which is also the order the view draws them in.
+    // Bottom first, which is also the order the view draws them in.
     schema.addLayer(backgroundLayer());
     schema.addLayer(lyricsLayer());
+
+    // The kinds a scene can be built out of. None of them is in a scene
+    // until somebody adds one.
+    schema.addLayer(circleLayer());
+    schema.addLayer(ringLayer());
+    schema.addLayer(rectangleLayer());
+    schema.addLayer(pathLayer());
+    schema.addLayer(imageLayer());
+
     return schema;
 }
 

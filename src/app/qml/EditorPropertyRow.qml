@@ -29,7 +29,12 @@ Item {
     required property var value
     required property bool isDefault
 
-    implicitHeight: header.height + 6 + controlLoader.height + 18
+    // A property drawn on the canvas has no row: there is nothing to show
+    // beside a shape that is edited by being dragged.
+    readonly property bool onTheCanvas: root.control === "canvas"
+
+    visible: !root.onTheCanvas
+    implicitHeight: root.onTheCanvas ? 0 : header.height + 6 + controlLoader.height + 18
 
     EditorPalette { id: ui }
 
@@ -109,6 +114,7 @@ Item {
             // would give. Anything that does not is built from the type, so
             // adding a property still reaches nothing here.
             switch (root.control) {
+            case "canvas": return null;
             case "anchorGrid": return anchorGrid;
             case "alignment": return alignment;
             case "fontFamily": return fontFamily;

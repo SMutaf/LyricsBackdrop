@@ -1,13 +1,21 @@
-# The style document: the look of the lyrics as data.
+# The scene document: what is drawn, as data, and what the music does to it.
 #
 # It knows nothing about drawing, about files or about the editor. The view
-# renders a document, the editor edits one, and both depend on this.
+# renders a document, the editor edits one, and both depend on this. The one
+# thing it does know about is the shape of a rhythm frame, because a
+# reaction is written in terms of it.
 lw_add_module(style
     SOURCES
         album_accent.h
         album_accent.cpp
         property_schema.h
         property_schema.cpp
+        path_points.h
+        path_points.cpp
+        reaction.h
+        reaction.cpp
+        reaction_engine.h
+        reaction_engine.cpp
         style_document.h
         style_document.cpp
         style_migration.h
@@ -17,4 +25,5 @@ lw_add_module(style
     PUBLIC_LIBS
         Qt6::Core
         Qt6::Gui
+        lw::core
 )

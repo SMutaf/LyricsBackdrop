@@ -35,6 +35,11 @@ private slots:
     void startsOnTheDefaults();
     void everyPropertyInTheSchemaReachesTheView();
     void offersEveryLayerByName();
+
+    void offersTheSceneInTheOrderItIsDrawn();
+    void saysWhichSideOfTheWordsEachElementIsOn();
+    void wavesAPathAsTheSceneGoesOn();
+    void standsStillWithNothingBoundToTheMusic();
     void offersTheTwoLayersTheViewDrawsOnTheirOwn();
     void saysWhetherALayerIsOn();
     void coloursArriveAsColours();
@@ -56,7 +61,18 @@ void TestStyleModel::startsOnTheDefaults() {
 }
 
 void TestStyleModel::everyPropertyInTheSchemaReachesTheView() {
-    const StyleModel model;
+    // One of every kind the schema declares, so that every property the
+    // editor could ever offer is in the scene being asked about.
+    StyleDocument scene = StyleDocument::defaults();
+    for (const LayerSchema& layer : styleSchema().layers()) {
+        if (!layer.inEveryScene) {
+            QVERIFY2(!scene.addElement(layer.type).isEmpty(), qPrintable(layer.type));
+        }
+    }
+
+    StyleModel model;
+    model.setDocument(scene);
+
     const QVariantMap layers = model.layers();
 
     // This is the architecture requirement, as a test: a property is readable
@@ -65,6 +81,7 @@ void TestStyleModel::everyPropertyInTheSchemaReachesTheView() {
     // property was added somewhere the editor and the view cannot see.
     for (const LayerSchema& layer : styleSchema().layers()) {
         const QVariantMap values = layers.value(layer.type).toMap();
+
         QVERIFY2(!values.isEmpty(), qPrintable(layer.type));
 
         for (const PropertySpec& spec : layer.properties) {
@@ -78,7 +95,8 @@ void TestStyleModel::offersEveryLayerByName() {
     const StyleModel model;
     const QVariantMap layers = model.layers();
 
-    QCOMPARE(layers.size(), styleSchema().layers().size());
+    // What the scene holds, not what the schema could hold.
+    QCOMPARE(layers.size(), 2);
     QVERIFY(layers.contains(kLyrics));
     QVERIFY(layers.contains(kBackground));
 }
@@ -183,6 +201,91 @@ void TestStyleModel::readsOneValueOnItsOwn() {
 
     QCOMPARE(model.value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 34);
     QVERIFY(!model.value(kLyrics, QStringLiteral("fontSizeInches")).isValid());
+}
+
+void TestStyleModel::offersTheSceneInTheOrderItIsDrawn() {
+    StyleDocument scene = StyleDocument::defaults();
+    const QString circle = scene.addElement(QString::fromUtf8(lw::style::kCircleType));
+    const QString ring = scene.addElement(QString::fromUtf8(lw::style::kRingType));
+
+    StyleModel model;
+    model.setDocument(scene);
+
+    const QVariantList drawn = model.elements();
+
+    // The backdrop and the words are drawn by the view itself; everything
+    // else is the scene, in the order it was put there.
+    QCOMPARE(drawn.size(), 2);
+    QCOMPARE(drawn.at(0).toMap().value(QStringLiteral("id")).toString(), circle);
+    QCOMPARE(drawn.at(1).toMap().value(QStringLiteral("id")).toString(), ring);
+    QCOMPARE(drawn.at(0).toMap().value(QStringLiteral("type")).toString(),
+             QString::fromUtf8(lw::style::kCircleType));
+}
+
+void TestStyleModel::saysWhichSideOfTheWordsEachElementIsOn() {
+    StyleDocument scene = StyleDocument::defaults();
+    const QString behind = scene.addElement(QString::fromUtf8(lw::style::kCircleType));
+    QVERIFY(scene.moveElement(behind, 0));
+
+    const QString inFront = scene.addElement(QString::fromUtf8(lw::style::kRingType));
+
+    StyleModel model;
+    model.setDocument(scene);
+
+    const QVariantList drawn = model.elements();
+    QCOMPARE(drawn.size(), 2);
+
+    for (const QVariant& entry : drawn) {
+        const QVariantMap element = entry.toMap();
+        const bool expected = element.value(QStringLiteral("id")).toString() == behind;
+
+        QCOMPARE(element.value(QStringLiteral("behindTheWords")).toBool(), expected);
+    }
+
+    QVERIFY(!inFront.isEmpty());
+}
+
+void TestStyleModel::wavesAPathAsTheSceneGoesOn() {
+    StyleDocument scene = StyleDocument::defaults();
+    const QString path = scene.addElement(QString::fromUtf8(lw::style::kPathType));
+
+    QVERIFY(scene.setValue(path,
+                           QStringLiteral("points"),
+                           QStringLiteral("0.0,0.5 0.25,0.5 0.5,0.5 0.75,0.5 1.0,0.5")));
+    QVERIFY(scene.setValue(path, QStringLiteral("wobble"), 0.2));
+    QVERIFY(scene.setValue(path, QStringLiteral("wobbleSpeed"), 2.0));
+
+    StyleModel model;
+    model.setDocument(scene);
+
+    const auto pointsOf = [&model]() {
+        return model.elements().first().toMap().value(QStringLiteral("drawnPoints")).toList();
+    };
+
+    const QVariantList before = pointsOf();
+    QCOMPARE(before.size(), 5);
+
+    // Half a second later the wave has travelled, so the middle of the
+    // line is somewhere else and both ends are exactly where they were.
+    model.advance(500);
+    const QVariantList after = pointsOf();
+
+    QVERIFY(before.at(2).toPointF() != after.at(2).toPointF());
+    QCOMPARE(before.first().toPointF(), after.first().toPointF());
+    QCOMPARE(before.last().toPointF(), after.last().toPointF());
+}
+
+void TestStyleModel::standsStillWithNothingBoundToTheMusic() {
+    StyleDocument scene = StyleDocument::defaults();
+    QVERIFY(!scene.addElement(QString::fromUtf8(lw::style::kCircleType)).isEmpty());
+
+    StyleModel model;
+    model.setDocument(scene);
+
+    // A scene with no reactions in it costs nothing: no clock, no frames,
+    // and nothing for the machine to do between songs.
+    QVERIFY(!model.isReacting());
+    QVERIFY(!model.isMoving());
 }
 
 QTEST_GUILESS_MAIN(TestStyleModel)

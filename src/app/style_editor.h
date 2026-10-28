@@ -32,8 +32,10 @@ class StyleEditor : public QObject {
     // The document being edited, for the preview to render.
     Q_PROPERTY(lw::style::StyleModel* style READ style CONSTANT)
 
-    // The categories down the side, as [{id, label}].
-    Q_PROPERTY(QVariantList categories READ categories CONSTANT)
+    // The categories down the side, as [{id, label}]. Only the ones this
+    // look has something in: a scene with no shapes in it has nothing to
+    // say about shapes.
+    Q_PROPERTY(QVariantList categories READ categories NOTIFY documentChanged)
     Q_PROPERTY(QString category READ category WRITE setCategory NOTIFY categoryChanged)
 
     // The controls for the open category, built from the schema.
@@ -103,6 +105,9 @@ signals:
 private:
     void apply();
     void push();
+
+    [[nodiscard]] bool hasAnythingIn(const QString& group) const;
+    void keepCategoryReachable();
 
     style::StyleDocument m_document = style::StyleDocument::defaults();
     style::StyleModel m_style;

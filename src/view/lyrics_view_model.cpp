@@ -200,6 +200,11 @@ void LyricsViewModel::setRhythmSource(core::IRhythmSource* source) {
     }
 
     m_rhythm = source;
+
+    // The scene follows the same beat the view does, because they are the
+    // same scene: the words are one of its elements.
+    m_style.setRhythmSource(rhythm());
+
     emit rhythmChanged();
 }
 

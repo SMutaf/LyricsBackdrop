@@ -18,6 +18,71 @@ const QString kIdKey = QStringLiteral("id");
 const QString kTypeKey = QStringLiteral("type");
 const QString kEnabledKey = QStringLiteral("enabled");
 const QString kPropertiesKey = QStringLiteral("properties");
+const QString kNameOfLayerKey = QStringLiteral("name");
+const QString kReactionsKey = QStringLiteral("reactions");
+const QString kReactionPropertyKey = QStringLiteral("property");
+const QString kReactionSourceKey = QStringLiteral("source");
+const QString kReactionBinKey = QStringLiteral("bin");
+const QString kReactionAmountKey = QStringLiteral("amount");
+const QString kReactionAttackKey = QStringLiteral("attackMs");
+const QString kReactionReleaseKey = QStringLiteral("releaseMs");
+const QString kReactionCurveKey = QStringLiteral("curve");
+
+// Long enough for anything worth calling an envelope, and short enough that
+// a mistyped number cannot stop a property ever coming back.
+constexpr int kLongestEnvelopeMs = 10000;
+
+void note(QStringList* problems, const QString& problem) {
+    if (problems != nullptr) {
+        problems->append(problem);
+    }
+}
+
+[[nodiscard]] QJsonObject reactionToJson(const Reaction& reaction) {
+    QJsonObject object;
+    object.insert(kReactionPropertyKey, reaction.property);
+    object.insert(kReactionSourceKey, nameOfSource(reaction.source));
+    object.insert(kReactionAmountKey, reaction.amount);
+    object.insert(kReactionAttackKey, reaction.attackMs);
+    object.insert(kReactionReleaseKey, reaction.releaseMs);
+    object.insert(kReactionCurveKey, nameOfCurve(reaction.curve));
+
+    // Only when it means something, so a theme file is not full of bins
+    // nobody chose.
+    if (reaction.source == ReactionSource::Bin) {
+        object.insert(kReactionBinKey, reaction.bin);
+    }
+
+    return object;
+}
+
+[[nodiscard]] Reaction reactionFromJson(const QJsonObject& object, QStringList* problems) {
+    Reaction reaction;
+    reaction.property = object.value(kReactionPropertyKey).toString();
+
+    bool knownSource = false;
+    reaction.source = sourceFromName(object.value(kReactionSourceKey).toString(), &knownSource);
+    if (!knownSource) {
+        note(problems,
+             QStringLiteral("a reaction follows \"%1\", which nothing offers")
+                 .arg(object.value(kReactionSourceKey).toString()));
+    }
+
+    bool knownCurve = false;
+    reaction.curve = curveFromName(object.value(kReactionCurveKey).toString(), &knownCurve);
+    if (!knownCurve && object.contains(kReactionCurveKey)) {
+        note(problems, QStringLiteral("a reaction asks for a curve nothing offers"));
+    }
+
+    reaction.bin = std::clamp(object.value(kReactionBinKey).toInt(), 0, kMaximumBin);
+    reaction.amount = object.value(kReactionAmountKey).toDouble();
+    reaction.attackMs =
+        std::clamp(object.value(kReactionAttackKey).toInt(40), 0, kLongestEnvelopeMs);
+    reaction.releaseMs =
+        std::clamp(object.value(kReactionReleaseKey).toInt(280), 0, kLongestEnvelopeMs);
+
+    return reaction;
+}
 
 // Properties that used to exist and no longer do.
 //
@@ -37,12 +102,6 @@ const QString kPropertiesKey = QStringLiteral("properties");
     };
 
     return retired.contains(key);
-}
-
-void note(QStringList* problems, const QString& problem) {
-    if (problems != nullptr) {
-        problems->append(problem);
-    }
 }
 
 // Colours are written as text so that a theme file can be read and edited by
@@ -91,6 +150,12 @@ StyleDocument StyleDocument::defaults() {
     document.m_name = QStringLiteral("Default");
 
     for (const LayerSchema& schema : styleSchema().layers()) {
+        // Only the two every scene has. A scene that started with one of
+        // everything would be a scene nobody asked for.
+        if (!schema.inEveryScene) {
+            continue;
+        }
+
         StyleLayer layer;
         layer.id = schema.type;
         layer.type = schema.type;
@@ -98,6 +163,129 @@ StyleDocument StyleDocument::defaults() {
     }
 
     return document;
+}
+
+QString StyleDocument::addElement(const QString& type) {
+    const LayerSchema* schema = styleSchema().layer(type);
+    if (schema == nullptr) {
+        return {};
+    }
+
+    // The ones every scene has are already in it, and there is only ever
+    // one of each.
+    if (schema->inEveryScene && hasLayer(type)) {
+        return {};
+    }
+
+    QString id = type;
+    for (int number = 2; hasLayer(id); ++number) {
+        id = QStringLiteral("%1-%2").arg(type).arg(number);
+    }
+
+    StyleLayer layer;
+    layer.id = id;
+    layer.type = type;
+
+    // On top of what is already there, which is where somebody adding
+    // something expects to find it.
+    m_layers.append(layer);
+    return id;
+}
+
+bool StyleDocument::removeElement(const QString& layerId) {
+    const StyleLayer* layer = findLayer(layerId);
+    if (layer == nullptr) {
+        return false;
+    }
+
+    const LayerSchema* schema = styleSchema().layer(layer->type);
+    if (schema != nullptr && !schema->removable) {
+        return false;
+    }
+
+    const qsizetype removed =
+        m_layers.removeIf([&layerId](const StyleLayer& each) { return each.id == layerId; });
+    return removed > 0;
+}
+
+bool StyleDocument::moveElement(const QString& layerId, int toIndex) {
+    const qsizetype from = indexOfLayer(layerId);
+    if (from < 0) {
+        return false;
+    }
+
+    const qsizetype to = std::clamp<qsizetype>(toIndex, 0, m_layers.size() - 1);
+    if (to == from) {
+        return false;
+    }
+
+    m_layers.move(from, to);
+    return true;
+}
+
+QString StyleDocument::elementName(const QString& layerId) const {
+    const StyleLayer* layer = findLayer(layerId);
+    if (layer == nullptr) {
+        return {};
+    }
+
+    if (!layer->name.isEmpty()) {
+        return layer->name;
+    }
+
+    const LayerSchema* schema = styleSchema().layer(layer->type);
+    return schema == nullptr ? layer->type : schema->label;
+}
+
+bool StyleDocument::setElementName(const QString& layerId, const QString& name) {
+    StyleLayer* layer = findLayer(layerId);
+    if (layer == nullptr || layer->name == name) {
+        return false;
+    }
+
+    layer->name = name;
+    return true;
+}
+
+bool StyleDocument::hasAnyReaction() const {
+    return std::any_of(m_layers.cbegin(), m_layers.cend(), [](const StyleLayer& layer) {
+        return !layer.reactions.isEmpty();
+    });
+}
+
+QList<Reaction> StyleDocument::reactions(const QString& layerId) const {
+    const StyleLayer* layer = findLayer(layerId);
+    return layer == nullptr ? QList<Reaction>{} : layer->reactions;
+}
+
+bool StyleDocument::setReactions(const QString& layerId, const QList<Reaction>& reactions) {
+    StyleLayer* layer = findLayer(layerId);
+    if (layer == nullptr || layer->reactions == reactions) {
+        return false;
+    }
+
+    layer->reactions = reactions;
+    return true;
+}
+
+bool StyleDocument::addReaction(const QString& layerId, const Reaction& reaction) {
+    StyleLayer* layer = findLayer(layerId);
+    if (layer == nullptr) {
+        return false;
+    }
+
+    layer->reactions.append(reaction);
+    return true;
+}
+
+bool StyleDocument::removeReaction(const QString& layerId, int index) {
+    StyleLayer* layer = findLayer(layerId);
+    if (layer == nullptr || index < 0 || index >= layer->reactions.size()) {
+        return false;
+    }
+
+    layer->reactions.removeAt(index);
+    return true;
 }
 
 QString StyleDocument::name() const {
@@ -118,6 +306,16 @@ StyleLayer* StyleDocument::findLayer(const QString& layerId) {
             return layer.id == layerId;
         });
     return found == m_layers.end() ? nullptr : &*found;
+}
+
+qsizetype StyleDocument::indexOfLayer(const QString& layerId) const {
+    for (qsizetype index = 0; index < m_layers.size(); ++index) {
+        if (m_layers.at(index).id == layerId) {
+            return index;
+        }
+    }
+
+    return -1;
 }
 
 const StyleLayer* StyleDocument::findLayer(const QString& layerId) const {
@@ -275,6 +473,19 @@ QJsonObject StyleDocument::toJson() const {
         object.insert(kTypeKey, layer.type);
         object.insert(kEnabledKey, layer.enabled);
         object.insert(kPropertiesKey, properties);
+
+        if (!layer.name.isEmpty()) {
+            object.insert(kNameOfLayerKey, layer.name);
+        }
+
+        if (!layer.reactions.isEmpty()) {
+            QJsonArray reactions;
+            for (const Reaction& reaction : layer.reactions) {
+                reactions.append(reactionToJson(reaction));
+            }
+            object.insert(kReactionsKey, reactions);
+        }
+
         layers.append(object);
     }
 
@@ -363,12 +574,31 @@ StyleDocument StyleDocument::fromJson(const QJsonObject& object, QStringList* pr
             }
         }
 
+        layer.name = source.value(kNameOfLayerKey).toString();
+
+        const QJsonArray reactions = source.value(kReactionsKey).toArray();
+        for (const QJsonValue& value : reactions) {
+            if (!value.isObject()) {
+                note(problems, QStringLiteral("a reaction that is not an object was dropped"));
+                continue;
+            }
+
+            const Reaction reaction = reactionFromJson(value.toObject(), problems);
+
+            // A reaction naming a property this build has never heard of is
+            // kept, the same way the property itself would be: the document
+            // may have been written by a later version, and throwing it away
+            // would quietly lose the user's work.
+            layer.reactions.append(reaction);
+        }
+
         document.m_layers.append(layer);
     }
 
-    // A file may mention one layer and say nothing about the others, in the
-    // same way that it may mention one property. The rest arrive at their
-    // defaults rather than missing.
+    // A file may mention one of the two every scene has and say nothing
+    // about the other, in the same way that it may mention one property.
+    // Those arrive at their defaults rather than missing; the kinds that
+    // are only there when somebody added one do not.
     for (const StyleLayer& missing : fallback.m_layers) {
         const auto present = std::find_if(
             document.m_layers.cbegin(),

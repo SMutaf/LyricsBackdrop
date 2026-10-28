@@ -1,5 +1,7 @@
 #include "app/theme_library.h"
+#include "style/path_points.h"
 #include "style/property_schema.h"
+#include "style/reaction.h"
 #include "style/style_document.h"
 #include "view/theme_loader.h"
 
@@ -8,6 +10,7 @@
 #include <QFile>
 #include <QList>
 #include <QObject>
+#include <QPointF>
 #include <QString>
 #include <QStringList>
 #include <QTemporaryDir>
@@ -80,6 +83,7 @@ class TestThemeLibrary : public QObject {
 
 private slots:
     void offersThePresetsThatShipWithTheApplication();
+    void buildsTheThreeLinesPresetOutOfTheEngine();
     void marksThePresetsAsNotTheUsersOwn();
     void putsThePresetsBeforeTheUsersOwn();
 
@@ -114,6 +118,52 @@ void TestThemeLibrary::offersThePresetsThatShipWithTheApplication() {
     const QList<ThemeLibrary::Theme> themes = world.library.themes();
     QVERIFY(!themes.isEmpty());
     QCOMPARE(countNamed(themes, QStringLiteral("Default")), 1);
+}
+
+void TestThemeLibrary::buildsTheThreeLinesPresetOutOfTheEngine() {
+    const Isolated world;
+
+    const ThemeLibrary::Theme theme =
+        firstNamed(world.library.themes(), QStringLiteral("Three lines"));
+    QVERIFY2(!theme.name.isEmpty(), "the Three lines preset is not installed");
+
+    // Three drawn lines, one for each part of the spectrum, made of the
+    // same elements and reactions anybody else would use. Nothing about
+    // this preset is a special case in the code.
+    QStringList sources;
+    int lines = 0;
+
+    for (const QString& id : theme.document.layerIds()) {
+        const QVariant points = theme.document.value(id, QStringLiteral("points"));
+        if (!points.isValid()) {
+            continue;
+        }
+
+        ++lines;
+
+        // Pinned at the edges of the screen, which is what the wobble
+        // leaves alone.
+        const QList<QPointF> drawn = lw::style::parsePoints(points.toString());
+        QVERIFY(drawn.size() > 2);
+        QCOMPARE(drawn.first().x(), 0.0);
+        QCOMPARE(drawn.last().x(), 1.0);
+
+        for (const lw::style::Reaction& reaction : theme.document.reactions(id)) {
+            if (reaction.property == QStringLiteral("wobble")) {
+                sources.append(lw::style::nameOfSource(reaction.source));
+                QVERIFY(reaction.amount > 0.0);
+            }
+        }
+    }
+
+    QCOMPARE(lines, 3);
+    QVERIFY2(sources.contains(QStringLiteral("treble")), qPrintable(sources.join(',')));
+    QVERIFY2(sources.contains(QStringLiteral("mid")), qPrintable(sources.join(',')));
+    QVERIFY2(sources.contains(QStringLiteral("bass")), qPrintable(sources.join(',')));
+
+    // And the colour turns with the bar rather than being a special kind
+    // of line.
+    QVERIFY(theme.document.hasAnyReaction());
 }
 
 void TestThemeLibrary::marksThePresetsAsNotTheUsersOwn() {

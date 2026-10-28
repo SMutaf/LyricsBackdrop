@@ -15,6 +15,10 @@ lw_add_module(view
         lw::style
 )
 
+# QtQuick.Shapes, which the scene's drawn lines need, is a QML module rather
+# than something to link: it arrives with Qt and the engine loads it when the
+# import is read. The QML compile test is what says it is there.
+
 # The QML and the default theme are compiled in rather than installed next to
 # the binary: the view has to work from a build directory, and on KDE it is
 # loaded inside the desktop shell, where there is no application directory to
@@ -25,6 +29,7 @@ qt_add_resources(lw_view "lw_view_qml"
     FILES
         qml/LyricsView.qml
         qml/LyricsLine.qml
+        qml/SceneElements.qml
         qml/StatusOverlay.qml
 )
 
@@ -40,4 +45,5 @@ qt_add_resources(lw_view "lw_view_themes"
         "${PROJECT_SOURCE_DIR}/themes/quiet.json"
         "${PROJECT_SOURCE_DIR}/themes/spotlight.json"
         "${PROJECT_SOURCE_DIR}/themes/poster.json"
+        "${PROJECT_SOURCE_DIR}/themes/three-lines.json"
 )

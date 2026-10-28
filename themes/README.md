@@ -50,14 +50,69 @@ file. A layer the file leaves out arrives whole at its defaults, which is why
 
 ## The layers
 
+A layer is one element of the scene. Two of them are in every scene and
+cannot be added twice; the rest are there because somebody added them.
+
 | Layer | What it is |
 | --- | --- |
 | `background` | The dim area behind the words that makes them readable over any wallpaper. |
-| `lyrics` | The box of words: where it sits, how big it is, how it moves. |
+| `lyrics` | The box of words: where it sits, how big it is, how it moves. There is exactly one, and it cannot be removed. |
+| `circle`, `ring`, `rectangle` | Shapes, placed and sized as fractions of the screen. |
+| `path` | A drawn line, open or closed, optionally filled. Its `points` are pairs of fractions: `"0.2,0.5 0.5,0.4 0.8,0.5"`. |
+| `image` | A picture from a file. |
 
-Room is left for effect layers later. The view draws the layers it recognises
-and says so about the ones it does not, so a document written by a newer
-version still shows lyrics.
+Every drawn element has the same named properties where they make sense:
+`x`, `y`, `rotation`, `color`, `opacity`, `blendMode` and `glow`. A second
+element of the same kind is named after it with a number: `ring`, `ring-2`.
+
+The layers are drawn in the order they are listed, and the view draws the
+ones it recognises and says so about the ones it does not, so a document
+written by a newer version still shows lyrics.
+
+The preset **Three lines** is made of three `path` elements and nothing
+else: each one a straight line of twenty-five points from one edge of the
+screen to the other, with a `wobble` reaction on a different band and a
+`hueShift` reaction on the bar. Nothing about it is a special case, so it
+can be opened, read and changed like any other theme.
+
+## Reactions
+
+Any numeric property can follow the music. A reaction belongs to the element
+it moves, so deleting that element takes its reactions with it.
+
+```json
+{
+    "id": "circle",
+    "type": "circle",
+    "properties": { "radius": 0.1 },
+    "reactions": [
+        {
+            "property": "radius",
+            "source": "bass",
+            "amount": 0.08,
+            "attackMs": 30,
+            "releaseMs": 400,
+            "curve": "smooth"
+        }
+    ]
+}
+```
+
+- **`source`** is one of `bass`, `mid`, `treble`, `beat`, `tempoPhase` or
+  `bin`. A `bin` reaction also carries which band, as `"bin": 7`.
+- **`amount`** is what is added at full strength. Negative is the same
+  reaction the other way round, which is how something shrinks on the beat.
+- **`attackMs` and `releaseMs`** are how quickly it reaches the music and how
+  slowly it lets go. When the music stops, everything lets go.
+- **`curve`** is `linear` or `smooth`.
+
+Two reactions on one property add up, which is how anything more elaborate
+is written. A reaction naming a property that does not exist is kept and
+does nothing: the file may have been written by a newer version.
+
+A path has three more properties for the wave that runs along it: `wobble`,
+`wobbleWaves` and `wobbleSpeed`. The ends of an open path never move, so a
+line across the screen stays attached to both sides.
 
 ## The properties
 

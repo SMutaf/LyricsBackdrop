@@ -157,6 +157,12 @@ The words can be dragged around the preview, there are nine places to anchor
 them to, and the colour of the current line can be taken from the album art of
 whatever is playing.
 
+**Three lines** is the first theme that moves with the music: three drawn
+lines across the screen, bound to the treble, the middle and the bass, with
+their ends pinned at the edges of the screen and their colours turning with
+the bar. It is built from the same elements and reactions any other theme
+could use, so opening it shows how it was made.
+
 **Themes**, at the top of the same list, is a set of looks to start from. Each
 card is the real view drawing that theme over your own wallpaper, so what a
 card shows is what picking it does, and picking one is a single undo away.
@@ -217,8 +223,11 @@ sound at a time is measured for its levels, its beat and its spectrum, and
 then dropped. Nothing is recorded, nothing is written to disk and nothing is
 sent anywhere. What leaves the analysis is a handful of numbers.
 
-Nothing is listened to until something needs it: with no reactive effect on
-screen, no device is opened at all.
+Nothing is listened to until something needs it. The device is opened only
+while a look that reacts is on screen, music is playing and the desktop can
+be seen; pausing, silence, hiding the lyrics or anything covering the
+desktop closes it again. With no reacting theme chosen, which is every theme
+but one, no device is opened at all.
 
 ## Debug tools
 
@@ -377,6 +386,9 @@ directory automatically.
     4. Presets and themes: preset cards, saving, import and export *(done)*
 18. **Audio-reactive scene editor** — effects that move with the music
     1. Audio capture and analysis: levels, beat, tempo, frequency bands *(done)*
+    2. Scene elements and reactions: shapes, paths, and properties that follow the music *(done)*
+    3. The first reacting theme, drawn and gated on what is playing *(done)*
+    4. An editor for building scenes by hand — later
 
 ## License
 

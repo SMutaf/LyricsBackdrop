@@ -44,7 +44,7 @@ class TestStyleDocument : public QObject {
     Q_OBJECT
 
 private slots:
-    void startsWithEveryLayerTheSchemaDeclares();
+    void startsWithTheTwoElementsEverySceneHas();
     void startsWithEveryPropertyAtItsDefault();
 
     void readsAndWritesOneProperty();
@@ -79,10 +79,12 @@ private slots:
     void comparesByWhatItHolds();
 };
 
-void TestStyleDocument::startsWithEveryLayerTheSchemaDeclares() {
+void TestStyleDocument::startsWithTheTwoElementsEverySceneHas() {
     const StyleDocument document = StyleDocument::defaults();
 
-    QCOMPARE(document.layers().size(), styleSchema().layers().size());
+    // The backdrop and the words, and nothing else: a scene that started
+    // with one of every kind would be a scene nobody asked for.
+    QCOMPARE(document.layers().size(), 2);
     QVERIFY(document.hasLayer(QString::fromUtf8(kBackgroundLayerId)));
     QVERIFY(document.hasLayer(QString::fromUtf8(kLyricsLayerId)));
 

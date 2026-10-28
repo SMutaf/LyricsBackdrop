@@ -25,3 +25,16 @@ lw_add_test(tst_album_accent
     SOURCES tst_album_accent.cpp
     LIBS Qt6::Gui lw::style
 )
+
+# What a scene may hold, and what the music is told to do to it.
+lw_add_test(tst_scene_elements
+    SOURCES tst_scene_elements.cpp
+    LIBS lw::core lw::style
+)
+
+# The envelopes: how fast a property reaches the music and how slowly it
+# lets go, measured rather than watched.
+lw_add_test(tst_reaction_engine
+    SOURCES tst_reaction_engine.cpp
+    LIBS lw::core lw::style
+)

@@ -39,7 +39,12 @@ class NeteaseClient;
 class ParallelAggregator;
 }  // namespace lw::lyrics
 
+namespace lw::audio {
+class AudioRhythmSource;
+}  // namespace lw::audio
+
 namespace lw::platform {
+class IAudioCapture;
 class IAutostart;
 class IDesktopIcons;
 class IWallpaperHost;
@@ -111,6 +116,10 @@ private:
     void buildFirstStyle();
     void applyStyle();
 
+    // Opens or closes the audio device. Nothing is listened to unless the
+    // look on screen has something bound to the music and there is music.
+    void considerListening();
+
     // Puts a document on the desktop and in the preview without keeping it,
     // which is what the editor asks for while a control is being dragged.
     void showStyle(const style::StyleDocument& document);
@@ -148,6 +157,11 @@ private:
     state::LyricsStatePublisher m_publisher;
     std::unique_ptr<state::InProcessStateSource> m_stateSource;
     std::unique_ptr<state::LocalSocketStateServer> m_stateServer;
+
+    // Heard only while something is bound to it. Built once, started and
+    // stopped as the look and the music change.
+    std::unique_ptr<platform::IAudioCapture> m_audioCapture;
+    std::unique_ptr<audio::AudioRhythmSource> m_audioRhythm;
 
     view::ThemeLoader m_themeLoader;
     std::unique_ptr<view::LyricsViewModel> m_viewModel;

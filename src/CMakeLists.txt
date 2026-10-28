@@ -7,7 +7,7 @@
 #   classifier  -> core, lyrics
 #   notifications -> core, classifier
 #   platform    -> core
-#   style       -> (nothing)
+#   style       -> core
 #   view        -> core, state, style
 #   app         -> everything
 #

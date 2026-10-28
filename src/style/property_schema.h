@@ -78,9 +78,21 @@ struct PropertySpec {
     [[nodiscard]] QVariant coerce(const QVariant& value) const;
 };
 
+// One kind of thing a scene can hold: the words, the backdrop behind them,
+// a circle, a drawn path. The registry below is the only place that knows
+// which kinds exist, so a new one is an entry here and nothing else.
 struct LayerSchema {
     QString type;
     QString label;
+
+    // True for the two every scene has. The rest are added by the user, and
+    // a scene that has none of them is a scene with none of them.
+    bool inEveryScene = false;
+
+    // False for the one there is exactly one of and which cannot be thrown
+    // away: the words are what this application is for.
+    bool removable = true;
+
     QList<PropertySpec> properties;
 
     // Null when this layer has no such property, which is how an unknown key
@@ -117,10 +129,17 @@ private:
 // changed, so there is nothing here for anybody to own.
 [[nodiscard]] const StyleSchema& styleSchema();
 
-// The two layers the view knows how to draw. Future effect layers need no
-// name here: the view walks whatever the document holds.
+// The two every scene has. Everything else is added by the user and named
+// after its type with a number after it.
 inline constexpr const char* kBackgroundLayerId = "background";
 inline constexpr const char* kLyricsLayerId = "lyrics";
+
+// The kinds of thing that can be added to a scene.
+inline constexpr const char* kCircleType = "circle";
+inline constexpr const char* kRingType = "ring";
+inline constexpr const char* kRectangleType = "rectangle";
+inline constexpr const char* kPathType = "path";
+inline constexpr const char* kImageType = "image";
 
 // Group ids, named so that a property spec cannot refer to a group that does
 // not exist without the compiler saying so.
@@ -129,5 +148,6 @@ inline constexpr const char* kGroupText = "text";
 inline constexpr const char* kGroupColors = "colors";
 inline constexpr const char* kGroupAnimation = "animation";
 inline constexpr const char* kGroupLayout = "layout";
+inline constexpr const char* kGroupShape = "shape";
 
 }  // namespace lw::style

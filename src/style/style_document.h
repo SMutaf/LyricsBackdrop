@@ -1,5 +1,7 @@
 #pragma once
 
+#include "style/reaction.h"
+
 #include <QJsonObject>
 #include <QList>
 #include <QMetaType>
@@ -25,8 +27,17 @@ struct StyleLayer {
 
     bool enabled = true;
 
+    // What to call it in the editor's list. Empty means the type's own
+    // name, which is what an element nobody renamed is called.
+    QString name;
+
     // Only the properties that differ from the default.
     QVariantMap values;
+
+    // What this element's properties follow in the music. Kept with the
+    // element rather than in a list of their own: a reaction belongs to the
+    // thing it moves, and deleting that thing takes its reactions with it.
+    QList<Reaction> reactions;
 
     bool operator==(const StyleLayer& other) const = default;
 };
@@ -45,8 +56,36 @@ public:
 
     StyleDocument() = default;
 
-    // Every layer the schema declares, each entirely at its defaults.
+    // A scene with the two elements every scene has, each at its defaults:
+    // the backdrop and the words. The rest are added.
     [[nodiscard]] static StyleDocument defaults();
+
+    // Adds one of whatever the schema declares, on top of the rest, and
+    // says what it ended up being called. Empty for a type the schema does
+    // not know, or one there may only be one of.
+    QString addElement(const QString& type);
+
+    // False for an element that is not there, or the one that cannot be
+    // taken away.
+    bool removeElement(const QString& layerId);
+
+    // Moves an element up or down the order it is drawn in. False when it
+    // is already where it was asked to go.
+    bool moveElement(const QString& layerId, int toIndex);
+
+    [[nodiscard]] QString elementName(const QString& layerId) const;
+    bool setElementName(const QString& layerId, const QString& name);
+
+    // What this element's properties follow in the music.
+    // True when anything in this scene follows the music. What decides
+    // whether this machine listens at all: a scene with no reactions in it
+    // needs no audio device opened for it.
+    [[nodiscard]] bool hasAnyReaction() const;
+
+    [[nodiscard]] QList<Reaction> reactions(const QString& layerId) const;
+    bool setReactions(const QString& layerId, const QList<Reaction>& reactions);
+    bool addReaction(const QString& layerId, const Reaction& reaction);
+    bool removeReaction(const QString& layerId, int index);
 
     [[nodiscard]] QString name() const;
     void setName(const QString& name);
@@ -97,6 +136,7 @@ public:
 private:
     [[nodiscard]] StyleLayer* findLayer(const QString& layerId);
     [[nodiscard]] const StyleLayer* findLayer(const QString& layerId) const;
+    [[nodiscard]] qsizetype indexOfLayer(const QString& layerId) const;
 
     QString m_name;
     QList<StyleLayer> m_layers;

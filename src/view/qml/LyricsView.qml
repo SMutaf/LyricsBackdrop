@@ -212,6 +212,14 @@ Item {
         }
     }
 
+    // Whatever the scene holds that goes behind the words.
+    SceneElements {
+        anchors.fill: parent
+
+        elements: root.style.elements
+        behindTheWords: true
+    }
+
     // The box itself. Everything that leaves it is clipped, and the fade at
     // the edges is what keeps the clip from being a cut.
     Item {
@@ -321,6 +329,14 @@ Item {
                 }
             }
         }
+    }
+
+    // And whatever goes in front of them.
+    SceneElements {
+        anchors.fill: parent
+
+        elements: root.style.elements
+        behindTheWords: false
     }
 
     StatusOverlay {

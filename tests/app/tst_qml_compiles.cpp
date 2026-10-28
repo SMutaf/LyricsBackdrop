@@ -36,6 +36,7 @@ void TestQmlCompiles::everyShippedFileCompiles_data() {
     QTest::newRow("lyrics view") << QStringLiteral("qrc:/lw/view/LyricsView.qml");
     QTest::newRow("lyrics line") << QStringLiteral("qrc:/lw/view/LyricsLine.qml");
     QTest::newRow("status overlay") << QStringLiteral("qrc:/lw/view/StatusOverlay.qml");
+    QTest::newRow("scene elements") << QStringLiteral("qrc:/lw/view/SceneElements.qml");
 
     // The windows, which a user may not open for weeks.
     QTest::newRow("search window") << QStringLiteral("qrc:/lw/app/ManualSearchWindow.qml");

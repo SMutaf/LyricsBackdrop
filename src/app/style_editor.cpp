@@ -19,6 +19,7 @@ StyleEditor::StyleEditor(QObject* parent) : QObject(parent) {
 
 void StyleEditor::setDocument(const style::StyleDocument& document) {
     m_document = document;
+    keepCategoryReachable();
 
     // A new editing session, so there is nothing behind this to go back to.
     m_history.clear();
@@ -45,6 +46,10 @@ QVariantList StyleEditor::categories() const {
     QVariantList listed;
 
     for (const style::GroupSpec& group : style::styleSchema().groups()) {
+        if (!hasAnythingIn(group.id)) {
+            continue;
+        }
+
         QVariantMap entry;
         entry.insert(QStringLiteral("id"), group.id);
         entry.insert(QStringLiteral("label"), group.label);
@@ -54,12 +59,50 @@ QVariantList StyleEditor::categories() const {
     return listed;
 }
 
+// Whether anything in this look belongs to that category.
+//
+// The schema declares every group there is; a look only has the elements it
+// has. Showing a category with nothing under it would be a row that answers
+// nothing when it is clicked.
+bool StyleEditor::hasAnythingIn(const QString& group) const {
+    for (const style::StyleLayer& layer : m_document.layers()) {
+        const style::LayerSchema* schema = style::styleSchema().layer(layer.type);
+        if (schema == nullptr) {
+            continue;
+        }
+
+        for (const style::PropertySpec& spec : schema->properties) {
+            if (spec.group == group) {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+// Keeps the open category to one that is still there, which is what a look
+// without shapes does to a panel that was showing them.
+void StyleEditor::keepCategoryReachable() {
+    if (hasAnythingIn(m_category)) {
+        return;
+    }
+
+    const QVariantList offered = categories();
+    m_category = offered.isEmpty() ? QString{}
+                                   : offered.first().toMap().value(QStringLiteral("id")).toString();
+
+    m_properties.rebuild(m_document, m_category);
+    emit categoryChanged();
+}
+
 QString StyleEditor::category() const {
     return m_category;
 }
 
 void StyleEditor::setCategory(const QString& category) {
-    if (m_category == category || style::styleSchema().groupLabel(category).isEmpty()) {
+    if (m_category == category || style::styleSchema().groupLabel(category).isEmpty() ||
+        !hasAnythingIn(category)) {
         return;
     }
 
@@ -158,6 +201,7 @@ void StyleEditor::applyTheme(const style::StyleDocument& document) {
     }
 
     m_document = document;
+    keepCategoryReachable();
 
     apply();
     push();

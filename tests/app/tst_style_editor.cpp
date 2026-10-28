@@ -45,7 +45,7 @@ class TestStyleEditor : public QObject {
 private slots:
     void initTestCase();
 
-    void offersEveryCategoryTheSchemaDeclares();
+    void offersEveryCategoryTheLookHasSomethingIn();
     void opensOnTheFirstCategory();
     void refusesACategoryNobodyDeclared();
     void buildsTheControlsFromTheSchema();
@@ -86,17 +86,33 @@ void TestStyleEditor::initTestCase() {
     qRegisterMetaType<StyleDocument>();
 }
 
-void TestStyleEditor::offersEveryCategoryTheSchemaDeclares() {
-    const StyleEditor editor;
-    const QVariantList categories = editor.categories();
+void TestStyleEditor::offersEveryCategoryTheLookHasSomethingIn() {
+    StyleEditor editor;
 
-    QCOMPARE(categories.size(), styleSchema().groups().size());
+    const auto idsOf = [](const QVariantList& categories) {
+        QStringList ids;
+        for (const QVariant& entry : categories) {
+            const QVariantMap category = entry.toMap();
+            ids.append(category.value(QStringLiteral("id")).toString());
+        }
+        return ids;
+    };
 
-    for (const QVariant& entry : categories) {
+    for (const QVariant& entry : editor.categories()) {
         const QVariantMap category = entry.toMap();
         QVERIFY(!category.value(QStringLiteral("id")).toString().isEmpty());
         QVERIFY(!category.value(QStringLiteral("label")).toString().isEmpty());
     }
+
+    // A look with nothing but words and a backdrop has nothing to say
+    // about shapes, so there is no row that answers nothing when clicked.
+    QVERIFY(!idsOf(editor.categories()).contains(QString::fromUtf8(lw::style::kGroupShape)));
+
+    StyleDocument withAShape = StyleDocument::defaults();
+    QVERIFY(!withAShape.addElement(QString::fromUtf8(lw::style::kCircleType)).isEmpty());
+    editor.setDocument(withAShape);
+
+    QVERIFY(idsOf(editor.categories()).contains(QString::fromUtf8(lw::style::kGroupShape)));
 }
 
 void TestStyleEditor::opensOnTheFirstCategory() {
@@ -206,6 +222,10 @@ void TestStyleEditor::onlyAsksForControlsTheEditorCanBuild() {
         QStringLiteral("anchorGrid"),
         QStringLiteral("alignment"),
         QStringLiteral("fontFamily"),
+
+        // Shown as nothing at all: the points of a path are dragged on the
+        // preview rather than typed into a panel.
+        QStringLiteral("canvas"),
     };
 
     for (const LayerSchema& layer : styleSchema().layers()) {
