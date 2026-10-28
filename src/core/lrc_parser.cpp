@@ -119,6 +119,90 @@ void applyMetadataTag(QStringView content, LrcMetadata& metadata) {
     }
 }
 
+// What an enhanced LRC file writes inside the line: a timestamp in angle
+// brackets before each word, and sometimes one more at the end to say when
+// the last word finishes.
+//
+// The text comes back without the tags, so a file with word timing reads the
+// same as one without for everything that only wants the line.
+struct SplitLine {
+    QString text;
+    QList<SungWord> words;
+};
+
+[[nodiscard]] SplitLine splitWordTags(const QString& line) {
+    SplitLine split;
+    bool sawTag = false;
+
+    // The word a timestamp opened, until the next timestamp closes it. The
+    // text is kept twice on purpose: once as the whole line, once as the
+    // word being collected, which is emptied at every timestamp.
+    std::optional<qint64> openedAt;
+    QString pending;
+
+    const auto take = [&split, &pending](QStringView part) {
+        pending += part;
+        split.text += part;
+    };
+
+    const auto close = [&split, &openedAt, &pending](qint64 endMs) {
+        const QString word = pending.trimmed();
+        pending.clear();
+
+        if (!openedAt.has_value() || word.isEmpty()) {
+            openedAt.reset();
+            return;
+        }
+
+        split.words.append(SungWord{*openedAt, endMs, word});
+        openedAt.reset();
+    };
+
+    qsizetype cursor = 0;
+    while (cursor < line.size()) {
+        const qsizetype opening = line.indexOf(u'<', cursor);
+        if (opening < 0) {
+            break;
+        }
+
+        const qsizetype closing = line.indexOf(u'>', opening);
+        if (closing < 0) {
+            break;
+        }
+
+        const QStringView content = QStringView{line}.sliced(opening + 1, closing - opening - 1);
+        const std::optional<qint64> timestamp = parseTimestamp(content);
+
+        if (!timestamp) {
+            // Angle brackets around something that is not a time are part of
+            // the words, and there may still be timestamps after them.
+            take(QStringView{line}.sliced(cursor, closing + 1 - cursor));
+            cursor = closing + 1;
+            continue;
+        }
+
+        sawTag = true;
+        take(QStringView{line}.sliced(cursor, opening - cursor));
+
+        close(*timestamp);
+        openedAt = *timestamp;
+        cursor = closing + 1;
+    }
+
+    if (!sawTag) {
+        return {line, {}};
+    }
+
+    take(QStringView{line}.sliced(cursor));
+
+    // The last word has no timestamp after it to close it; whoever draws the
+    // line works its end out from the line that follows.
+    close(0);
+
+    split.text = split.text.simplified();
+    return split;
+}
+
 }  // namespace
 
 LrcParseResult parseLrc(const QString& text) {
@@ -156,13 +240,14 @@ LrcParseResult parseLrc(const QString& text) {
             cursor = closing + 1;
         }
 
-        const QString lineText = line.sliced(cursor).trimmed();
+        const SplitLine split = splitWordTags(line.sliced(cursor).trimmed());
+        const QString lineText = split.text.trimmed();
 
         if (!timestamps.isEmpty()) {
             // A line may be stamped several times; the same text belongs at
             // each of those moments.
             for (const qint64 timestamp : timestamps) {
-                syncedLines.append(LyricsLine{timestamp, lineText});
+                syncedLines.append(LyricsLine{timestamp, lineText, split.words});
             }
         } else if (!sawTag && !lineText.isEmpty()) {
             plainLines.append(lineText);

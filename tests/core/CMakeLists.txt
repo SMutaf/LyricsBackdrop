@@ -23,6 +23,13 @@ lw_add_test(tst_lrc_parser
     LIBS lw::core
 )
 
+# When each word of a line is sung: what the file said, or what can be
+# worked out from the room the line has.
+lw_add_test(tst_lyric_timing
+    SOURCES tst_lyric_timing.cpp
+    LIBS lw::core
+)
+
 lw_add_test(tst_playback_clock
     SOURCES tst_playback_clock.cpp
     LIBS lw::core

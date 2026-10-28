@@ -183,6 +183,26 @@ eligible notification is held until the verdict is in rather than dropped for
 want of one. Which of the two answers first should not decide what the user
 sees.
 
+### A word has a time, whether or not the file says so
+
+A line drawn word by word needs to know when each word arrives, and almost no
+lyrics file says. A few do: enhanced LRC writes a timestamp in angle brackets
+before each word, and those are parsed into the line beside its text rather
+than into it, so everything that only wants the line reads it exactly as
+before.
+
+For the rest the timing is worked out. A line has until the next line begins,
+less a short gap so the last word is done before the next line arrives, and
+that room is shared out over the words by how long they are, with a floor so
+that a one-letter word is still seen to arrive. The room is bounded twice:
+once outright, and once by the length of the text, because a verse followed by
+an instrumental break has until the band stops playing and must not be
+stretched across it.
+
+It is arithmetic on positions in the track and nothing else — no clock, no
+state, no memory of the last answer — so the same line always fills the same
+way, and a view can ask for the whole line's timing on any frame it likes.
+
 ### The look is a document, and the schema is its only description
 
 Every number the view draws with comes from a style document: a scene of

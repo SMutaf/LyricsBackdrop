@@ -24,6 +24,8 @@ lw_add_module(core
         track_debouncer.cpp
         lrc_parser.h
         lrc_parser.cpp
+        lyric_timing.h
+        lyric_timing.cpp
         playback_clock.h
         playback_clock.cpp
         manual_offset_provider.h

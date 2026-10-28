@@ -6,6 +6,7 @@
 #include "state/state_message.h"
 
 #include <QByteArray>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QObject>
@@ -57,6 +58,8 @@ class TestStateMessage : public QObject {
 
 private slots:
     void documentSurvivesARoundTrip();
+    void wordTimingSurvivesARoundTrip();
+    void writesNoWordTimingForALineWithNone();
     void documentJsonIsSelfDescribing_data();
     void documentJsonIsSelfDescribing();
 
@@ -86,6 +89,35 @@ void TestStateMessage::documentSurvivesARoundTrip() {
     // have lost, and the empty line too.
     QCOMPARE(restored.lines().at(1).text, QStringLiteral("[Second] line"));
     QVERIFY(restored.lines().at(2).text.isEmpty());
+}
+
+void TestStateMessage::wordTimingSurvivesARoundTrip() {
+    core::LyricsLine timed{1000, QStringLiteral("First line here")};
+    timed.words = {core::SungWord{1000, 1600, QStringLiteral("First")},
+                   core::SungWord{1600, 2400, QStringLiteral("line")},
+                   core::SungWord{2400, 0, QStringLiteral("here")}};
+
+    const core::LyricsDocument original = core::LyricsDocument::synced({timed});
+    const core::LyricsDocument restored = core::documentFromJson(core::documentToJson(original));
+
+    // A line drawn word by word has to survive the trip to a view in another
+    // process, and the trip in and out of the cache, which is this same
+    // encoding.
+    QCOMPARE(restored, original);
+    QCOMPARE(restored.lines().first().words.size(), 3);
+    QCOMPARE(restored.lines().first().words.at(2).endMs, 0);
+}
+
+void TestStateMessage::writesNoWordTimingForALineWithNone() {
+    const core::LyricsDocument plainLines =
+        core::LyricsDocument::synced({core::LyricsLine{0, QStringLiteral("First line")}});
+
+    const QJsonArray lines =
+        core::documentToJson(plainLines).value(QStringLiteral("lines")).toArray();
+
+    // Which is what keeps a row written before any of this existed reading
+    // exactly as it did.
+    QVERIFY(!lines.first().toObject().contains(QStringLiteral("w")));
 }
 
 void TestStateMessage::documentJsonIsSelfDescribing_data() {
