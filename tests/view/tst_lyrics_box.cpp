@@ -329,14 +329,18 @@ void TestLyricsBox::reachesEveryEdgeOfTheScreen() {
     m_publisher->setLyrics(lw::core::LyricsDocument::plain(placeholderSong(60)));
     show(document);
 
+    // Measured against the view as it actually came up rather than the size
+    // it was asked for: a window manager may hand back a little less than
+    // was asked for, and the question here is whether the box reaches the
+    // edge of the screen it was given.
     if (edge == QLatin1String("right")) {
-        QCOMPARE(box()->x() + box()->width(), static_cast<qreal>(kViewWidth));
+        QCOMPARE(box()->x() + box()->width(), root()->width());
     } else if (edge == QLatin1String("left")) {
         QCOMPARE(box()->x(), 0.0);
     } else if (edge == QLatin1String("top")) {
         QCOMPARE(box()->y(), 0.0);
     } else {
-        QCOMPARE(box()->y() + box()->height(), static_cast<qreal>(kViewHeight));
+        QCOMPARE(box()->y() + box()->height(), root()->height());
     }
 }
 

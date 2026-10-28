@@ -203,6 +203,30 @@ It is arithmetic on positions in the track and nothing else — no clock, no
 state, no memory of the last answer — so the same line always fills the same
 way, and a view can ask for the whole line's timing on any frame it likes.
 
+### How the words are shown is a style, and a style is a file
+
+The theme decides what is around the words; the lyric style decides what the
+words do. They are chosen apart from each other, so any look can be drawn in
+any style, and both are properties of the same document.
+
+A style is a QML file of its own and nothing else. The view holds a registry —
+an id and the file it lives in — and loads the one the document names, handing
+it one object to read everything from: the view model, the lyrics layer's
+resolved properties, the colour of the current line, and the transition the
+document asks for. A style that wants to know when each word is sung asks for
+it; one that does not never hears of it. Adding a style is adding a file, a
+line in the registry and an id in the schema, and no existing style is
+touched.
+
+Everything but the list needs word timing, and a file with no timestamps
+cannot give it. Rather than drawing those styles against a guess, lyrics with
+no timing fall back to the list, which is the one style that asks for none.
+
+The timing itself is not sent frame by frame. The position arrives when it
+jumps — a line change, a pause, a seek — and the view carries it forward on
+its own clock, asking for it once per drawn frame. Nothing is sent down the
+socket to say that a second has passed.
+
 ### The look is a document, and the schema is its only description
 
 Every number the view draws with comes from a style document: a scene of

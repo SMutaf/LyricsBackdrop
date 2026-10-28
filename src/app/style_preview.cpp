@@ -180,6 +180,11 @@ void StylePreview::step() {
     }
 
     m_line = static_cast<int>((m_line + 1) % lines);
+
+    // The position as well as the line: a style that draws the words as they
+    // are sung reads the position, and in the preview nothing else would
+    // ever move it.
+    m_publisher->setPositionMs(placeholderSong().lines().at(m_line).timeMs);
     m_publisher->setActiveLineIndex(m_line);
 }
 

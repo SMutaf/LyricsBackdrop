@@ -35,6 +35,15 @@ void LyricsStatePublisher::setActiveLineIndex(int index) {
     announce(StateField::ActiveLine);
 }
 
+void LyricsStatePublisher::setPositionMs(qint64 positionMs) {
+    if (m_state.positionMs == positionMs) {
+        return;
+    }
+
+    m_state.positionMs = positionMs;
+    announce(StateField::Position);
+}
+
 void LyricsStatePublisher::setPlaybackState(core::PlaybackState playbackState) {
     if (m_state.playbackState == playbackState) {
         return;
@@ -95,6 +104,7 @@ void LyricsStatePublisher::beginTrack(const core::TrackInfo& track) {
     // new track is announced, so no view ever draws one song's title above
     // another song's words.
     setActiveLineIndex(-1);
+    setPositionMs(0);
     setLyrics(core::LyricsDocument{});
     setStatus(QString{}, QStringList{});
     setTrack(track);

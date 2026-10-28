@@ -39,6 +39,10 @@ signals:
     void trackChanged(const lw::core::TrackInfo& track);
     void lyricsChanged(const lw::core::LyricsDocument& document);
     void activeLineChanged(int index);
+
+    // The song has reached there. Sent when the position jumps rather than
+    // as it runs: a view carries it forward on its own clock.
+    void positionChanged(qint64 positionMs);
     void playbackStateChanged(lw::core::PlaybackState state);
     void statusChanged(const QString& message, const QStringList& tags);
     void styleChanged(const QJsonObject& style);

@@ -117,6 +117,7 @@ void Application::buildMedia() {
                 this,
                 [this](core::PlaybackState state) {
                     m_playbackClock->setPlaybackState(state);
+                    m_publisher.setPositionMs(m_playbackClock->positionMs());
                     m_publisher.setPlaybackState(state);
 
                     // Nothing to hear while nothing is playing.
@@ -128,6 +129,11 @@ void Application::buildMedia() {
                 this,
                 [this](qint64 positionMs, qint64 sampledAtMs) {
                     m_playbackClock->applySample(positionMs, sampledAtMs);
+
+                    // A view drawing a line as it is sung needs to know
+                    // where the song is. It is told when the position jumps
+                    // rather than as it runs, which is what a sample is.
+                    m_publisher.setPositionMs(m_playbackClock->positionMs());
                 });
 
         connect(m_mediaSource.get(),
@@ -148,6 +154,9 @@ void Application::buildMedia() {
     }
 
     connect(m_engine.get(), &core::SyncEngine::activeLineChanged, this, [this](int index) {
+        // The position first, so that a view reading both sees where the
+        // song is before it hears which line that makes current.
+        m_publisher.setPositionMs(m_playbackClock->positionMs());
         m_publisher.setActiveLineIndex(index);
     });
 

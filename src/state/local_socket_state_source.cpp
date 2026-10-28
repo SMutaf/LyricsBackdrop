@@ -161,6 +161,9 @@ void LocalSocketStateSource::handleMessage(const Message& message) {
     case StateField::ActiveLine:
         emit activeLineChanged(m_state.activeLineIndex);
         break;
+    case StateField::Position:
+        emit positionChanged(m_state.positionMs);
+        break;
     case StateField::Playback:
         emit playbackStateChanged(m_state.playbackState);
         break;

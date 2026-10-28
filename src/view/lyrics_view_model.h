@@ -2,13 +2,18 @@
 
 #include "core/enums.h"
 #include "core/i_rhythm_source.h"
+#include "core/lyric_timing.h"
+#include "core/monotonic_clock.h"
 #include "style/style_model.h"
 
 #include <QColor>
+#include <QList>
 #include <QObject>
 #include <QString>
 #include <QStringList>
 #include <QUrl>
+#include <QVariantList>
+#include <QtGlobal>
 
 namespace lw::state {
 class ILyricsStateSource;
@@ -42,6 +47,19 @@ class LyricsViewModel : public QObject {
     Q_PROPERTY(bool hasLyrics READ hasLyrics NOTIFY linesChanged)
 
     Q_PROPERTY(int activeLineIndex READ activeLineIndex NOTIFY activeLineChanged)
+
+    // The current line's words, each with the moment it is sung: a list of
+    // maps of text, startMs and endMs. Worked out when the line becomes
+    // current, because a line drawn word by word asks for this on every
+    // frame and the answer does not change between them.
+    //
+    // Empty for lyrics with no timestamps, and for a line with no words.
+    Q_PROPERTY(QVariantList activeWords READ activeWords NOTIFY activeLineChanged)
+
+    // When the current line starts and when its last word is done, in the
+    // same milliseconds as the position.
+    Q_PROPERTY(qint64 activeLineStartMs READ activeLineStartMs NOTIFY activeLineChanged)
+    Q_PROPERTY(qint64 activeLineEndMs READ activeLineEndMs NOTIFY activeLineChanged)
 
     Q_PROPERTY(bool playing READ isPlaying NOTIFY playbackChanged)
     Q_PROPERTY(bool paused READ isPaused NOTIFY playbackChanged)
@@ -100,6 +118,30 @@ public:
 
     [[nodiscard]] int activeLineIndex() const;
 
+    [[nodiscard]] QVariantList activeWords() const;
+    [[nodiscard]] qint64 activeLineStartMs() const;
+    [[nodiscard]] qint64 activeLineEndMs() const;
+
+    // Where the song is now.
+    //
+    // The position arrives when it jumps; this carries it forward with a
+    // clock of its own while something is playing, so a view asks for it
+    // once a frame and nothing is sent to say the obvious.
+    [[nodiscard]] Q_INVOKABLE qint64 positionNowMs() const;
+
+    // How much of the current line has been sung by now, from nothing to all
+    // of it, counted in characters so a long word fills as slowly as it is
+    // sung. Zero when nothing says.
+    [[nodiscard]] Q_INVOKABLE qreal sungFractionNow() const;
+
+    // Which word of the current line is being sung now, or -1.
+    [[nodiscard]] Q_INVOKABLE int sungWordNow() const;
+
+    // Whose clock the position is carried forward on. The default is a
+    // monotonic one of this object's own; a test hands over its own. The
+    // clock must outlive this object.
+    void setClock(core::IClock* clock);
+
     [[nodiscard]] bool isPlaying() const;
     [[nodiscard]] bool isPaused() const;
 
@@ -144,6 +186,10 @@ signals:
 private:
     void refreshEverything();
     void onLyricsChanged();
+    void onPositionChanged();
+    void rebuildActiveWords();
+
+    [[nodiscard]] qint64 nowMs() const;
 
     state::ILyricsStateSource& m_source;
     style::StyleModel m_style;
@@ -153,6 +199,20 @@ private:
     QStringList m_lines;
     QString m_plainText;
     bool m_synced = false;
+
+    // The current line, timed. Worked out once per line rather than per
+    // frame, because nothing about it changes in between.
+    QList<core::SungWord> m_activeWords;
+    QVariantList m_activeWordsForQml;
+    qint64 m_activeLineStartMs = 0;
+    qint64 m_activeLineEndMs = 0;
+
+    // The last position anybody said, and when this side heard it.
+    qint64 m_positionMs = 0;
+    qint64 m_positionHeardAtMs = 0;
+
+    core::MonotonicClock m_ownClock;
+    core::IClock* m_clock = nullptr;
 
     QUrl m_wallpaperUrl;
     QColor m_desktopColor = Qt::transparent;

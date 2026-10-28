@@ -1,10 +1,15 @@
 #include "view/lyrics_view_model.h"
 
+#include "core/lyric_timing.h"
 #include "core/lyrics_document.h"
 #include "core/lyrics_line.h"
 #include "state/i_lyrics_state_source.h"
 #include "state/lyrics_state.h"
 #include "view/qml_types.h"
+
+#include <QVariantMap>
+
+#include <algorithm>
 
 namespace lw::view {
 
@@ -20,7 +25,11 @@ LyricsViewModel::LyricsViewModel(state::ILyricsStateSource& source, QObject* par
     connect(
         &m_source, &state::ILyricsStateSource::lyricsChanged, this, [this] { onLyricsChanged(); });
     connect(&m_source, &state::ILyricsStateSource::activeLineChanged, this, [this] {
+        rebuildActiveWords();
         emit activeLineChanged();
+    });
+    connect(&m_source, &state::ILyricsStateSource::positionChanged, this, [this] {
+        onPositionChanged();
     });
     connect(&m_source, &state::ILyricsStateSource::playbackStateChanged, this, [this] {
         emit playbackChanged();
@@ -60,6 +69,7 @@ void LyricsViewModel::refreshEverything() {
     const state::LyricsState current = m_source.state();
 
     onLyricsChanged();
+    onPositionChanged();
     m_style.setFromJson(current.style);
 
     emit trackChanged();
@@ -94,7 +104,86 @@ void LyricsViewModel::onLyricsChanged() {
         m_lines = m_plainText.split(QLatin1Char('\n'));
     }
 
+    rebuildActiveWords();
+
     emit linesChanged();
+}
+
+void LyricsViewModel::onPositionChanged() {
+    m_positionMs = m_source.state().positionMs;
+
+    // Stamped on arrival rather than at the other end: the two sides do not
+    // share a clock, and the trip between them is shorter than a frame.
+    m_positionHeardAtMs = nowMs();
+}
+
+void LyricsViewModel::rebuildActiveWords() {
+    m_activeWords.clear();
+    m_activeWordsForQml.clear();
+    m_activeLineStartMs = 0;
+    m_activeLineEndMs = 0;
+
+    const state::LyricsState current = m_source.state();
+    const QList<core::LyricsLine>& lines = current.document.lines();
+
+    const int index = current.activeLineIndex;
+    if (index < 0 || index >= lines.size()) {
+        return;
+    }
+
+    const qint64 nextLineMs =
+        index + 1 < lines.size() ? lines.at(index + 1).timeMs : current.track.durationMs;
+
+    m_activeWords = core::sungWords(lines.at(index), nextLineMs);
+    m_activeLineStartMs = lines.at(index).timeMs;
+    m_activeLineEndMs = m_activeWords.isEmpty() ? m_activeLineStartMs : m_activeWords.last().endMs;
+
+    m_activeWordsForQml.reserve(m_activeWords.size());
+    for (const core::SungWord& word : m_activeWords) {
+        QVariantMap entry;
+        entry.insert(QStringLiteral("text"), word.text);
+        entry.insert(QStringLiteral("startMs"), word.startMs);
+        entry.insert(QStringLiteral("endMs"), word.endMs);
+        m_activeWordsForQml.append(entry);
+    }
+}
+
+qint64 LyricsViewModel::nowMs() const {
+    return m_clock != nullptr ? m_clock->nowMs() : m_ownClock.nowMs();
+}
+
+void LyricsViewModel::setClock(core::IClock* clock) {
+    m_clock = clock;
+    m_positionHeardAtMs = nowMs();
+}
+
+QVariantList LyricsViewModel::activeWords() const {
+    return m_activeWordsForQml;
+}
+
+qint64 LyricsViewModel::activeLineStartMs() const {
+    return m_activeLineStartMs;
+}
+
+qint64 LyricsViewModel::activeLineEndMs() const {
+    return m_activeLineEndMs;
+}
+
+qint64 LyricsViewModel::positionNowMs() const {
+    if (!isPlaying()) {
+        // Paused or stopped: the song is exactly where it was left.
+        return m_positionMs;
+    }
+
+    return m_positionMs + std::max<qint64>(0, nowMs() - m_positionHeardAtMs);
+}
+
+qreal LyricsViewModel::sungFractionNow() const {
+    return core::sungFraction(m_activeWords, positionNowMs());
+}
+
+int LyricsViewModel::sungWordNow() const {
+    return core::wordAt(m_activeWords, positionNowMs());
 }
 
 QString LyricsViewModel::trackTitle() const {

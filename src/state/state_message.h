@@ -42,6 +42,7 @@ enum class MessageType {
     Track,
     Lyrics,
     ActiveLine,
+    Position,
     Playback,
     Status,
     Style,

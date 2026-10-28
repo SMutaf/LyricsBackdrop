@@ -1,4 +1,5 @@
 #include "core/enums.h"
+#include "core/fake_clock.h"
 #include "core/lyrics_document.h"
 #include "core/track_info.h"
 #include "state/in_process_state_source.h"
@@ -14,6 +15,8 @@
 #include <QStringList>
 #include <QTest>
 #include <QUrl>
+#include <QVariantList>
+#include <QVariantMap>
 
 #include <memory>
 
@@ -51,6 +54,11 @@ private slots:
     void reportsPlainLyricsSeparately();
     void forgetsLyricsWhenTheTrackChanges();
     void followsTheActiveLine();
+    void timesTheWordsOfTheCurrentLine();
+    void hasNoWordsForLyricsWithNoTimestamps();
+    void carriesThePositionForwardWhilePlaying();
+    void leavesThePositionWhereItIsWhilePaused();
+    void fillsTheLineAsItIsSung();
     void followsPlayback();
     void followsTheStatus();
     void followsVisibility();
@@ -62,15 +70,32 @@ private slots:
     void reportsEverythingAfterASnapshot();
 
 private:
+    void playFirstLine();
+
     std::unique_ptr<state::LyricsStatePublisher> m_publisher;
     std::unique_ptr<state::InProcessStateSource> m_source;
     std::unique_ptr<view::LyricsViewModel> m_model;
+    std::unique_ptr<core::FakeClock> m_clock;
 };
 
 void TestLyricsViewModel::init() {
     m_publisher = std::make_unique<state::LyricsStatePublisher>();
     m_source = std::make_unique<state::InProcessStateSource>(*m_publisher);
     m_model = std::make_unique<view::LyricsViewModel>(*m_source);
+
+    // Time only moves when a test moves it, so "carried forward on its own
+    // clock" is something that can be asserted rather than waited for.
+    m_clock = std::make_unique<core::FakeClock>(10000);
+    m_model->setClock(m_clock.get());
+}
+
+// A song playing, with the first line current.
+void TestLyricsViewModel::playFirstLine() {
+    m_publisher->beginTrack(makeTrack());
+    m_publisher->setLyrics(syncedDocument());
+    m_publisher->setPlaybackState(core::PlaybackState::Playing);
+    m_publisher->setPositionMs(1000);
+    m_publisher->setActiveLineIndex(0);
 }
 
 void TestLyricsViewModel::startsEmptyButUsable() {
@@ -161,6 +186,92 @@ void TestLyricsViewModel::followsTheActiveLine() {
 
     QCOMPARE(spy.count(), 2);
     QCOMPARE(m_model->activeLineIndex(), 1);
+}
+
+void TestLyricsViewModel::timesTheWordsOfTheCurrentLine() {
+    playFirstLine();
+
+    const QVariantList words = m_model->activeWords();
+    QCOMPARE(words.size(), 2);
+    QCOMPARE(words.first().toMap().value(QStringLiteral("text")).toString(),
+             QStringLiteral("First"));
+
+    // In the same milliseconds as the position, and inside the room the
+    // line has before the next one.
+    QCOMPARE(m_model->activeLineStartMs(), 1000);
+    QCOMPARE(words.first().toMap().value(QStringLiteral("startMs")).toLongLong(), 1000);
+    QVERIFY(m_model->activeLineEndMs() <= 5000);
+    QVERIFY(m_model->activeLineEndMs() > m_model->activeLineStartMs());
+
+    // And it follows the line rather than being worked out once.
+    m_publisher->setActiveLineIndex(1);
+    QCOMPARE(m_model->activeWords().first().toMap().value(QStringLiteral("text")).toString(),
+             QStringLiteral("Second"));
+
+    // The instrumental line has a timestamp and no words.
+    m_publisher->setActiveLineIndex(2);
+    QVERIFY(m_model->activeWords().isEmpty());
+}
+
+void TestLyricsViewModel::hasNoWordsForLyricsWithNoTimestamps() {
+    m_publisher->beginTrack(makeTrack());
+    m_publisher->setLyrics(core::LyricsDocument::plain(QStringLiteral("First line\nSecond line")));
+
+    // Nothing says when a word of a plain file is sung, and nothing pretends
+    // to: a style that needs timing falls back to one that does not.
+    QVERIFY(m_model->activeWords().isEmpty());
+    QCOMPARE(m_model->sungWordNow(), -1);
+    QCOMPARE(m_model->sungFractionNow(), 0.0);
+}
+
+void TestLyricsViewModel::carriesThePositionForwardWhilePlaying() {
+    playFirstLine();
+
+    QCOMPARE(m_model->positionNowMs(), 1000);
+
+    // Nobody sent anything; the clock moved, and so did the song.
+    m_clock->advanceMs(640);
+    QCOMPARE(m_model->positionNowMs(), 1640);
+
+    // Until somebody says otherwise, which is what a seek is.
+    m_publisher->setPositionMs(30000);
+    QCOMPARE(m_model->positionNowMs(), 30000);
+
+    m_clock->advanceMs(100);
+    QCOMPARE(m_model->positionNowMs(), 30100);
+}
+
+void TestLyricsViewModel::leavesThePositionWhereItIsWhilePaused() {
+    playFirstLine();
+    m_clock->advanceMs(500);
+
+    m_publisher->setPositionMs(1500);
+    m_publisher->setPlaybackState(core::PlaybackState::Paused);
+
+    m_clock->advanceMs(5000);
+
+    // A paused song is exactly where it was left, however long ago that was.
+    QCOMPARE(m_model->positionNowMs(), 1500);
+}
+
+void TestLyricsViewModel::fillsTheLineAsItIsSung() {
+    playFirstLine();
+
+    QCOMPARE(m_model->sungFractionNow(), 0.0);
+    QCOMPARE(m_model->sungWordNow(), 0);
+
+    // Partway through, and never backwards.
+    qreal last = 0.0;
+    for (int step = 0; step < 40; ++step) {
+        m_clock->advanceMs(50);
+
+        const qreal done = m_model->sungFractionNow();
+        QVERIFY2(done >= last, qPrintable(QString::number(done)));
+        last = done;
+    }
+
+    QVERIFY2(last > 0.0, "the line never filled");
+    QVERIFY(last <= 1.0);
 }
 
 void TestLyricsViewModel::followsPlayback() {

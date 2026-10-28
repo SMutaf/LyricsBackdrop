@@ -35,6 +35,16 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/LyricsLine.qml
         qml/SceneElements.qml
         qml/StatusOverlay.qml
+        qml/LyricStyleHost.qml
+        qml/lyricstyles/StyledLine.qml
+        qml/lyricstyles/StyledWord.qml
+        qml/lyricstyles/ListStyle.qml
+        qml/lyricstyles/KaraokeStyle.qml
+        qml/lyricstyles/TypewriterStyle.qml
+        qml/lyricstyles/SingleLineStyle.qml
+        qml/lyricstyles/WordPopStyle.qml
+        qml/lyricstyles/CompositionStyle.qml
+        qml/lyricstyles/FadeStyle.qml
 )
 
 # The presets are compiled in for the same reason: a card for each of them

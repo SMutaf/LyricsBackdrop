@@ -144,6 +144,7 @@ inline constexpr const char* kStringsType = "strings";
 
 // Group ids, named so that a property spec cannot refer to a group that does
 // not exist without the compiler saying so.
+inline constexpr const char* kGroupLyricStyle = "lyricStyle";
 inline constexpr const char* kGroupPosition = "position";
 inline constexpr const char* kGroupText = "text";
 inline constexpr const char* kGroupColors = "colors";

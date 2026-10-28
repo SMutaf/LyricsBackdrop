@@ -23,6 +23,7 @@ const QHash<MessageType, QString>& typeNames() {
         {MessageType::Track, QStringLiteral("track")},
         {MessageType::Lyrics, QStringLiteral("lyrics")},
         {MessageType::ActiveLine, QStringLiteral("activeLine")},
+        {MessageType::Position, QStringLiteral("position")},
         {MessageType::Playback, QStringLiteral("playback")},
         {MessageType::Status, QStringLiteral("status")},
         {MessageType::Style, QStringLiteral("style")},
@@ -178,6 +179,7 @@ QJsonObject stateToJson(const LyricsState& state) {
     object.insert(QStringLiteral("track"), trackToJson(state.track));
     object.insert(QStringLiteral("document"), core::documentToJson(state.document));
     object.insert(QStringLiteral("activeLineIndex"), state.activeLineIndex);
+    object.insert(QStringLiteral("positionMs"), static_cast<double>(state.positionMs));
     object.insert(QStringLiteral("playbackState"), playbackNames().value(state.playbackState));
     object.insert(QStringLiteral("statusMessage"), state.statusMessage);
     object.insert(QStringLiteral("statusTags"), tagsToJson(state.statusTags));
@@ -193,6 +195,7 @@ LyricsState stateFromJson(const QJsonObject& object) {
     state.track = trackFromJson(object.value(QStringLiteral("track")).toObject());
     state.document = core::documentFromJson(object.value(QStringLiteral("document")).toObject());
     state.activeLineIndex = object.value(QStringLiteral("activeLineIndex")).toInt(-1);
+    state.positionMs = static_cast<qint64>(object.value(QStringLiteral("positionMs")).toDouble());
     state.playbackState =
         playbackFromName(object.value(QStringLiteral("playbackState")).toString());
     state.statusMessage = object.value(QStringLiteral("statusMessage")).toString();
@@ -230,6 +233,10 @@ Message messageForField(StateField field, const LyricsState& state) {
     case StateField::ActiveLine:
         message.type = MessageType::ActiveLine;
         message.data.insert(QStringLiteral("index"), state.activeLineIndex);
+        break;
+    case StateField::Position:
+        message.type = MessageType::Position;
+        message.data.insert(QStringLiteral("positionMs"), static_cast<double>(state.positionMs));
         break;
     case StateField::Playback:
         message.type = MessageType::Playback;
@@ -272,6 +279,9 @@ bool fieldForMessage(MessageType type, StateField& field) {
     case MessageType::ActiveLine:
         field = StateField::ActiveLine;
         return true;
+    case MessageType::Position:
+        field = StateField::Position;
+        return true;
     case MessageType::Playback:
         field = StateField::Playback;
         return true;
@@ -311,6 +321,10 @@ bool applyMessage(const Message& message, LyricsState& state) {
         return true;
     case MessageType::ActiveLine:
         state.activeLineIndex = message.data.value(QStringLiteral("index")).toInt(-1);
+        return true;
+    case MessageType::Position:
+        state.positionMs =
+            static_cast<qint64>(message.data.value(QStringLiteral("positionMs")).toDouble());
         return true;
     case MessageType::Playback:
         state.playbackState =

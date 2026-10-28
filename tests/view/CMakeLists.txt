@@ -17,3 +17,11 @@ lw_add_test(tst_lyrics_box
     SOURCES tst_lyrics_box.cpp
     LIBS Qt6::Quick lw::core lw::state lw::style lw::view
 )
+
+# Every way the words themselves can be shown, drawn for real: a style whose
+# file is missing draws nothing, which is the one thing a registry of files
+# can get wrong.
+lw_add_test(tst_lyric_styles
+    SOURCES tst_lyric_styles.cpp
+    LIBS Qt6::Quick lw::core lw::state lw::style lw::view
+)

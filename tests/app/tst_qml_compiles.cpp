@@ -1,5 +1,7 @@
 #include "view/qml_types.h"
 
+#include <QDir>
+#include <QDirIterator>
 #include <QGuiApplication>
 #include <QObject>
 #include <QQmlComponent>
@@ -43,45 +45,34 @@ void TestQmlCompiles::initTestCase() {
 void TestQmlCompiles::everyShippedFileCompiles_data() {
     QTest::addColumn<QString>("url");
 
-    // The lyrics, which are the same files the wallpaper plugin loads.
-    QTest::newRow("lyrics view") << QStringLiteral("qrc:/lw/view/LyricsView.qml");
-    QTest::newRow("lyrics line") << QStringLiteral("qrc:/lw/view/LyricsLine.qml");
-    QTest::newRow("status overlay") << QStringLiteral("qrc:/lw/view/StatusOverlay.qml");
-    QTest::newRow("scene elements") << QStringLiteral("qrc:/lw/view/SceneElements.qml");
+    // Found rather than listed: every QML file in the resources is compiled,
+    // so a file added to a window, to the view or to the lyric styles is
+    // covered by being shipped rather than by somebody remembering to add a
+    // row here.
+    QDirIterator files(QStringLiteral(":/lw"),
+                       {QStringLiteral("*.qml")},
+                       QDir::Files,
+                       QDirIterator::Subdirectories);
 
-    // The windows, which a user may not open for weeks.
-    QTest::newRow("search window") << QStringLiteral("qrc:/lw/app/ManualSearchWindow.qml");
+    QStringList found;
+    while (files.hasNext()) {
+        found.append(files.next());
+    }
 
-    // The style editor, and every piece it is built out of. These are drawn
-    // rather than taken from a control set, so there is nobody else to catch
-    // a typo in one of them.
-    QTest::newRow("window") << QStringLiteral("qrc:/lw/app/MainWindow.qml");
-    QTest::newRow("welcome") << QStringLiteral("qrc:/lw/app/WelcomeOverlay.qml");
-    QTest::newRow("settings pane") << QStringLiteral("qrc:/lw/app/SettingsPane.qml");
-    QTest::newRow("settings heading") << QStringLiteral("qrc:/lw/app/SettingsHeading.qml");
-    QTest::newRow("settings note") << QStringLiteral("qrc:/lw/app/SettingsNote.qml");
-    QTest::newRow("settings switch") << QStringLiteral("qrc:/lw/app/SettingsSwitch.qml");
-    QTest::newRow("editor palette") << QStringLiteral("qrc:/lw/app/EditorPalette.qml");
-    QTest::newRow("editor button") << QStringLiteral("qrc:/lw/app/EditorButton.qml");
-    QTest::newRow("editor slider") << QStringLiteral("qrc:/lw/app/EditorSlider.qml");
-    QTest::newRow("editor toggle") << QStringLiteral("qrc:/lw/app/EditorToggle.qml");
-    QTest::newRow("editor choice") << QStringLiteral("qrc:/lw/app/EditorChoice.qml");
-    QTest::newRow("editor anchor grid") << QStringLiteral("qrc:/lw/app/EditorAnchorGrid.qml");
-    QTest::newRow("editor alignment") << QStringLiteral("qrc:/lw/app/EditorAlignment.qml");
-    QTest::newRow("editor font field") << QStringLiteral("qrc:/lw/app/EditorFontField.qml");
-    QTest::newRow("editor colour field") << QStringLiteral("qrc:/lw/app/EditorColorField.qml");
-    QTest::newRow("editor text field") << QStringLiteral("qrc:/lw/app/EditorTextField.qml");
-    QTest::newRow("editor property row") << QStringLiteral("qrc:/lw/app/EditorPropertyRow.qml");
-    QTest::newRow("editor property panel") << QStringLiteral("qrc:/lw/app/EditorPropertyPanel.qml");
-    QTest::newRow("editor category row") << QStringLiteral("qrc:/lw/app/EditorCategoryRow.qml");
-    QTest::newRow("editor sidebar") << QStringLiteral("qrc:/lw/app/EditorSidebar.qml");
-    QTest::newRow("editor sidebar heading")
-        << QStringLiteral("qrc:/lw/app/EditorSidebarHeading.qml");
-    QTest::newRow("editor theme card") << QStringLiteral("qrc:/lw/app/EditorThemeCard.qml");
-    QTest::newRow("editor theme panel") << QStringLiteral("qrc:/lw/app/EditorThemePanel.qml");
-    QTest::newRow("editor preview pane") << QStringLiteral("qrc:/lw/app/EditorPreviewPane.qml");
-    QTest::newRow("preview icons") << QStringLiteral("qrc:/lw/app/PreviewIcons.qml");
-    QTest::newRow("preview box handles") << QStringLiteral("qrc:/lw/app/PreviewBoxHandles.qml");
+    found.sort();
+
+    // A test that finds nothing passes, which would be the worst kind of
+    // green: the resources are built into this binary, so they are there.
+    QVERIFY2(found.size() > 20, qPrintable(QString::number(found.size())));
+
+    for (const QString& path : found) {
+        // ":/lw/view/LyricsView.qml" reads as "view/LyricsView".
+        const QString name =
+            path.mid(QStringLiteral(":/lw/").size(),
+                     path.size() - QStringLiteral(":/lw/").size() - QStringLiteral(".qml").size());
+
+        QTest::newRow(qPrintable(name)) << QStringLiteral("qrc") + path;
+    }
 }
 
 void TestQmlCompiles::everyShippedFileCompiles() {

@@ -31,6 +31,10 @@ public:
     void setTrack(const core::TrackInfo& track);
     void setLyrics(const core::LyricsDocument& document);
     void setActiveLineIndex(int index);
+
+    // Where the song has reached, as of now. Sent when it jumps rather than
+    // as it runs: see LyricsState::positionMs.
+    void setPositionMs(qint64 positionMs);
     void setPlaybackState(core::PlaybackState playbackState);
     void setStatus(const QString& message, const QStringList& tags);
     void setStyle(const QJsonObject& style);

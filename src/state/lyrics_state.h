@@ -27,6 +27,14 @@ struct LyricsState {
     // current line at all.
     int activeLineIndex = -1;
 
+    // Where the song had reached when this was sent.
+    //
+    // It is sent when it jumps rather than as it runs: a view that draws a
+    // line filling in as it is sung carries it forward with a clock of its
+    // own, so nothing is told the position sixty times a second, least of
+    // all down a socket.
+    qint64 positionMs = 0;
+
     core::PlaybackState playbackState = core::PlaybackState::Stopped;
 
     // A sentence to show briefly, such as "No lyrics found".
@@ -63,6 +71,7 @@ enum class StateField {
     Track,
     Lyrics,
     ActiveLine,
+    Position,
     Playback,
     Status,
     Style,

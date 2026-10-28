@@ -166,6 +166,24 @@ there are, how far apart, how thick, how easily they are plucked, how long
 they ring and how far they swing are all settings, and the strings are an
 element anybody can add to a scene of their own.
 
+**Lyric style** is how the words themselves are shown, chosen apart from the
+theme, so any look can be drawn in any of them:
+
+| Style | What it does |
+| --- | --- |
+| **List** | The lines scroll past with the current one held in place. |
+| **Karaoke** | The current line fills in word by word as it is sung, with the next line underneath. |
+| **Typewriter** | The line is typed out as it is sung, with an optional caret. |
+| **Single line** | Only the current line, large and bold, as wide as the box will carry it. |
+| **Word pop** | The words arrive one at a time, each with a small lift. |
+| **Composition** | The line is set like a small poster, a few words carrying it. |
+| **Fade** | One line at a time, arriving out of a blur and leaving in a fade. |
+
+All of them use the same text settings: font, size, colours, alignment and the
+box. Lyrics with no timestamps fall back to the list, because every other
+style needs to know when each word is sung and a file without timestamps
+cannot say.
+
 **Themes**, at the top of the same list, is a set of looks to start from. Each
 card is the real view drawing that theme over your own wallpaper, so what a
 card shows is what picking it does, and picking one is a single undo away.

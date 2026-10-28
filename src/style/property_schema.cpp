@@ -218,6 +218,26 @@ const QStringList& easings() {
     return layer;
 }
 
+// The ways the words themselves can be shown. The theme decides what is
+// around them; this decides what they do.
+//
+// Each one is a component of its own in the view, found by the id here, so
+// adding one is adding an entry here and a file beside the others.
+[[nodiscard]] QStringList lyricStyles() {
+    return {QStringLiteral("list"),
+            QStringLiteral("karaoke"),
+            QStringLiteral("typewriter"),
+            QStringLiteral("single"),
+            QStringLiteral("pop"),
+            QStringLiteral("composition"),
+            QStringLiteral("fade")};
+}
+
+// How much the words that pop in move as they arrive.
+[[nodiscard]] QStringList bounces() {
+    return {QStringLiteral("none"), QStringLiteral("subtle"), QStringLiteral("playful")};
+}
+
 [[nodiscard]] LayerSchema lyricsLayer() {
     LayerSchema layer;
     layer.type = QString::fromUtf8(kLyricsLayerId);
@@ -228,6 +248,17 @@ const QStringList& easings() {
     layer.inEveryScene = true;
     layer.removable = false;
     layer.properties = {
+        // How the words are shown, which is chosen apart from the theme:
+        // any look can be drawn in any of these.
+        choice("lyricStyle", "Style", kGroupLyricStyle, "list", lyricStyles()),
+
+        // What each of them adds. A setting shown for every style would be
+        // a setting that does nothing in most of them, so these are few and
+        // each belongs to one: the caret to the typewriter, the bounce to
+        // the words that pop in.
+        boolean("showCaret", "Caret", kGroupLyricStyle, true),
+        choice("bounce", "Bounce", kGroupLyricStyle, "subtle", bounces()),
+
         // Position: where the box of words sits.
         shownAs(choice("anchor", "Anchor", kGroupPosition, "center", anchors()), "anchorGrid"),
         // Far enough to carry the box from wherever its anchor puts it to
@@ -421,6 +452,7 @@ void appendCommon(LayerSchema& layer) {
 [[nodiscard]] StyleSchema buildSchema() {
     StyleSchema schema;
 
+    schema.addGroup({QString::fromUtf8(kGroupLyricStyle), QStringLiteral("Lyric style")});
     schema.addGroup({QString::fromUtf8(kGroupPosition), QStringLiteral("Position")});
     schema.addGroup({QString::fromUtf8(kGroupShape), QStringLiteral("Shape")});
     schema.addGroup({QString::fromUtf8(kGroupText), QStringLiteral("Text")});

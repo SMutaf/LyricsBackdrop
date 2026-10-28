@@ -248,98 +248,27 @@ Item {
         visible: root.words.enabled && root.presence > 0
         opacity: root.presence
 
-        // Where in the box the current line is held. The column travels
-        // behind it, which is what makes the current line stay where the eye
-        // already is while the words move.
-        readonly property real holdAt: root.words.linesAbove * root.rowHeight
+        // Which way the words are shown is a choice of its own, made apart
+        // from the theme: the host picks the style and hands it everything
+        // it needs.
+        LyricStyleHost {
+            anchors.fill: parent
 
-        // There is something above or below only when the column reaches past
-        // the box, and an edge with nothing beyond it is not faded: the first
-        // line of an unsynced song is the start of the words, not a line on
-        // its way out.
-        readonly property real fadeTopPx: column.y < -0.5 ? root.words.edgeFadePx : 0
-        readonly property real fadeBottomPx: column.y + column.height > height + 0.5
-                                             ? root.words.edgeFadePx : 0
+            lyrics: root.lyrics
+            words: root.words
+            activeColor: root.activeColor
 
-        // The box's own top and bottom, in the column's coordinates, which is
-        // where each line knows its position.
-        readonly property real viewTop: -column.y
-        readonly property real viewBottom: -column.y + height
+            synced: root.synced
+            animationsEnabled: root.animationsEnabled
+            easingType: root.easingType
 
-        Column {
-            id: column
+            fadesWords: root.fadesWords
+            movesColumn: root.movesColumn
+            scalesLines: root.scalesLines
 
-            objectName: "lyricsColumn"
-
-            width: parent.width
-            spacing: root.words.lineSpacingPx
-
-            // Before the first timestamp there is no current line, so the
-            // first line leads and the song appears to be about to start.
-            // Unsynced lyrics have no current line at all, and start at the
-            // top of the box.
-            readonly property int activeIndex: root.synced
-                                               ? Math.max(root.lyrics.activeLineIndex, 0)
-                                               : 0
-            readonly property var activeItem: repeater.count > 0
-                                              ? repeater.itemAt(Math.min(activeIndex,
-                                                                         repeater.count - 1))
-                                              : null
-
-            y: {
-                if (!root.synced) {
-                    return 0;
-                }
-                return column.activeItem ? box.holdAt - column.activeItem.y : box.holdAt;
-            }
-
-            Behavior on y {
-                enabled: root.animationsEnabled && root.movesColumn
-                         && root.words.durationMs > 0
-                NumberAnimation {
-                    duration: root.words.durationMs
-                    easing.type: root.easingType
-                }
-            }
-
-            Repeater {
-                id: repeater
-
-                model: root.lyrics.lines
-
-                delegate: LyricsLine {
-                    required property string modelData
-                    required property int index
-
-                    lineText: modelData
-                    distance: index - column.activeIndex
-
-                    // Unsynced lyrics have no line to pick out, so every line
-                    // is drawn as the current one would be.
-                    isActive: !root.synced || distance === 0
-
-                    // How many rows are worth building at all. One more than
-                    // the box holds, so a line fades in at the edge rather
-                    // than appearing there.
-                    withinWindow: root.synced
-                                  ? (distance <= 0
-                                     ? -distance <= root.words.linesAbove + 1
-                                     : distance <= root.words.linesBelow + 1)
-                                  : index <= root.visibleLines
-
-                    words: root.words
-                    activeColor: root.activeColor
-                    animationsEnabled: root.animationsEnabled
-                    fadesWords: root.fadesWords
-                    scalesLines: root.scalesLines
-                    easingType: root.easingType
-
-                    viewTop: box.viewTop
-                    viewBottom: box.viewBottom
-                    fadeTopPx: box.fadeTopPx
-                    fadeBottomPx: box.fadeBottomPx
-                }
-            }
+            lineHeight: root.lineHeight
+            rowHeight: root.rowHeight
+            visibleLines: root.visibleLines
         }
     }
 
