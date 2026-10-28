@@ -7,6 +7,7 @@
 #include "state/in_process_state_source.h"
 #include "state/lyrics_state_publisher.h"
 #include "view/lyrics_view_model.h"
+#include "view/qml_types.h"
 
 #include <QGuiApplication>
 #include <QList>
@@ -61,6 +62,10 @@ const core::LyricsDocument& placeholderSong() {
 
 StylePreview::StylePreview(QObject* parent)
     : QObject(parent), m_publisher(std::make_unique<state::LyricsStatePublisher>()) {
+    // The preview draws the same view the desktop does, so it needs the
+    // same types registered.
+    view::registerQmlTypes();
+
     m_source = std::make_unique<state::InProcessStateSource>(*m_publisher);
     m_model = std::make_unique<view::LyricsViewModel>(*m_source);
 
@@ -88,6 +93,10 @@ StylePreview::~StylePreview() = default;
 
 view::LyricsViewModel* StylePreview::lyrics() {
     return m_model.get();
+}
+
+core::IRhythmSource* StylePreview::rhythm() {
+    return &m_rhythm;
 }
 
 QSize StylePreview::screenSize() const {

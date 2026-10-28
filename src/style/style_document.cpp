@@ -253,6 +253,17 @@ bool StyleDocument::hasAnyReaction() const {
     });
 }
 
+bool StyleDocument::followsTheMusic() const {
+    if (hasAnyReaction()) {
+        return true;
+    }
+
+    const QString strings = QString::fromUtf8(kStringsType);
+    return std::any_of(m_layers.cbegin(), m_layers.cend(), [&strings](const StyleLayer& layer) {
+        return layer.enabled && layer.type == strings;
+    });
+}
+
 QList<Reaction> StyleDocument::reactions(const QString& layerId) const {
     const StyleLayer* layer = findLayer(layerId);
     return layer == nullptr ? QList<Reaction>{} : layer->reactions;

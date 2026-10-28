@@ -1,0 +1,20 @@
+#include "view/qml_types.h"
+
+#include "view/strings_item.h"
+
+#include <QtQml>
+
+namespace lw::view {
+namespace {
+
+// The module the view's QML imports. Named after the project rather than
+// after a company, because it is not for anybody else to import.
+constexpr const char* kModule = "lw.view";
+
+}  // namespace
+
+void registerQmlTypes() {
+    qmlRegisterType<StringsItem>(kModule, 1, 0, "LyricStrings");
+}
+
+}  // namespace lw::view

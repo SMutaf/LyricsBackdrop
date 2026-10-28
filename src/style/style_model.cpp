@@ -4,8 +4,11 @@
 #include "style/property_schema.h"
 #include "style/style_migration.h"
 
+#include <QColor>
 #include <QList>
 #include <QPointF>
+
+#include <algorithm>
 
 namespace lw::style {
 namespace {
@@ -19,6 +22,79 @@ constexpr int kTickMs = 16;
 constexpr int kLongestStepMs = 100;
 
 }  // namespace
+
+// The settings a set of strings is made of, as the document has them this
+// instant: a reaction may be moving any of them.
+namespace {
+
+[[nodiscard]] StringSettings settingsFrom(const QVariantMap& values) {
+    StringSettings settings;
+    settings.count = std::clamp(values.value(QStringLiteral("count")).toInt(), 1, 6);
+    settings.sensitivity = values.value(QStringLiteral("sensitivity")).toReal();
+    settings.decayMs = std::max(1, values.value(QStringLiteral("decayMs")).toInt());
+    settings.amplitude = values.value(QStringLiteral("amplitude")).toReal();
+    settings.shimmer = values.value(QStringLiteral("shimmer")).toReal();
+    return settings;
+}
+
+// The colour of one string of a set.
+//
+// Calm is the colour chosen and two soft neighbours of it, which is what
+// makes a set read as one object rather than three. The other two are for
+// somebody who wants to be seen.
+[[nodiscard]] QColor colourOf(const QVariantMap& values, int index, int count) {
+    const QColor base = values.value(QStringLiteral("color")).value<QColor>();
+    const qreal shift = values.value(QStringLiteral("hueShift")).toReal();
+    const QString mode = values.value(QStringLiteral("colorMode")).toString();
+
+    const qreal place = count > 1 ? static_cast<qreal>(index) / (count - 1) : 0.0;
+
+    qreal hue = base.hslHueF() < 0.0 ? 0.0 : base.hslHueF();
+    qreal saturation = base.hslSaturationF();
+    const qreal lightness = base.lightnessF();
+
+    if (mode == QLatin1String("rainbow")) {
+        hue = place;
+        saturation = std::max<qreal>(saturation, 0.55);
+    } else if (mode != QLatin1String("single")) {
+        // Calm: a sixth of the wheel either side of the colour chosen, and
+        // softened, so the three of them sit together.
+        hue += (place - 0.5) * 0.16;
+        saturation = std::clamp<qreal>(saturation * 0.72, 0.0, 1.0);
+    }
+
+    hue = std::fmod(hue + shift + 1.0, 1.0);
+
+    QColor made;
+    made.setHslF(hue, saturation, lightness, base.alphaF());
+    return made;
+}
+
+}  // namespace
+
+// Makes sure every set of strings in the scene exists and is the size it
+// says it is, so that a scene nobody has played yet still has strings to
+// draw: straight ones.
+void StyleModel::configureStrings() {
+    QStringList wanted;
+
+    for (const StyleLayer& layer : m_document.layers()) {
+        if (layer.type != QString::fromUtf8(kStringsType)) {
+            continue;
+        }
+
+        wanted.append(layer.id);
+        m_strings[layer.id].configure(settingsFrom(m_engine.resolved(layer.id)));
+    }
+
+    // A set that is no longer in the scene is a set nothing will ask about
+    // again.
+    for (const QString& id : m_strings.keys()) {
+        if (!wanted.contains(id)) {
+            m_strings.remove(id);
+        }
+    }
+}
 
 StyleModel::StyleModel(QObject* parent) : QObject(parent), m_document(StyleDocument::defaults()) {
     m_tick.setInterval(kTickMs);
@@ -39,6 +115,7 @@ void StyleModel::setDocument(const StyleDocument& document) {
 
     m_document = document;
     m_engine.setDocument(m_document);
+    configureStrings();
 
     m_wordsReact = !m_document.reactions(QString::fromUtf8(kLyricsLayerId)).isEmpty() ||
                    !m_document.reactions(QString::fromUtf8(kBackgroundLayerId)).isEmpty();
@@ -120,7 +197,17 @@ QVariantList StyleModel::elements() const {
 }
 
 bool StyleModel::isReacting() const {
-    return m_document.hasAnyReaction();
+    return m_document.followsTheMusic();
+}
+
+bool StyleModel::areStringsAtRest() const {
+    for (const PluckedStrings& strings : m_strings) {
+        if (!strings.isAtRest()) {
+            return false;
+        }
+    }
+
+    return true;
 }
 
 bool StyleModel::isMoving() const {
@@ -131,20 +218,42 @@ QVariant StyleModel::value(const QString& layerId, const QString& key) const {
     return m_document.value(layerId, key);
 }
 
-void StyleModel::advance(int elapsedMs) {
-    const int step = qBound(0, elapsedMs, kLongestStepMs);
-    if (step == 0) {
+void StyleModel::advance(qreal elapsedMs) {
+    // Something is drawing this scene frame by frame, so the timer has
+    // nothing left to do.
+    m_drivenByFrames = true;
+    if (m_tick.isActive()) {
+        m_tick.stop();
+    }
+
+    m_owedMs = qBound<qreal>(0.0, m_owedMs + elapsedMs, kLongestStepMs);
+
+    const int whole = static_cast<int>(m_owedMs);
+    if (whole <= 0) {
+        return;
+    }
+
+    m_owedMs -= whole;
+
+    step(whole);
+    considerTicking();
+}
+
+void StyleModel::step(int elapsedMs) {
+    const int taken = qBound(0, elapsedMs, kLongestStepMs);
+    if (taken == 0) {
         return;
     }
 
     const bool listening = m_rhythm != nullptr && m_rhythm->isActive();
     const core::RhythmFrame frame = m_rhythm == nullptr ? core::RhythmFrame{} : m_rhythm->frame();
 
-    m_engine.advance(frame, listening, step);
+    m_engine.advance(frame, listening, taken);
+    advanceStrings(frame, listening, taken);
 
     // The scene's own clock, which is what carries a wave along a path. It
     // stands still when the scene does.
-    m_sceneTimeMs += step;
+    m_sceneTimeMs += taken;
 
     rebuild();
     emit elementsChanged();
@@ -163,17 +272,20 @@ void StyleModel::considerTicking() {
 
     // Kept running while something is still letting go, so a scene settles
     // instead of freezing where the music left it.
-    const bool wanted = isReacting() && (listening || !m_engine.atRest());
+    const bool wanted = isReacting() && (listening || !m_engine.atRest() || !areStringsAtRest());
 
-    if (wanted == m_tick.isActive()) {
-        return;
-    }
+    // The timer is the fallback for a scene nobody is drawing frame by
+    // frame. Where something is, this is only the record of whether the
+    // scene is moving, which is what tells it to keep drawing.
+    const bool byTimer = wanted && !m_drivenByFrames;
 
-    if (wanted) {
-        m_since.start();
-        m_tick.start();
-    } else {
-        m_tick.stop();
+    if (byTimer != m_tick.isActive()) {
+        if (byTimer) {
+            m_since.start();
+            m_tick.start();
+        } else {
+            m_tick.stop();
+        }
     }
 
     if (m_moving != wanted) {
@@ -184,10 +296,57 @@ void StyleModel::considerTicking() {
 
 void StyleModel::tick() {
     const int elapsed = m_since.isValid() ? static_cast<int>(m_since.restart()) : kTickMs;
-    advance(elapsed);
+    step(elapsed);
 
     // Whether there is any reason to carry on.
     considerTicking();
+}
+
+void StyleModel::advanceStrings(const core::RhythmFrame& frame, bool active, int elapsedMs) {
+    for (const StyleLayer& layer : m_document.layers()) {
+        if (layer.type != QString::fromUtf8(kStringsType)) {
+            continue;
+        }
+
+        PluckedStrings& strings = m_strings[layer.id];
+        strings.configure(settingsFrom(m_engine.resolved(layer.id)));
+        strings.advance(frame, active, elapsedMs);
+    }
+}
+
+QVariantList StyleModel::stateOfStrings(const QString& layerId, const QVariantMap& values) const {
+    QVariantList states;
+
+    const auto found = m_strings.constFind(layerId);
+    if (found == m_strings.constEnd()) {
+        return states;
+    }
+
+    const PluckedStrings& strings = found.value();
+    const int count = strings.settings().count;
+
+    for (int index = 0; index < count; ++index) {
+        QVariantMap state;
+
+        QVariantList amplitudes;
+        for (const qreal amplitude : strings.amplitudesOf(index)) {
+            amplitudes.append(amplitude);
+        }
+
+        QVariantList phases;
+        for (const qreal phase : strings.phasesOf(index)) {
+            phases.append(phase);
+        }
+
+        state.insert(QStringLiteral("amplitudes"), amplitudes);
+        state.insert(QStringLiteral("phases"), phases);
+        state.insert(QStringLiteral("energy"), strings.energyOf(index));
+        state.insert(QStringLiteral("color"), colourOf(values, index, count));
+
+        states.append(state);
+    }
+
+    return states;
 }
 
 void StyleModel::rebuild() {
@@ -232,6 +391,14 @@ void StyleModel::rebuild() {
             }
 
             element.insert(QStringLiteral("drawnPoints"), drawnPoints);
+        }
+
+        if (layer.type == QString::fromUtf8(kStringsType)) {
+            // What each string is carrying, for whoever draws the curve.
+            // The curve itself is not worked out here: it is thousands of
+            // points a second, and the thing drawing it knows how many it
+            // needs.
+            element.insert(QStringLiteral("strings"), stateOfStrings(layer.id, element));
         }
 
         drawn.append(element);

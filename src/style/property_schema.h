@@ -140,6 +140,7 @@ inline constexpr const char* kRingType = "ring";
 inline constexpr const char* kRectangleType = "rectangle";
 inline constexpr const char* kPathType = "path";
 inline constexpr const char* kImageType = "image";
+inline constexpr const char* kStringsType = "strings";
 
 // Group ids, named so that a property spec cannot refer to a group that does
 // not exist without the compiler saying so.

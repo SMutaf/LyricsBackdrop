@@ -12,6 +12,8 @@ lw_add_module(style
         property_schema.cpp
         path_points.h
         path_points.cpp
+        plucked_strings.h
+        plucked_strings.cpp
         reaction.h
         reaction.cpp
         reaction_engine.h

@@ -212,6 +212,18 @@ Item {
         }
     }
 
+    // The scene's clock.
+    //
+    // Once for every frame the screen actually draws, so the motion is as
+    // smooth as the display and asleep whenever the display is. The sound is
+    // analysed far more slowly than this and a string is drawn far faster
+    // than that; moving the scene on here is what keeps the one from
+    // stepping the other.
+    FrameAnimation {
+        running: root.animationsEnabled && root.style.moving === true
+        onTriggered: root.style.advance(frameTime * 1000)
+    }
+
     // Whatever the scene holds that goes behind the words.
     SceneElements {
         anchors.fill: parent

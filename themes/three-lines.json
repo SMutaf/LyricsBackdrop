@@ -7,119 +7,45 @@
             "type": "background",
             "enabled": true,
             "properties": {
-                "dimOpacity": 0.45,
-                "dimPadPx": 40
+                "dimOpacity": 0.4,
+                "dimPadPx": 36
             }
-        },
-        {
-            "id": "path",
-            "type": "path",
-            "enabled": true,
-            "name": "Treble line",
-            "properties": {
-                "points": "0.0000,0.2600 0.0417,0.2600 0.0833,0.2600 0.1250,0.2600 0.1667,0.2600 0.2083,0.2600 0.2500,0.2600 0.2917,0.2600 0.3333,0.2600 0.3750,0.2600 0.4167,0.2600 0.4583,0.2600 0.5000,0.2600 0.5417,0.2600 0.5833,0.2600 0.6250,0.2600 0.6667,0.2600 0.7083,0.2600 0.7500,0.2600 0.7917,0.2600 0.8333,0.2600 0.8750,0.2600 0.9167,0.2600 0.9583,0.2600 1.0000,0.2600",
-                "thickness": 0.0045,
-                "color": "#ff3b30",
-                "opacity": 0.85,
-                "glow": 0.5,
-                "wobbleWaves": 5.0,
-                "wobbleSpeed": 0.45
-            },
-            "reactions": [
-                {
-                    "property": "wobble",
-                    "source": "treble",
-                    "amount": 0.07,
-                    "attackMs": 25,
-                    "releaseMs": 320,
-                    "curve": "smooth"
-                },
-                {
-                    "property": "hueShift",
-                    "source": "tempoPhase",
-                    "amount": 1.0,
-                    "attackMs": 0,
-                    "releaseMs": 0,
-                    "curve": "linear"
-                }
-            ]
-        },
-        {
-            "id": "path-2",
-            "type": "path",
-            "enabled": true,
-            "name": "Mid line",
-            "properties": {
-                "points": "0.0000,0.5000 0.0417,0.5000 0.0833,0.5000 0.1250,0.5000 0.1667,0.5000 0.2083,0.5000 0.2500,0.5000 0.2917,0.5000 0.3333,0.5000 0.3750,0.5000 0.4167,0.5000 0.4583,0.5000 0.5000,0.5000 0.5417,0.5000 0.5833,0.5000 0.6250,0.5000 0.6667,0.5000 0.7083,0.5000 0.7500,0.5000 0.7917,0.5000 0.8333,0.5000 0.8750,0.5000 0.9167,0.5000 0.9583,0.5000 1.0000,0.5000",
-                "thickness": 0.0045,
-                "color": "#34c759",
-                "opacity": 0.85,
-                "glow": 0.5,
-                "wobbleWaves": 3.5,
-                "wobbleSpeed": 0.6
-            },
-            "reactions": [
-                {
-                    "property": "wobble",
-                    "source": "mid",
-                    "amount": 0.07,
-                    "attackMs": 25,
-                    "releaseMs": 320,
-                    "curve": "smooth"
-                },
-                {
-                    "property": "hueShift",
-                    "source": "tempoPhase",
-                    "amount": 1.0,
-                    "attackMs": 0,
-                    "releaseMs": 0,
-                    "curve": "linear"
-                }
-            ]
-        },
-        {
-            "id": "path-3",
-            "type": "path",
-            "enabled": true,
-            "name": "Bass line",
-            "properties": {
-                "points": "0.0000,0.7400 0.0417,0.7400 0.0833,0.7400 0.1250,0.7400 0.1667,0.7400 0.2083,0.7400 0.2500,0.7400 0.2917,0.7400 0.3333,0.7400 0.3750,0.7400 0.4167,0.7400 0.4583,0.7400 0.5000,0.7400 0.5417,0.7400 0.5833,0.7400 0.6250,0.7400 0.6667,0.7400 0.7083,0.7400 0.7500,0.7400 0.7917,0.7400 0.8333,0.7400 0.8750,0.7400 0.9167,0.7400 0.9583,0.7400 1.0000,0.7400",
-                "thickness": 0.0045,
-                "color": "#0a84ff",
-                "opacity": 0.85,
-                "glow": 0.5,
-                "wobbleWaves": 2.0,
-                "wobbleSpeed": 0.75
-            },
-            "reactions": [
-                {
-                    "property": "wobble",
-                    "source": "bass",
-                    "amount": 0.07,
-                    "attackMs": 25,
-                    "releaseMs": 320,
-                    "curve": "smooth"
-                },
-                {
-                    "property": "hueShift",
-                    "source": "tempoPhase",
-                    "amount": 1.0,
-                    "attackMs": 0,
-                    "releaseMs": 0,
-                    "curve": "linear"
-                }
-            ]
         },
         {
             "id": "lyrics",
             "type": "lyrics",
             "enabled": true,
             "properties": {
+                "anchor": "center",
+                "offsetY": -0.12,
                 "fontSizePx": 30,
                 "linesAbove": 2,
-                "linesBelow": 3,
-                "widthFraction": 0.5,
+                "linesBelow": 2,
+                "widthFraction": 0.54,
                 "textEffect": "shadow"
+            }
+        },
+        {
+            "id": "strings",
+            "type": "strings",
+            "enabled": true,
+            "name": "Strings",
+            "properties": {
+                "x": 0.5,
+                "y": 0.8,
+                "width": 0.82,
+                "count": 3,
+                "gap": 0.013,
+                "thicknessPx": 1.8,
+                "color": "#9fc6d8",
+                "colorMode": "calm",
+                "opacity": 0.92,
+                "glow": 0.45,
+                "glowWidthPx": 14.0,
+                "sensitivity": 1.0,
+                "decayMs": 900,
+                "amplitude": 0.025,
+                "shimmer": 0.12
             }
         }
     ]

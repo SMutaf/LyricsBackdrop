@@ -50,7 +50,8 @@ namespace {
                                 qreal defaultValue,
                                 qreal minimum,
                                 qreal maximum,
-                                qreal step = 0.01) {
+                                qreal step = 0.01,
+                                const char* unit = "") {
     PropertySpec spec;
     spec.key = QString::fromUtf8(key);
     spec.type = PropertyType::Real;
@@ -60,6 +61,7 @@ namespace {
     spec.minimum = minimum;
     spec.maximum = maximum;
     spec.step = step;
+    spec.unit = QString::fromUtf8(unit);
     return spec;
 }
 
@@ -134,6 +136,17 @@ const QStringList& alignments() {
         QStringLiteral("left"),
         QStringLiteral("center"),
         QStringLiteral("right"),
+    };
+    return values;
+}
+
+// How the strings are coloured. Calm is three soft neighbours of the
+// colour chosen; the others are for somebody who wants to be seen.
+const QStringList& stringColours() {
+    static const QStringList values = {
+        QStringLiteral("calm"),
+        QStringLiteral("single"),
+        QStringLiteral("rainbow"),
     };
     return values;
 }
@@ -369,6 +382,42 @@ void appendCommon(LayerSchema& layer) {
     return layer;
 }
 
+// Strings held at both ends, struck by the music.
+//
+// One element rather than one per string: they are a set, they move
+// together and they are dragged together, and the number of them is a
+// setting like any other.
+[[nodiscard]] LayerSchema stringsLayer() {
+    LayerSchema layer;
+    layer.type = QString::fromUtf8(kStringsType);
+    layer.label = QStringLiteral("Strings");
+    layer.properties = {
+        real("width", "Length", kGroupShape, 0.86, 0.1, 1.0),
+        integer("count", "How many", kGroupShape, 3, 1, 6),
+
+        // Close together, the way strings are. A fraction of the screen's
+        // height so a set keeps its proportions on any monitor; the
+        // default is about fourteen pixels on a usual one.
+        real("gap", "Spacing", kGroupShape, 0.013, 0.002, 0.12, 0.001),
+
+        // In pixels of a usual screen, because this is the one number
+        // somebody judges by eye rather than by proportion.
+        real("thicknessPx", "Thickness", kGroupShape, 1.8, 0.5, 8.0, 0.1, "px"),
+
+        // What it takes to pluck one, and how long it rings afterwards.
+        real("sensitivity", "Pluck sensitivity", kGroupAnimation, 1.0, 0.2, 3.0, 0.05),
+        integer("decayMs", "Ring", kGroupAnimation, 900, 200, 3000, 50, "ms"),
+        real("amplitude", "Swing", kGroupAnimation, 0.025, 0.002, 0.06, 0.001),
+        real("shimmer", "Shimmer", kGroupAnimation, 0.12, 0.0, 1.0, 0.01),
+
+        real("glowWidthPx", "Glow width", kGroupColors, 14.0, 2.0, 60.0, 1.0, "px"),
+        choice("colorMode", "Colours", kGroupColors, "calm", stringColours()),
+    };
+
+    appendCommon(layer);
+    return layer;
+}
+
 [[nodiscard]] StyleSchema buildSchema() {
     StyleSchema schema;
 
@@ -390,6 +439,7 @@ void appendCommon(LayerSchema& layer) {
     schema.addLayer(rectangleLayer());
     schema.addLayer(pathLayer());
     schema.addLayer(imageLayer());
+    schema.addLayer(stringsLayer());
 
     return schema;
 }

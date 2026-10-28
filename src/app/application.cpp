@@ -408,7 +408,7 @@ void Application::considerListening() {
         return;
     }
 
-    const bool reacts = m_settings.style().hasAnyReaction();
+    const bool reacts = m_settings.style().followsTheMusic();
     const bool playing = m_playbackClock != nullptr &&
                          m_playbackClock->playbackState() == core::PlaybackState::Playing;
     const bool onScreen = m_settings.lyricsVisible() &&
@@ -554,6 +554,11 @@ void Application::showWindow(const QString& section) {
         m_themeLibrary =
             std::make_unique<ThemeLibrary>(m_themeLoader, view::ThemeLoader::userDirectory());
         m_themes = std::make_unique<ThemeModel>(*m_themeLibrary);
+
+        // A card is the real view drawing that theme, so a theme that moves
+        // with the music moves on its card too: the same invented beat the
+        // big preview runs on.
+        m_themes->setRhythmSource(m_stylePreview->rhythm());
 
         // Two signals, because an edit halfway through a drag is worth
         // showing and not worth keeping.

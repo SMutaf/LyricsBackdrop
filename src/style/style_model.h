@@ -1,10 +1,12 @@
 #pragma once
 
 #include "core/i_rhythm_source.h"
+#include "style/plucked_strings.h"
 #include "style/reaction_engine.h"
 #include "style/style_document.h"
 
 #include <QElapsedTimer>
+#include <QHash>
 #include <QJsonObject>
 #include <QObject>
 #include <QPointer>
@@ -74,15 +76,25 @@ public:
     [[nodiscard]] QVariantList elements() const;
 
     [[nodiscard]] bool isReacting() const;
+
+    // True while every string in the scene is straight, which is what says
+    // a scene the music has left has finished settling.
+    [[nodiscard]] bool areStringsAtRest() const;
     [[nodiscard]] bool isMoving() const;
 
     // One value, for a caller that wants a single property rather than a
     // layer. QML has the maps; this is for C++ and for tests.
     [[nodiscard]] Q_INVOKABLE QVariant value(const QString& layerId, const QString& key) const;
 
-    // Moves the scene on by that much, as the clock would. For the test
-    // that has to say what a second of music did.
-    void advance(int elapsedMs);
+    // Moves the scene on by that much.
+    //
+    // Whatever is drawing the scene may call this once for every frame it
+    // draws, which is better than any clock of ours: the motion is then as
+    // smooth as the screen, and it stops while the screen is not drawing.
+    // A scene driven that way puts its own timer away.
+    //
+    // It is also how a test says what a second of music did.
+    Q_INVOKABLE void advance(qreal elapsedMs);
 
 signals:
     void changed();
@@ -90,7 +102,12 @@ signals:
     void movingChanged();
 
 private:
+    void step(int elapsedMs);
     void rebuild();
+    void configureStrings();
+    void advanceStrings(const core::RhythmFrame& frame, bool active, int elapsedMs);
+    [[nodiscard]] QVariantList stateOfStrings(const QString& layerId,
+                                              const QVariantMap& values) const;
     void considerTicking();
     void tick();
 
@@ -108,8 +125,19 @@ private:
     // something changed rather than just the scene.
     bool m_wordsReact = false;
 
+    // One set of strings per element that has them, kept between frames
+    // because a ringing string is a thing with a memory.
+    QHash<QString, PluckedStrings> m_strings;
+
+    // Only used while nothing else is advancing the scene. Something that
+    // draws frames does it better, so the timer gives way to it.
     QTimer m_tick;
     QElapsedTimer m_since;
+    bool m_drivenByFrames = false;
+
+    // The part of a frame that was not a whole millisecond, kept so that
+    // sixty frames of sixteen and two thirds add up to a second.
+    qreal m_owedMs = 0.0;
 
     // How far through the scene's own clock, for the waves that travel
     // along paths. It runs only while the scene is moving.

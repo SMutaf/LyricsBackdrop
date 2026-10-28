@@ -1,3 +1,4 @@
+#include "core/i_rhythm_source.h"
 #include "style/property_schema.h"
 #include "style/style_document.h"
 #include "style/style_model.h"
@@ -22,6 +23,30 @@ namespace {
 const QString kLyrics = QStringLiteral("lyrics");
 const QString kBackground = QStringLiteral("background");
 
+// Music, as the model is handed it: whatever the test says it is.
+class Speakers final : public lw::core::IRhythmSource {
+public:
+    void play(qreal bass, qreal mid, qreal treble) {
+        lw::core::RhythmFrame frame;
+        frame.bass = bass;
+        frame.mid = mid;
+        frame.treble = treble;
+
+        // The spectrum the analyser always sends along with the three
+        // bands, which is what more than three strings listen to.
+        for (int bin = 0; bin < 12; ++bin) {
+            frame.bins.append(bin < 4 ? bass : (bin < 8 ? mid : treble));
+        }
+
+        setFrame(frame);
+        setActive(true);
+    }
+
+    void stop() {
+        setActive(false);
+    }
+};
+
 [[nodiscard]] QJsonObject jsonFrom(const QByteArray& text) {
     return QJsonDocument::fromJson(text).object();
 }
@@ -40,6 +65,8 @@ private slots:
     void saysWhichSideOfTheWordsEachElementIsOn();
     void wavesAPathAsTheSceneGoesOn();
     void standsStillWithNothingBoundToTheMusic();
+    void followsTheMusicWithStringsInTheSceneAndNoReactions();
+    void saysWhatEachStringIsDoing();
     void offersTheTwoLayersTheViewDrawsOnTheirOwn();
     void saysWhetherALayerIsOn();
     void coloursArriveAsColours();
@@ -99,6 +126,89 @@ void TestStyleModel::offersEveryLayerByName() {
     QCOMPARE(layers.size(), 2);
     QVERIFY(layers.contains(kLyrics));
     QVERIFY(layers.contains(kBackground));
+}
+
+void TestStyleModel::followsTheMusicWithStringsInTheSceneAndNoReactions() {
+    StyleDocument scene = StyleDocument::defaults();
+    QVERIFY(!scene.addElement(QString::fromUtf8(lw::style::kStringsType)).isEmpty());
+    QVERIFY2(!scene.hasAnyReaction(), "the strings were given a reaction by somebody");
+
+    StyleModel model;
+    model.setDocument(scene);
+
+    // A set of strings is plucked by what it hears rather than by a binding,
+    // so a scene holding one follows the music with nothing bound to
+    // anything. Without this the strings never move at all.
+    QVERIFY(model.isReacting());
+    QVERIFY(!model.isMoving());
+
+    Speakers speakers;
+    model.setRhythmSource(&speakers);
+    speakers.play(0.1, 0.1, 0.1);
+
+    QVERIFY(model.isMoving());
+
+    speakers.stop();
+    model.advance(16);
+
+    // It carries on until the last string is straight again, rather than
+    // freezing bent where the music left it.
+    int frames = 0;
+    while (model.isMoving() && frames < 2000) {
+        model.advance(16);
+        ++frames;
+    }
+
+    QVERIFY2(!model.isMoving(), "the scene never settled");
+    QVERIFY(model.areStringsAtRest());
+}
+
+void TestStyleModel::saysWhatEachStringIsDoing() {
+    StyleDocument scene = StyleDocument::defaults();
+    const QString id = scene.addElement(QString::fromUtf8(lw::style::kStringsType));
+    QVERIFY(!id.isEmpty());
+    QVERIFY(scene.setValue(id, QStringLiteral("count"), 4));
+
+    Speakers speakers;
+
+    StyleModel model;
+    model.setDocument(scene);
+    model.setRhythmSource(&speakers);
+
+    // Quiet, so that the loud frame after it is a jump and not a level.
+    speakers.play(0.02, 0.02, 0.02);
+    for (int frame = 0; frame < 20; ++frame) {
+        model.advance(16);
+    }
+
+    speakers.play(0.9, 0.9, 0.9);
+    model.advance(16);
+
+    QVariantList strings;
+    for (const QVariant& entry : model.elements()) {
+        const QVariantMap element = entry.toMap();
+        if (element.value(QStringLiteral("type")).toString() ==
+            QString::fromUtf8(lw::style::kStringsType)) {
+            strings = element.value(QStringLiteral("strings")).toList();
+        }
+    }
+
+    // One entry per string, each with the harmonics and the colour whoever
+    // draws it needs, and something ringing in at least one of them.
+    QCOMPARE(strings.size(), 4);
+
+    bool ringing = false;
+    for (const QVariant& entry : strings) {
+        const QVariantMap state = entry.toMap();
+
+        QCOMPARE(state.value(QStringLiteral("amplitudes")).toList().size(), 3);
+        QCOMPARE(state.value(QStringLiteral("phases")).toList().size(), 3);
+        QVERIFY(state.value(QStringLiteral("color")).value<QColor>().isValid());
+
+        ringing = ringing || state.value(QStringLiteral("energy")).toReal() > 0.0;
+    }
+
+    QVERIFY2(ringing, "the music plucked nothing");
 }
 
 void TestStyleModel::offersTheTwoLayersTheViewDrawsOnTheirOwn() {

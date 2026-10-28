@@ -17,7 +17,7 @@ lw_add_test(tst_style_migration
 
 lw_add_test(tst_style_model
     SOURCES tst_style_model.cpp
-    LIBS lw::style
+    LIBS lw::core lw::style
 )
 
 # Reading a colour out of a picture needs the GUI, so this one is a GUI test.
@@ -36,5 +36,12 @@ lw_add_test(tst_scene_elements
 # lets go, measured rather than watched.
 lw_add_test(tst_reaction_engine
     SOURCES tst_reaction_engine.cpp
+    LIBS lw::core lw::style
+)
+
+# A string held at both ends, and what a jump in a band does to it. All
+# numbers, so it runs anywhere.
+lw_add_test(tst_plucked_strings
+    SOURCES tst_plucked_strings.cpp
     LIBS lw::core lw::style
 )

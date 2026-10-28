@@ -5,6 +5,10 @@ lw_add_module(view
         theme_loader.cpp
         lyrics_view_model.h
         lyrics_view_model.cpp
+        strings_item.h
+        strings_item.cpp
+        qml_types.h
+        qml_types.cpp
     PUBLIC_LIBS
         Qt6::Core
         Qt6::Gui

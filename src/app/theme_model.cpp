@@ -1,5 +1,6 @@
 #include "app/theme_model.h"
 
+#include "core/i_rhythm_source.h"
 #include "style/style_model.h"
 
 #include <QFileInfo>
@@ -72,7 +73,9 @@ void ThemeModel::refresh() {
     // children of this model, so nothing here owns a pointer it has to
     // remember to free.
     while (m_looks.size() < m_themes.size()) {
-        m_looks.append(new style::StyleModel(this));
+        auto* look = new style::StyleModel(this);
+        look->setRhythmSource(m_rhythm);
+        m_looks.append(look);
     }
     for (int row = 0; row < m_themes.size(); ++row) {
         m_looks.at(row)->setDocument(m_themes.at(row).document);
@@ -82,6 +85,18 @@ void ThemeModel::refresh() {
     endResetModel();
 
     markCurrent();
+}
+
+void ThemeModel::setRhythmSource(core::IRhythmSource* source) {
+    if (m_rhythm == source) {
+        return;
+    }
+
+    m_rhythm = source;
+
+    for (style::StyleModel* look : m_looks) {
+        look->setRhythmSource(source);
+    }
 }
 
 void ThemeModel::setCurrentDocument(const style::StyleDocument& document) {

@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Shapes
 
+import lw.view
+
 // The scene's own elements: shapes, drawn lines and pictures.
 //
 // Everything arrives from the model already worked out, including what the
@@ -162,6 +164,27 @@ Item {
 
                 color: Qt.rgba(element.tint.r, element.tint.g, element.tint.b,
                                0.3 * element.glow)
+            }
+
+            // --- strings ----------------------------------------------------
+
+            LyricStrings {
+                visible: element.it.type === "strings"
+
+                width: element.it.width * root.width
+                height: root.height
+                x: element.it.x * root.width - width / 2
+                y: element.it.y * root.height - height / 2
+
+                rotation: element.it.rotation
+                transformOrigin: Item.Center
+
+                strings: element.it.type === "strings" ? element.it.strings : []
+                gap: element.it.gap
+                thicknessPx: element.it.thicknessPx
+                glowWidthPx: element.it.glowWidthPx
+                glow: element.glow
+                screenHeight: root.height
             }
 
             // --- a picture --------------------------------------------------

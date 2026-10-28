@@ -1,7 +1,5 @@
 #include "app/theme_library.h"
-#include "style/path_points.h"
 #include "style/property_schema.h"
-#include "style/reaction.h"
 #include "style/style_document.h"
 #include "view/theme_loader.h"
 
@@ -10,7 +8,6 @@
 #include <QFile>
 #include <QList>
 #include <QObject>
-#include <QPointF>
 #include <QString>
 #include <QStringList>
 #include <QTemporaryDir>
@@ -127,43 +124,42 @@ void TestThemeLibrary::buildsTheThreeLinesPresetOutOfTheEngine() {
         firstNamed(world.library.themes(), QStringLiteral("Three lines"));
     QVERIFY2(!theme.name.isEmpty(), "the Three lines preset is not installed");
 
-    // Three drawn lines, one for each part of the spectrum, made of the
-    // same elements and reactions anybody else would use. Nothing about
-    // this preset is a special case in the code.
-    QStringList sources;
-    int lines = 0;
+    // One set of strings, made of the element type anybody can add and set
+    // with numbers anybody could have typed. Nothing about this preset is a
+    // special case in the code.
+    const QString stringsType = QString::fromUtf8(lw::style::kStringsType);
+    int sets = 0;
 
-    for (const QString& id : theme.document.layerIds()) {
-        const QVariant points = theme.document.value(id, QStringLiteral("points"));
-        if (!points.isValid()) {
+    for (const lw::style::StyleLayer& layer : theme.document.layers()) {
+        if (layer.type != stringsType) {
             continue;
         }
 
-        ++lines;
+        ++sets;
+        QVERIFY2(lw::style::styleSchema().layer(layer.type) != nullptr, qPrintable(layer.type));
 
-        // Pinned at the edges of the screen, which is what the wobble
-        // leaves alone.
-        const QList<QPointF> drawn = lw::style::parsePoints(points.toString());
-        QVERIFY(drawn.size() > 2);
-        QCOMPARE(drawn.first().x(), 0.0);
-        QCOMPARE(drawn.last().x(), 1.0);
+        // Three of them, close together and thin: a set of strings rather
+        // than three lines across the screen.
+        QCOMPARE(theme.document.value(layer.id, QStringLiteral("count")).toInt(), 3);
+        QVERIFY(theme.document.value(layer.id, QStringLiteral("gap")).toReal() < 0.03);
+        QVERIFY(theme.document.value(layer.id, QStringLiteral("thicknessPx")).toReal() <= 2.0);
 
-        for (const lw::style::Reaction& reaction : theme.document.reactions(id)) {
-            if (reaction.property == QStringLiteral("wobble")) {
-                sources.append(lw::style::nameOfSource(reaction.source));
-                QVERIFY(reaction.amount > 0.0);
-            }
-        }
+        // Lit rather than outlined, and barely swinging.
+        QVERIFY(theme.document.value(layer.id, QStringLiteral("glow")).toReal() > 0.0);
+        QVERIFY(theme.document.value(layer.id, QStringLiteral("amplitude")).toReal() <= 0.03);
+
+        // Soft colours unless the user asks for more.
+        QCOMPARE(theme.document.value(layer.id, QStringLiteral("colorMode")).toString(),
+                 QStringLiteral("calm"));
+
+        // Low on the screen, and the words sit above them, so a string that
+        // is swinging its hardest never crosses a line of lyrics.
+        const qreal below = theme.document.value(layer.id, QStringLiteral("y")).toReal();
+        QVERIFY2(below > 0.5, qPrintable(QString::number(below)));
+        QVERIFY(theme.document.value(kLyrics, QStringLiteral("offsetY")).toReal() < 0.0);
     }
 
-    QCOMPARE(lines, 3);
-    QVERIFY2(sources.contains(QStringLiteral("treble")), qPrintable(sources.join(',')));
-    QVERIFY2(sources.contains(QStringLiteral("mid")), qPrintable(sources.join(',')));
-    QVERIFY2(sources.contains(QStringLiteral("bass")), qPrintable(sources.join(',')));
-
-    // And the colour turns with the bar rather than being a special kind
-    // of line.
-    QVERIFY(theme.document.hasAnyReaction());
+    QCOMPARE(sets, 1);
 }
 
 void TestThemeLibrary::marksThePresetsAsNotTheUsersOwn() {

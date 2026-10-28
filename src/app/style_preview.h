@@ -57,6 +57,11 @@ public:
 
     [[nodiscard]] view::LyricsViewModel* lyrics();
 
+    // The beat the preview invents, for whoever else is drawing this same
+    // placeholder song: a card showing a theme follows it rather than
+    // inventing a beat of its own.
+    [[nodiscard]] core::IRhythmSource* rhythm();
+
     [[nodiscard]] QSize screenSize() const;
     void setScreenSize(const QSize& size);
 

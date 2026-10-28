@@ -1,3 +1,5 @@
+#include "view/qml_types.h"
+
 #include <QGuiApplication>
 #include <QObject>
 #include <QQmlComponent>
@@ -23,11 +25,20 @@ class TestQmlCompiles : public QObject {
     Q_OBJECT
 
 private slots:
+    void initTestCase();
+
     void everyShippedFileCompiles_data();
     void everyShippedFileCompiles();
 
     void theResourcesAreActuallyThere();
 };
+
+void TestQmlCompiles::initTestCase() {
+    // The view's own type, which its QML mentions. Every engine that loads
+    // that QML registers it; this one compiles the files without building
+    // a view, so it says so itself.
+    lw::view::registerQmlTypes();
+}
 
 void TestQmlCompiles::everyShippedFileCompiles_data() {
     QTest::addColumn<QString>("url");

@@ -11,6 +11,10 @@
 #include <QUrl>
 #include <QVariant>
 
+namespace lw::core {
+class IRhythmSource;
+}
+
 namespace lw::style {
 class StyleModel;
 }
@@ -56,6 +60,12 @@ public:
 
     explicit ThemeModel(ThemeLibrary& library, QObject* parent = nullptr);
 
+    // Whose beat the cards follow. A card is the real view, so a theme that
+    // moves with the music only moves on a card if there is music; the
+    // editor hands over the invented beat its preview already runs on. The
+    // source must outlive this model.
+    void setRhythmSource(core::IRhythmSource* source);
+
     [[nodiscard]] int rowCount(const QModelIndex& parent = {}) const override;
     [[nodiscard]] QVariant data(const QModelIndex& index, int role) const override;
     [[nodiscard]] QHash<int, QByteArray> roleNames() const override;
@@ -98,6 +108,9 @@ private:
     // a card holds on to the one it was given, and a row that outlives its
     // object would be a card drawing from nothing.
     QList<style::StyleModel*> m_looks;
+
+    // Not owned: whoever composed the editor owns the beat.
+    core::IRhythmSource* m_rhythm = nullptr;
 
     style::StyleDocument m_current = style::StyleDocument::defaults();
     QString m_message;

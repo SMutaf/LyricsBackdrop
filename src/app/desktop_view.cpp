@@ -2,6 +2,7 @@
 
 #include "platform/i_wallpaper_host.h"
 #include "view/lyrics_view_model.h"
+#include "view/qml_types.h"
 
 #include <QColor>
 #include <QLoggingCategory>
@@ -48,6 +49,9 @@ bool DesktopView::show(QString& reason) {
         reason = QStringLiteral("this desktop has no place for the application to put a window");
         return false;
     }
+
+    // Before any QML that mentions them is read.
+    view::registerQmlTypes();
 
     m_window = std::make_unique<QQuickView>();
     m_window->setResizeMode(QQuickView::SizeRootObjectToView);

@@ -76,11 +76,18 @@ public:
     [[nodiscard]] QString elementName(const QString& layerId) const;
     bool setElementName(const QString& layerId, const QString& name);
 
-    // What this element's properties follow in the music.
-    // True when anything in this scene follows the music. What decides
-    // whether this machine listens at all: a scene with no reactions in it
-    // needs no audio device opened for it.
+    // True when anything in this scene has a reaction on it.
     [[nodiscard]] bool hasAnyReaction() const;
+
+    // True when anything in this scene follows the music at all, whether
+    // through a reaction or by being the kind of element that listens on
+    // its own, as a set of strings does.
+    //
+    // This is what decides whether this machine listens: a scene that
+    // follows nothing needs no audio device opened for it. Asked in one
+    // place so that the thing that opens the device and the thing that
+    // draws the scene can never disagree about it.
+    [[nodiscard]] bool followsTheMusic() const;
 
     [[nodiscard]] QList<Reaction> reactions(const QString& layerId) const;
     bool setReactions(const QString& layerId, const QList<Reaction>& reactions);

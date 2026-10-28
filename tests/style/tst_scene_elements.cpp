@@ -62,6 +62,10 @@ private slots:
     void writesNoBandUnlessTheSourceIsOne();
     void readsAReactionThatNamesSomethingUnknown();
     void keepsAnOldThemeThatHasNoReactions();
+    void saysNothingFollowsTheMusicInAStillScene();
+    void saysAReactionFollowsTheMusic();
+    void saysStringsFollowTheMusicOnTheirOwn();
+    void saysStringsNobodyHasOnFollowNothing();
 
     void writesAPathAsSomethingLegible();
     void readsBackWhatItWrote();
@@ -82,6 +86,7 @@ void TestSceneElements::offersEveryKindOfElement_data() {
     QTest::newRow("rectangle") << QString::fromUtf8(lw::style::kRectangleType);
     QTest::newRow("path") << QString::fromUtf8(lw::style::kPathType);
     QTest::newRow("image") << QString::fromUtf8(lw::style::kImageType);
+    QTest::newRow("strings") << QString::fromUtf8(lw::style::kStringsType);
     QTest::newRow("lyrics") << QString::fromUtf8(lw::style::kLyricsLayerId);
     QTest::newRow("background") << QString::fromUtf8(lw::style::kBackgroundLayerId);
 }
@@ -310,6 +315,48 @@ void TestSceneElements::keepsAnOldThemeThatHasNoReactions() {
     QCOMPARE(scene.value(QStringLiteral("lyrics"), QStringLiteral("anchor")).toString(),
              QStringLiteral("left"));
     QVERIFY2(problems.isEmpty(), qPrintable(problems.join(QStringLiteral("; "))));
+}
+
+void TestSceneElements::saysNothingFollowsTheMusicInAStillScene() {
+    StyleDocument scene = StyleDocument::defaults();
+    QVERIFY(!scene.addElement(QString::fromUtf8(lw::style::kCircleType)).isEmpty());
+
+    // The question the application asks before it opens an audio device.
+    QVERIFY(!scene.followsTheMusic());
+}
+
+void TestSceneElements::saysAReactionFollowsTheMusic() {
+    StyleDocument scene = StyleDocument::defaults();
+    const QString id = scene.addElement(QString::fromUtf8(lw::style::kCircleType));
+
+    Reaction reaction;
+    reaction.property = QStringLiteral("radius");
+    reaction.source = ReactionSource::Bass;
+    reaction.amount = 0.2;
+    QVERIFY(scene.addReaction(id, reaction));
+
+    QVERIFY(scene.followsTheMusic());
+}
+
+void TestSceneElements::saysStringsFollowTheMusicOnTheirOwn() {
+    StyleDocument scene = StyleDocument::defaults();
+    QVERIFY(!scene.addElement(QString::fromUtf8(lw::style::kStringsType)).isEmpty());
+
+    // A set of strings is plucked by what it hears rather than by a
+    // binding, so it is music that is being followed with nothing bound to
+    // anything.
+    QVERIFY(!scene.hasAnyReaction());
+    QVERIFY(scene.followsTheMusic());
+}
+
+void TestSceneElements::saysStringsNobodyHasOnFollowNothing() {
+    StyleDocument scene = StyleDocument::defaults();
+    const QString id = scene.addElement(QString::fromUtf8(lw::style::kStringsType));
+    QVERIFY(scene.setLayerEnabled(id, false));
+
+    // Switched off is switched off: nothing is drawn, so nothing has to be
+    // listened to.
+    QVERIFY(!scene.followsTheMusic());
 }
 
 void TestSceneElements::writesAPathAsSomethingLegible() {

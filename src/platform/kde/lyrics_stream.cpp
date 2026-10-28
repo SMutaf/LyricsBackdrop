@@ -2,6 +2,7 @@
 
 #include "state/local_socket_state_server.h"
 #include "state/local_socket_state_source.h"
+#include "view/qml_types.h"
 
 #include <QLoggingCategory>
 
@@ -15,6 +16,10 @@ Q_LOGGING_CATEGORY(logPlugin, "lw.kde.plugin")
 LyricsStream::LyricsStream(QObject* parent)
     : QObject(parent), m_source(std::make_unique<state::LocalSocketStateSource>()),
       m_model(std::make_unique<view::LyricsViewModel>(*m_source)) {
+    // The view draws its strings with a type of its own, and the shell's
+    // engine has to know about it before it reads the view's QML.
+    view::registerQmlTypes();
+
     connect(m_source.get(),
             &state::ILyricsStateSource::connectedChanged,
             this,

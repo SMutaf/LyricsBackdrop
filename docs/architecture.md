@@ -288,7 +288,7 @@ half beat measures as twice the tempo and is the same music.
 
 The document was two layers with properties on them. It is now a list of
 elements, of kinds the schema declares: a backdrop, the words, and whatever
-circles, rings, rectangles, paths and pictures somebody added. Two of them
+circles, rings, rectangles, paths, pictures and strings somebody added. Two of them
 are in every scene, one of those cannot be removed, and the rest are only
 there because they were added. Everything else about them is what it always
 was: typed properties, read on top of the schema's defaults, written out as
@@ -324,10 +324,16 @@ release and the scene settles instead of freezing.
 
 ### Nothing moves unless somebody can see it move
 
-A scene that reacts has a clock; a scene that does not has nothing at all.
-The model starts its own timer only when the document holds at least one
-reaction and the beat is actually arriving, and stops it again once every
-envelope has settled. A theme with nothing bound to the music therefore
+A scene that follows the music has a clock; a scene that does not has
+nothing at all. Following the music is one question with one answer: the
+document holds a reaction, or it holds something that listens on its own,
+which is what a set of strings does. It is answered in the document itself
+so that the thing which opens the audio device and the thing which draws the
+scene can never disagree about it.
+
+The clock runs only while that is true and the beat is actually arriving,
+and stops again once every envelope has settled and every string is straight
+once more. A theme with nothing bound to the music therefore
 costs exactly what it cost before any of this existed.
 
 The same question is asked once more, further out. The audio device is
@@ -337,10 +343,58 @@ closes it and anything covering the desktop closes it; and with the device
 closed every reaction lets go, the scene settles and the clock stops on its
 own. One rule, enforced in the one place that knows all three answers.
 
+Whoever draws the scene may move it on itself, once for every frame the
+screen draws, and the view does: the motion is then as smooth as the display
+and asleep whenever the display is. The model's own timer is the fallback
+for a scene nobody is drawing that way, and gives way the moment somebody
+is. Either way the scene is advanced by a measured length of time rather
+than by a frame count, so it runs at the same speed on any monitor.
+
 Only the scene is redrawn on those frames. The words and the backdrop are
 told to lay themselves out again only when something they own is what the
 music is moving, because laying text out sixty times a second to draw a
 line that moved is the kind of work this application exists not to do.
+
+### A string is physics, and physics is not a drawing
+
+A set of strings is one element, not one per string: they are a set, they
+move together, they are dragged together and how many there are is a setting
+like any other.
+
+What a string can do is decided by it being held at both ends. Its shape is a
+sum of standing waves — the whole length swinging once, then in halves, then
+in thirds — each with its own pitch and its own weight, and the weights
+depend on where along the string it was struck. That is the whole model. It
+is why a plucked string looks nothing like a wave travelling along a line,
+and it is why the ends stay still whatever is happening in the middle.
+
+What strikes a string is a jump in the band it listens to rather than the
+level of it. A loud steady note leaves it almost still, the way a real string
+is left still by a loud room; a kick swings the bottom string and a hi-hat
+flicks the top one. Strikes add energy up to a limit, because a fast rhythm
+would otherwise feed a string faster than it loses what it has. Everything
+dies away on its own time constant, the higher waves faster than the lower
+ones, which is why a string looks simpler the longer it rings.
+
+None of that is drawing, so none of it is in the view: the physics is a plain
+class in the style module with no clock, no Qt object and no idea what a
+pixel is. It is moved on by whoever is drawing it, by however long has
+passed, and asked what shape it is in.
+
+### A line a pixel and a half wide is made of triangles
+
+A string is drawn as geometry handed to the graphics card rather than as a
+stroked path. At the width a string wants — under two pixels on a usual
+screen — a line is mostly edge, and the honest way to draw an edge is to let
+the card fade between two vertices. Each string is a ribbon whose middle is
+the colour and whose edges are the same colour at no opacity, which is both
+the smoothing and, with a second much wider ribbon under it, the glow.
+
+The alternative would have been a shader, and a shader would have been less
+code. It is not what this does, because the Qt installed on at least one
+machine this is built on has no tool to compile one, and a theme that cannot
+be drawn on the machine it was built on is not a theme. A few hundred
+triangles cost a graphics card nothing.
 
 ### Animations are data too, and the beat has somewhere to come from
 

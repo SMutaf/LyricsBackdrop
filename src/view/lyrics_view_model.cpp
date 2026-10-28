@@ -4,11 +4,17 @@
 #include "core/lyrics_line.h"
 #include "state/i_lyrics_state_source.h"
 #include "state/lyrics_state.h"
+#include "view/qml_types.h"
 
 namespace lw::view {
 
 LyricsViewModel::LyricsViewModel(state::ILyricsStateSource& source, QObject* parent)
     : QObject(parent), m_source(source) {
+    // The view's QML draws its strings with a type of this module's own.
+    // Registering it here means every engine that shows the view has it,
+    // because every one of them is handed one of these first.
+    registerQmlTypes();
+
     connect(
         &m_source, &state::ILyricsStateSource::trackChanged, this, [this] { emit trackChanged(); });
     connect(
