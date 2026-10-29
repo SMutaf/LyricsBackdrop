@@ -121,6 +121,18 @@ Item {
         return 0.5;
     }
 
+    // The bottom of the room the desktop leaves free, which is where a
+    // taskbar stops. Anything that belongs along the bottom of the screen
+    // belongs along the bottom of this.
+    readonly property real floorY: {
+        const area = root.lyrics.availableArea;
+        if (!area || area.height <= 0) {
+            return root.height;
+        }
+
+        return Math.min(root.height, area.y + area.height);
+    }
+
     // --- what the words sit under ------------------------------------------
 
     // Where the record is, if there is one, in this screen's pixels.
@@ -279,6 +291,9 @@ Item {
 
         scene: root.style.scene
         artwork: root.lyrics.artworkUrl
+        accent: root.lyrics.accentColor
+        wallpaperColor: root.lyrics.wallpaperColor
+        floorY: root.floorY
         behindTheWords: true
     }
 
@@ -360,6 +375,9 @@ Item {
 
         scene: root.style.scene
         artwork: root.lyrics.artworkUrl
+        accent: root.lyrics.accentColor
+        wallpaperColor: root.lyrics.wallpaperColor
+        floorY: root.floorY
         behindTheWords: false
     }
 

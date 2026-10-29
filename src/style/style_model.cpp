@@ -9,6 +9,7 @@
 #include <QPointF>
 
 #include <algorithm>
+#include <cmath>
 
 namespace lw::style {
 namespace {
@@ -20,6 +21,10 @@ constexpr int kTickMs = 16;
 // A step this long or longer is a machine that was busy elsewhere; the
 // scene catches up rather than leaping.
 constexpr int kLongestStepMs = 100;
+
+// How long a row of bars takes to turn once through the wheel when it was
+// asked to. Minutes rather than seconds: this is a wallpaper.
+constexpr qreal kColourTurnSeconds = 120.0;
 
 }  // namespace
 
@@ -96,15 +101,57 @@ void StyleModel::configureStrings() {
     }
 
     QStringList turning;
+    QStringList rows;
+
     for (const StyleLayer& layer : m_document.layers()) {
         if (layer.type == QString::fromUtf8(kRecordType)) {
             turning.append(layer.id);
+        }
+        if (layer.type == QString::fromUtf8(kSpectrumType)) {
+            rows.append(layer.id);
         }
     }
 
     for (const QString& id : m_records.keys()) {
         if (!turning.contains(id)) {
             m_records.remove(id);
+        }
+    }
+
+    for (const QString& id : m_spectra.keys()) {
+        if (!rows.contains(id)) {
+            m_spectra.remove(id);
+        }
+    }
+}
+
+// Makes sure every row of bars in the scene exists and is the size it says
+// it is, so that a scene nobody has played anything to still has bars to
+// draw: bars at rest.
+void StyleModel::configureSpectra() {
+    QStringList wanted;
+
+    for (const StyleLayer& layer : m_document.layers()) {
+        if (layer.type != QString::fromUtf8(kSpectrumType)) {
+            continue;
+        }
+
+        const QVariantMap values = m_engine.resolved(layer.id);
+
+        SpectrumSettings settings;
+        settings.count = values.value(QStringLiteral("bars")).toInt();
+        settings.riseMs = values.value(QStringLiteral("riseMs")).toInt();
+        settings.fallMs = values.value(QStringLiteral("fallMs")).toInt();
+        settings.peaks = values.value(QStringLiteral("peaks")).toBool();
+        settings.mirrored = values.value(QStringLiteral("mirrored")).toBool();
+
+        wanted.append(layer.id);
+        m_spectra[layer.id].configure(settings);
+    }
+
+    for (const QString& id : m_spectra.keys()) {
+        if (!wanted.contains(id)) {
+            m_spectra.remove(id);
         }
     }
 }
@@ -129,6 +176,7 @@ void StyleModel::setDocument(const StyleDocument& document) {
     m_document = document;
     m_engine.setDocument(m_document);
     configureStrings();
+    configureSpectra();
 
     m_wordsReact = !m_document.reactions(QString::fromUtf8(kLyricsLayerId)).isEmpty() ||
                    !m_document.reactions(QString::fromUtf8(kBackgroundLayerId)).isEmpty();
@@ -304,6 +352,7 @@ void StyleModel::step(int elapsedMs) {
 
     m_engine.advance(frame, listening, taken);
     advanceStrings(frame, listening, taken);
+    advanceSpectra(frame, listening, taken);
     advanceRecords(taken);
 
     // The scene's own clock, which is what carries a wave along a path. It
@@ -331,8 +380,8 @@ void StyleModel::considerTicking() {
     // Two reasons for a scene to move, and they are different questions.
     // Something bound to the music moves while the music is heard; a record
     // turns while a song is playing, whatever is coming out of the speakers.
-    const bool followsMusic =
-        isReacting() && (listening || !m_engine.atRest() || !areStringsAtRest());
+    const bool followsMusic = isReacting() && (listening || !m_engine.atRest() ||
+                                               !areStringsAtRest() || !areSpectraAtRest());
     const bool turning = m_document.movesWithPlayback() && (m_playing || !areRecordsAtRest());
 
     const bool wanted = followsMusic || turning;
@@ -375,6 +424,37 @@ void StyleModel::advanceStrings(const core::RhythmFrame& frame, bool active, int
         strings.configure(settingsFrom(m_engine.resolved(layer.id)));
         strings.advance(frame, active, elapsedMs);
     }
+}
+
+void StyleModel::advanceSpectra(const core::RhythmFrame& frame, bool active, int elapsedMs) {
+    for (const StyleLayer& layer : m_document.layers()) {
+        if (layer.type != QString::fromUtf8(kSpectrumType)) {
+            continue;
+        }
+
+        const QVariantMap values = m_engine.resolved(layer.id);
+
+        SpectrumSettings settings;
+        settings.count = values.value(QStringLiteral("bars")).toInt();
+        settings.riseMs = values.value(QStringLiteral("riseMs")).toInt();
+        settings.fallMs = values.value(QStringLiteral("fallMs")).toInt();
+        settings.peaks = values.value(QStringLiteral("peaks")).toBool();
+        settings.mirrored = values.value(QStringLiteral("mirrored")).toBool();
+
+        SpectrumBars& bars = m_spectra[layer.id];
+        bars.configure(settings);
+        bars.advance(frame, active && layer.enabled, elapsedMs);
+    }
+}
+
+bool StyleModel::areSpectraAtRest() const {
+    for (const SpectrumBars& bars : m_spectra) {
+        if (!bars.isAtRest()) {
+            return false;
+        }
+    }
+
+    return true;
 }
 
 void StyleModel::advanceRecords(int elapsedMs) {
@@ -480,6 +560,41 @@ void StyleModel::rebuild() {
             }
 
             element.insert(QStringLiteral("drawnPoints"), drawnPoints);
+        }
+
+        if (layer.type == QString::fromUtf8(kSpectrumType)) {
+            const auto found = m_spectra.constFind(layer.id);
+
+            // How tall each bar is and where its mark rests, as two plain
+            // lists: a hundred and twenty-eight bars sixty times a second
+            // is no place for a map apiece.
+            QList<qreal> levels;
+            QList<qreal> peaks;
+
+            if (found != m_spectra.constEnd()) {
+                const int bars = found.value().settings().count;
+                levels.reserve(bars);
+                peaks.reserve(bars);
+
+                for (int bar = 0; bar < bars; ++bar) {
+                    levels.append(found.value().heightOf(bar));
+                    peaks.append(found.value().peakOf(bar));
+                }
+            }
+
+            element.insert(QStringLiteral("levels"), QVariant::fromValue(levels));
+            element.insert(QStringLiteral("peakAt"), QVariant::fromValue(peaks));
+
+            if (element.value(QStringLiteral("cycleColors")).toBool()) {
+                // Round the wheel on the scene's own clock, which only runs
+                // while something is playing. Slow: a full turn takes about
+                // two minutes.
+                const qreal turned = std::fmod(m_sceneTimeMs / 1000.0 / kColourTurnSeconds, 1.0);
+
+                element.insert(
+                    QStringLiteral("hueShift"),
+                    std::fmod(element.value(QStringLiteral("hueShift")).toReal() + turned, 1.0));
+            }
         }
 
         if (layer.type == QString::fromUtf8(kRecordType)) {

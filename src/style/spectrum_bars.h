@@ -1,0 +1,104 @@
+#pragma once
+
+#include "core/i_rhythm_source.h"
+
+#include <QList>
+#include <QtGlobal>
+
+namespace lw::style {
+
+// How a row of bars answers the music.
+//
+// The numbers a user can reach are here; everything else about how a bar
+// moves is how a meter behaves and is not anybody's setting.
+struct SpectrumSettings {
+    // How many bars. Sixteen reads as a handful of bands, a hundred and
+    // twenty-eight as a wall of sound.
+    int count = 48;
+
+    // How quickly a bar reaches a louder sound, and how slowly it falls
+    // back. Rising fast and falling slowly is what makes a meter readable:
+    // the eye is given time to see what it missed.
+    int riseMs = 60;
+    int fallMs = 320;
+
+    // Whether a mark is left at the top of each bar, resting there before
+    // it falls.
+    bool peaks = true;
+
+    // Bass in the middle and the treble out to both sides, instead of low
+    // to high across the screen.
+    bool mirrored = false;
+
+    [[nodiscard]] bool isUsable() const;
+};
+
+// A row of bars that follows the spectrum.
+//
+// The analyser hands over however many bands it was asked for, and they are
+// not what a row of bars wants: the top of the spectrum is always quieter
+// than the bottom, so bars drawn straight from it are a slope that barely
+// moves at one end. Each bar therefore measures itself against its own
+// recent loudest, which it forgets slowly. A quiet song fills the screen as
+// much as a loud one, and the treble end moves as much as the bass end.
+//
+// There is no drawing here and no clock of its own: it is moved on by
+// whoever is drawing it, by however long has passed.
+class SpectrumBars {
+public:
+    // As many as a row can hold before one bar is thinner than a line.
+    static constexpr int kMostBars = 128;
+    static constexpr int kFewestBars = 8;
+
+    // How long a bar's own loudest takes to be forgotten. Slow, so that a
+    // quiet passage grows rather than jumping.
+    static constexpr int kForgetsMs = 2600;
+
+    // How long a peak rests at the top before it starts to fall, and how
+    // long it then takes to reach the bottom.
+    static constexpr int kPeakRestsMs = 320;
+    static constexpr int kPeakFallsMs = 800;
+
+    SpectrumBars() = default;
+
+    void configure(const SpectrumSettings& settings);
+    [[nodiscard]] SpectrumSettings settings() const;
+
+    // Everything back to nothing.
+    void reset();
+
+    // Moves the bars on. An inactive source is silence: everything falls
+    // back to nothing and stays there.
+    void advance(const core::RhythmFrame& frame, bool active, int elapsedMs);
+
+    // How tall that bar is, from nothing to full.
+    [[nodiscard]] qreal heightOf(int bar) const;
+
+    // Where that bar's mark is, which is at or above the bar itself.
+    [[nodiscard]] qreal peakOf(int bar) const;
+
+    // True while every bar is down and nothing is left falling, which is
+    // when whoever is drawing them can stop.
+    [[nodiscard]] bool isAtRest() const;
+
+private:
+    struct Bar {
+        // What the band is doing, as a share of this bar's own loudest.
+        qreal level = 0.0;
+
+        // The loudest this bar has been lately, which is what it measures
+        // itself against.
+        qreal loudest = 0.0;
+
+        qreal peak = 0.0;
+        qreal peakRestedMs = 0.0;
+    };
+
+    // Which part of the spectrum that bar listens to.
+    [[nodiscard]] qreal bandOf(const core::RhythmFrame& frame, int bar) const;
+
+    SpectrumSettings m_settings;
+    QList<Bar> m_bars;
+};
+
+}  // namespace lw::style

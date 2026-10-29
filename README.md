@@ -205,6 +205,20 @@ puts the song's name between the two. The size, the speed, the label colour
 and whether there is a tonearm are settings; the record itself is an element
 anybody can add to a scene of their own.
 
+**Spectrum** is a row of bars along the bottom of the screen, following what
+is playing. It stands on the room the desktop leaves free, so it sits above
+the taskbar wherever that is, and each bar measures itself against its own
+recent loudest — which is what keeps the treble end moving as much as the bass
+end and makes a quiet song fill the screen as much as a loud one. Bars rise
+quickly and fall slowly, with a mark left at the top of each that falls on its
+own.
+
+There are four ways to draw it — soft bars, a stack of blocks, a single line
+across the tops, or a dot at each — and the colours can be white, one of your
+own, a gradient across the row, or borrowed from the wallpaper or the album
+art, with an optional slow turn through the wheel. Bass can sit in the middle
+instead of at one end.
+
 **Themes**, at the top of the same list, is a set of looks to start from. Each
 card is the real view drawing that theme over your own wallpaper, so what a
 card shows is what picking it does, and picking one is a single undo away.
@@ -432,7 +446,10 @@ directory automatically.
     2. Scene elements and reactions: shapes, paths, and properties that follow the music *(done)*
     3. The first reacting theme, drawn and gated on what is playing *(done)*
     4. Strings: plucked by the music, drawn as geometry rather than stroked *(done)*
-    5. An editor for building scenes by hand — later
+    5. Lyric styles: word timing, seven ways to show the words, cards to pick one *(done)*
+    6. Vinyl: a record that spins up and runs down, with the album art on its label *(done)*
+    7. Spectrum: a row of bars above the taskbar, each measuring itself *(done)*
+    8. An editor for building scenes by hand — later
 
 ## License
 

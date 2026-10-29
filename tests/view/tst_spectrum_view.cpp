@@ -1,0 +1,338 @@
+#include "core/enums.h"
+#include "core/i_rhythm_source.h"
+#include "core/lyrics_document.h"
+#include "state/in_process_state_source.h"
+#include "state/lyrics_state_publisher.h"
+#include "style/property_schema.h"
+#include "style/style_document.h"
+#include "view/lyrics_view_model.h"
+#include "view/qml_types.h"
+
+#include <QImage>
+#include <QList>
+#include <QObject>
+#include <QPointF>
+#include <QQuickItem>
+#include <QQuickView>
+#include <QRectF>
+#include <QString>
+#include <QTest>
+#include <QUrl>
+#include <QVariant>
+
+#include <cmath>
+#include <memory>
+
+using lw::style::StyleDocument;
+
+namespace {
+
+constexpr int kViewWidth = 1280;
+constexpr int kViewHeight = 720;
+
+// What a taskbar leaves: the screen, less a strip along the bottom.
+constexpr int kTaskbarHeight = 48;
+
+// Music, as the view's scene is handed it.
+class Speakers final : public lw::core::IRhythmSource {
+public:
+    void play() {
+        lw::core::RhythmFrame frame;
+        frame.bass = 0.9;
+        frame.mid = 0.6;
+        frame.treble = 0.4;
+
+        // A spectrum with something going on in it rather than a smooth
+        // slope: a row of bars all the same height says nothing about
+        // whether the bars follow what they are given.
+        for (int bin = 0; bin < 24; ++bin) {
+            const qreal along = static_cast<qreal>(bin) / 23.0;
+            const qreal slope = 0.9 - 0.55 * along;
+            const qreal shape = 0.55 + 0.45 * std::sin(bin * 0.9);
+
+            frame.bins.append(slope * shape);
+        }
+
+        setFrame(frame);
+        setActive(true);
+    }
+
+    void stop() {
+        setActive(false);
+    }
+};
+
+void collect(QQuickItem* item, const QString& type, QList<QQuickItem*>& found) {
+    if (item == nullptr) {
+        return;
+    }
+
+    if (QString::fromUtf8(item->metaObject()->className()).contains(type)) {
+        found.append(item);
+    }
+
+    for (QQuickItem* child : item->childItems()) {
+        collect(child, type, found);
+    }
+}
+
+}  // namespace
+
+// The row of bars, drawn: where it sits and what it does while something is
+// playing.
+class TestSpectrumView : public QObject {
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void init();
+    void cleanup();
+
+    void standsOnTheRoomTheDesktopLeaves();
+    void spansTheScreenLessItsMargins();
+    void movesWhileSomethingIsPlaying();
+    void standsStillWhenNothingIs();
+    void isStillThereWhenNothingIsPlaying();
+    void drawsEveryStyleTheSchemaOffers_data();
+    void drawsEveryStyleTheSchemaOffers();
+
+private:
+    void show(const StyleDocument& document);
+    [[nodiscard]] QQuickItem* bars() const;
+
+    std::unique_ptr<lw::state::LyricsStatePublisher> m_publisher;
+    std::unique_ptr<lw::state::InProcessStateSource> m_source;
+    std::unique_ptr<lw::view::LyricsViewModel> m_model;
+    std::unique_ptr<Speakers> m_speakers;
+    std::unique_ptr<QQuickView> m_view;
+};
+
+void TestSpectrumView::initTestCase() {
+    lw::view::registerQmlTypes();
+}
+
+void TestSpectrumView::init() {
+    m_publisher = std::make_unique<lw::state::LyricsStatePublisher>();
+    m_source = std::make_unique<lw::state::InProcessStateSource>(*m_publisher);
+    m_model = std::make_unique<lw::view::LyricsViewModel>(*m_source);
+    m_speakers = std::make_unique<Speakers>();
+
+    m_model->setRhythmSource(m_speakers.get());
+
+    // A screen with a taskbar along the bottom of it.
+    m_model->setAvailableArea(QRectF(0, 0, kViewWidth, kViewHeight - kTaskbarHeight));
+
+    m_publisher->setPlaybackState(lw::core::PlaybackState::Playing);
+    m_publisher->setLyrics(lw::core::LyricsDocument::synced(
+        {{0, QStringLiteral("First line of the placeholder song")}}));
+}
+
+void TestSpectrumView::cleanup() {
+    m_view.reset();
+    m_model.reset();
+    m_speakers.reset();
+    m_source.reset();
+    m_publisher.reset();
+}
+
+void TestSpectrumView::show(const StyleDocument& document) {
+    m_publisher->setStyle(document.toJson());
+
+    m_view = std::make_unique<QQuickView>();
+    m_view->setInitialProperties(
+        {{QStringLiteral("lyrics"), QVariant::fromValue(static_cast<QObject*>(m_model.get()))}});
+    m_view->setResizeMode(QQuickView::SizeRootObjectToView);
+    m_view->resize(kViewWidth, kViewHeight);
+    m_view->setSource(QUrl(QStringLiteral("qrc:/lw/view/LyricsView.qml")));
+
+    QVERIFY2(
+        m_view->status() != QQuickView::Error,
+        qPrintable(m_view->errors().isEmpty() ? QString{} : m_view->errors().first().toString()));
+
+    m_view->show();
+
+    const QImage drawn = m_view->grabWindow();
+    QVERIFY(!drawn.isNull());
+}
+
+QQuickItem* TestSpectrumView::bars() const {
+    QList<QQuickItem*> found;
+    collect(
+        m_view == nullptr ? nullptr : m_view->rootObject(), QStringLiteral("SpectrumItem"), found);
+
+    return found.isEmpty() ? nullptr : found.first();
+}
+
+void TestSpectrumView::standsOnTheRoomTheDesktopLeaves() {
+    StyleDocument document = StyleDocument::defaults();
+    QVERIFY(!document.addElement(QString::fromUtf8(lw::style::kSpectrumType)).isEmpty());
+
+    show(document);
+
+    QQuickItem* row = bars();
+    QVERIFY(row != nullptr);
+
+    // Standing on the taskbar rather than under it or on the bottom of the
+    // screen, which is where the room the desktop leaves ends.
+    const QPointF at = row->mapToItem(nullptr, QPointF(0, 0));
+    QCOMPARE(at.y() + row->height(), static_cast<qreal>(kViewHeight - kTaskbarHeight));
+}
+
+void TestSpectrumView::spansTheScreenLessItsMargins() {
+    StyleDocument document = StyleDocument::defaults();
+    const QString id = document.addElement(QString::fromUtf8(lw::style::kSpectrumType));
+    QVERIFY(document.setValue(id, QStringLiteral("sideMargin"), 0.1));
+    QVERIFY(document.setValue(id, QStringLiteral("height"), 0.2));
+
+    show(document);
+
+    QQuickItem* row = bars();
+    QVERIFY(row != nullptr);
+
+    QCOMPARE(row->width(), kViewWidth * 0.8);
+    QCOMPARE(row->height(), kViewHeight * 0.2);
+
+    const QPointF at = row->mapToItem(nullptr, QPointF(0, 0));
+    QCOMPARE(at.x(), kViewWidth * 0.1);
+}
+
+void TestSpectrumView::movesWhileSomethingIsPlaying() {
+    StyleDocument document = StyleDocument::defaults();
+    QVERIFY(!document.addElement(QString::fromUtf8(lw::style::kSpectrumType)).isEmpty());
+
+    show(document);
+    m_speakers->play();
+
+    QQuickItem* row = bars();
+    QVERIFY(row != nullptr);
+
+    // The bars arrive from the model frame by frame, so this is a matter of
+    // waiting rather than of telling them to move.
+    QTRY_VERIFY_WITH_TIMEOUT(!row->property("levels").value<QList<qreal>>().isEmpty(), 3000);
+
+    const auto anythingUp = [row] {
+        for (const qreal level : row->property("levels").value<QList<qreal>>()) {
+            if (level > 0.2) {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    QTRY_VERIFY_WITH_TIMEOUT(anythingUp(), 3000);
+}
+
+void TestSpectrumView::standsStillWhenNothingIs() {
+    StyleDocument document = StyleDocument::defaults();
+    QVERIFY(!document.addElement(QString::fromUtf8(lw::style::kSpectrumType)).isEmpty());
+
+    show(document);
+
+    // Nothing is listening, so after a moment nothing is moving and the
+    // scene has stopped being drawn.
+    QTRY_VERIFY_WITH_TIMEOUT(!m_model->style()->isMoving(), 4000);
+
+    for (const qreal level : bars()->property("levels").value<QList<qreal>>()) {
+        QCOMPARE(level, 0.0);
+    }
+}
+
+void TestSpectrumView::isStillThereWhenNothingIsPlaying() {
+    StyleDocument document = StyleDocument::defaults();
+    const QString id = document.addElement(QString::fromUtf8(lw::style::kSpectrumType));
+    QVERIFY(document.setValue(id, QStringLiteral("height"), 0.2));
+
+    show(document);
+
+    QQuickItem* row = bars();
+    QVERIFY(row != nullptr);
+
+    // Nothing has ever played, so every bar is down. A row that drew
+    // nothing at all would be a theme that looks broken between songs, so
+    // the bars lie down rather than leaving.
+    QTRY_VERIFY_WITH_TIMEOUT(!row->property("levels").value<QList<qreal>>().isEmpty(), 3000);
+
+    for (const qreal level : row->property("levels").value<QList<qreal>>()) {
+        QCOMPARE(level, 0.0);
+    }
+
+    const QImage drawn = m_view->grabWindow();
+    QVERIFY(!drawn.isNull());
+
+    const QPointF at = row->mapToItem(nullptr, QPointF(0, 0));
+
+    int lit = 0;
+    for (int y = static_cast<int>(at.y()); y < at.y() + row->height(); ++y) {
+        for (int x = static_cast<int>(at.x()); x < at.x() + row->width(); x += 2) {
+            if (drawn.pixelColor(x, y) != drawn.pixelColor(2, 2)) {
+                ++lit;
+            }
+        }
+    }
+
+    QVERIFY2(lit > 200, qPrintable(QString::number(lit)));
+}
+
+void TestSpectrumView::drawsEveryStyleTheSchemaOffers_data() {
+    QTest::addColumn<QString>("barStyle");
+
+    const lw::style::LayerSchema* layer =
+        lw::style::styleSchema().layer(QString::fromUtf8(lw::style::kSpectrumType));
+    QVERIFY(layer != nullptr);
+
+    const lw::style::PropertySpec* spec = layer->property(QStringLiteral("barStyle"));
+    QVERIFY(spec != nullptr);
+    QVERIFY(spec->options.size() >= 4);
+
+    for (const QString& style : spec->options) {
+        QTest::newRow(qPrintable(style)) << style;
+    }
+}
+
+void TestSpectrumView::drawsEveryStyleTheSchemaOffers() {
+    QFETCH(QString, barStyle);
+
+    StyleDocument document = StyleDocument::defaults();
+    const QString id = document.addElement(QString::fromUtf8(lw::style::kSpectrumType));
+    // Setting a value that is already the default changes nothing, which
+    // is what the default style is.
+    QVERIFY(document.setValue(id, QStringLiteral("barStyle"), barStyle) ||
+            barStyle == QStringLiteral("soft"));
+    QVERIFY(document.setValue(id, QStringLiteral("height"), 0.3));
+    QVERIFY(document.setValue(id, QStringLiteral("bars"), 24));
+
+    show(document);
+    m_speakers->play();
+
+    QQuickItem* row = bars();
+    QVERIFY(row != nullptr);
+    QCOMPARE(row->property("barStyle").toString(), barStyle);
+
+    // Whatever the style, something is drawn: a style the item does not
+    // know would leave the row empty, and a row of nothing is the one
+    // thing that looks the same as a row that is working.
+    const auto painted = [this, row] {
+        const QImage drawn = m_view->grabWindow();
+        if (drawn.isNull()) {
+            return 0;
+        }
+
+        const QPointF at = row->mapToItem(nullptr, QPointF(0, 0));
+
+        int lit = 0;
+        for (int y = static_cast<int>(at.y()); y < at.y() + row->height(); y += 2) {
+            for (int x = static_cast<int>(at.x()); x < at.x() + row->width(); x += 2) {
+                if (drawn.pixelColor(x, y) != drawn.pixelColor(0, 0)) {
+                    ++lit;
+                }
+            }
+        }
+
+        return lit;
+    };
+
+    QTRY_VERIFY_WITH_TIMEOUT(painted() > 200, 3000);
+}
+
+QTEST_MAIN(TestSpectrumView)
+#include "tst_spectrum_view.moc"

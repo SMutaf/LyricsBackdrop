@@ -482,6 +482,74 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
     }
 }
 
+// The ways a row of bars can be drawn.
+[[nodiscard]] QStringList barStyles() {
+    return {QStringLiteral("soft"),
+            QStringLiteral("pixel"),
+            QStringLiteral("line"),
+            QStringLiteral("dots")};
+}
+
+// Where a row of bars takes its colours from.
+[[nodiscard]] QStringList barColours() {
+    return {QStringLiteral("white"),
+            QStringLiteral("single"),
+            QStringLiteral("gradient"),
+            QStringLiteral("wallpaper"),
+            QStringLiteral("album")};
+}
+
+// A row of bars along the bottom of the screen, following the spectrum.
+//
+// One element rather than one per bar: they are a row, they move together,
+// and how many of them there are is a setting like any other.
+[[nodiscard]] LayerSchema spectrumLayer() {
+    LayerSchema layer;
+    layer.type = QString::fromUtf8(kSpectrumType);
+    layer.label = QStringLiteral("Spectrum");
+    layer.properties = {
+        integer("bars", "How many", kGroupShape, 48, 8, 128),
+
+        // Of the screen's height, and of its width: a row that filled the
+        // screen would be a wall rather than something along the bottom.
+        real("height", "Height", kGroupShape, 0.1, 0.01, 0.6, 0.005),
+        real("sideMargin", "Side margin", kGroupShape, 0.0, 0.0, 0.45, 0.005),
+
+        // How much of each bar's room the bar itself takes. The rest is the
+        // gap beside it.
+        real("barWidth", "Bar width", kGroupShape, 0.55, 0.1, 1.0, 0.01),
+
+        choice("barStyle", "Bars", kGroupShape, "soft", barStyles()),
+        boolean("peaks", "Peak marks", kGroupShape, true),
+        boolean("mirrored", "Bass in the middle", kGroupShape, false),
+
+        // What it does with what it hears.
+        integer("riseMs", "Rise", kGroupAnimation, 60, 0, 600, 10, "ms"),
+        integer("fallMs", "Fall", kGroupAnimation, 320, 40, 3000, 10, "ms"),
+
+        choice("colorMode", "Colours", kGroupColors, "gradient", barColours()),
+        color("colorTo", "Second colour", kGroupColors, "#7bd0ff"),
+        real("reflection", "Reflection", kGroupColors, 0.35, 0.0, 1.0),
+
+        // The whole row turning slowly through the wheel, for somebody who
+        // wants that. Minutes a turn rather than seconds: this is a
+        // wallpaper, not a light show.
+        boolean("cycleColors", "Turn the colours", kGroupColors, false),
+    };
+
+    appendCommon(layer);
+
+    // Along the bottom of the screen, above whatever the desktop keeps
+    // there, and softer than everything else by default: a row of bars is
+    // something to catch the eye rather than something to hold it.
+    startsAt(layer, "color", QStringLiteral("#ffffff"));
+    startsAt(layer, "opacity", 0.7);
+    startsAt(layer, "y", 1.0);
+    startsAt(layer, "glow", 0.15);
+
+    return layer;
+}
+
 // A record on a turntable, turning while something is playing.
 //
 // One element rather than a disc, a label and a needle: they are one thing,
@@ -539,6 +607,7 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
     schema.addLayer(imageLayer());
     schema.addLayer(stringsLayer());
     schema.addLayer(recordLayer());
+    schema.addLayer(spectrumLayer());
 
     return schema;
 }

@@ -9,6 +9,7 @@
 #include <QColor>
 #include <QList>
 #include <QObject>
+#include <QRectF>
 #include <QString>
 #include <QStringList>
 #include <QUrl>
@@ -75,6 +76,12 @@ class LyricsViewModel : public QObject {
     // correct for a window that is already sitting on the desktop.
     Q_PROPERTY(QUrl wallpaperUrl READ wallpaperUrl WRITE setWallpaperUrl NOTIFY wallpaperUrlChanged)
 
+    // A colour taken from the wallpaper itself, the same way one is taken
+    // from album art, or a fully transparent one when there is no
+    // wallpaper to take one from. Worked out when the wallpaper changes,
+    // which is almost never.
+    Q_PROPERTY(QColor wallpaperColor READ wallpaperColor NOTIFY wallpaperUrlChanged)
+
     // What is behind the wallpaper image, and the whole background when
     // there is no image at all. A desktop set to a plain colour is common,
     // and drawing black over it would be as wrong as drawing nothing.
@@ -96,6 +103,15 @@ class LyricsViewModel : public QObject {
     // everywhere it is used. The style document decides whether to use it;
     // this only says what it is.
     Q_PROPERTY(QColor accentColor READ accentColor NOTIFY accentColorChanged)
+
+    // The part of the screen the desktop leaves free, in the screen's own
+    // pixels. A taskbar is not somewhere to draw, so anything that belongs
+    // along the bottom belongs along the bottom of this.
+    //
+    // It starts as what this machine's screen says and can be set, which is
+    // what a preview drawing somebody else's screen does.
+    Q_PROPERTY(
+        QRectF availableArea READ availableArea WRITE setAvailableArea NOTIFY availableAreaChanged)
 
     // The album art itself, as something a view can load, or an empty URL
     // when there is none. A file rather than a picture: the application may
@@ -159,6 +175,8 @@ public:
     [[nodiscard]] QUrl wallpaperUrl() const;
     void setWallpaperUrl(const QUrl& url);
 
+    [[nodiscard]] QColor wallpaperColor() const;
+
     [[nodiscard]] QColor desktopColor() const;
     void setDesktopColor(const QColor& color);
 
@@ -166,6 +184,9 @@ public:
 
     [[nodiscard]] QColor accentColor() const;
     [[nodiscard]] QUrl artworkUrl() const;
+
+    [[nodiscard]] QRectF availableArea() const;
+    void setAvailableArea(const QRectF& area);
 
     [[nodiscard]] style::StyleModel* style();
     [[nodiscard]] core::IRhythmSource* rhythm();
@@ -188,6 +209,7 @@ signals:
     void desktopVisibleChanged();
     void accentColorChanged();
     void artworkChanged();
+    void availableAreaChanged();
     void rhythmChanged();
 
 private:
@@ -221,7 +243,9 @@ private:
     core::MonotonicClock m_ownClock;
     core::IClock* m_clock = nullptr;
 
+    QRectF m_availableArea;
     QUrl m_wallpaperUrl;
+    QColor m_wallpaperColor = Qt::transparent;
     QColor m_desktopColor = Qt::transparent;
 };
 

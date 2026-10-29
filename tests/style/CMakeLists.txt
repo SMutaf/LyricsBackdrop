@@ -51,3 +51,10 @@ lw_add_test(tst_plucked_strings
     SOURCES tst_plucked_strings.cpp
     LIBS lw::core lw::style
 )
+
+# A row of bars that measures each band against its own recent loudest, so
+# that the treble end moves as much as the bass end.
+lw_add_test(tst_spectrum_bars
+    SOURCES tst_spectrum_bars.cpp
+    LIBS lw::core lw::style
+)

@@ -1,0 +1,56 @@
+{
+    "schemaVersion": 1,
+    "name": "Spectrum",
+    "layers": [
+        {
+            "id": "background",
+            "type": "background",
+            "enabled": true,
+            "properties": {
+                "dimOpacity": 0.42,
+                "dimPadPx": 40
+            }
+        },
+        {
+            "id": "lyrics",
+            "type": "lyrics",
+            "enabled": true,
+            "properties": {
+                "anchor": "center",
+                "offsetY": -0.06,
+                "fontSizePx": 32,
+                "linesAbove": 2,
+                "linesBelow": 2,
+                "widthFraction": 0.56,
+                "textAlignment": "center",
+                "textEffect": "shadow",
+                "followsRecord": false
+            }
+        },
+        {
+            "id": "spectrum",
+            "type": "spectrum",
+            "enabled": true,
+            "name": "Spectrum",
+            "properties": {
+                "x": 0.5,
+                "y": 1.0,
+                "bars": 44,
+                "height": 0.13,
+                "sideMargin": 0.04,
+                "barWidth": 0.7,
+                "barStyle": "soft",
+                "peaks": true,
+                "mirrored": false,
+                "riseMs": 60,
+                "fallMs": 320,
+                "colorMode": "gradient",
+                "color": "#8fd2ff",
+                "colorTo": "#c9b6ff",
+                "reflection": 0.3,
+                "opacity": 0.85,
+                "glow": 0.25
+            }
+        }
+    ]
+}

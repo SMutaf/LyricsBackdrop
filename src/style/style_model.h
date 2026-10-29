@@ -4,6 +4,7 @@
 #include "style/plucked_strings.h"
 #include "style/reaction_engine.h"
 #include "style/scene_element_model.h"
+#include "style/spectrum_bars.h"
 #include "style/spinning_record.h"
 #include "style/style_document.h"
 
@@ -131,9 +132,13 @@ private:
     void step(int elapsedMs);
     void rebuild();
     void configureStrings();
+    void configureSpectra();
     void advanceStrings(const core::RhythmFrame& frame, bool active, int elapsedMs);
     void advanceRecords(int elapsedMs);
     [[nodiscard]] bool areRecordsAtRest() const;
+
+    void advanceSpectra(const core::RhythmFrame& frame, bool active, int elapsedMs);
+    [[nodiscard]] bool areSpectraAtRest() const;
     [[nodiscard]] QVariantList stateOfStrings(const QString& layerId,
                                               const QVariantMap& values) const;
     void considerTicking();
@@ -161,6 +166,10 @@ private:
     // One per record in the scene, kept between frames because a record
     // that is slowing down is a thing with a memory.
     QHash<QString, SpinningRecord> m_records;
+
+    // One row of bars per spectrum in the scene, kept between frames
+    // because a bar on its way down is a thing with a memory.
+    QHash<QString, SpectrumBars> m_spectra;
 
     bool m_playing = false;
 

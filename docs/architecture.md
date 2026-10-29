@@ -449,6 +449,34 @@ order is a change of values and nothing more, and the view keeps what it
 built; anything else is a different scene and is built again. The list is
 still there for C++ and for tests, where a snapshot is exactly what is wanted.
 
+### A bar measures itself, because the spectrum is a slope
+
+The analyser hands over the bands it was asked for, and they are not what a
+row of bars wants. The top of a spectrum is always quieter than the bottom, by
+a long way, so bars drawn straight from the bands are a slope that barely
+moves at one end — and a quiet song is a line along the floor.
+
+So each bar measures itself against its own recent loudest, which it forgets
+slowly. The treble end then moves as much as the bass end, and a quiet
+passage fills the screen as much as a loud one. The price is that a row of
+bars says nothing about absolute loudness, which is not what anybody watches
+it for.
+
+Rising quickly and falling slowly is the other half of it: the eye is given
+time to see what it missed. The mark left at the top of each bar is the same
+idea taken further, which is why it rests before it falls.
+
+All of them are one piece of geometry. A hundred and twenty-eight bars as a
+hundred and twenty-eight items would be a hundred and twenty-eight things for
+the scene graph to walk, batch and draw sixty times a second, for a row of
+rectangles; as one node it is one draw, and the measured frame times are the
+same at a hundred and twenty-eight bars as at sixty-four.
+
+Where it stands is the room the desktop leaves free rather than the screen,
+which is what puts it above the taskbar wherever that is — and the reflection
+is drawn inside the row rather than below it, because below it is where the
+taskbar starts.
+
 ### The words follow the record, because the two are one thing
 
 A scene with a record in it is a record with the words under it, not a record

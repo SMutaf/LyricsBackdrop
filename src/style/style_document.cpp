@@ -258,9 +258,12 @@ bool StyleDocument::followsTheMusic() const {
         return true;
     }
 
-    const QString strings = QString::fromUtf8(kStringsType);
-    return std::any_of(m_layers.cbegin(), m_layers.cend(), [&strings](const StyleLayer& layer) {
-        return layer.enabled && layer.type == strings;
+    // The kinds that listen on their own rather than through a binding.
+    const QStringList listeners = {QString::fromUtf8(kStringsType),
+                                   QString::fromUtf8(kSpectrumType)};
+
+    return std::any_of(m_layers.cbegin(), m_layers.cend(), [&listeners](const StyleLayer& layer) {
+        return layer.enabled && listeners.contains(layer.type);
     });
 }
 

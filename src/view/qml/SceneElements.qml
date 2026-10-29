@@ -25,6 +25,15 @@ Item {
     // is none.
     required property url artwork
 
+    // A colour taken from that art, fully transparent when there is none,
+    // and one taken from the wallpaper the same way.
+    required property color accent
+    required property color wallpaperColor
+
+    // Where the room the desktop leaves free ends, which is where a taskbar
+    // starts. Anything along the bottom is drawn along this.
+    required property real floorY
+
     // Which side of the words this layer is. The list says which side each
     // element belongs on, and the two instances draw one side each.
     required property bool behindTheWords
@@ -200,6 +209,62 @@ Item {
                 glowWidthPx: played.here ? piece.it.glowWidthPx : 0
                 glow: piece.glow
                 screenHeight: root.height
+            }
+
+            // --- a row of bars ----------------------------------------------
+
+            SpectrumBars {
+                id: meter
+
+                readonly property bool here: piece.it.type === "spectrum"
+
+                visible: meter.here
+
+                // Across the screen, less whatever margin is asked for, and
+                // standing on the floor rather than on the bottom of the
+                // screen: a taskbar is not somewhere to draw.
+                width: meter.here
+                       ? Math.max(0, root.width * (1 - 2 * piece.it.sideMargin)) : 0
+                height: meter.here ? piece.it.height * root.height : 0
+
+                x: piece.it.x * root.width - width / 2
+                y: Math.min(root.floorY, piece.it.y * root.height) - height
+
+                levels: meter.here ? piece.it.levels : []
+                peaks: meter.here ? piece.it.peakAt : []
+                peaksShown: meter.here && piece.it.peaks === true
+
+                barStyle: meter.here ? piece.it.barStyle : "soft"
+                barWidth: meter.here ? piece.it.barWidth : 0.5
+                reflection: meter.here ? piece.it.reflection : 0
+                glow: meter.here ? piece.glow : 0
+
+                // White, the colour it was given, or one borrowed from the
+                // wallpaper or the album art; a gradient runs from that to
+                // the second colour. A borrowed colour that is not there
+                // falls back to the one the document holds.
+                color: {
+                    if (!meter.here) {
+                        return "#ffffff";
+                    }
+
+                    const mode = piece.it.colorMode;
+                    if (mode === "white") {
+                        return "#ffffff";
+                    }
+                    if (mode === "album") {
+                        return root.accent.a > 0 ? root.accent : piece.tint;
+                    }
+                    if (mode === "wallpaper") {
+                        return root.wallpaperColor.a > 0 ? root.wallpaperColor : piece.tint;
+                    }
+
+                    return piece.tint;
+                }
+
+                colorTo: meter.here && piece.it.colorMode === "gradient"
+                         ? piece.it.colorTo : meter.color
+
             }
 
             // --- a record ---------------------------------------------------

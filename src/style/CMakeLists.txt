@@ -16,6 +16,8 @@ lw_add_module(style
         plucked_strings.cpp
         spinning_record.h
         spinning_record.cpp
+        spectrum_bars.h
+        spectrum_bars.cpp
         scene_element_model.h
         scene_element_model.cpp
         reaction.h

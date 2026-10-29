@@ -163,6 +163,7 @@ inline constexpr const char* kPathType = "path";
 inline constexpr const char* kImageType = "image";
 inline constexpr const char* kStringsType = "strings";
 inline constexpr const char* kRecordType = "record";
+inline constexpr const char* kSpectrumType = "spectrum";
 
 // Group ids, named so that a property spec cannot refer to a group that does
 // not exist without the compiler saying so.

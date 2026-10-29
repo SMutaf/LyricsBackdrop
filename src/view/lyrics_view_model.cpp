@@ -5,8 +5,12 @@
 #include "core/lyrics_line.h"
 #include "state/i_lyrics_state_source.h"
 #include "state/lyrics_state.h"
+#include "style/album_accent.h"
 #include "view/qml_types.h"
 
+#include <QGuiApplication>
+#include <QImage>
+#include <QScreen>
 #include <QVariantMap>
 
 #include <algorithm>
@@ -252,7 +256,29 @@ void LyricsViewModel::setWallpaperUrl(const QUrl& url) {
     }
 
     m_wallpaperUrl = url;
+
+    // A colour from the picture, worked out here because this is the one
+    // moment it changes. The wallpaper is a photograph of somebody's
+    // holiday and is read once; the alternative is reading it again on
+    // every frame that asks what colour it is.
+    m_wallpaperColor = Qt::transparent;
+
+    if (!m_wallpaperUrl.isEmpty()) {
+        QImage picture;
+        if (picture.load(m_wallpaperUrl.isLocalFile() ? m_wallpaperUrl.toLocalFile()
+                                                      : m_wallpaperUrl.toString())) {
+            const QColor taken = style::accentFromArtwork(picture);
+            if (taken.isValid()) {
+                m_wallpaperColor = taken;
+            }
+        }
+    }
+
     emit wallpaperUrlChanged();
+}
+
+QColor LyricsViewModel::wallpaperColor() const {
+    return m_wallpaperColor;
 }
 
 QColor LyricsViewModel::desktopColor() const {
@@ -270,6 +296,31 @@ void LyricsViewModel::setDesktopColor(const QColor& color) {
 
 bool LyricsViewModel::isDesktopVisible() const {
     return m_source.state().desktopVisible;
+}
+
+QRectF LyricsViewModel::availableArea() const {
+    if (m_availableArea.isValid()) {
+        return m_availableArea;
+    }
+
+    // What this machine's screen says, in the screen's own pixels rather
+    // than the desktop's: a view is drawn on one screen and knows nothing
+    // about where that screen sits among the others.
+    const QScreen* screen = QGuiApplication::primaryScreen();
+    if (screen == nullptr) {
+        return {};
+    }
+
+    return QRectF(screen->availableGeometry().translated(-screen->geometry().topLeft()));
+}
+
+void LyricsViewModel::setAvailableArea(const QRectF& area) {
+    if (m_availableArea == area) {
+        return;
+    }
+
+    m_availableArea = area;
+    emit availableAreaChanged();
 }
 
 QUrl LyricsViewModel::artworkUrl() const {
