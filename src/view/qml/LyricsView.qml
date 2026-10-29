@@ -121,16 +121,55 @@ Item {
         return 0.5;
     }
 
+    // --- what the words sit under ------------------------------------------
+
+    // Where the record is, if there is one, in this screen's pixels.
+    readonly property var recordPlace: root.style.recordPlace
+    readonly property bool underARecord: words.followsRecord === true
+                                         && recordPlace !== undefined
+                                         && recordPlace.present === true
+
+    readonly property real recordSide: root.underARecord
+                                       ? Number(recordPlace.size) * height : 0
+    readonly property real recordMiddleX: root.underARecord
+                                          ? Number(recordPlace.x) * width : 0
+    readonly property real recordBottom: root.underARecord
+                                         ? Number(recordPlace.y) * height + recordSide / 2 : 0
+
+    // What is between the record and the words: a little air, and the
+    // song's name when it is being shown.
+    readonly property real recordGap: Math.round(lineHeight * 0.5)
+    readonly property bool showTrackLine: words.showTrackLine === true
+                                          && (lyrics.trackTitle !== ""
+                                              || lyrics.trackArtist !== "")
+
     // The nudge is a fraction of the room the anchors use, so a style keeps
     // its proportions on a screen of another size. Clamped to the screen and
     // to nothing else: where the words go is the user's business, and the
     // only place they are no use at all is off the edge.
-    readonly property real boxX: clamped(areaX + (areaWidth - boxWidth) * anchorX
-                                         + words.offsetX * areaWidth,
-                                         0, Math.max(0, width - boxWidth))
-    readonly property real boxY: clamped(areaY + (areaHeight - boxHeight) * anchorY
-                                         + words.offsetY * areaHeight,
-                                         0, Math.max(0, height - boxHeight))
+    //
+    // Under a record the words follow the record instead: it is the thing
+    // on screen, and words that stayed where the anchor put them while it
+    // was dragged away would be two scenes rather than one.
+    readonly property real boxX: {
+        if (root.underARecord) {
+            return clamped(root.recordMiddleX - boxWidth / 2, 0, Math.max(0, width - boxWidth));
+        }
+
+        return clamped(areaX + (areaWidth - boxWidth) * anchorX + words.offsetX * areaWidth,
+                       0, Math.max(0, width - boxWidth));
+    }
+
+    readonly property real boxY: {
+        if (root.underARecord) {
+            const under = root.recordBottom + root.recordGap
+                          + (root.showTrackLine ? trackLine.height + root.recordGap : 0);
+            return clamped(under, 0, Math.max(0, height - boxHeight));
+        }
+
+        return clamped(areaY + (areaHeight - boxHeight) * anchorY + words.offsetY * areaHeight,
+                       0, Math.max(0, height - boxHeight));
+    }
 
     TextMetrics {
         id: metrics
@@ -241,6 +280,38 @@ Item {
         scene: root.style.scene
         artwork: root.lyrics.artworkUrl
         behindTheWords: true
+    }
+
+    // The song's name, between whatever is above and the words.
+    Text {
+        id: trackLine
+
+        objectName: "trackLine"
+
+        x: root.boxX
+        width: root.boxWidth
+        y: root.boxY - height - root.recordGap
+
+        visible: root.showTrackLine && root.presence > 0
+        opacity: root.presence * 0.85
+
+        text: root.lyrics.trackArtist === ""
+              ? root.lyrics.trackTitle
+              : root.lyrics.trackTitle + " · " + root.lyrics.trackArtist
+
+        color: root.words.inactiveColor
+        elide: Text.ElideRight
+
+        font.family: root.words.fontFamily === ""
+                     ? Qt.application.font.family
+                     : root.words.fontFamily
+        font.pixelSize: Math.max(10, Math.round(root.words.fontSizePx * 0.5))
+        font.weight: root.words.fontWeight
+
+        horizontalAlignment: root.words.textAlignment === "left"
+                             ? Text.AlignLeft
+                             : (root.words.textAlignment === "right"
+                                ? Text.AlignRight : Text.AlignHCenter)
     }
 
     // The box itself. Everything that leaves it is clipped, and the fade at

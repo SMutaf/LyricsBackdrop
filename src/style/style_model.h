@@ -53,6 +53,14 @@ class StyleModel : public QObject {
     Q_PROPERTY(QVariantList elements READ elements NOTIFY elementsChanged)
     Q_PROPERTY(QAbstractItemModel* scene READ scene CONSTANT)
 
+    // Where the record is, for whatever has to be put beside it: a map of
+    // present, x, y and size, with size as a fraction of the screen's
+    // height like the element's own. Empty of a record when there is none.
+    //
+    // It changes with the document rather than with the frame: a record
+    // turning does not move.
+    Q_PROPERTY(QVariantMap recordPlace READ recordPlace NOTIFY changed)
+
     // True while anything in this scene follows the music.
     Q_PROPERTY(bool reacting READ isReacting NOTIFY changed)
 
@@ -86,6 +94,7 @@ public:
     [[nodiscard]] QVariantMap lyrics() const;
     [[nodiscard]] QVariantMap background() const;
     [[nodiscard]] QVariantList elements() const;
+    [[nodiscard]] QVariantMap recordPlace() const;
     [[nodiscard]] QAbstractItemModel* scene();
 
     [[nodiscard]] bool isReacting() const;

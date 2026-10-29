@@ -166,6 +166,16 @@ Item {
             drawn: view.item
             factor: root.factor
         }
+
+        // And the record, which is dragged and sized the same way. Above
+        // the words' handles because it is the thing you reach for first in
+        // a scene that has one.
+        PreviewRecordHandles {
+            anchors.fill: parent
+
+            drawn: view.item
+            factor: root.factor
+        }
     }
 
     // Whether the icons are drawn. A preview of a desktop with no icons in

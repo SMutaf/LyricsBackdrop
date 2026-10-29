@@ -196,9 +196,14 @@ it while the record turns underneath. A new song changes the record rather
 than the picture: one cover fades into the next.
 It winds up over about a second when a song starts and runs down to a stop
 when it is paused, the way a turntable does, and it turns while a song is
-playing whether or not anything is listening to the speakers. The size, the
-speed, the label colour and whether there is a tonearm are settings; the
-record itself is an element anybody can add to a scene of their own.
+playing whether or not anything is listening to the speakers.
+
+The record is dragged and sized in the preview like the words are, and the
+words sit under it and follow it wherever it goes — unlink them in **Position**
+if you would rather place them yourself. **Title and artist**, in **Text**,
+puts the song's name between the two. The size, the speed, the label colour
+and whether there is a tonearm are settings; the record itself is an element
+anybody can add to a scene of their own.
 
 **Themes**, at the top of the same list, is a set of looks to start from. Each
 card is the real view drawing that theme over your own wallpaper, so what a

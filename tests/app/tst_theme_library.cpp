@@ -189,9 +189,11 @@ void TestThemeLibrary::buildsTheVinylPresetOutOfTheEngine() {
             theme.document.value(layer.id, QStringLiteral("turnsPerMinute")).toReal();
         QVERIFY2(speed > 0.0 && speed <= 40.0, qPrintable(QString::number(speed)));
 
+        // Above the middle, with the words under it rather than beside it:
+        // the words follow the record rather than the anchor.
         const qreal middle = theme.document.value(layer.id, QStringLiteral("y")).toReal();
         QVERIFY(middle < 0.5);
-        QVERIFY(theme.document.value(kLyrics, QStringLiteral("offsetY")).toReal() > 0.0);
+        QVERIFY(theme.document.value(kLyrics, QStringLiteral("followsRecord")).toBool());
     }
 
     QCOMPARE(records, 1);

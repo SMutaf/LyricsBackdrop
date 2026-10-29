@@ -17,14 +17,15 @@
             "enabled": true,
             "properties": {
                 "anchor": "center",
-                "offsetY": 0.22,
                 "fontSizePx": 30,
                 "linesAbove": 1,
                 "linesBelow": 2,
                 "widthFraction": 0.5,
                 "textAlignment": "center",
                 "textEffect": "shadow",
-                "lyricStyle": "fade"
+                "lyricStyle": "fade",
+                "followsRecord": true,
+                "showTrackLine": true
             }
         },
         {

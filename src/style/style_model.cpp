@@ -213,6 +213,28 @@ QAbstractItemModel* StyleModel::scene() {
     return &m_scene;
 }
 
+QVariantMap StyleModel::recordPlace() const {
+    QVariantMap where;
+    where.insert(QStringLiteral("present"), false);
+
+    for (const StyleLayer& layer : m_document.layers()) {
+        if (layer.type != QString::fromUtf8(kRecordType) || !layer.enabled) {
+            continue;
+        }
+
+        const QVariantMap values = m_document.resolved(layer.id);
+
+        where.insert(QStringLiteral("present"), true);
+        where.insert(QStringLiteral("x"), values.value(QStringLiteral("x")));
+        where.insert(QStringLiteral("y"), values.value(QStringLiteral("y")));
+        where.insert(QStringLiteral("size"), values.value(QStringLiteral("size")));
+        where.insert(QStringLiteral("id"), layer.id);
+        break;
+    }
+
+    return where;
+}
+
 bool StyleModel::isReacting() const {
     return m_document.followsTheMusic();
 }

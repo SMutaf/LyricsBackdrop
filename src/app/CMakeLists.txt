@@ -97,6 +97,7 @@ qt_add_resources(lw_app "lw_app_qml"
         qml/EditorPreviewPane.qml
         qml/PreviewIcons.qml
         qml/PreviewBoxHandles.qml
+        qml/PreviewRecordHandles.qml
 )
 
 # WIN32 so that starting it does not flash a console window: everything it

@@ -281,6 +281,11 @@ const QStringList& easings() {
         real("offsetX", "Nudge across", kGroupPosition, 0.0, -2.0, 2.0, 0.005),
         real("offsetY", "Nudge down", kGroupPosition, 0.0, -2.0, 2.0, 0.005),
         real("widthFraction", "Box width", kGroupPosition, 0.62, 0.1, 1.0),
+
+        // A scene with a record in it usually wants the words under it,
+        // following it wherever it is dragged. Unlinking them puts them
+        // back where the anchor and the nudge say.
+        boolean("followsRecord", "Under the record", kGroupPosition, true),
         // Where the anchors lay the box out from. It is not a wall: the
         // box can be dragged past it, to the edge of the screen.
         integer("marginPx", "Screen margin", kGroupPosition, 72, 0, 2000, 4, "px"),
@@ -295,6 +300,10 @@ const QStringList& easings() {
         real("inactiveScale", "Other lines size", kGroupText, 0.84, 0.2, 2.0),
         integer("lineSpacingPx", "Line spacing", kGroupText, 14, 0, 200, 1, "px"),
         integer("maxWrappedRows", "Rows per line", kGroupText, 3, 1, 6),
+
+        // The song's name above the words, which is worth having when the
+        // words are the only thing on screen that says what is playing.
+        boolean("showTrackLine", "Title and artist", kGroupText, false),
 
         // Colours.
         color("activeColor", "Active line", kGroupColors, "#ffffff"),

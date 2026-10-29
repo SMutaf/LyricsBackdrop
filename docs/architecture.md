@@ -449,6 +449,19 @@ order is a change of values and nothing more, and the view keeps what it
 built; anything else is a different scene and is built again. The list is
 still there for C++ and for tests, where a snapshot is exactly what is wanted.
 
+### The words follow the record, because the two are one thing
+
+A scene with a record in it is a record with the words under it, not a record
+and some words. So the lyrics box can be linked to it: where there is a
+record, the box sits under it and on its middle, and the anchor and the nudge
+are left alone until somebody unlinks them.
+
+It is the view that does it rather than the editor. Linking them in the editor
+would mean writing new offsets every time the record was dragged, which would
+be right on that screen and wrong on the next one; asking the document where
+the record is and putting the words under it is right on both. The screen is
+still the one edge neither can be pushed past.
+
 ### A picture cannot go down the stream, so its name does
 
 The album art arrives as bytes, and the view may be in another process. A
