@@ -212,6 +212,16 @@ Item {
         }
     }
 
+    // Whatever this view is drawing is told whether a song is playing: a
+    // record turns while one is. Here rather than on the view model, because
+    // a card drawing a theme of its own draws that theme's scene and not the
+    // one the view model holds.
+    Binding {
+        target: root.style
+        property: "playing"
+        value: root.lyrics.playing && root.animationsEnabled
+    }
+
     // The scene's clock.
     //
     // Once for every frame the screen actually draws, so the motion is as

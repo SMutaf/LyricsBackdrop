@@ -32,10 +32,6 @@ LyricsViewModel::LyricsViewModel(state::ILyricsStateSource& source, QObject* par
         onPositionChanged();
     });
     connect(&m_source, &state::ILyricsStateSource::playbackStateChanged, this, [this] {
-        // A record turns while a song is playing, which is a different
-        // question from whether anybody is listening to the speakers.
-        m_style.setPlaying(isPlaying());
-
         emit playbackChanged();
     });
     connect(&m_source, &state::ILyricsStateSource::statusChanged, this, [this] {
@@ -78,7 +74,6 @@ void LyricsViewModel::refreshEverything() {
     onLyricsChanged();
     onPositionChanged();
     m_style.setFromJson(current.style);
-    m_style.setPlaying(isPlaying());
 
     emit trackChanged();
     emit activeLineChanged();

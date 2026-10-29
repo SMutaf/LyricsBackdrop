@@ -81,6 +81,7 @@ class TestThemeLibrary : public QObject {
 private slots:
     void offersThePresetsThatShipWithTheApplication();
     void buildsTheThreeLinesPresetOutOfTheEngine();
+    void buildsTheVinylPresetOutOfTheEngine();
     void marksThePresetsAsNotTheUsersOwn();
     void putsThePresetsBeforeTheUsersOwn();
 
@@ -160,6 +161,45 @@ void TestThemeLibrary::buildsTheThreeLinesPresetOutOfTheEngine() {
     }
 
     QCOMPARE(sets, 1);
+}
+
+void TestThemeLibrary::buildsTheVinylPresetOutOfTheEngine() {
+    const Isolated world;
+
+    const ThemeLibrary::Theme theme = firstNamed(world.library.themes(), QStringLiteral("Vinyl"));
+    QVERIFY2(!theme.name.isEmpty(), "the Vinyl preset is not installed");
+
+    const QString recordType = QString::fromUtf8(lw::style::kRecordType);
+    int records = 0;
+
+    for (const lw::style::StyleLayer& layer : theme.document.layers()) {
+        if (layer.type != recordType) {
+            continue;
+        }
+
+        ++records;
+        QVERIFY2(lw::style::styleSchema().layer(layer.type) != nullptr, qPrintable(layer.type));
+
+        // A record of a size somebody would put on a desktop, turning
+        // slowly, with the words below it.
+        const qreal size = theme.document.value(layer.id, QStringLiteral("size")).toReal();
+        QVERIFY2(size > 0.2 && size < 0.8, qPrintable(QString::number(size)));
+
+        const qreal speed =
+            theme.document.value(layer.id, QStringLiteral("turnsPerMinute")).toReal();
+        QVERIFY2(speed > 0.0 && speed <= 40.0, qPrintable(QString::number(speed)));
+
+        const qreal middle = theme.document.value(layer.id, QStringLiteral("y")).toReal();
+        QVERIFY(middle < 0.5);
+        QVERIFY(theme.document.value(kLyrics, QStringLiteral("offsetY")).toReal() > 0.0);
+    }
+
+    QCOMPARE(records, 1);
+
+    // It turns with the playing rather than with the sound, so a card of it
+    // moves on a machine that is not listening to anything.
+    QVERIFY(theme.document.movesWithPlayback());
+    QVERIFY(!theme.document.followsTheMusic());
 }
 
 void TestThemeLibrary::marksThePresetsAsNotTheUsersOwn() {
