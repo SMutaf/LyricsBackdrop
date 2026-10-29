@@ -15,8 +15,11 @@ import lw.view
 Item {
     id: root
 
-    // The list from the style model, in the order it is drawn.
-    required property var elements
+    // The scene from the style model, in the order it is drawn. A model
+    // rather than a list: a scene that moves is handed over sixty times a
+    // second, and a view given a new list each time throws away everything
+    // it has built.
+    required property var scene
 
     // Which side of the words this layer is. The list says which side each
     // element belongs on, and the two instances draw one side each.
@@ -34,62 +37,63 @@ Item {
     }
 
     Repeater {
-        model: root.elements
+        model: root.scene
 
         delegate: Item {
-            id: element
+            id: piece
 
-            required property var modelData
+            // The row's whole element, which is the map the model built.
+            required property var element
 
-            readonly property var it: element.modelData
-            readonly property color tint: root.shifted(element.it.color, element.it.hueShift)
-            readonly property real glow: element.it.glow
+            readonly property var it: piece.element
+            readonly property color tint: root.shifted(piece.it.color, piece.it.hueShift)
+            readonly property real glow: piece.it.glow
 
             anchors.fill: parent
-            visible: element.it.enabled && element.it.behindTheWords === root.behindTheWords
-            opacity: element.it.opacity
+            visible: piece.it.enabled && piece.it.behindTheWords === root.behindTheWords
+            opacity: piece.it.opacity
 
             // --- a drawn line ----------------------------------------------
 
             Shape {
                 anchors.fill: parent
-                visible: element.it.type === "path"
+                visible: piece.it.type === "path"
 
                 // The glow is the same line drawn wider and fainter under
                 // it, which is what a light source looks like from here.
                 ShapePath {
-                    strokeColor: Qt.rgba(element.tint.r, element.tint.g, element.tint.b,
-                                         0.35 * element.glow)
-                    strokeWidth: Math.max(1, element.it.thickness * root.height * 4)
+                    strokeColor: Qt.rgba(piece.tint.r, piece.tint.g, piece.tint.b,
+                                         0.35 * piece.glow)
+                    strokeWidth: Math.max(1, piece.it.thickness * root.height * 4)
                     capStyle: ShapePath.RoundCap
                     joinStyle: ShapePath.RoundJoin
                     fillColor: "transparent"
 
                     PathPolyline {
-                        path: element.it.type === "path" && element.glow > 0.001
-                              ? element.drawn : []
+                        path: piece.it.type === "path" && piece.glow > 0.001
+                              ? piece.drawn : []
                     }
                 }
 
                 ShapePath {
-                    strokeColor: element.tint
-                    strokeWidth: Math.max(1, element.it.thickness * root.height)
+                    strokeColor: piece.tint
+                    strokeWidth: Math.max(1, piece.it.thickness * root.height)
                     capStyle: ShapePath.RoundCap
                     joinStyle: ShapePath.RoundJoin
 
-                    fillColor: element.it.filled
-                               ? Qt.rgba(element.tint.r, element.tint.g, element.tint.b, 0.35)
+                    fillColor: piece.it.filled
+                               ? Qt.rgba(piece.tint.r, piece.tint.g, piece.tint.b, 0.35)
                                : "transparent"
 
                     PathPolyline {
-                        path: element.it.type === "path" ? element.drawn : []
+                        path: piece.it.type === "path" ? piece.drawn : []
                     }
                 }
             }
 
             // The points as the screen has them, closed up if the path is.
             readonly property var drawn: {
-                const points = element.it.drawnPoints;
+                const points = piece.it.drawnPoints;
                 if (points === undefined) {
                     return [];
                 }
@@ -100,7 +104,7 @@ Item {
                                        points[index].y * root.height));
                 }
 
-                if (element.it.closed && made.length > 1) {
+                if (piece.it.closed && made.length > 1) {
                     made.push(made[0]);
                 }
 
@@ -112,96 +116,222 @@ Item {
             Rectangle {
                 id: body
 
-                visible: element.it.type === "circle" || element.it.type === "ring"
-                         || element.it.type === "rectangle"
+                visible: piece.it.type === "circle" || piece.it.type === "ring"
+                         || piece.it.type === "rectangle"
 
                 width: {
-                    if (element.it.type === "rectangle") {
-                        return element.it.width * root.width;
+                    if (piece.it.type === "rectangle") {
+                        return piece.it.width * root.width;
                     }
-                    return element.it.radius * 2 * root.height;
+                    return piece.it.radius * 2 * root.height;
                 }
                 height: {
-                    if (element.it.type === "rectangle") {
-                        return element.it.height * root.height;
+                    if (piece.it.type === "rectangle") {
+                        return piece.it.height * root.height;
                     }
-                    return element.it.radius * 2 * root.height;
+                    return piece.it.radius * 2 * root.height;
                 }
 
-                x: element.it.x * root.width - width / 2
-                y: element.it.y * root.height - height / 2
+                x: piece.it.x * root.width - width / 2
+                y: piece.it.y * root.height - height / 2
 
-                rotation: element.it.rotation
+                rotation: piece.it.rotation
                 transformOrigin: Item.Center
 
                 radius: {
-                    if (element.it.type === "rectangle") {
-                        return element.it.cornerRadius * Math.min(width, height);
+                    if (piece.it.type === "rectangle") {
+                        return piece.it.cornerRadius * Math.min(width, height);
                     }
                     return width / 2;
                 }
 
-                color: element.it.type === "ring" ? "transparent" : element.tint
-                border.width: element.it.type === "ring"
-                              ? Math.max(1, element.it.thickness * root.height) : 0
-                border.color: element.tint
+                color: piece.it.type === "ring" ? "transparent" : piece.tint
+                border.width: piece.it.type === "ring"
+                              ? Math.max(1, piece.it.thickness * root.height) : 0
+                border.color: piece.tint
             }
 
             // The same shape, larger and fainter, which is a glow at the
             // cost of one more rectangle.
             Rectangle {
-                visible: body.visible && element.glow > 0.001
+                visible: body.visible && piece.glow > 0.001
                 z: -1
 
-                width: body.width + root.height * 0.03 * element.glow
-                height: body.height + root.height * 0.03 * element.glow
-                x: element.it.x * root.width - width / 2
-                y: element.it.y * root.height - height / 2
+                width: body.width + root.height * 0.03 * piece.glow
+                height: body.height + root.height * 0.03 * piece.glow
+                x: piece.it.x * root.width - width / 2
+                y: piece.it.y * root.height - height / 2
 
                 rotation: body.rotation
                 transformOrigin: Item.Center
-                radius: element.it.type === "rectangle" ? body.radius : width / 2
+                radius: piece.it.type === "rectangle" ? body.radius : width / 2
 
-                color: Qt.rgba(element.tint.r, element.tint.g, element.tint.b,
-                               0.3 * element.glow)
+                color: Qt.rgba(piece.tint.r, piece.tint.g, piece.tint.b,
+                               0.3 * piece.glow)
             }
 
             // --- strings ----------------------------------------------------
 
             LyricStrings {
-                visible: element.it.type === "strings"
+                id: played
 
-                width: element.it.width * root.width
+                // Every block is built for every element, so each one reads
+                // only what its own kind has: a property another kind has
+                // not got is undefined, and undefined is a warning a frame.
+                readonly property bool here: piece.it.type === "strings"
+
+                visible: played.here
+
+                width: played.here ? piece.it.width * root.width : 0
                 height: root.height
-                x: element.it.x * root.width - width / 2
-                y: element.it.y * root.height - height / 2
+                x: piece.it.x * root.width - width / 2
+                y: piece.it.y * root.height - height / 2
 
-                rotation: element.it.rotation
+                rotation: piece.it.rotation
                 transformOrigin: Item.Center
 
-                strings: element.it.type === "strings" ? element.it.strings : []
-                gap: element.it.gap
-                thicknessPx: element.it.thicknessPx
-                glowWidthPx: element.it.glowWidthPx
-                glow: element.glow
+                strings: played.here ? piece.it.strings : []
+                gap: played.here ? piece.it.gap : 0
+                thicknessPx: played.here ? piece.it.thicknessPx : 1
+                glowWidthPx: played.here ? piece.it.glowWidthPx : 0
+                glow: piece.glow
                 screenHeight: root.height
+            }
+
+            // --- a record ---------------------------------------------------
+
+            Item {
+                id: turntable
+
+                readonly property bool here: piece.it.type === "record"
+                readonly property real side: turntable.here ? piece.it.size * root.height : 0
+
+                visible: turntable.here
+                width: turntable.side
+                height: turntable.side
+
+                x: piece.it.x * root.width - width / 2
+                y: piece.it.y * root.height - height / 2
+
+                // What is under it. Drawn as a circle rather than a blur so
+                // that it is one more shape rather than a pass over the
+                // whole screen every frame.
+                Rectangle {
+                    anchors.centerIn: parent
+
+                    width: parent.width * 1.04
+                    height: parent.height * 1.04
+                    radius: width / 2
+
+                    color: Qt.rgba(0, 0, 0, 0.35)
+                    visible: parent.visible
+                    z: -1
+                }
+
+                VinylRecord {
+                    id: disc
+
+                    anchors.fill: parent
+
+                    // The only thing that turns. Everything drawn over it
+                    // stays where it is, which is what makes it read as a
+                    // record under a light rather than a picture being spun.
+                    rotation: turntable.here ? piece.it.angle : 0
+                    transformOrigin: Item.Center
+
+                    discColor: piece.tint
+                    labelColor: turntable.here ? piece.it.labelColor : "transparent"
+                }
+
+                // The light across it, which does not turn. Two soft bands
+                // rather than a highlight: a record picks up whatever is
+                // above it in two long reflections.
+                Shape {
+                    anchors.fill: parent
+                    preferredRendererType: Shape.CurveRenderer
+                    opacity: 0.5
+
+                    ShapePath {
+                        strokeWidth: -1
+                        fillGradient: LinearGradient {
+                            x1: 0
+                            y1: 0
+                            x2: turntable.width
+                            y2: turntable.height
+
+                            GradientStop { position: 0.0; color: "#00ffffff" }
+                            GradientStop { position: 0.30; color: "#2effffff" }
+                            GradientStop { position: 0.44; color: "#06ffffff" }
+                            GradientStop { position: 0.62; color: "#1cffffff" }
+                            GradientStop { position: 0.80; color: "#04ffffff" }
+                            GradientStop { position: 1.0; color: "#00ffffff" }
+                        }
+
+                        PathAngleArc {
+                            centerX: turntable.width / 2
+                            centerY: turntable.height / 2
+                            radiusX: turntable.width / 2
+                            radiusY: turntable.height / 2
+                            startAngle: 0
+                            sweepAngle: 360
+                        }
+                    }
+                }
+
+                // The needle, which rests further in the longer the record
+                // has been playing. Off unless somebody asks for it.
+                Item {
+                    visible: turntable.here && piece.it.showTonearm === true
+
+                    width: parent.width
+                    height: parent.height
+
+                    Rectangle {
+                        id: pivot
+
+                        x: parent.width * 0.96
+                        y: parent.height * 0.08
+                        width: parent.width * 0.07
+                        height: width
+                        radius: width / 2
+
+                        color: Qt.rgba(1, 1, 1, 0.22)
+                    }
+
+                    Rectangle {
+                        width: parent.width * 0.52
+                        height: Math.max(2, parent.width * 0.012)
+                        radius: height / 2
+
+                        x: pivot.x + pivot.width / 2 - width
+                        y: pivot.y + pivot.height / 2 - height / 2
+
+                        // Swung in while it is playing and lifted off again
+                        // when it stops, which is the one thing the needle
+                        // has to do.
+                        rotation: turntable.here ? 28 - 10 * piece.it.spin : 28
+                        transformOrigin: Item.Right
+
+                        color: Qt.rgba(1, 1, 1, 0.3)
+                    }
+                }
             }
 
             // --- a picture --------------------------------------------------
 
             Image {
-                visible: element.it.type === "image" && source.toString() !== ""
+                visible: piece.it.type === "image" && source.toString() !== ""
 
-                width: element.it.width * root.width
-                height: element.it.height * root.height
-                x: element.it.x * root.width - width / 2
-                y: element.it.y * root.height - height / 2
+                width: piece.it.width * root.width
+                height: piece.it.height * root.height
+                x: piece.it.x * root.width - width / 2
+                y: piece.it.y * root.height - height / 2
 
-                rotation: element.it.rotation
+                rotation: piece.it.rotation
                 transformOrigin: Item.Center
 
-                source: element.it.type === "image" && element.it.source !== ""
-                        ? "file:///" + element.it.source : ""
+                source: piece.it.type === "image" && piece.it.source !== ""
+                        ? "file:///" + piece.it.source : ""
                 fillMode: Image.PreserveAspectFit
                 asynchronous: true
                 smooth: true

@@ -462,6 +462,50 @@ void appendCommon(LayerSchema& layer) {
     return layer;
 }
 
+// A property every element has, starting somewhere else on this one. A
+// record is black vinyl whatever colour a shape starts as.
+void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
+    for (PropertySpec& spec : layer.properties) {
+        if (spec.key == QString::fromUtf8(key)) {
+            spec.defaultValue = value;
+            return;
+        }
+    }
+}
+
+// A record on a turntable, turning while something is playing.
+//
+// One element rather than a disc, a label and a needle: they are one thing,
+// they are moved together and the size of them is a setting like any other.
+[[nodiscard]] LayerSchema recordLayer() {
+    LayerSchema layer;
+    layer.type = QString::fromUtf8(kRecordType);
+    layer.label = QStringLiteral("Record");
+    layer.properties = {
+        // Across the screen's height, which is what keeps a record the same
+        // size on any monitor.
+        real("size", "Size", kGroupShape, 0.42, 0.05, 1.2, 0.005),
+
+        // Slower than a real turntable on purpose: this is something to
+        // have on a desktop all day, not something to watch.
+        real("turnsPerMinute", "Spin speed", kGroupAnimation, 24.0, 2.0, 100.0, 0.5),
+
+        // The paper in the middle, when there is no album art to put there.
+        color("labelColor", "Label", kGroupColors, "#b9a07c"),
+
+        boolean("showTonearm", "Tonearm", kGroupShape, false),
+    };
+
+    appendCommon(layer);
+
+    // Vinyl, and all of it: a record you can see the wallpaper through is
+    // not a record.
+    startsAt(layer, "color", QStringLiteral("#131318"));
+    startsAt(layer, "opacity", 1.0);
+
+    return layer;
+}
+
 [[nodiscard]] StyleSchema buildSchema() {
     StyleSchema schema;
 
@@ -485,6 +529,7 @@ void appendCommon(LayerSchema& layer) {
     schema.addLayer(pathLayer());
     schema.addLayer(imageLayer());
     schema.addLayer(stringsLayer());
+    schema.addLayer(recordLayer());
 
     return schema;
 }

@@ -1,0 +1,47 @@
+{
+    "schemaVersion": 1,
+    "name": "Vinyl",
+    "layers": [
+        {
+            "id": "background",
+            "type": "background",
+            "enabled": true,
+            "properties": {
+                "dimOpacity": 0.5,
+                "dimPadPx": 44
+            }
+        },
+        {
+            "id": "lyrics",
+            "type": "lyrics",
+            "enabled": true,
+            "properties": {
+                "anchor": "center",
+                "offsetY": 0.22,
+                "fontSizePx": 30,
+                "linesAbove": 1,
+                "linesBelow": 2,
+                "widthFraction": 0.5,
+                "textAlignment": "center",
+                "textEffect": "shadow",
+                "lyricStyle": "fade"
+            }
+        },
+        {
+            "id": "record",
+            "type": "record",
+            "enabled": true,
+            "name": "Record",
+            "properties": {
+                "x": 0.5,
+                "y": 0.34,
+                "size": 0.42,
+                "turnsPerMinute": 24.0,
+                "color": "#131318",
+                "labelColor": "#b9a07c",
+                "opacity": 0.96,
+                "showTonearm": false
+            }
+        }
+    ]
+}

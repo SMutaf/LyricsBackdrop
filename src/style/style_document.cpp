@@ -264,6 +264,13 @@ bool StyleDocument::followsTheMusic() const {
     });
 }
 
+bool StyleDocument::movesWithPlayback() const {
+    const QString record = QString::fromUtf8(kRecordType);
+    return std::any_of(m_layers.cbegin(), m_layers.cend(), [&record](const StyleLayer& layer) {
+        return layer.enabled && layer.type == record;
+    });
+}
+
 QList<Reaction> StyleDocument::reactions(const QString& layerId) const {
     const StyleLayer* layer = findLayer(layerId);
     return layer == nullptr ? QList<Reaction>{} : layer->reactions;

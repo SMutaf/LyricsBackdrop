@@ -190,6 +190,14 @@ box. Lyrics with no timestamps fall back to the list, because every other
 style needs to know when each word is sung and a file without timestamps
 cannot say.
 
+**Vinyl** is a theme built around a record: black vinyl with fine grooves, a
+paper label and the light lying across it while the record turns underneath.
+It winds up over about a second when a song starts and runs down to a stop
+when it is paused, the way a turntable does, and it turns while a song is
+playing whether or not anything is listening to the speakers. The size, the
+speed, the label colour and whether there is a tonearm are settings; the
+record itself is an element anybody can add to a scene of their own.
+
 **Themes**, at the top of the same list, is a set of looks to start from. Each
 card is the real view drawing that theme over your own wallpaper, so what a
 card shows is what picking it does, and picking one is a single undo away.

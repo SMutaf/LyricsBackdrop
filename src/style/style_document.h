@@ -89,6 +89,11 @@ public:
     // draws the scene can never disagree about it.
     [[nodiscard]] bool followsTheMusic() const;
 
+    // True when anything in this scene moves with the playing rather than
+    // with the sound: a record turns while a song is playing whether or not
+    // anybody is listening to the speakers.
+    [[nodiscard]] bool movesWithPlayback() const;
+
     [[nodiscard]] QList<Reaction> reactions(const QString& layerId) const;
     bool setReactions(const QString& layerId, const QList<Reaction>& reactions);
     bool addReaction(const QString& layerId, const Reaction& reaction);

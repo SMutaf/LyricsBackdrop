@@ -3,6 +3,8 @@
 #include "core/i_rhythm_source.h"
 #include "style/plucked_strings.h"
 #include "style/reaction_engine.h"
+#include "style/scene_element_model.h"
+#include "style/spinning_record.h"
 #include "style/style_document.h"
 
 #include <QElapsedTimer>
@@ -44,7 +46,12 @@ class StyleModel : public QObject {
 
     // Everything drawn, in the order it is drawn, as the music has it this
     // instant. A path's points arrive already waved.
+    //
+    // The list is for C++ and for tests. What draws the scene uses the model
+    // beside it, because a list handed over sixty times a second is a list
+    // the view rebuilds sixty times a second.
     Q_PROPERTY(QVariantList elements READ elements NOTIFY elementsChanged)
+    Q_PROPERTY(QAbstractItemModel* scene READ scene CONSTANT)
 
     // True while anything in this scene follows the music.
     Q_PROPERTY(bool reacting READ isReacting NOTIFY changed)
@@ -52,6 +59,11 @@ class StyleModel : public QObject {
     // True while that is actually happening: something is bound to the
     // music and the music is playing.
     Q_PROPERTY(bool moving READ isMoving NOTIFY movingChanged)
+
+    // Whether a song is playing, which is a different question from whether
+    // anybody is listening to the speakers: a record turns while a song
+    // plays, whatever is coming out of them.
+    Q_PROPERTY(bool playing READ isPlaying WRITE setPlaying NOTIFY playingChanged)
 
 public:
     explicit StyleModel(QObject* parent = nullptr);
@@ -74,8 +86,12 @@ public:
     [[nodiscard]] QVariantMap lyrics() const;
     [[nodiscard]] QVariantMap background() const;
     [[nodiscard]] QVariantList elements() const;
+    [[nodiscard]] QAbstractItemModel* scene();
 
     [[nodiscard]] bool isReacting() const;
+
+    [[nodiscard]] bool isPlaying() const;
+    void setPlaying(bool playing);
 
     // True while every string in the scene is straight, which is what says
     // a scene the music has left has finished settling.
@@ -100,12 +116,15 @@ signals:
     void changed();
     void elementsChanged();
     void movingChanged();
+    void playingChanged();
 
 private:
     void step(int elapsedMs);
     void rebuild();
     void configureStrings();
     void advanceStrings(const core::RhythmFrame& frame, bool active, int elapsedMs);
+    void advanceRecords(int elapsedMs);
+    [[nodiscard]] bool areRecordsAtRest() const;
     [[nodiscard]] QVariantList stateOfStrings(const QString& layerId,
                                               const QVariantMap& values) const;
     void considerTicking();
@@ -119,6 +138,7 @@ private:
     // Drawn ahead of anything being asked for it, because it is asked for
     // sixty times a second and read by every element on screen.
     QVariantList m_elements;
+    SceneElementModel m_scene;
 
     // True when the words or the backdrop themselves follow the music,
     // which is the only case where the whole view has to be told that
@@ -128,6 +148,12 @@ private:
     // One set of strings per element that has them, kept between frames
     // because a ringing string is a thing with a memory.
     QHash<QString, PluckedStrings> m_strings;
+
+    // One per record in the scene, kept between frames because a record
+    // that is slowing down is a thing with a memory.
+    QHash<QString, SpinningRecord> m_records;
+
+    bool m_playing = false;
 
     // Only used while nothing else is advancing the scene. Something that
     // draws frames does it better, so the timer gives way to it.

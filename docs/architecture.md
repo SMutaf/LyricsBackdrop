@@ -436,6 +436,43 @@ class in the style module with no clock, no Qt object and no idea what a
 pixel is. It is moved on by whoever is drawing it, by however long has
 passed, and asked what shape it is in.
 
+### The scene is rows, not a list
+
+Everything drawn arrives from the model as data, and while anything in the
+scene moves that data is handed over sixty times a second. As a plain list
+that is a new list every frame, and a view handed a new list throws away
+everything it built and builds it again — every shape, every picture, every
+record — for a frame in which one number changed.
+
+So the scene is a model with a row per element. The same elements in the same
+order is a change of values and nothing more, and the view keeps what it
+built; anything else is a different scene and is built again. The list is
+still there for C++ and for tests, where a snapshot is exactly what is wanted.
+
+### A record is painted once and turned by the graphics card
+
+A record is the same picture at every angle, so painting it again as it turns
+would be the same work sixty times a second for something nobody could tell
+apart. It is painted once — the vinyl, a few hundred grooves, the paper label
+and the hole — into a texture, and after that only the angle changes.
+
+What does not turn with it is drawn over it: the light lying across the disc,
+and the needle. That is the whole trick of it. A highlight that turned with
+the record would read as a picture being spun; one that stays still reads as a
+record under a lamp.
+
+The turning itself is a speed rather than an angle. The speed rises towards
+full while a song is playing and falls back to nothing when it stops, each
+over about a second, and the angle is what the speed has added up to. That is
+also what says when to stop drawing: a record at a standstill needs no frames.
+
+Which leads to a second question the scene has to ask. Something bound to the
+music moves while the music is *heard*; a record turns while a song is
+*playing*, whatever is coming out of the speakers. They are different
+questions with different answers — a record turns on a machine with no audio
+capture at all — so the document answers both, and the clock runs while either
+is true.
+
 ### A line a pixel and a half wide is made of triangles
 
 A string is drawn as geometry handed to the graphics card rather than as a

@@ -228,7 +228,7 @@ Item {
     SceneElements {
         anchors.fill: parent
 
-        elements: root.style.elements
+        scene: root.style.scene
         behindTheWords: true
     }
 
@@ -276,7 +276,7 @@ Item {
     SceneElements {
         anchors.fill: parent
 
-        elements: root.style.elements
+        scene: root.style.scene
         behindTheWords: false
     }
 

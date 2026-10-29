@@ -39,6 +39,12 @@ lw_add_test(tst_reaction_engine
     LIBS lw::core lw::style
 )
 
+# A record that winds up and runs down. All numbers, so it runs anywhere.
+lw_add_test(tst_spinning_record
+    SOURCES tst_spinning_record.cpp
+    LIBS lw::style
+)
+
 # A string held at both ends, and what a jump in a band does to it. All
 # numbers, so it runs anywhere.
 lw_add_test(tst_plucked_strings

@@ -1,5 +1,6 @@
 #include "view/qml_types.h"
 
+#include "view/record_item.h"
 #include "view/strings_item.h"
 
 #include <QtQml>
@@ -15,6 +16,7 @@ constexpr const char* kModule = "lw.view";
 
 void registerQmlTypes() {
     qmlRegisterType<StringsItem>(kModule, 1, 0, "LyricStrings");
+    qmlRegisterType<RecordItem>(kModule, 1, 0, "VinylRecord");
 }
 
 }  // namespace lw::view

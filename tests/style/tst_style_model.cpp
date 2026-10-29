@@ -3,6 +3,7 @@
 #include "style/style_document.h"
 #include "style/style_model.h"
 
+#include <QAbstractItemModel>
 #include <QColor>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -67,6 +68,9 @@ private slots:
     void standsStillWithNothingBoundToTheMusic();
     void followsTheMusicWithStringsInTheSceneAndNoReactions();
     void saysWhatEachStringIsDoing();
+    void keepsTheSameRowsWhileOnlyTheNumbersChange();
+    void turnsARecordWhileSomethingIsPlaying();
+    void letsARecordRunDownRatherThanStoppingIt();
     void offersTheTwoLayersTheViewDrawsOnTheirOwn();
     void saysWhetherALayerIsOn();
     void coloursArriveAsColours();
@@ -209,6 +213,101 @@ void TestStyleModel::saysWhatEachStringIsDoing() {
     }
 
     QVERIFY2(ringing, "the music plucked nothing");
+}
+
+void TestStyleModel::keepsTheSameRowsWhileOnlyTheNumbersChange() {
+    StyleDocument scene = StyleDocument::defaults();
+    QVERIFY(!scene.addElement(QString::fromUtf8(lw::style::kRecordType)).isEmpty());
+
+    StyleModel model;
+    model.setDocument(scene);
+    model.setPlaying(true);
+
+    QAbstractItemModel* rows = model.scene();
+    QVERIFY(rows != nullptr);
+    QCOMPARE(rows->rowCount(), 1);
+
+    QSignalSpy reset(rows, &QAbstractItemModel::modelReset);
+    QSignalSpy changed(rows, &QAbstractItemModel::dataChanged);
+
+    for (int frame = 0; frame < 30; ++frame) {
+        model.advance(16);
+    }
+
+    // A scene that moves is handed over on every frame. The rows are the
+    // same rows, so whoever is drawing them keeps what it built instead of
+    // building a record from scratch sixty times a second.
+    QCOMPARE(reset.count(), 0);
+    QVERIFY2(changed.count() >= 20, qPrintable(QString::number(changed.count())));
+
+    // A different scene is a different scene.
+    QVERIFY(!scene.addElement(QString::fromUtf8(lw::style::kCircleType)).isEmpty());
+    model.setDocument(scene);
+
+    QCOMPARE(rows->rowCount(), 2);
+    QCOMPARE(reset.count(), 1);
+}
+
+void TestStyleModel::turnsARecordWhileSomethingIsPlaying() {
+    StyleDocument scene = StyleDocument::defaults();
+    const QString id = scene.addElement(QString::fromUtf8(lw::style::kRecordType));
+    QVERIFY(!id.isEmpty());
+
+    StyleModel model;
+    model.setDocument(scene);
+
+    // Nothing is playing, so nothing turns, and there is no clock for it.
+    QVERIFY(!model.isMoving());
+
+    model.setPlaying(true);
+    QVERIFY(model.isMoving());
+
+    for (int frame = 0; frame < 120; ++frame) {
+        model.advance(16);
+    }
+
+    QVariantMap record;
+    for (const QVariant& entry : model.elements()) {
+        const QVariantMap element = entry.toMap();
+        if (element.value(QStringLiteral("type")).toString() ==
+            QString::fromUtf8(lw::style::kRecordType)) {
+            record = element;
+        }
+    }
+
+    // Where it has turned to and how fast it is going, which is what the
+    // drawing needs. Nothing about the music: no source was ever set.
+    QVERIFY2(record.value(QStringLiteral("angle")).toReal() > 0.0,
+             qPrintable(QString::number(record.value(QStringLiteral("angle")).toReal())));
+    QVERIFY(record.value(QStringLiteral("spin")).toReal() > 0.5);
+}
+
+void TestStyleModel::letsARecordRunDownRatherThanStoppingIt() {
+    StyleDocument scene = StyleDocument::defaults();
+    QVERIFY(!scene.addElement(QString::fromUtf8(lw::style::kRecordType)).isEmpty());
+
+    StyleModel model;
+    model.setDocument(scene);
+    model.setPlaying(true);
+
+    for (int frame = 0; frame < 200; ++frame) {
+        model.advance(16);
+    }
+
+    model.setPlaying(false);
+
+    // Still moving: a record that stopped dead when the song was paused
+    // would be a picture being switched off.
+    QVERIFY(model.isMoving());
+
+    int frames = 0;
+    while (model.isMoving() && frames < 2000) {
+        model.advance(16);
+        ++frames;
+    }
+
+    QVERIFY2(!model.isMoving(), "the record never came to a stop");
+    QVERIFY2(frames > 20, qPrintable(QString::number(frames)));
 }
 
 void TestStyleModel::offersTheTwoLayersTheViewDrawsOnTheirOwn() {

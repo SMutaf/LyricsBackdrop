@@ -25,3 +25,10 @@ lw_add_test(tst_lyric_styles
     SOURCES tst_lyric_styles.cpp
     LIBS Qt6::Quick lw::core lw::state lw::style lw::view
 )
+
+# The record: that it is there, the size it was asked for, and that it turns
+# while something is playing and stops when nothing is.
+lw_add_test(tst_record_view
+    SOURCES tst_record_view.cpp
+    LIBS Qt6::Quick lw::core lw::state lw::style lw::view
+)

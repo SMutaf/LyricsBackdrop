@@ -94,6 +94,19 @@ void StyleModel::configureStrings() {
             m_strings.remove(id);
         }
     }
+
+    QStringList turning;
+    for (const StyleLayer& layer : m_document.layers()) {
+        if (layer.type == QString::fromUtf8(kRecordType)) {
+            turning.append(layer.id);
+        }
+    }
+
+    for (const QString& id : m_records.keys()) {
+        if (!turning.contains(id)) {
+            m_records.remove(id);
+        }
+    }
 }
 
 StyleModel::StyleModel(QObject* parent) : QObject(parent), m_document(StyleDocument::defaults()) {
@@ -196,6 +209,10 @@ QVariantList StyleModel::elements() const {
     return m_elements;
 }
 
+QAbstractItemModel* StyleModel::scene() {
+    return &m_scene;
+}
+
 bool StyleModel::isReacting() const {
     return m_document.followsTheMusic();
 }
@@ -208,6 +225,21 @@ bool StyleModel::areStringsAtRest() const {
     }
 
     return true;
+}
+
+bool StyleModel::isPlaying() const {
+    return m_playing;
+}
+
+void StyleModel::setPlaying(bool playing) {
+    if (m_playing == playing) {
+        return;
+    }
+
+    m_playing = playing;
+    emit playingChanged();
+
+    considerTicking();
 }
 
 bool StyleModel::isMoving() const {
@@ -250,6 +282,7 @@ void StyleModel::step(int elapsedMs) {
 
     m_engine.advance(frame, listening, taken);
     advanceStrings(frame, listening, taken);
+    advanceRecords(taken);
 
     // The scene's own clock, which is what carries a wave along a path. It
     // stands still when the scene does.
@@ -272,7 +305,15 @@ void StyleModel::considerTicking() {
 
     // Kept running while something is still letting go, so a scene settles
     // instead of freezing where the music left it.
-    const bool wanted = isReacting() && (listening || !m_engine.atRest() || !areStringsAtRest());
+    //
+    // Two reasons for a scene to move, and they are different questions.
+    // Something bound to the music moves while the music is heard; a record
+    // turns while a song is playing, whatever is coming out of the speakers.
+    const bool followsMusic =
+        isReacting() && (listening || !m_engine.atRest() || !areStringsAtRest());
+    const bool turning = m_document.movesWithPlayback() && (m_playing || !areRecordsAtRest());
+
+    const bool wanted = followsMusic || turning;
 
     // The timer is the fallback for a scene nobody is drawing frame by
     // frame. Where something is, this is only the record of whether the
@@ -312,6 +353,32 @@ void StyleModel::advanceStrings(const core::RhythmFrame& frame, bool active, int
         strings.configure(settingsFrom(m_engine.resolved(layer.id)));
         strings.advance(frame, active, elapsedMs);
     }
+}
+
+void StyleModel::advanceRecords(int elapsedMs) {
+    for (const StyleLayer& layer : m_document.layers()) {
+        if (layer.type != QString::fromUtf8(kRecordType)) {
+            continue;
+        }
+
+        SpinSettings settings;
+        settings.turnsPerMinute =
+            m_engine.resolved(layer.id).value(QStringLiteral("turnsPerMinute")).toReal();
+
+        SpinningRecord& record = m_records[layer.id];
+        record.configure(settings);
+        record.advance(m_playing && layer.enabled, elapsedMs);
+    }
+}
+
+bool StyleModel::areRecordsAtRest() const {
+    for (const SpinningRecord& record : m_records) {
+        if (!record.isAtRest()) {
+            return false;
+        }
+    }
+
+    return true;
 }
 
 QVariantList StyleModel::stateOfStrings(const QString& layerId, const QVariantMap& values) const {
@@ -393,6 +460,18 @@ void StyleModel::rebuild() {
             element.insert(QStringLiteral("drawnPoints"), drawnPoints);
         }
 
+        if (layer.type == QString::fromUtf8(kRecordType)) {
+            const auto found = m_records.constFind(layer.id);
+
+            // Where it has turned to and how fast it is going, which is all
+            // the drawing needs: a record is the same picture at every
+            // angle.
+            element.insert(QStringLiteral("angle"),
+                           found == m_records.constEnd() ? 0.0 : found.value().angleDegrees());
+            element.insert(QStringLiteral("spin"),
+                           found == m_records.constEnd() ? 0.0 : found.value().speed());
+        }
+
         if (layer.type == QString::fromUtf8(kStringsType)) {
             // What each string is carrying, for whoever draws the curve.
             // The curve itself is not worked out here: it is thousands of
@@ -405,6 +484,11 @@ void StyleModel::rebuild() {
     }
 
     m_elements = drawn;
+
+    // And the same thing as rows, which is what the view draws from: the
+    // same scene with different numbers in it leaves everything it built
+    // where it is.
+    m_scene.setElements(m_elements);
 }
 
 }  // namespace lw::style

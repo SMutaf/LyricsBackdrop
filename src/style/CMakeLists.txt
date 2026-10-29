@@ -14,6 +14,10 @@ lw_add_module(style
         path_points.cpp
         plucked_strings.h
         plucked_strings.cpp
+        spinning_record.h
+        spinning_record.cpp
+        scene_element_model.h
+        scene_element_model.cpp
         reaction.h
         reaction.cpp
         reaction_engine.h

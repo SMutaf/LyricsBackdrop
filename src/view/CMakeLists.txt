@@ -7,6 +7,8 @@ lw_add_module(view
         lyrics_view_model.cpp
         strings_item.h
         strings_item.cpp
+        record_item.h
+        record_item.cpp
         qml_types.h
         qml_types.cpp
     PUBLIC_LIBS
@@ -60,4 +62,5 @@ qt_add_resources(lw_view "lw_view_themes"
         "${PROJECT_SOURCE_DIR}/themes/spotlight.json"
         "${PROJECT_SOURCE_DIR}/themes/poster.json"
         "${PROJECT_SOURCE_DIR}/themes/three-lines.json"
+        "${PROJECT_SOURCE_DIR}/themes/vinyl.json"
 )

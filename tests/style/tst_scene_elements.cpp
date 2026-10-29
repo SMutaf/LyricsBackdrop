@@ -66,6 +66,7 @@ private slots:
     void saysAReactionFollowsTheMusic();
     void saysStringsFollowTheMusicOnTheirOwn();
     void saysStringsNobodyHasOnFollowNothing();
+    void saysARecordMovesWithThePlayingRatherThanWithTheSound();
 
     void writesAPathAsSomethingLegible();
     void readsBackWhatItWrote();
@@ -87,6 +88,7 @@ void TestSceneElements::offersEveryKindOfElement_data() {
     QTest::newRow("path") << QString::fromUtf8(lw::style::kPathType);
     QTest::newRow("image") << QString::fromUtf8(lw::style::kImageType);
     QTest::newRow("strings") << QString::fromUtf8(lw::style::kStringsType);
+    QTest::newRow("record") << QString::fromUtf8(lw::style::kRecordType);
     QTest::newRow("lyrics") << QString::fromUtf8(lw::style::kLyricsLayerId);
     QTest::newRow("background") << QString::fromUtf8(lw::style::kBackgroundLayerId);
 }
@@ -357,6 +359,22 @@ void TestSceneElements::saysStringsNobodyHasOnFollowNothing() {
     // Switched off is switched off: nothing is drawn, so nothing has to be
     // listened to.
     QVERIFY(!scene.followsTheMusic());
+}
+
+void TestSceneElements::saysARecordMovesWithThePlayingRatherThanWithTheSound() {
+    StyleDocument scene = StyleDocument::defaults();
+    const QString id = scene.addElement(QString::fromUtf8(lw::style::kRecordType));
+    QVERIFY(!id.isEmpty());
+
+    // A record turns while a song is playing, whatever is coming out of the
+    // speakers, so it is not a reason to open an audio device.
+    QVERIFY(scene.movesWithPlayback());
+    QVERIFY(!scene.followsTheMusic());
+
+    QVERIFY(scene.setLayerEnabled(id, false));
+    QVERIFY(!scene.movesWithPlayback());
+
+    QVERIFY(!StyleDocument::defaults().movesWithPlayback());
 }
 
 void TestSceneElements::writesAPathAsSomethingLegible() {
