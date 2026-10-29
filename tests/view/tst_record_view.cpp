@@ -7,6 +7,8 @@
 #include "view/lyrics_view_model.h"
 #include "view/qml_types.h"
 
+#include <QColor>
+#include <QDir>
 #include <QImage>
 #include <QList>
 #include <QObject>
@@ -63,10 +65,14 @@ private slots:
     void turnsWhileSomethingIsPlaying();
     void comesToAStopWhenNothingIs();
     void drawsNoRecordWhenTheSceneHasNone();
+    void putsTheAlbumArtOnTheLabel();
+    void leavesThePaperLabelWhenThereIsNoArt();
 
 private:
     void show(const StyleDocument& document, bool playing);
     [[nodiscard]] QQuickItem* record() const;
+    [[nodiscard]] QColor labelColour();
+    [[nodiscard]] QString someArtwork();
 
     std::unique_ptr<lw::state::LyricsStatePublisher> m_publisher;
     std::unique_ptr<lw::state::InProcessStateSource> m_source;
@@ -173,6 +179,70 @@ void TestRecordView::comesToAStopWhenNothingIs() {
     const qreal stoppedAt = disc->rotation();
     QTest::qWait(300);
     QCOMPARE(disc->rotation(), stoppedAt);
+}
+
+// A picture of its own making, so that nothing here is anybody's cover.
+QString TestRecordView::someArtwork() {
+    const QString where = QDir(QDir::tempPath()).filePath(QStringLiteral("lw-test-artwork.png"));
+
+    QImage made(64, 64, QImage::Format_RGB32);
+    made.fill(QColor(0x30, 0x70, 0xb0));
+
+    return made.save(where) ? where : QString{};
+}
+
+// The colour in the middle of the label, which is what says whether the
+// album art reached it.
+QColor TestRecordView::labelColour() {
+    const QImage drawn = m_view->grabWindow();
+    if (drawn.isNull()) {
+        return {};
+    }
+
+    QQuickItem* disc = record();
+    if (disc == nullptr) {
+        return {};
+    }
+
+    const QPointF middle = disc->mapToScene(QPointF(disc->width() / 2, disc->height() / 2));
+    return drawn.pixelColor(static_cast<int>(middle.x()),
+                            static_cast<int>(middle.y() - disc->height() * 0.12));
+}
+
+void TestRecordView::putsTheAlbumArtOnTheLabel() {
+    const QString artwork = someArtwork();
+    QVERIFY(!artwork.isEmpty());
+
+    StyleDocument document = StyleDocument::defaults();
+    QVERIFY(!document.addElement(QString::fromUtf8(lw::style::kRecordType)).isEmpty());
+
+    m_publisher->setArtworkPath(artwork);
+    show(document, true);
+
+    QQuickItem* disc = record();
+    QVERIFY(disc != nullptr);
+    QCOMPARE(disc->property("artwork").toUrl(), QUrl::fromLocalFile(artwork));
+
+    // The picture itself, on the label: it is painted into the record, so
+    // it turns with it and needs no shader to be cut to a circle.
+    QColor shown;
+    QTRY_VERIFY_WITH_TIMEOUT((shown = labelColour()).blue() > shown.red() + 40, 3000);
+    QVERIFY2(shown.blue() > 120, qPrintable(shown.name()));
+}
+
+void TestRecordView::leavesThePaperLabelWhenThereIsNoArt() {
+    StyleDocument document = StyleDocument::defaults();
+    QVERIFY(!document.addElement(QString::fromUtf8(lw::style::kRecordType)).isEmpty());
+
+    show(document, true);
+
+    // Nothing was published, so there is nothing to put on the label and
+    // the paper the record was painted with is what shows.
+    QVERIFY(record() != nullptr);
+    QVERIFY(record()->property("artwork").toUrl().isEmpty());
+
+    const QColor paper = labelColour();
+    QVERIFY2(paper.red() > paper.blue(), qPrintable(paper.name()));
 }
 
 void TestRecordView::drawsNoRecordWhenTheSceneHasNone() {

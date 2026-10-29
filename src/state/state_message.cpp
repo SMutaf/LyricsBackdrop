@@ -28,6 +28,7 @@ const QHash<MessageType, QString>& typeNames() {
         {MessageType::Status, QStringLiteral("status")},
         {MessageType::Style, QStringLiteral("style")},
         {MessageType::Accent, QStringLiteral("accent")},
+        {MessageType::Artwork, QStringLiteral("artwork")},
         {MessageType::Visibility, QStringLiteral("visibility")},
         {MessageType::DesktopVisibility, QStringLiteral("desktopVisibility")},
     };
@@ -185,6 +186,7 @@ QJsonObject stateToJson(const LyricsState& state) {
     object.insert(QStringLiteral("statusTags"), tagsToJson(state.statusTags));
     object.insert(QStringLiteral("style"), state.style);
     object.insert(QStringLiteral("accentColor"), state.accentColor);
+    object.insert(QStringLiteral("artworkPath"), state.artworkPath);
     object.insert(QStringLiteral("lyricsVisible"), state.lyricsVisible);
     object.insert(QStringLiteral("desktopVisible"), state.desktopVisible);
     return object;
@@ -202,6 +204,7 @@ LyricsState stateFromJson(const QJsonObject& object) {
     state.statusTags = tagsFromJson(object.value(QStringLiteral("statusTags")).toArray());
     state.style = object.value(QStringLiteral("style")).toObject();
     state.accentColor = object.value(QStringLiteral("accentColor")).toString();
+    state.artworkPath = object.value(QStringLiteral("artworkPath")).toString();
     state.lyricsVisible = object.value(QStringLiteral("lyricsVisible")).toBool(true);
 
     // Absent means visible, so a reader built before this field existed is
@@ -255,6 +258,10 @@ Message messageForField(StateField field, const LyricsState& state) {
         message.type = MessageType::Accent;
         message.data.insert(QStringLiteral("color"), state.accentColor);
         break;
+    case StateField::Artwork:
+        message.type = MessageType::Artwork;
+        message.data.insert(QStringLiteral("path"), state.artworkPath);
+        break;
     case StateField::Visibility:
         message.type = MessageType::Visibility;
         message.data.insert(QStringLiteral("visible"), state.lyricsVisible);
@@ -293,6 +300,9 @@ bool fieldForMessage(MessageType type, StateField& field) {
         return true;
     case MessageType::Accent:
         field = StateField::Accent;
+        return true;
+    case MessageType::Artwork:
+        field = StateField::Artwork;
         return true;
     case MessageType::Visibility:
         field = StateField::Visibility;
@@ -339,6 +349,9 @@ bool applyMessage(const Message& message, LyricsState& state) {
         return true;
     case MessageType::Accent:
         state.accentColor = message.data.value(QStringLiteral("color")).toString();
+        return true;
+    case MessageType::Artwork:
+        state.artworkPath = message.data.value(QStringLiteral("path")).toString();
         return true;
     case MessageType::Visibility:
         state.lyricsVisible = message.data.value(QStringLiteral("visible")).toBool(true);

@@ -41,6 +41,9 @@ public:
 
     // A colour taken from the album art, or empty once there is none.
     void setAccentColor(const QString& color);
+
+    // Where the album art is, as a file both sides can open.
+    void setArtworkPath(const QString& path);
     void setLyricsVisible(bool visible);
 
     // Set by whatever watches the desktop on this platform.

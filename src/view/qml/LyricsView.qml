@@ -229,6 +229,7 @@ Item {
         anchors.fill: parent
 
         scene: root.style.scene
+        artwork: root.lyrics.artworkUrl
         behindTheWords: true
     }
 
@@ -277,6 +278,7 @@ Item {
         anchors.fill: parent
 
         scene: root.style.scene
+        artwork: root.lyrics.artworkUrl
         behindTheWords: false
     }
 

@@ -47,6 +47,9 @@ signals:
     void statusChanged(const QString& message, const QStringList& tags);
     void styleChanged(const QJsonObject& style);
     void accentColorChanged(const QString& color);
+
+    // The album art is in that file now, or there is none.
+    void artworkChanged(const QString& path);
     void lyricsVisibilityChanged(bool visible);
 
     // Something is covering the desktop, or no longer is. The view stops

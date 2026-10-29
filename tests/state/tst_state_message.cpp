@@ -59,6 +59,7 @@ class TestStateMessage : public QObject {
 private slots:
     void documentSurvivesARoundTrip();
     void wordTimingSurvivesARoundTrip();
+    void carriesWhereTheAlbumArtIs();
     void writesNoWordTimingForALineWithNone();
     void documentJsonIsSelfDescribing_data();
     void documentJsonIsSelfDescribing();
@@ -106,6 +107,21 @@ void TestStateMessage::wordTimingSurvivesARoundTrip() {
     QCOMPARE(restored, original);
     QCOMPARE(restored.lines().first().words.size(), 3);
     QCOMPARE(restored.lines().first().words.at(2).endMs, 0);
+}
+
+void TestStateMessage::carriesWhereTheAlbumArtIs() {
+    state::LyricsState original = makeState();
+    original.artworkPath = QStringLiteral("C:/somewhere/artwork-a.jpg");
+
+    const state::LyricsState restored = state::stateFromJson(state::stateToJson(original));
+    QCOMPARE(restored.artworkPath, original.artworkPath);
+
+    // And on its own, which is how it travels when only the art changed.
+    const state::Message message = state::messageForField(state::StateField::Artwork, original);
+
+    state::LyricsState built;
+    QVERIFY(state::applyMessage(message, built));
+    QCOMPARE(built.artworkPath, original.artworkPath);
 }
 
 void TestStateMessage::writesNoWordTimingForALineWithNone() {

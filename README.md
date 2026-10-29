@@ -190,8 +190,10 @@ box. Lyrics with no timestamps fall back to the list, because every other
 style needs to know when each word is sung and a file without timestamps
 cannot say.
 
-**Vinyl** is a theme built around a record: black vinyl with fine grooves, a
-paper label and the light lying across it while the record turns underneath.
+**Vinyl** is a theme built around a record: black vinyl with fine grooves,
+the album art of whatever is playing on the label, and the light lying across
+it while the record turns underneath. A new song changes the record rather
+than the picture: one cover fades into the next.
 It winds up over about a second when a song starts and runs down to a stop
 when it is paused, the way a turntable does, and it turns while a song is
 playing whether or not anything is listening to the speakers. The size, the

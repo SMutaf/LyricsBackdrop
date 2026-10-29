@@ -97,6 +97,11 @@ class LyricsViewModel : public QObject {
     // this only says what it is.
     Q_PROPERTY(QColor accentColor READ accentColor NOTIFY accentColorChanged)
 
+    // The album art itself, as something a view can load, or an empty URL
+    // when there is none. A file rather than a picture: the application may
+    // be at the other end of a socket.
+    Q_PROPERTY(QUrl artworkUrl READ artworkUrl NOTIFY artworkChanged)
+
     // The look, as the document the view renders.
     Q_PROPERTY(lw::style::StyleModel* style READ style CONSTANT)
 
@@ -160,6 +165,7 @@ public:
     [[nodiscard]] bool isDesktopVisible() const;
 
     [[nodiscard]] QColor accentColor() const;
+    [[nodiscard]] QUrl artworkUrl() const;
 
     [[nodiscard]] style::StyleModel* style();
     [[nodiscard]] core::IRhythmSource* rhythm();
@@ -181,6 +187,7 @@ signals:
     void desktopColorChanged();
     void desktopVisibleChanged();
     void accentColorChanged();
+    void artworkChanged();
     void rhythmChanged();
 
 private:

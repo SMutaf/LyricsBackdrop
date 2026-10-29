@@ -53,6 +53,9 @@ LyricsViewModel::LyricsViewModel(state::ILyricsStateSource& source, QObject* par
     connect(&m_source, &state::ILyricsStateSource::accentColorChanged, this, [this] {
         emit accentColorChanged();
     });
+    connect(&m_source, &state::ILyricsStateSource::artworkChanged, this, [this] {
+        emit artworkChanged();
+    });
     connect(&m_source, &state::ILyricsStateSource::lyricsVisibilityChanged, this, [this] {
         emit lyricsVisibleChanged();
     });
@@ -85,6 +88,7 @@ void LyricsViewModel::refreshEverything() {
     emit desktopVisibleChanged();
     emit connectedChanged();
     emit accentColorChanged();
+    emit artworkChanged();
 }
 
 void LyricsViewModel::onLyricsChanged() {
@@ -271,6 +275,11 @@ void LyricsViewModel::setDesktopColor(const QColor& color) {
 
 bool LyricsViewModel::isDesktopVisible() const {
     return m_source.state().desktopVisible;
+}
+
+QUrl LyricsViewModel::artworkUrl() const {
+    const QString where = m_source.state().artworkPath;
+    return where.isEmpty() ? QUrl{} : QUrl::fromLocalFile(where);
 }
 
 QColor LyricsViewModel::accentColor() const {

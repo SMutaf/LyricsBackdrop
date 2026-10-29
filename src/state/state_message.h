@@ -47,6 +47,7 @@ enum class MessageType {
     Status,
     Style,
     Accent,
+    Artwork,
     Visibility,
     DesktopVisibility,
 };

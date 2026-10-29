@@ -53,6 +53,12 @@ struct LyricsState {
     // because the stream carries data and knows nothing about drawing.
     QString accentColor;
 
+    // Where the album art itself is, as a file both sides can open, or
+    // empty when there is none. A path rather than the picture: the view
+    // may be in another process, and a stream is no place for megabytes of
+    // JPEG.
+    QString artworkPath;
+
     // The user can hide the lyrics without stopping the application.
     bool lyricsVisible = true;
 
@@ -76,6 +82,7 @@ enum class StateField {
     Status,
     Style,
     Accent,
+    Artwork,
     Visibility,
     DesktopVisibility,
 };

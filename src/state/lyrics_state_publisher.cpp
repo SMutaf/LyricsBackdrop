@@ -81,6 +81,15 @@ void LyricsStatePublisher::setAccentColor(const QString& color) {
     announce(StateField::Accent);
 }
 
+void LyricsStatePublisher::setArtworkPath(const QString& path) {
+    if (m_state.artworkPath == path) {
+        return;
+    }
+
+    m_state.artworkPath = path;
+    announce(StateField::Artwork);
+}
+
 void LyricsStatePublisher::setLyricsVisible(bool visible) {
     if (m_state.lyricsVisible == visible) {
         return;

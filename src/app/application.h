@@ -1,5 +1,6 @@
 #pragma once
 
+#include "app/artwork_file.h"
 #include "app/settings.h"
 #include "app/single_instance.h"
 #include "classifier/content_class.h"
@@ -193,6 +194,10 @@ private:
     // The colour borrowed from the album art of what is playing, or empty.
     // Kept so that opening the editor can show it in the preview.
     QString m_accentColor;
+
+    // Where the album art is written so that a view in another process can
+    // open it. Made when the first picture arrives.
+    std::unique_ptr<ArtworkFile> m_artwork;
 };
 
 }  // namespace lw::app

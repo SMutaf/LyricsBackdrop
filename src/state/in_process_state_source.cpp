@@ -46,6 +46,9 @@ void InProcessStateSource::onFieldChanged(StateField field, const LyricsState& s
     case StateField::Accent:
         emit accentColorChanged(state.accentColor);
         break;
+    case StateField::Artwork:
+        emit artworkChanged(state.artworkPath);
+        break;
     case StateField::Visibility:
         emit lyricsVisibilityChanged(state.lyricsVisible);
         break;

@@ -39,6 +39,12 @@ lw_add_test(tst_theme_library
 
 # The cards: which theme each one draws, which is marked as the one in use,
 # and what saving, importing and exporting come to.
+# The album art, written where a view in another process can open it.
+lw_add_test(tst_artwork_file
+    SOURCES tst_artwork_file.cpp
+    LIBS lw::app
+)
+
 # The cards for the ways the words can be shown: one per style the schema
 # offers, each drawing the look being edited.
 lw_add_test(tst_lyric_style_model

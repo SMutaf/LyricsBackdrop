@@ -26,6 +26,8 @@ lw_add_module(app
         theme_model.cpp
         lyric_style_model.h
         lyric_style_model.cpp
+        artwork_file.h
+        artwork_file.cpp
         search_model.h
         search_model.cpp
         manual_search_window.h

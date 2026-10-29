@@ -2,9 +2,11 @@
 
 #include <QBrush>
 #include <QPainter>
+#include <QPainterPath>
 #include <QPen>
 #include <QRadialGradient>
 #include <QRectF>
+#include <QSizeF>
 
 #include <algorithm>
 
@@ -22,6 +24,10 @@ constexpr qreal kInnermostGroove = RecordItem::kLabelShare + 0.03;
 
 constexpr int kMostGrooves = 400;
 
+// How long one picture takes to become the next. Long enough to be a change
+// of record rather than a change of picture.
+constexpr int kChangeMs = 420;
+
 [[nodiscard]] QColor lifted(const QColor& base, int by) {
     return QColor::fromHsl(base.hslHue() < 0 ? 0 : base.hslHue(),
                            base.hslSaturation(),
@@ -33,6 +39,23 @@ constexpr int kMostGrooves = 400;
 
 RecordItem::RecordItem(QQuickItem* parent) : QQuickPaintedItem(parent) {
     setAntialiasing(true);
+
+    // The only thing that is painted again after the first time, and only
+    // while one picture is becoming the next.
+    m_change.setDuration(kChangeMs);
+    m_change.setStartValue(0.0);
+    m_change.setEndValue(1.0);
+
+    connect(&m_change, &QVariantAnimation::valueChanged, this, [this](const QVariant& value) {
+        m_turned = value.toReal();
+        update();
+    });
+
+    connect(&m_change, &QVariantAnimation::finished, this, [this] {
+        m_turned = 1.0;
+        m_previous = QImage{};
+        update();
+    });
 
     // Painted once into a texture and turned by the graphics card from then
     // on. The default target is an image the scene graph uploads, which is
@@ -67,6 +90,70 @@ void RecordItem::setLabelColor(const QColor& color) {
     m_labelColor = color;
     emit lookChanged();
     update();
+}
+
+QUrl RecordItem::artwork() const {
+    return m_artwork;
+}
+
+void RecordItem::setArtwork(const QUrl& artwork) {
+    if (m_artwork == artwork) {
+        return;
+    }
+
+    m_artwork = artwork;
+    emit artworkChanged();
+
+    QImage arriving;
+    if (!m_artwork.isEmpty()) {
+        arriving.load(m_artwork.isLocalFile() ? m_artwork.toLocalFile() : m_artwork.toString());
+    }
+
+    m_previous = m_picture;
+    m_picture = arriving;
+
+    if (m_previous.isNull() && m_picture.isNull()) {
+        m_turned = 1.0;
+        update();
+        return;
+    }
+
+    m_change.stop();
+    m_change.start();
+}
+
+// A picture on the label: cut to the circle and filled by it, so that a
+// square cover is a round label rather than a square one.
+void RecordItem::paintLabel(QPainter* painter,
+                            const QImage& picture,
+                            const QPointF& middle,
+                            qreal radius,
+                            qreal howMuch) const {
+    if (picture.isNull() || howMuch <= 0.0) {
+        return;
+    }
+
+    const QRectF label(middle.x() - radius, middle.y() - radius, radius * 2, radius * 2);
+
+    QPainterPath round;
+    round.addEllipse(label);
+
+    painter->save();
+    painter->setOpacity(std::clamp<qreal>(howMuch, 0.0, 1.0));
+    painter->setClipPath(round);
+
+    // Filled rather than fitted: the middle of a cover is what belongs on
+    // a label, and the corners of it are not missed.
+    const QSizeF covering =
+        QSizeF(picture.size()).scaled(label.size(), Qt::KeepAspectRatioByExpanding);
+
+    const QRectF into(label.center().x() - covering.width() / 2.0,
+                      label.center().y() - covering.height() / 2.0,
+                      covering.width(),
+                      covering.height());
+
+    painter->drawImage(into, picture);
+    painter->restore();
 }
 
 void RecordItem::paint(QPainter* painter) {
@@ -130,6 +217,10 @@ void RecordItem::paint(QPainter* painter) {
     painter->setPen(QPen(edge, std::max<qreal>(1.0, radius * 0.004)));
     painter->setBrush(Qt::NoBrush);
     painter->drawEllipse(middle, labelRadius, labelRadius);
+
+    // Whatever is on the label, over the paper and under the hole.
+    paintLabel(painter, m_previous, middle, labelRadius, 1.0 - m_turned);
+    paintLabel(painter, m_picture, middle, labelRadius, m_turned);
 
     const qreal spindle = radius * kSpindleShare;
     painter->setPen(Qt::NoPen);

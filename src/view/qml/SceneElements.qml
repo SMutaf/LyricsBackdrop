@@ -21,6 +21,10 @@ Item {
     // it has built.
     required property var scene
 
+    // The album art, for whatever draws with it, or an empty URL when there
+    // is none.
+    required property url artwork
+
     // Which side of the words this layer is. The list says which side each
     // element belongs on, and the two instances draw one side each.
     required property bool behindTheWords
@@ -241,6 +245,11 @@ Item {
 
                     discColor: piece.tint
                     labelColor: turntable.here ? piece.it.labelColor : "transparent"
+
+                    // The album art goes on the label, which the record
+                    // paints: a picture cut to a circle needs a shader,
+                    // and this has to be drawn on machines that have none.
+                    artwork: turntable.here ? root.artwork : ""
                 }
 
                 // The light across it, which does not turn. Two soft bands

@@ -520,6 +520,15 @@ void Application::onClassified(quint64 requestId, classifier::ContentClass resul
 }
 
 void Application::onArtworkChanged(const QByteArray& imageData) {
+    // The picture itself, where a view can open it. The view may be in
+    // another process, so what travels is the path.
+    if (!m_artwork) {
+        m_artwork = std::make_unique<ArtworkFile>(
+            QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
+    }
+
+    m_publisher.setArtworkPath(m_artwork->put(imageData));
+
     const QColor accent = style::accentFromArtwork(imageData);
     const QString borrowed = accent.isValid() ? accent.name() : QString{};
 

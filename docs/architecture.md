@@ -449,6 +449,25 @@ order is a change of values and nothing more, and the view keeps what it
 built; anything else is a different scene and is built again. The list is
 still there for C++ and for tests, where a snapshot is exactly what is wanted.
 
+### A picture cannot go down the stream, so its name does
+
+The album art arrives as bytes, and the view may be in another process. A
+stream is no place for megabytes of JPEG every time a media session is read,
+so the art is written to a file both sides can open and the path travels
+instead.
+
+Two names, used in turn. A view loads pictures by name and keeps the one it
+has when the name has not changed, so each new cover arrives under the other
+name; and the same bytes twice — which is what a media session hands over
+every time its metadata is read — are not written again at all.
+
+It is painted onto the label rather than drawn over it. Cutting a square
+picture to a round label in QML wants a shader, and this has to draw on
+machines that have none; the record is already something painted, so the
+cover is painted into it, which also means it turns with the label because it
+is part of it. The only time it is painted again is while one cover is
+becoming the next.
+
 ### A record is painted once and turned by the graphics card
 
 A record is the same picture at every angle, so painting it again as it turns
