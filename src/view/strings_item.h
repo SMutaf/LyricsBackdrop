@@ -113,6 +113,11 @@ private:
     qreal m_glowWidthPx = 14.0;
     qreal m_glow = 0.45;
     qreal m_screenHeight = kReferenceHeight;
+
+    // Which way the set was drawn last time. A change of way is a change of
+    // material and of the shape of a vertex, so the node has to be built
+    // again rather than filled in.
+    bool m_shaded = false;
 };
 
 }  // namespace lw::view

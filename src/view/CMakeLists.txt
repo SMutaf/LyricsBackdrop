@@ -11,6 +11,10 @@ lw_add_module(view
         record_item.cpp
         artwork_backdrop.h
         artwork_backdrop.cpp
+        renderer_support.h
+        renderer_support.cpp
+        scene_materials.h
+        scene_materials.cpp
         spectrum_item.h
         spectrum_item.cpp
         qml_types.h
@@ -70,3 +74,34 @@ qt_add_resources(lw_view "lw_view_themes"
         "${PROJECT_SOURCE_DIR}/themes/vinyl.json"
         "${PROJECT_SOURCE_DIR}/themes/spectrum.json"
 )
+
+# Shaders of our own, baked to the form the scene graph loads. Only where the
+# kit has the tool to bake them: without it the scene draws the way it drew
+# before there were any, which is also what happens at run time on a machine
+# whose renderer cannot run them.
+if(TARGET Qt6::ShaderTools)
+    # The vertex shaders are baked batchable as well as plain. The scene
+    # graph merges nodes that can be merged and then asks for that form of
+    # the shader; without it the pipeline cannot be built and the row draws
+    # nothing at all.
+    qt_add_shaders(lw_view "lw_view_vertex_shaders"
+        BATCHABLE
+        PREFIX "/lw/view"
+        BASE "shaders"
+        FILES
+            shaders/bar.vert
+            shaders/string.vert
+    )
+
+    qt_add_shaders(lw_view "lw_view_fragment_shaders"
+        PREFIX "/lw/view"
+        BASE "shaders"
+        FILES
+            shaders/bar.frag
+            shaders/string.frag
+            shaders/sheen.frag
+            shaders/shadow.frag
+    )
+
+    target_compile_definitions(lw_view PUBLIC LW_HAS_SHADERS)
+endif()

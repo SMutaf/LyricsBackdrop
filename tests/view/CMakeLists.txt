@@ -1,3 +1,11 @@
+# Which way the scene draws itself. The choice has to be right on machines
+# this suite will never run on, so it is tested as the plain function it is
+# rather than by looking at a screen.
+lw_add_test(tst_renderer_support
+    SOURCES tst_renderer_support.cpp
+    LIBS Qt6::Quick lw::view
+)
+
 # Finding theme files is the same on every machine, so it is tested
 # everywhere even though only an installed copy has such a directory.
 lw_add_test(tst_theme_loader

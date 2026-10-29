@@ -1,6 +1,8 @@
 #include "view/strings_item.h"
 
 #include "style/wave_strings.h"
+#include "view/renderer_support.h"
+#include "view/scene_materials.h"
 
 #include <QColor>
 #include <QSGGeometry>
@@ -123,6 +125,53 @@ void ribbon(QSGGeometry* geometry,
                              static_cast<uchar>(blue * core / 255),
                              core);
         vertices[at + 2].set(static_cast<float>(x), static_cast<float>(y + halfWidth), 0, 0, 0, 0);
+    }
+}
+
+// The same ribbon, for a machine that can run a shader of its own.
+//
+// It is one ribbon rather than two: the line and the light around it are the
+// same shape, so the ribbon is drawn at the width the light needs and the
+// shader decides how much of each pixel is line and how much is light. That
+// is half the triangles and a falloff that is a curve rather than the edge
+// of a second ribbon.
+void litRibbon(QSGGeometry* geometry,
+               int offset,
+               const Carried& string,
+               qreal centreY,
+               qreal width,
+               qreal halfWidth,
+               qreal halfThick,
+               qreal waves,
+               qreal swingPx,
+               int segments,
+               qreal alpha,
+               qreal lit) {
+    auto* vertices = static_cast<StringVertex*>(geometry->vertexData());
+
+    const auto opacity = static_cast<uchar>(std::clamp<int>(qRound(alpha * 255), 0, 255));
+
+    for (int step = 0; step <= segments; ++step) {
+        const qreal along = static_cast<qreal>(step) / segments;
+        const qreal x = along * width;
+        const qreal y = centreY + displacement(string, along, waves, swingPx);
+
+        const QColor colour =
+            string.gradient ? mixed(string.colour, string.colourTo, along) : string.colour;
+
+        const auto red = static_cast<uchar>(std::clamp(colour.red(), 0, 255));
+        const auto green = static_cast<uchar>(std::clamp(colour.green(), 0, 255));
+        const auto blue = static_cast<uchar>(std::clamp(colour.blue(), 0, 255));
+
+        const int at = offset + step * 3;
+
+        // Straight rather than premultiplied: the shader is what works out
+        // how much of the pixel is covered, so it is also what multiplies.
+        vertices[at + 0].set(
+            x, y - halfWidth, red, green, blue, opacity, -halfWidth, halfThick, lit);
+        vertices[at + 1].set(x, y, red, green, blue, opacity, 0.0, halfThick, lit);
+        vertices[at + 2].set(
+            x, y + halfWidth, red, green, blue, opacity, halfWidth, halfThick, lit);
     }
 }
 
@@ -313,30 +362,54 @@ QSGNode* StringsItem::updatePaintNode(QSGNode* old, UpdatePaintNodeData* data) {
         return nullptr;
     }
 
-    auto* node = static_cast<QSGGeometryNode*>(old);
-    if (node == nullptr) {
-        node = new QSGGeometryNode;
+    // Which way this machine draws them. Both ways are the same set of
+    // strings; one of them leaves the edge and the light to the graphics
+    // card.
+    const bool shaded = rendererRunsOurShaders(this);
 
-        auto* material = new QSGVertexColorMaterial;
-        node->setMaterial(material);
-        node->setFlag(QSGNode::OwnsMaterial);
+    auto* node = static_cast<QSGGeometryNode*>(old);
+
+    // A change of way is a different material and a different shape of
+    // vertex, so there is nothing in the old node worth keeping.
+    if (node != nullptr && shaded != m_shaded) {
+        delete node;
+        node = nullptr;
     }
+
+    m_shaded = shaded;
 
     const int segments =
         std::clamp(static_cast<int>(across / kPixelsPerSegment), kFewestSegments, kMostSegments);
 
-    // Two ribbons for each string: the line, and the light around it.
     const bool glowing = m_glow > 0.01 && m_glowWidthPx > 0.5;
-    const int ribbons = strings.size() * (glowing ? 2 : 1);
+
+    // One ribbon for each string where the shader draws the light around
+    // it, and two where the light has to be a ribbon of its own.
+    const int ribbons = strings.size() * (!shaded && glowing ? 2 : 1);
 
     const int verticesPerRibbon = (segments + 1) * 3;
     const int indicesPerRibbon = segments * 12;
 
+    if (node == nullptr) {
+        node = new QSGGeometryNode;
+
+        if (shaded) {
+            node->setMaterial(new StringMaterial);
+        } else {
+            node->setMaterial(new QSGVertexColorMaterial);
+        }
+
+        node->setFlag(QSGNode::OwnsMaterial);
+    }
+
     auto* geometry = node->geometry();
     if (geometry == nullptr || geometry->vertexCount() != ribbons * verticesPerRibbon) {
-        geometry = new QSGGeometry(QSGGeometry::defaultAttributes_ColoredPoint2D(),
-                                   ribbons * verticesPerRibbon,
-                                   ribbons * indicesPerRibbon);
+        geometry = shaded ? new QSGGeometry(stringAttributes(),
+                                            ribbons * verticesPerRibbon,
+                                            ribbons * indicesPerRibbon)
+                          : new QSGGeometry(QSGGeometry::defaultAttributes_ColoredPoint2D(),
+                                            ribbons * verticesPerRibbon,
+                                            ribbons * indicesPerRibbon);
         geometry->setDrawingMode(QSGGeometry::DrawTriangles);
         node->setGeometry(geometry);
         node->setFlag(QSGNode::OwnsGeometry);
@@ -353,9 +426,44 @@ QSGNode* StringsItem::updatePaintNode(QSGNode* old, UpdatePaintNodeData* data) {
     int vertexAt = 0;
     int indexAt = 0;
 
+    // How far the light reaches, which the shader fades out over.
+    const qreal glowPx = m_glowWidthPx * pixel;
+    const qreal halfThick = std::max<qreal>(0.5, m_thicknessPx * pixel / 2.0);
+
+    if (shaded) {
+        auto* material = static_cast<StringMaterial*>(node->material());
+        material->glowWidth = static_cast<float>(glowing ? glowPx : 0.0);
+        node->markDirty(QSGNode::DirtyMaterial);
+    }
+
     for (int index = 0; index < strings.size(); ++index) {
         const Carried& string = strings.at(index);
         const qreal centreY = middle + (index - (strings.size() - 1) / 2.0) * gapPx;
+
+        if (shaded) {
+            // One ribbon, wide enough to hold the light, with how much of
+            // it there is riding along with the string.
+            const qreal lit =
+                glowing ? m_glow * (0.55 + 0.45 * std::clamp(string.energy, 0.0, 1.0)) : 0.0;
+
+            litRibbon(geometry,
+                      vertexAt,
+                      string,
+                      centreY,
+                      across,
+                      glowing ? halfThick + glowPx : halfThick + pixel * 0.75,
+                      halfThick,
+                      m_waves,
+                      swingPx,
+                      segments,
+                      string.fade,
+                      lit);
+            stitch(geometry, vertexAt, indexAt, segments);
+
+            vertexAt += verticesPerRibbon;
+            indexAt += indicesPerRibbon;
+            continue;
+        }
 
         if (glowing) {
             // Underneath, wider and fainter, brightening with whatever the

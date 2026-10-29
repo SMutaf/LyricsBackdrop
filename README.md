@@ -44,6 +44,10 @@ macOS is out of scope for now, but the architecture keeps it possible.
 - Ninja
 - Qt 6.5 or newer, with the modules `Core`, `Gui`, `Quick`, `Network`, `Sql`
   and `Test`, plus `DBus` on Linux
+- Qt Shader Tools, optionally. With it, parts of the scene are drawn by
+  shaders of their own; without it they are drawn the plainer way, which is
+  also what happens at run time on a machine whose renderer cannot run them.
+  The build says which of the two it has.
 
 ## Building
 
@@ -108,7 +112,7 @@ src/notifications  Notification service and sinks
 src/state       Lyrics state stream contract and transports
 src/platform    Windows, Linux and KDE specific backends
 src/style       The style document: schema, layers, reactions, string physics
-src/view        QML lyrics view and the scene items it draws with
+src/view        QML lyrics view, the scene items it draws with, and their shaders
 src/app         Composition root, tray icon, settings
 tests/          Qt Test suite, mirroring src/
 tools/          Developer debug tools, not part of the application

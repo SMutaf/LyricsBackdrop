@@ -1,16 +1,23 @@
 import QtQuick
 
-// A soft shadow without a shader.
+import lw.view
+
+// A soft shadow under a square or a disc.
 //
-// A blur is a pass over the screen and wants a shader, and this has to be
-// drawn on machines that have none. So it is a handful of rounded shapes
-// instead, each a little larger, a little lower and a little fainter than
-// the one before it: where they overlap they add up to something dark, and
-// at the edge there is only the faintest of them. From a step away that is
-// a shadow, and it is five rectangles rather than a pass over the screen.
+// Where the renderer can run a shader of ours, it is the distance to the
+// shape itself turned into a falloff: one smooth gradient with no edge
+// anywhere in it, and one quad to draw.
 //
-// It stands behind whatever cast it and is the same size as that thing, so
-// only what reaches past the edges is ever seen.
+// Where it cannot — the software renderer, which is what a machine with no
+// usable graphics device falls back to — a blur is a pass over the screen
+// and there is nothing to make one with. So it is a handful of rounded
+// shapes instead, each a little larger, a little lower and a little fainter
+// than the one before it. Where they overlap they add up to something dark,
+// and at the edge only the faintest of them is left. From a step away that
+// is a shadow, and it is five rectangles rather than a pass over the screen.
+//
+// Either way it stands behind whatever cast it and is the same size as that
+// thing, so only what reaches past the edges is ever seen.
 Item {
     id: root
 
@@ -26,14 +33,37 @@ Item {
     // width. Half of it is a circle.
     property real corner: 0.0
 
-    // How many shapes it is made of. More is smoother and costs one more
-    // rectangle each; five is already more than the eye asks for.
+    // How many shapes the stacked one is made of. More is smoother and costs
+    // one more rectangle each; five is already more than the eye asks for.
     readonly property int steps: 5
+
+    readonly property bool shaders: Renderer.allowed
+                                    && GraphicsInfo.api !== GraphicsInfo.Unknown
+                                    && GraphicsInfo.api !== GraphicsInfo.Software
+                                    && GraphicsInfo.api !== GraphicsInfo.Null
 
     visible: root.strength > 0.01
 
+    ShaderEffect {
+        // Drawn over the room the shadow needs as well as over the shape,
+        // because what is seen of a shadow is what reaches past the edges.
+        x: -root.width * root.spread
+        y: -root.height * root.spread
+        width: root.width * (1 + 2 * root.spread)
+        height: root.height * (1 + 2 * root.spread)
+
+        visible: root.shaders
+
+        fragmentShader: root.shaders ? "qrc:/lw/view/shadow.frag.qsb" : ""
+
+        property real strength: root.strength
+        property real spread: root.spread / (1 + 2 * root.spread)
+        property real drop: root.drop
+        property real corner: root.corner
+    }
+
     Repeater {
-        model: root.steps
+        model: root.shaders ? 0 : root.steps
 
         Rectangle {
             required property int index

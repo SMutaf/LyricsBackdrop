@@ -127,6 +127,11 @@ private:
     qreal m_reflection = 0.35;
     qreal m_glow = 0.0;
     bool m_peaksShown = true;
+
+    // Which way the row was drawn last time. A change of way is a change of
+    // material and of the shape of a vertex, so the node has to be built
+    // again rather than filled in.
+    bool m_shaded = false;
 };
 
 }  // namespace lw::view

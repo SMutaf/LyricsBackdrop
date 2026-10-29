@@ -610,14 +610,44 @@ A string is drawn as geometry handed to the graphics card rather than as a
 stroked path. At the width a string wants — under two pixels on a usual
 screen — a line is mostly edge, and the honest way to draw an edge is to let
 the card fade between two vertices. Each string is a ribbon whose middle is
-the colour and whose edges are the same colour at no opacity, which is both
-the smoothing and, with a second much wider ribbon under it, the glow.
+the colour and whose edges are the same colour at no opacity.
 
-The alternative would have been a shader, and a shader would have been less
-code. It is not what this does, because the Qt installed on at least one
-machine this is built on has no tool to compile one, and a theme that cannot
-be drawn on the machine it was built on is not a theme. A few hundred
-triangles cost a graphics card nothing.
+### Everything with a shader has a way of drawing without one
+
+The scene has shaders of its own for the things a shader does better than
+triangles: the edge and the light of a string, the shape and the light of a
+bar, the sheen across a record, and a shadow. A rounded bar top out of
+triangles is four steps that can be counted on the screen; out of a shader it
+is a curve. A glow out of triangles is a second, wider copy of the thing with
+an edge of its own; out of a shader it is a falloff. So where there is a
+shader to run, the geometry carries where each corner is inside the shape
+instead of a colour, and the shape itself is worked out per pixel.
+
+Every one of them also has the plainer way, and the choice is made at run
+time. Two things have to be true for the shader: the kit that built this had
+the tool to bake shaders, and the renderer drawing the window is one that
+runs them. The software renderer is not — it draws with a painter and has no
+pipeline to put a shader in — and it is what a machine with no usable
+graphics device falls back to, and what this project's tests draw with. A
+renderer that has not said what it is gets the same answer, because a frame
+of the plainer picture costs a frame of the plainer picture, where guessing
+the other way costs a frame of nothing at all.
+
+That makes the fallback the path the whole test suite exercises, which is the
+right way round: it is the path that has to work on machines nobody here can
+try. The shader path is checked on a real graphics device, and setting
+`LW_NO_SHADERS` forces the plainer one on such a machine so the two can be
+looked at and timed side by side.
+
+Where the two must not differ is in what a theme means. Both paths draw the
+same bars at the same widths and the same strings along the same curve; what
+changes is how an edge and a light are made, never where anything is.
+
+One thing about baking them is worth writing down, because it costs an
+afternoon to find: a vertex shader used by a material of our own has to be
+baked **batchable** as well as plain. The scene graph merges the nodes it can
+merge and then asks for that form of the shader; without it the pipeline
+cannot be built, and what is drawn is nothing at all.
 
 ### Animations are data too, and the beat has somewhere to come from
 

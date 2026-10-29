@@ -38,6 +38,16 @@ Item {
     // element belongs on, and the two instances draw one side each.
     required property bool behindTheWords
 
+    // Whether this machine's renderer can run shaders of our own. The
+    // software one cannot — it draws with a painter and has no pipeline to
+    // put a shader in — and that is what a machine without a usable graphics
+    // device falls back to, and what the tests draw with. Everything that
+    // has a shader also knows how to draw without one.
+    readonly property bool shaders: Renderer.allowed
+                                    && GraphicsInfo.api !== GraphicsInfo.Unknown
+                                    && GraphicsInfo.api !== GraphicsInfo.Software
+                                    && GraphicsInfo.api !== GraphicsInfo.Null
+
     // The colour, with however far round the wheel the music has turned it.
     // A colour with nothing to turn, such as white or grey, is left alone.
     function shifted(base, amount) {
@@ -402,8 +412,23 @@ Item {
                     // The light across it, which does not turn. Two soft
                     // bands rather than a highlight: a record picks up
                     // whatever is above it in two long reflections.
+                    //
+                    // Worked out for each pixel where the renderer can run
+                    // a shader of ours, because a handful of gradient stops
+                    // leaves bands with edges where the stops are.
+                    ShaderEffect {
+                        anchors.fill: parent
+                        visible: root.shaders
+
+                        fragmentShader: root.shaders ? "qrc:/lw/view/sheen.frag.qsb" : ""
+
+                        property real strength: 0.34
+                        property real angle: 0.9
+                    }
+
                     Shape {
                         anchors.fill: parent
+                        visible: !root.shaders
                         preferredRendererType: Shape.CurveRenderer
                         opacity: 0.5
 

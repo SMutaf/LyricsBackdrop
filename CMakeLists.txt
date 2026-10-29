@@ -41,6 +41,18 @@ endif()
 
 find_package(Qt6 6.5 REQUIRED COMPONENTS ${LW_QT_COMPONENTS})
 
+# Shaders of our own, where the kit has the tool to bake them. It is not
+# required: without it the scene draws the way it drew before shaders, which
+# is the same path taken at run time on a machine whose renderer cannot run
+# them anyway.
+find_package(Qt6 6.5 QUIET OPTIONAL_COMPONENTS ShaderTools)
+
+if(TARGET Qt6::ShaderTools)
+    message(STATUS "Shaders: baked with qsb")
+else()
+    message(STATUS "Shaders: not built (Qt Shader Tools is not installed)")
+endif()
+
 qt_standard_project_setup(REQUIRES 6.5)
 
 # Qt is used under the LGPL, so it must be linked dynamically.
