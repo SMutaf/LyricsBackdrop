@@ -39,3 +39,10 @@ lw_add_test(tst_spectrum_view
     SOURCES tst_spectrum_view.cpp
     LIBS Qt6::Quick lw::core lw::state lw::style lw::view
 )
+
+# The strings as they are drawn: one wave handed to all of them, and what
+# each mode does to its size.
+lw_add_test(tst_strings_view
+    SOURCES tst_strings_view.cpp
+    LIBS Qt6::Quick lw::core lw::state lw::style lw::view
+)

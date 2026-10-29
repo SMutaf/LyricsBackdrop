@@ -42,10 +42,10 @@
                 "opacity": 0.92,
                 "glow": 0.45,
                 "glowWidthPx": 14.0,
-                "sensitivity": 1.0,
-                "decayMs": 900,
-                "amplitude": 0.025,
-                "shimmer": 0.12
+                "amplitude": 0.03,
+                "waves": 10.0,
+                "stringMode": "ribbon",
+                "audioSource": "guitar"
             }
         }
     ]

@@ -25,9 +25,13 @@ namespace lw::view {
 class StringsItem : public QQuickItem {
     Q_OBJECT
 
-    // One entry per string: its harmonics, how much it is ringing, and
-    // what colour it is.
+    // One entry per string: how far it swings, how faint it is, how much
+    // is moving in it, and what colour it is. The wave itself is shared,
+    // which is what makes a set of strings one thing rather than several.
     Q_PROPERTY(QVariantList strings READ strings WRITE setStrings NOTIFY stringsChanged)
+
+    // How many waves fit across the set.
+    Q_PROPERTY(qreal waves READ waves WRITE setWaves NOTIFY lookChanged)
 
     // Between one string and the next, as a fraction of the screen height.
     Q_PROPERTY(qreal gap READ gap WRITE setGap NOTIFY lookChanged)
@@ -50,6 +54,9 @@ public:
 
     [[nodiscard]] QVariantList strings() const;
     void setStrings(const QVariantList& strings);
+
+    [[nodiscard]] qreal waves() const;
+    void setWaves(qreal waves);
 
     [[nodiscard]] qreal gap() const;
     void setGap(qreal gap);
@@ -75,6 +82,7 @@ protected:
 
 private:
     QVariantList m_strings;
+    qreal m_waves = 10.0;
 
     qreal m_gap = 0.013;
     qreal m_thicknessPx = 1.8;

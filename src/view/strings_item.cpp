@@ -1,5 +1,7 @@
 #include "view/strings_item.h"
 
+#include "style/wave_strings.h"
+
 #include <QColor>
 #include <QSGGeometry>
 #include <QSGGeometryNode>
@@ -26,10 +28,13 @@ constexpr int kMostSegments = 640;
 // string, never a second line beside it.
 constexpr qreal kGlowAtTheCore = 0.5;
 
-// What a string carries, as the model handed it over.
+// What a string carries, as the model handed it over. The wave is shared;
+// what is its own is how far it swings and how faint it is.
 struct Carried {
-    QList<qreal> amplitudes;
-    QList<qreal> phases;
+    qreal amplitude = 0.0;
+    qreal fade = 1.0;
+    qreal phaseOne = 0.0;
+    qreal phaseTwo = 0.0;
     qreal energy = 0.0;
     QColor colour;
 };
@@ -42,13 +47,10 @@ struct Carried {
         const QVariantMap state = entry.toMap();
 
         Carried carried;
-        for (const QVariant& amplitude : state.value(QStringLiteral("amplitudes")).toList()) {
-            carried.amplitudes.append(amplitude.toReal());
-        }
-        for (const QVariant& phase : state.value(QStringLiteral("phases")).toList()) {
-            carried.phases.append(phase.toReal());
-        }
-
+        carried.amplitude = state.value(QStringLiteral("amplitude")).toReal();
+        carried.fade = state.value(QStringLiteral("fade"), 1.0).toReal();
+        carried.phaseOne = state.value(QStringLiteral("phaseOne")).toReal();
+        carried.phaseTwo = state.value(QStringLiteral("phaseTwo")).toReal();
         carried.energy = state.value(QStringLiteral("energy")).toReal();
         carried.colour = state.value(QStringLiteral("color")).value<QColor>();
 
@@ -59,15 +61,12 @@ struct Carried {
 }
 
 // Where the string is at that point along it, in pixels across the item.
-[[nodiscard]] qreal displacement(const Carried& string, qreal along, qreal swingPx) {
-    qreal sum = 0.0;
-
-    for (int harmonic = 1; harmonic <= string.amplitudes.size(); ++harmonic) {
-        sum += string.amplitudes.at(harmonic - 1) * std::sin(harmonic * std::numbers::pi * along) *
-               std::cos(string.phases.value(harmonic - 1));
-    }
-
-    return sum * swingPx;
+//
+// The shape itself comes from the engine, so the curve on the screen is the
+// curve a test measures rather than a second copy of the same arithmetic.
+[[nodiscard]] qreal displacement(const Carried& string, qreal along, qreal waves, qreal swingPx) {
+    return string.amplitude * style::waveAt(along, waves, string.phaseOne, string.phaseTwo) *
+           swingPx;
 }
 
 // A ribbon along the curve: the middle at full colour, both edges at none.
@@ -79,6 +78,7 @@ void ribbon(QSGGeometry* geometry,
             qreal centreY,
             qreal width,
             qreal halfWidth,
+            qreal waves,
             qreal swingPx,
             int segments,
             qreal alphaAtCore) {
@@ -93,7 +93,7 @@ void ribbon(QSGGeometry* geometry,
     for (int step = 0; step <= segments; ++step) {
         const qreal along = static_cast<qreal>(step) / segments;
         const qreal x = along * width;
-        const qreal y = centreY + displacement(string, along, swingPx);
+        const qreal y = centreY + displacement(string, along, waves, swingPx);
 
         const int at = offset + step * 3;
 
@@ -139,6 +139,20 @@ void stitch(QSGGeometry* geometry, int vertexOffset, int indexOffset, int segmen
 
 StringsItem::StringsItem(QQuickItem* parent) : QQuickItem(parent) {
     setFlag(ItemHasContents, true);
+}
+
+qreal StringsItem::waves() const {
+    return m_waves;
+}
+
+void StringsItem::setWaves(qreal waves) {
+    if (qFuzzyCompare(m_waves, waves)) {
+        return;
+    }
+
+    m_waves = waves;
+    emit lookChanged();
+    update();
 }
 
 QVariantList StringsItem::strings() const {
@@ -287,9 +301,10 @@ QSGNode* StringsItem::updatePaintNode(QSGNode* old, UpdatePaintNodeData* data) {
                    centreY,
                    across,
                    m_glowWidthPx * pixel,
+                   m_waves,
                    swingPx,
                    segments,
-                   kGlowAtTheCore * strength);
+                   kGlowAtTheCore * strength * string.fade);
             stitch(geometry, vertexAt, indexAt, segments);
 
             vertexAt += verticesPerRibbon;
@@ -304,9 +319,10 @@ QSGNode* StringsItem::updatePaintNode(QSGNode* old, UpdatePaintNodeData* data) {
                centreY,
                across,
                m_thicknessPx * pixel / 2.0 + pixel * 0.75,
+               m_waves,
                swingPx,
                segments,
-               1.0);
+               string.fade);
         stitch(geometry, vertexAt, indexAt, segments);
 
         vertexAt += verticesPerRibbon;

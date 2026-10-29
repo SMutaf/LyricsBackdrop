@@ -157,14 +157,21 @@ The words can be dragged around the preview, there are nine places to anchor
 them to, and the colour of the current line can be taken from the album art of
 whatever is playing.
 
-**Three lines** is the first theme that moves with the music: three thin
-strings low on the screen, held at both ends and plucked by what is playing.
-Each one listens to its own part of the spectrum and rings the way a real
-string does, in standing waves that die away over about a second, so a kick
-swings the bottom string and a hi-hat flicks the top one. How many strings
-there are, how far apart, how thick, how easily they are plucked, how long
-they ring and how far they swing are all settings, and the strings are an
-element anybody can add to a scene of their own.
+**Three lines** is the first theme that moves with the music: thin strings
+low on the screen, held at both ends, swelling with what is playing. They are
+one sound wave drawn several times — two waves of nearly the same length
+added together, which gives the long beating swells, travelling in opposite
+directions so the pattern never settles — and every string shares it, so the
+set moves as one thing instead of a tangle.
+
+They follow one part of the sound, which you choose: the guitar range in the
+middle by default, or the bass, the treble or the beat. **Set** decides how
+they are laid out against that wave: *ribbon*, all the same; *fan*, smaller
+the further down; *echo*, each one arriving a moment later so the movement
+travels down them. How many strings, how many waves across them, how far
+apart, how thick, how far they swing, the glow and the colours are all
+settings, and the strings are an element anybody can add to a scene of their
+own.
 
 **Lyric style** is how the words themselves are shown, chosen apart from the
 theme, so any look can be drawn in any of them:

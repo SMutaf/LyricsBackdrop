@@ -204,6 +204,7 @@ Item {
                 transformOrigin: Item.Center
 
                 strings: played.here ? piece.it.strings : []
+                waves: played.here ? piece.it.waves : 10
                 gap: played.here ? piece.it.gap : 0
                 thicknessPx: played.here ? piece.it.thicknessPx : 1
                 glowWidthPx: played.here ? piece.it.glowWidthPx : 0

@@ -35,10 +35,10 @@ namespace {
 [[nodiscard]] StringSettings settingsFrom(const QVariantMap& values) {
     StringSettings settings;
     settings.count = std::clamp(values.value(QStringLiteral("count")).toInt(), 1, 6);
-    settings.sensitivity = values.value(QStringLiteral("sensitivity")).toReal();
-    settings.decayMs = std::max(1, values.value(QStringLiteral("decayMs")).toInt());
+    settings.waves = values.value(QStringLiteral("waves")).toReal();
     settings.amplitude = values.value(QStringLiteral("amplitude")).toReal();
-    settings.shimmer = values.value(QStringLiteral("shimmer")).toReal();
+    settings.mode = stringModeFromName(values.value(QStringLiteral("stringMode")).toString());
+    settings.source = waveSourceFromName(values.value(QStringLiteral("audioSource")).toString());
     return settings;
 }
 
@@ -288,7 +288,7 @@ bool StyleModel::isReacting() const {
 }
 
 bool StyleModel::areStringsAtRest() const {
-    for (const PluckedStrings& strings : m_strings) {
+    for (const WaveStrings& strings : m_strings) {
         if (!strings.isAtRest()) {
             return false;
         }
@@ -420,7 +420,7 @@ void StyleModel::advanceStrings(const core::RhythmFrame& frame, bool active, int
             continue;
         }
 
-        PluckedStrings& strings = m_strings[layer.id];
+        WaveStrings& strings = m_strings[layer.id];
         strings.configure(settingsFrom(m_engine.resolved(layer.id)));
         strings.advance(frame, active, elapsedMs);
     }
@@ -491,24 +491,18 @@ QVariantList StyleModel::stateOfStrings(const QString& layerId, const QVariantMa
         return states;
     }
 
-    const PluckedStrings& strings = found.value();
+    const WaveStrings& strings = found.value();
     const int count = strings.settings().count;
 
     for (int index = 0; index < count; ++index) {
         QVariantMap state;
 
-        QVariantList amplitudes;
-        for (const qreal amplitude : strings.amplitudesOf(index)) {
-            amplitudes.append(amplitude);
-        }
-
-        QVariantList phases;
-        for (const qreal phase : strings.phasesOf(index)) {
-            phases.append(phase);
-        }
-
-        state.insert(QStringLiteral("amplitudes"), amplitudes);
-        state.insert(QStringLiteral("phases"), phases);
+        // The same wave for all of them: how far this one swings, how faint
+        // it is, and where the two waves have travelled to.
+        state.insert(QStringLiteral("amplitude"), strings.amplitudeOf(index));
+        state.insert(QStringLiteral("fade"), strings.fadeOf(index));
+        state.insert(QStringLiteral("phaseOne"), strings.phaseOne());
+        state.insert(QStringLiteral("phaseTwo"), strings.phaseTwo());
         state.insert(QStringLiteral("energy"), strings.energyOf(index));
         state.insert(QStringLiteral("color"), colourOf(values, index, count));
 

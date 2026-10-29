@@ -410,31 +410,36 @@ told to lay themselves out again only when something they own is what the
 music is moving, because laying text out sixty times a second to draw a
 line that moved is the kind of work this application exists not to do.
 
-### A string is physics, and physics is not a drawing
+### A set of strings is one wave, drawn several times
 
 A set of strings is one element, not one per string: they are a set, they
 move together, they are dragged together and how many there are is a setting
-like any other.
+like any other. They also *move* as one. Strings each ringing on their own —
+which is what plucking them gave — read as a tangle; the same wave drawn
+several times reads as one object with a thickness.
 
-What a string can do is decided by it being held at both ends. Its shape is a
-sum of standing waves — the whole length swinging once, then in halves, then
-in thirds — each with its own pitch and its own weight, and the weights
-depend on where along the string it was struck. That is the whole model. It
-is why a plucked string looks nothing like a wave travelling along a line,
-and it is why the ends stay still whatever is happening in the middle.
+The wave is two sine waves of nearly the same length added together, held by
+a window that is nothing at both ends and widest in the middle. Adding them
+is what gives a sound wave its look: long swells with a quiet place between
+them, which drift along as the two travel in opposite directions. The window
+is what keeps a string a string rather than a band across the screen.
 
-What strikes a string is a jump in the band it listens to rather than the
-level of it. A loud steady note leaves it almost still, the way a real string
-is left still by a loud room; a kick swings the bottom string and a hi-hat
-flicks the top one. Strikes add energy up to a limit, because a fast rhythm
-would otherwise feed a string faster than it loses what it has. Everything
-dies away on its own time constant, the higher waves faster than the lower
-ones, which is why a string looks simpler the longer it rings.
+What moves it is the level of whatever it listens to — the guitar range by
+default, or the bass, the treble, or the beat — with a fast attack and a slow
+release, so it swells and settles rather than flicking. At silence it is
+straight. The frequencies each source covers are a table in one place, and
+the bands arrive knowing what they cover, so a range means the frequencies it
+says rather than whichever band happens to be nearest.
 
-None of that is drawing, so none of it is in the view: the physics is a plain
-class in the style module with no clock, no Qt object and no idea what a
-pixel is. It is moved on by whoever is drawing it, by however long has
-passed, and asked what shape it is in.
+What differs between strings is only how far they swing and how faint they
+are: all the same, smaller the further down, or arriving a moment later so
+the movement travels down the set.
+
+None of that is drawing, so none of it is in the view: it is a plain class in
+the style module with no clock, no Qt object and no idea what a pixel is. The
+shape itself is a free function beside it, which the renderer calls, so the
+curve a test measures and the curve on the screen are the same curve rather
+than two copies of the same arithmetic.
 
 ### The scene is rows, not a list
 

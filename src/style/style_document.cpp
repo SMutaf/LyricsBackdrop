@@ -99,6 +99,12 @@ void note(QStringList* problems, const QString& problem) {
         QStringLiteral("safeAreaRightPx"),
         QStringLiteral("safeAreaBottomPx"),
         QStringLiteral("avoidIcons"),
+
+        // The strings were plucked by the music once, each ringing on its
+        // own. They are one wave now, and nothing is plucked.
+        QStringLiteral("sensitivity"),
+        QStringLiteral("decayMs"),
+        QStringLiteral("shimmer"),
     };
 
     return retired.contains(key);

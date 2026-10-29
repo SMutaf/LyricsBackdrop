@@ -143,6 +143,8 @@ void AudioAnalyser::analyseBlock(const std::vector<float>& block) {
                  levelBetween(magnitudes, m_settings.trebleFromHz, m_settings.trebleToHz),
                  m_settings.levelSmoothing);
     measured.bins = binsOf(magnitudes);
+    measured.binLowHz = m_settings.binLowHz;
+    measured.binHighHz = m_settings.binHighHz;
 
     // --- the beat ----------------------------------------------------------
 

@@ -1,5 +1,7 @@
 #include "style/property_schema.h"
 
+#include "style/wave_strings.h"
+
 #include <QColor>
 #include <QHash>
 
@@ -440,6 +442,23 @@ void appendCommon(LayerSchema& layer) {
 // One element rather than one per string: they are a set, they move
 // together and they are dragged together, and the number of them is a
 // setting like any other.
+// The ways a set of strings can be laid out against its wave, and the
+// parts of the sound it can follow. Both lists come from the engine so that
+// a mode or a source added there is offered here.
+[[nodiscard]] QStringList stringModes() {
+    return {nameOfStringMode(StringMode::Ribbon),
+            nameOfStringMode(StringMode::Fan),
+            nameOfStringMode(StringMode::Echo)};
+}
+
+[[nodiscard]] QStringList audioSources() {
+    QStringList names;
+    for (const SourceRange& range : sourceRanges()) {
+        names.append(nameOfWaveSource(range.source));
+    }
+    return names;
+}
+
 [[nodiscard]] LayerSchema stringsLayer() {
     LayerSchema layer;
     layer.type = QString::fromUtf8(kStringsType);
@@ -457,11 +476,16 @@ void appendCommon(LayerSchema& layer) {
         // somebody judges by eye rather than by proportion.
         real("thicknessPx", "Thickness", kGroupShape, 1.8, 0.5, 8.0, 0.1, "px"),
 
-        // What it takes to pluck one, and how long it rings afterwards.
-        real("sensitivity", "Pluck sensitivity", kGroupAnimation, 1.0, 0.2, 3.0, 0.05),
-        integer("decayMs", "Ring", kGroupAnimation, 900, 200, 3000, 50, "ms"),
-        real("amplitude", "Swing", kGroupAnimation, 0.025, 0.002, 0.06, 0.001),
-        real("shimmer", "Shimmer", kGroupAnimation, 0.12, 0.0, 1.0, 0.01),
+        // How many waves fit across them, which is the one number that
+        // decides whether this reads as a swell or as a sound wave.
+        real("waves", "Waves", kGroupShape, 10.0, 3.0, 20.0, 0.5),
+
+        // How the set is laid out against that one wave.
+        choice("stringMode", "Set", kGroupShape, "ribbon", stringModes()),
+
+        // What they listen to, and how far they swing with it.
+        choice("audioSource", "Follows", kGroupAnimation, "guitar", audioSources()),
+        real("amplitude", "Swing", kGroupAnimation, 0.03, 0.002, 0.08, 0.001),
 
         real("glowWidthPx", "Glow width", kGroupColors, 14.0, 2.0, 60.0, 1.0, "px"),
         choice("colorMode", "Colours", kGroupColors, "calm", stringColours()),

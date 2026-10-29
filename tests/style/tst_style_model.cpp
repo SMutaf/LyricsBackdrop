@@ -34,7 +34,10 @@ public:
         frame.treble = treble;
 
         // The spectrum the analyser always sends along with the three
-        // bands, which is what more than three strings listen to.
+        // bands, and what those bands cover.
+        frame.binLowHz = 30.0;
+        frame.binHighHz = 16000.0;
+
         for (int bin = 0; bin < 12; ++bin) {
             frame.bins.append(bin < 4 ? bass : (bin < 8 ? mid : treble));
         }
@@ -197,22 +200,34 @@ void TestStyleModel::saysWhatEachStringIsDoing() {
         }
     }
 
-    // One entry per string, each with the harmonics and the colour whoever
-    // draws it needs, and something ringing in at least one of them.
+    // One entry per string: how far it swings, how faint it is, and the
+    // wave every one of them shares.
     QCOMPARE(strings.size(), 4);
 
-    bool ringing = false;
+    bool moving = false;
+    qreal phaseOne = 0.0;
+    bool first = true;
+
     for (const QVariant& entry : strings) {
         const QVariantMap state = entry.toMap();
 
-        QCOMPARE(state.value(QStringLiteral("amplitudes")).toList().size(), 3);
-        QCOMPARE(state.value(QStringLiteral("phases")).toList().size(), 3);
+        QVERIFY(state.contains(QStringLiteral("amplitude")));
         QVERIFY(state.value(QStringLiteral("color")).value<QColor>().isValid());
+        QVERIFY(state.value(QStringLiteral("fade")).toReal() > 0.0);
 
-        ringing = ringing || state.value(QStringLiteral("energy")).toReal() > 0.0;
+        // The same wave for all of them, which is what keeps a set of
+        // strings one thing rather than several.
+        if (first) {
+            phaseOne = state.value(QStringLiteral("phaseOne")).toReal();
+            first = false;
+        } else {
+            QCOMPARE(state.value(QStringLiteral("phaseOne")).toReal(), phaseOne);
+        }
+
+        moving = moving || state.value(QStringLiteral("energy")).toReal() > 0.0;
     }
 
-    QVERIFY2(ringing, "the music plucked nothing");
+    QVERIFY2(moving, "the music moved nothing");
 }
 
 void TestStyleModel::keepsTheSameRowsWhileOnlyTheNumbersChange() {

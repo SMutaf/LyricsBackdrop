@@ -33,6 +33,12 @@ struct RhythmFrame {
     // The spectrum, as however many log-spaced bands were asked for, each
     // from nothing to full. Empty until something is listening.
     QList<qreal> bins;
+
+    // What those bands cover, lowest and highest, in cycles a second. Zero
+    // when there are none: anything that wants a range of frequencies
+    // rather than a band needs to know what a band is.
+    qreal binLowHz = 0.0;
+    qreal binHighHz = 0.0;
 };
 
 // Where the beat comes from.

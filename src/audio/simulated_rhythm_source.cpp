@@ -116,6 +116,11 @@ void SimulatedRhythmSource::advance(qint64 elapsedMs) {
     }
     invented.bins = bins;
 
+    // The same ends the real analysis spreads its bands between, so that
+    // anything reading a range of frequencies reads the same range here.
+    invented.binLowHz = 30.0;
+    invented.binHighHz = 16000.0;
+
     setFrame(invented);
 
     if (landed) {

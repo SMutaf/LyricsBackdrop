@@ -1,12 +1,12 @@
 #pragma once
 
 #include "core/i_rhythm_source.h"
-#include "style/plucked_strings.h"
 #include "style/reaction_engine.h"
 #include "style/scene_element_model.h"
 #include "style/spectrum_bars.h"
 #include "style/spinning_record.h"
 #include "style/style_document.h"
+#include "style/wave_strings.h"
 
 #include <QElapsedTimer>
 #include <QHash>
@@ -161,7 +161,7 @@ private:
 
     // One set of strings per element that has them, kept between frames
     // because a ringing string is a thing with a memory.
-    QHash<QString, PluckedStrings> m_strings;
+    QHash<QString, WaveStrings> m_strings;
 
     // One per record in the scene, kept between frames because a record
     // that is slowing down is a thing with a memory.

@@ -45,10 +45,10 @@ lw_add_test(tst_spinning_record
     LIBS lw::style
 )
 
-# A string held at both ends, and what a jump in a band does to it. All
+# One wave drawn several times, and what the music does to its size. All
 # numbers, so it runs anywhere.
-lw_add_test(tst_plucked_strings
-    SOURCES tst_plucked_strings.cpp
+lw_add_test(tst_wave_strings
+    SOURCES tst_wave_strings.cpp
     LIBS lw::core lw::style
 )
 
