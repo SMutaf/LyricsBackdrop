@@ -201,7 +201,9 @@ void TestStyleModel::saysWhatEachStringIsDoing() {
     }
 
     // One entry per string: how far it swings, how faint it is, and the
-    // wave every one of them shares.
+    // wave every one of them shares. What colour it is drawn in is not
+    // here: that is worked out where the album art and the wallpaper are
+    // known, which is in the view.
     QCOMPARE(strings.size(), 4);
 
     bool moving = false;
@@ -212,7 +214,7 @@ void TestStyleModel::saysWhatEachStringIsDoing() {
         const QVariantMap state = entry.toMap();
 
         QVERIFY(state.contains(QStringLiteral("amplitude")));
-        QVERIFY(state.value(QStringLiteral("color")).value<QColor>().isValid());
+        QVERIFY(!state.contains(QStringLiteral("color")));
         QVERIFY(state.value(QStringLiteral("fade")).toReal() > 0.0);
 
         // The same wave for all of them, which is what keeps a set of

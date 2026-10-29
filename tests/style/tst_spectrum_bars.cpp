@@ -7,6 +7,7 @@
 #include <QTest>
 #include <QtGlobal>
 
+#include <algorithm>
 #include <cmath>
 
 using lw::core::RhythmFrame;
@@ -62,6 +63,11 @@ private slots:
     void putsTheBassInTheMiddleWhenMirrored();
     void fallsToNothingWhenTheMusicStops();
     void forgetsEverythingWhenTheCountChanges();
+    void leavesNoBarStandingStillBesideItsNeighbours();
+    void couplesAsMuchAsItWasAskedTo();
+    void breathesWithTheRowWhileSomethingIsPlaying();
+    void leavesTheRowAloneWhenNothingIsPlaying();
+    void doesNotPullSilenceUpToFullHeight();
 };
 
 void TestSpectrumBars::standsAtNothingUntilSomethingPlays() {
@@ -147,8 +153,11 @@ void TestSpectrumBars::risesFasterThanItFalls() {
 }
 
 void TestSpectrumBars::leavesAMarkAtTheTopThatFallsOnItsOwn() {
+    SpectrumSettings settings = someBars();
+    settings.peaks = true;
+
     SpectrumBars bars;
-    bars.configure(someBars());
+    bars.configure(settings);
 
     play(bars, sloping(0.9), true, 1500);
     const qreal high = bars.heightOf(2);
@@ -232,6 +241,134 @@ void TestSpectrumBars::forgetsEverythingWhenTheCountChanges() {
     QCOMPARE(bars.heightOf(64), 0.0);
     QCOMPARE(bars.heightOf(-1), 0.0);
     QCOMPARE(bars.peakOf(900), 0.0);
+}
+
+void TestSpectrumBars::leavesNoBarStandingStillBesideItsNeighbours() {
+    SpectrumBars bars;
+    bars.configure(someBars());
+
+    // A band with nothing in it, with loud ones on either side of it. On
+    // its own it would be a hole in the middle of a moving row.
+    QList<qreal> bins;
+    for (int bin = 0; bin < 16; ++bin) {
+        bins.append(bin == 8 ? 0.0 : 0.9);
+    }
+
+    play(bars, spectrum(bins), true, 900);
+
+    QVERIFY2(bars.heightOf(8) > 0.1, qPrintable(QString::number(bars.heightOf(8))));
+
+    // Pulled towards them without being one of them: it is still the
+    // quietest bar in that part of the row.
+    QVERIFY2(bars.heightOf(8) < bars.heightOf(7), qPrintable(QString::number(bars.heightOf(7))));
+}
+
+void TestSpectrumBars::couplesAsMuchAsItWasAskedTo() {
+    QList<qreal> bins;
+    for (int bin = 0; bin < 16; ++bin) {
+        bins.append(bin == 8 ? 0.0 : 0.9);
+    }
+
+    SpectrumSettings loose = someBars();
+    loose.smoothness = 0.0;
+
+    SpectrumSettings tight = someBars();
+    tight.smoothness = 0.8;
+
+    SpectrumBars uncoupled;
+    SpectrumBars coupled;
+    uncoupled.configure(loose);
+    coupled.configure(tight);
+
+    // The same music for the same length of time, so that the only
+    // difference between the two rows is the setting.
+    play(uncoupled, spectrum(bins), true, 900);
+    play(coupled, spectrum(bins), true, 900);
+
+    QVERIFY2(coupled.heightOf(8) > uncoupled.heightOf(8) + 0.1,
+             qPrintable(QString::number(coupled.heightOf(8) - uncoupled.heightOf(8))));
+
+    // With none of it, the empty band is left with nothing but its breath.
+    QVERIFY2(uncoupled.heightOf(8) <= SpectrumBars::kIdleShare,
+             qPrintable(QString::number(uncoupled.heightOf(8))));
+}
+
+void TestSpectrumBars::breathesWithTheRowWhileSomethingIsPlaying() {
+    QList<qreal> bins;
+    for (int bin = 0; bin < 16; ++bin) {
+        bins.append(bin == 15 ? 0.0 : 0.9);
+    }
+
+    SpectrumSettings settings = someBars();
+    settings.smoothness = 0.0;
+
+    SpectrumBars bars;
+    bars.configure(settings);
+    play(bars, spectrum(bins), true, 600);
+
+    // Nothing of its own and nothing from its neighbours, and yet it moves:
+    // a row where one bar is frozen while the rest live reads as broken.
+    qreal lowest = 1.0;
+    qreal highest = 0.0;
+
+    for (int step = 0; step < 25; ++step) {
+        play(bars, spectrum(bins), true, 112);
+
+        lowest = std::min(lowest, bars.heightOf(15));
+        highest = std::max(highest, bars.heightOf(15));
+    }
+
+    QVERIFY2(highest - lowest > 0.01, qPrintable(QString::number(highest - lowest)));
+
+    // And far too little of it to be mistaken for a level.
+    QVERIFY2(highest <= SpectrumBars::kIdleShare, qPrintable(QString::number(highest)));
+}
+
+void TestSpectrumBars::leavesTheRowAloneWhenNothingIsPlaying() {
+    SpectrumBars bars;
+    bars.configure(someBars());
+
+    play(bars, sloping(0.9), true, 800);
+
+    // The breathing is for while the music is on. With nothing playing the
+    // row is perfectly still, so that whoever draws it can stop.
+    play(bars, sloping(0.9), false, 6000);
+
+    for (int bar = 0; bar < 16; ++bar) {
+        QCOMPARE(bars.heightOf(bar), 0.0);
+    }
+
+    QVERIFY(bars.isAtRest());
+}
+
+void TestSpectrumBars::doesNotPullSilenceUpToFullHeight() {
+    // A few bands carrying the song and the rest carrying hiss: measuring
+    // hiss against itself would turn every one of them into a full bar.
+    QList<qreal> bins;
+    for (int bin = 0; bin < 16; ++bin) {
+        if (bin < 4) {
+            bins.append(0.9);
+        } else {
+            bins.append(bin == 10 ? 0.012 : 0.004);
+        }
+    }
+
+    SpectrumSettings settings = someBars();
+    settings.smoothness = 0.0;
+
+    SpectrumBars bars;
+    bars.configure(settings);
+    play(bars, spectrum(bins), true, 1500);
+
+    QVERIFY2(bars.heightOf(1) > 0.5, qPrintable(QString::number(bars.heightOf(1))));
+
+    // Too quiet to be believed, and too quiet beside the rest of the row to
+    // be believed either.
+    for (int bar = 6; bar < 16; ++bar) {
+        QVERIFY2(bars.heightOf(bar) <= SpectrumBars::kIdleShare,
+                 qPrintable(QString::number(bar) + QStringLiteral(": ") +
+                            QString::number(bars.heightOf(bar))));
+    }
 }
 
 QTEST_MAIN(TestSpectrumBars)

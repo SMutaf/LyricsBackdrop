@@ -49,6 +49,26 @@ void collect(QQuickItem* item, const QString& type, QList<QQuickItem*>& found) {
     }
 }
 
+// The same walk, for an item that was given a name rather than a kind: the
+// sleeve and the composition around it are plain items.
+[[nodiscard]] QQuickItem* named(QQuickItem* item, const QString& name) {
+    if (item == nullptr) {
+        return nullptr;
+    }
+
+    if (item->objectName() == name) {
+        return item;
+    }
+
+    for (QQuickItem* child : item->childItems()) {
+        if (QQuickItem* found = named(child, name); found != nullptr) {
+            return found;
+        }
+    }
+
+    return nullptr;
+}
+
 }  // namespace
 
 // The record, drawn.
@@ -74,10 +94,18 @@ private slots:
     void leavesTheWordsWhereTheyWereWhenUnlinked();
     void showsTheSongsNameBetweenThem();
     void leavesThePaperLabelWhenThereIsNoArt();
+    void slidesTheRecordOutOfItsSleeve();
+    void slidesItTheOtherWayWhenAsked();
+    void putsTheAlbumArtOnTheSleeve();
+    void leavesAPlainSleeveWhenThereIsNoArt();
+    void putsABlurredBackdropBehindItWhenAsked();
+    void keepsTheSleeveWhereItIsWhileTheRecordSlides();
 
 private:
     void show(const StyleDocument& document, bool playing);
     [[nodiscard]] QQuickItem* record() const;
+    [[nodiscard]] QQuickItem* composition() const;
+    [[nodiscard]] QQuickItem* sleeve() const;
     [[nodiscard]] QColor labelColour();
     [[nodiscard]] QQuickItem* box() const;
     [[nodiscard]] QQuickItem* trackLine() const;
@@ -140,6 +168,16 @@ QQuickItem* TestRecordView::record() const {
     return found.isEmpty() ? nullptr : found.first();
 }
 
+QQuickItem* TestRecordView::composition() const {
+    return named(m_view == nullptr ? nullptr : m_view->rootObject(),
+                 QStringLiteral("recordComposition"));
+}
+
+QQuickItem* TestRecordView::sleeve() const {
+    return named(m_view == nullptr ? nullptr : m_view->rootObject(),
+                 QStringLiteral("recordSleeve"));
+}
+
 void TestRecordView::drawsARecordTheSizeTheDocumentAsks() {
     StyleDocument document = StyleDocument::defaults();
     const QString id = document.addElement(QString::fromUtf8(lw::style::kRecordType));
@@ -149,11 +187,26 @@ void TestRecordView::drawsARecordTheSizeTheDocumentAsks() {
 
     QQuickItem* disc = record();
     QVERIFY(disc != nullptr);
+    QVERIFY(sleeve() != nullptr);
 
-    // Half the screen's height, and round: a record measured across the
-    // width would be an ellipse on a wide screen.
-    QCOMPARE(disc->height(), kViewHeight * 0.5);
+    // The size is the cover's: half the screen's height, and square. A
+    // sleeve measured across the width would be an oblong on a wide
+    // screen.
+    QCOMPARE(sleeve()->height(), kViewHeight * 0.5);
+    QCOMPARE(sleeve()->width(), sleeve()->height());
+
+    // The record is round and a little smaller than the card it came in.
     QCOMPARE(disc->width(), disc->height());
+    QVERIFY2(disc->height() < sleeve()->height(), qPrintable(QString::number(disc->height())));
+    QVERIFY2(disc->height() > sleeve()->height() * 0.85,
+             qPrintable(QString::number(disc->height())));
+
+    // And the whole thing is as wide as the cover plus however far the
+    // record has been pulled out of it.
+    QVERIFY(composition() != nullptr);
+    QCOMPARE(composition()->height(), sleeve()->height());
+    QVERIFY2(composition()->width() > sleeve()->width(),
+             qPrintable(QString::number(composition()->width())));
 }
 
 void TestRecordView::turnsWhileSomethingIsPlaying() {
@@ -278,21 +331,21 @@ void TestRecordView::putsTheWordsUnderTheRecord() {
 
     show(document, true);
 
-    QQuickItem* disc = record();
-    QVERIFY(disc != nullptr);
+    QQuickItem* whole = composition();
+    QVERIFY(whole != nullptr);
     QVERIFY(box() != nullptr);
 
-    // Measured where they are drawn rather than inside their parents: a
-    // record sits in an item of its own.
-    const QPointF discAt = disc->mapToItem(nullptr, QPointF(0, 0));
+    // The words follow the whole composition rather than the disc inside
+    // it: the sleeve and the record together are the thing on screen.
+    const QPointF discAt = whole->mapToItem(nullptr, QPointF(0, 0));
     const QPointF boxAt = box()->mapToItem(nullptr, QPointF(0, 0));
 
     // Under it, not over it and not beside it.
-    const qreal bottom = discAt.y() + disc->height();
+    const qreal bottom = discAt.y() + whole->height();
     QVERIFY2(boxAt.y() >= bottom, qPrintable(QString::number(boxAt.y())));
 
     // And on the same middle, so the two read as one thing.
-    const qreal recordMiddle = discAt.x() + disc->width() / 2;
+    const qreal recordMiddle = discAt.x() + whole->width() / 2;
     const qreal wordsMiddle = boxAt.x() + box()->width() / 2;
     QVERIFY2(std::abs(recordMiddle - wordsMiddle) < 1.0,
              qPrintable(QString::number(wordsMiddle - recordMiddle)));
@@ -374,6 +427,169 @@ void TestRecordView::drawsNoRecordWhenTheSceneHasNone() {
 
     QVERIFY(record() == nullptr);
     QVERIFY(!m_model->style()->isMoving());
+}
+
+void TestRecordView::slidesTheRecordOutOfItsSleeve() {
+    StyleDocument document = StyleDocument::defaults();
+    const QString id = document.addElement(QString::fromUtf8(lw::style::kRecordType));
+    QVERIFY(document.setValue(id, QStringLiteral("size"), 0.4));
+    QVERIFY(document.setValue(id, QStringLiteral("slideOut"), 0.6));
+
+    show(document, true);
+
+    QQuickItem* disc = record();
+    QVERIFY(disc != nullptr);
+    QVERIFY(sleeve() != nullptr);
+
+    const QPointF discAt = disc->mapToItem(nullptr, QPointF(0, 0));
+    const QPointF sleeveAt = sleeve()->mapToItem(nullptr, QPointF(0, 0));
+
+    // Out to the right by default, and far enough out that a good part of
+    // the record is clear of the card.
+    const qreal clear = discAt.x() + disc->width() - (sleeveAt.x() + sleeve()->width());
+    QVERIFY2(clear > sleeve()->width() * 0.4, qPrintable(QString::number(clear)));
+
+    // Still resting in it rather than standing beside it.
+    QVERIFY2(discAt.x() < sleeveAt.x() + sleeve()->width(),
+             qPrintable(QString::number(discAt.x())));
+
+    // And level with it: a record comes out of a sleeve sideways.
+    QCOMPARE(discAt.y() + disc->height() / 2, sleeveAt.y() + sleeve()->height() / 2);
+}
+
+void TestRecordView::slidesItTheOtherWayWhenAsked() {
+    StyleDocument document = StyleDocument::defaults();
+    const QString id = document.addElement(QString::fromUtf8(lw::style::kRecordType));
+    QVERIFY(document.setValue(id, QStringLiteral("slideSide"), QStringLiteral("left")));
+
+    show(document, true);
+
+    QQuickItem* disc = record();
+    QVERIFY(disc != nullptr);
+    QVERIFY(sleeve() != nullptr);
+
+    const QPointF discAt = disc->mapToItem(nullptr, QPointF(0, 0));
+    const QPointF sleeveAt = sleeve()->mapToItem(nullptr, QPointF(0, 0));
+
+    QVERIFY2(discAt.x() < sleeveAt.x(), qPrintable(QString::number(discAt.x() - sleeveAt.x())));
+}
+
+void TestRecordView::keepsTheSleeveWhereItIsWhileTheRecordSlides() {
+    StyleDocument document = StyleDocument::defaults();
+    const QString id = document.addElement(QString::fromUtf8(lw::style::kRecordType));
+    QVERIFY(document.setValue(id, QStringLiteral("size"), 0.4));
+    QVERIFY(document.setValue(id, QStringLiteral("slideOut"), 0.0));
+
+    show(document, true);
+
+    QQuickItem* disc = record();
+    QVERIFY(disc != nullptr);
+    QVERIFY(sleeve() != nullptr);
+
+    // Put away: the record is behind the card and the two share a middle.
+    const QPointF discAt = disc->mapToItem(nullptr, QPointF(0, 0));
+    const QPointF sleeveAt = sleeve()->mapToItem(nullptr, QPointF(0, 0));
+
+    QCOMPARE(discAt.x() + disc->width() / 2, sleeveAt.x() + sleeve()->width() / 2);
+
+    // However far it slides, the card is still the size the document asked
+    // for: sliding the record out does not resize the cover.
+    QCOMPARE(sleeve()->width(), kViewHeight * 0.4);
+    QCOMPARE(composition()->width(), sleeve()->width());
+}
+
+void TestRecordView::putsTheAlbumArtOnTheSleeve() {
+    const QString artwork = someArtwork();
+    QVERIFY(!artwork.isEmpty());
+
+    StyleDocument document = StyleDocument::defaults();
+    QVERIFY(!document.addElement(QString::fromUtf8(lw::style::kRecordType)).isEmpty());
+
+    m_publisher->setArtworkPath(artwork);
+    show(document, true);
+
+    QVERIFY(sleeve() != nullptr);
+
+    // The cover is the cover: read off the card itself rather than from a
+    // property, because what matters is that it is on screen.
+    const auto cardColour = [this]() -> QColor {
+        const QImage drawn = m_view->grabWindow();
+        if (drawn.isNull() || sleeve() == nullptr) {
+            return {};
+        }
+
+        const QPointF at =
+            sleeve()->mapToScene(QPointF(sleeve()->width() * 0.18, sleeve()->height() * 0.2));
+
+        return drawn.pixelColor(static_cast<int>(at.x()), static_cast<int>(at.y()));
+    };
+
+    QColor shown;
+    QTRY_VERIFY_WITH_TIMEOUT((shown = cardColour()).blue() > shown.red() + 40, 3000);
+    QVERIFY2(shown.blue() > 110, qPrintable(shown.name()));
+}
+
+void TestRecordView::leavesAPlainSleeveWhenThereIsNoArt() {
+    StyleDocument document = StyleDocument::defaults();
+    const QString id = document.addElement(QString::fromUtf8(lw::style::kRecordType));
+    QVERIFY(document.setValue(id, QStringLiteral("sleeveColor"), QStringLiteral("#3d6b2a")));
+    QVERIFY(document.setValue(id, QStringLiteral("backdrop"), false));
+
+    show(document, true);
+    QVERIFY(sleeve() != nullptr);
+
+    // Nothing invented in place of a cover: the plain card the document
+    // asked for.
+    const QImage drawn = m_view->grabWindow();
+    QVERIFY(!drawn.isNull());
+
+    const QPointF at =
+        sleeve()->mapToScene(QPointF(sleeve()->width() * 0.2, sleeve()->height() * 0.5));
+    const QColor shown = drawn.pixelColor(static_cast<int>(at.x()), static_cast<int>(at.y()));
+
+    QVERIFY2(shown.green() > shown.red() + 20 && shown.green() > shown.blue() + 20,
+             qPrintable(shown.name()));
+}
+
+void TestRecordView::putsABlurredBackdropBehindItWhenAsked() {
+    const QString artwork = someArtwork();
+    QVERIFY(!artwork.isEmpty());
+
+    StyleDocument document = StyleDocument::defaults();
+    const QString id = document.addElement(QString::fromUtf8(lw::style::kRecordType));
+    QVERIFY(document.setValue(id, QStringLiteral("backdrop"), true) ||
+            document.value(id, QStringLiteral("backdrop")).toBool());
+
+    m_publisher->setArtworkPath(artwork);
+    show(document, true);
+
+    QList<QQuickItem*> found;
+    collect(m_view->rootObject(), QStringLiteral("ArtworkBackdrop"), found);
+    QCOMPARE(found.size(), 1);
+
+    QQuickItem* behind = found.first();
+    QTRY_VERIFY_WITH_TIMEOUT(behind->isVisible(), 3000);
+
+    // Behind everything and across the whole screen, so there is no edge
+    // to it to give away that it is a picture.
+    QCOMPARE(behind->width(), static_cast<qreal>(kViewWidth));
+    QCOMPARE(behind->height(), static_cast<qreal>(kViewHeight));
+    QCOMPARE(behind->property("artwork").toUrl(), QUrl::fromLocalFile(artwork));
+
+    // Darkened, and nothing of the picture left in it: a corner of the
+    // screen is the cover's colour, well dimmed, rather than the cover.
+    const QImage drawn = m_view->grabWindow();
+    QVERIFY(!drawn.isNull());
+
+    const QColor corner = drawn.pixelColor(12, 12);
+    QVERIFY2(corner.blue() > corner.red(), qPrintable(corner.name()));
+    QVERIFY2(corner.blue() < 120, qPrintable(corner.name()));
+
+    // Turning it off leaves the desktop alone.
+    QVERIFY(document.setValue(id, QStringLiteral("backdrop"), false));
+    m_publisher->setStyle(document.toJson());
+
+    QTRY_VERIFY_WITH_TIMEOUT(!behind->isVisible(), 3000);
 }
 
 QTEST_MAIN(TestRecordView)

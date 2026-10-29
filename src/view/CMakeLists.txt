@@ -9,6 +9,8 @@ lw_add_module(view
         strings_item.cpp
         record_item.h
         record_item.cpp
+        artwork_backdrop.h
+        artwork_backdrop.cpp
         spectrum_item.h
         spectrum_item.cpp
         qml_types.h
@@ -38,6 +40,7 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/LyricsView.qml
         qml/LyricsLine.qml
         qml/SceneElements.qml
+        qml/SoftShadow.qml
         qml/StatusOverlay.qml
         qml/LyricStyleHost.qml
         qml/lyricstyles/StyledLine.qml

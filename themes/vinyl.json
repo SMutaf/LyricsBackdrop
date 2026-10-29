@@ -35,10 +35,15 @@
             "name": "Record",
             "properties": {
                 "x": 0.5,
-                "y": 0.34,
-                "size": 0.42,
+                "y": 0.32,
+                "size": 0.34,
+                "slideOut": 0.55,
+                "slideSide": "right",
                 "turnsPerMinute": 24.0,
+                "shadow": 0.5,
+                "backdrop": true,
                 "color": "#131318",
+                "sleeveColor": "#2b2b33",
                 "labelColor": "#b9a07c",
                 "opacity": 0.96,
                 "showTonearm": false

@@ -8,6 +8,32 @@
 
 namespace lw::view {
 
+// Where the bars of a row sit across the width it was given.
+//
+// The row fills that width exactly: the first bar starts against one edge,
+// the last ends against the other, and there is no part of a bar left over
+// at either end. More bars therefore means thinner bars rather than a
+// shorter row.
+//
+// It is here rather than inside the drawing so that the row a test measures
+// and the row on the screen are laid out by the same arithmetic.
+struct BarLayout {
+    // How wide one bar is, and how much room is left between two of them.
+    qreal barAcross = 0.0;
+    qreal gapAcross = 0.0;
+
+    // Where the middle of that bar is, measured from the left edge.
+    [[nodiscard]] qreal middleOf(int bar) const;
+
+    // Where its left and right edges are.
+    [[nodiscard]] qreal leftOf(int bar) const;
+    [[nodiscard]] qreal rightOf(int bar) const;
+};
+
+// That row, for a width, a number of bars, and how much of the room between
+// two of them is the gap.
+[[nodiscard]] BarLayout barLayout(qreal across, int bars, qreal gapRatio);
+
 // A row of bars, drawn.
 //
 // All of them are one piece of geometry handed to the graphics card: a
@@ -27,9 +53,10 @@ class SpectrumItem : public QQuickItem {
     // soft, pixel, line or dots.
     Q_PROPERTY(QString barStyle READ barStyle WRITE setBarStyle NOTIFY lookChanged)
 
-    // How much of each bar's room the bar itself takes; the rest is the gap
-    // beside it.
-    Q_PROPERTY(qreal barWidth READ barWidth WRITE setBarWidth NOTIFY lookChanged)
+    // How much of the room between one bar and the next is the gap beside
+    // it. The bars themselves are what is left, so more bars means thinner
+    // bars rather than a shorter row.
+    Q_PROPERTY(qreal gapRatio READ gapRatio WRITE setGapRatio NOTIFY lookChanged)
 
     // The colour at the left and the colour at the right, which are the same
     // colour unless the row is a gradient.
@@ -62,8 +89,8 @@ public:
     [[nodiscard]] QString barStyle() const;
     void setBarStyle(const QString& barStyle);
 
-    [[nodiscard]] qreal barWidth() const;
-    void setBarWidth(qreal barWidth);
+    [[nodiscard]] qreal gapRatio() const;
+    void setGapRatio(qreal gapRatio);
 
     [[nodiscard]] QColor color() const;
     void setColor(const QColor& color);
@@ -92,7 +119,7 @@ private:
     QList<qreal> m_peaks;
 
     QString m_barStyle{QStringLiteral("soft")};
-    qreal m_barWidth = 0.55;
+    qreal m_gapRatio = 0.3;
 
     QColor m_color{Qt::white};
     QColor m_colorTo{Qt::white};

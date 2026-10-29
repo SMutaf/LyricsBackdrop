@@ -37,42 +37,10 @@ namespace {
     settings.count = std::clamp(values.value(QStringLiteral("count")).toInt(), 1, 6);
     settings.waves = values.value(QStringLiteral("waves")).toReal();
     settings.amplitude = values.value(QStringLiteral("amplitude")).toReal();
+    settings.maxHeight = values.value(QStringLiteral("maxHeight")).toReal();
     settings.mode = stringModeFromName(values.value(QStringLiteral("stringMode")).toString());
     settings.source = waveSourceFromName(values.value(QStringLiteral("audioSource")).toString());
     return settings;
-}
-
-// The colour of one string of a set.
-//
-// Calm is the colour chosen and two soft neighbours of it, which is what
-// makes a set read as one object rather than three. The other two are for
-// somebody who wants to be seen.
-[[nodiscard]] QColor colourOf(const QVariantMap& values, int index, int count) {
-    const QColor base = values.value(QStringLiteral("color")).value<QColor>();
-    const qreal shift = values.value(QStringLiteral("hueShift")).toReal();
-    const QString mode = values.value(QStringLiteral("colorMode")).toString();
-
-    const qreal place = count > 1 ? static_cast<qreal>(index) / (count - 1) : 0.0;
-
-    qreal hue = base.hslHueF() < 0.0 ? 0.0 : base.hslHueF();
-    qreal saturation = base.hslSaturationF();
-    const qreal lightness = base.lightnessF();
-
-    if (mode == QLatin1String("rainbow")) {
-        hue = place;
-        saturation = std::max<qreal>(saturation, 0.55);
-    } else if (mode != QLatin1String("single")) {
-        // Calm: a sixth of the wheel either side of the colour chosen, and
-        // softened, so the three of them sit together.
-        hue += (place - 0.5) * 0.16;
-        saturation = std::clamp<qreal>(saturation * 0.72, 0.0, 1.0);
-    }
-
-    hue = std::fmod(hue + shift + 1.0, 1.0);
-
-    QColor made;
-    made.setHslF(hue, saturation, lightness, base.alphaF());
-    return made;
 }
 
 }  // namespace
@@ -144,6 +112,7 @@ void StyleModel::configureSpectra() {
         settings.fallMs = values.value(QStringLiteral("fallMs")).toInt();
         settings.peaks = values.value(QStringLiteral("peaks")).toBool();
         settings.mirrored = values.value(QStringLiteral("mirrored")).toBool();
+        settings.smoothness = values.value(QStringLiteral("smoothness")).toReal();
 
         wanted.append(layer.id);
         m_spectra[layer.id].configure(settings);
@@ -276,6 +245,17 @@ QVariantMap StyleModel::recordPlace() const {
         where.insert(QStringLiteral("x"), values.value(QStringLiteral("x")));
         where.insert(QStringLiteral("y"), values.value(QStringLiteral("y")));
         where.insert(QStringLiteral("size"), values.value(QStringLiteral("size")));
+
+        // How far the record is out of its sleeve, because the whole
+        // composition is wider than the sleeve and whatever grabs hold of
+        // it needs to know by how much.
+        where.insert(QStringLiteral("slideOut"), values.value(QStringLiteral("slideOut")));
+
+        // Whether it wants the album art blurred behind the whole screen.
+        // The view draws that rather than the scene does: a record may be
+        // in front of the words, and a backdrop in front of the words is a
+        // backdrop over the words.
+        where.insert(QStringLiteral("backdrop"), values.value(QStringLiteral("backdrop")));
         where.insert(QStringLiteral("id"), layer.id);
         break;
     }
@@ -440,6 +420,7 @@ void StyleModel::advanceSpectra(const core::RhythmFrame& frame, bool active, int
         settings.fallMs = values.value(QStringLiteral("fallMs")).toInt();
         settings.peaks = values.value(QStringLiteral("peaks")).toBool();
         settings.mirrored = values.value(QStringLiteral("mirrored")).toBool();
+        settings.smoothness = values.value(QStringLiteral("smoothness")).toReal();
 
         SpectrumBars& bars = m_spectra[layer.id];
         bars.configure(settings);
@@ -483,7 +464,7 @@ bool StyleModel::areRecordsAtRest() const {
     return true;
 }
 
-QVariantList StyleModel::stateOfStrings(const QString& layerId, const QVariantMap& values) const {
+QVariantList StyleModel::stateOfStrings(const QString& layerId) const {
     QVariantList states;
 
     const auto found = m_strings.constFind(layerId);
@@ -504,7 +485,6 @@ QVariantList StyleModel::stateOfStrings(const QString& layerId, const QVariantMa
         state.insert(QStringLiteral("phaseOne"), strings.phaseOne());
         state.insert(QStringLiteral("phaseTwo"), strings.phaseTwo());
         state.insert(QStringLiteral("energy"), strings.energyOf(index));
-        state.insert(QStringLiteral("color"), colourOf(values, index, count));
 
         states.append(state);
     }
@@ -608,7 +588,17 @@ void StyleModel::rebuild() {
             // The curve itself is not worked out here: it is thousands of
             // points a second, and the thing drawing it knows how many it
             // needs.
-            element.insert(QStringLiteral("strings"), stateOfStrings(layer.id, element));
+            element.insert(QStringLiteral("strings"), stateOfStrings(layer.id));
+
+            if (element.value(QStringLiteral("cycleColors")).toBool()) {
+                // Round the wheel on the scene's own clock, slowly: this is
+                // a wallpaper, not a light show.
+                const qreal turned = std::fmod(m_sceneTimeMs / 1000.0 / kColourTurnSeconds, 1.0);
+
+                element.insert(
+                    QStringLiteral("hueShift"),
+                    std::fmod(element.value(QStringLiteral("hueShift")).toReal() + turned, 1.0));
+            }
         }
 
         drawn.append(element);

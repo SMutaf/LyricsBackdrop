@@ -435,6 +435,20 @@ What differs between strings is only how far they swing and how faint they
 are: all the same, smaller the further down, or arriving a moment later so
 the movement travels down the set.
 
+How far they swing is a share of the screen's height, and it is bounded by a
+second setting rather than by the first one alone. A swing that only ever
+scaled with the level would be a theme that works on quiet songs and crosses
+the words on loud ones, which is a setting the user would have to tune per
+song. The bound is checked where the swing is worked out, so nothing that
+draws a string has to remember it.
+
+What colour a string is drawn in is not decided here. The modes that answer
+it — the album art's colours, the wallpaper's — are things only the view
+knows, so the engine hands over how far each string swings and how faint it
+is, and the view turns that into one colour per string. The engine does carry
+how far round the wheel a slow turn has got, because that is something that
+moves with the scene clock and the engine is what owns the clock.
+
 None of that is drawing, so none of it is in the view: it is a plain class in
 the style module with no clock, no Qt object and no idea what a pixel is. The
 shape itself is a free function beside it, which the renderer calls, so the
@@ -467,15 +481,40 @@ passage fills the screen as much as a loud one. The price is that a row of
 bars says nothing about absolute loudness, which is not what anybody watches
 it for.
 
+Measuring against yourself has one thing it must never do, which is to take a
+band holding nothing but hiss and scale it into a full bar of hiss. So a bar
+is only believed when its own loudest is above a floor **and** above a
+fiftieth of the loudest thing in the row; below that it is silence, and
+silence is what it draws.
+
 Rising quickly and falling slowly is the other half of it: the eye is given
 time to see what it missed. The mark left at the top of each bar is the same
 idea taken further, which is why it rests before it falls.
 
-All of them are one piece of geometry. A hundred and twenty-eight bars as a
-hundred and twenty-eight items would be a hundred and twenty-eight things for
-the scene graph to walk, batch and draw sixty times a second, for a row of
-rectangles; as one node it is one draw, and the measured frame times are the
-same at a hundred and twenty-eight bars as at sixty-four.
+A row where one bar is frozen while the rest live reads as broken, and a
+spectrum always has bands with nothing in them. Two things answer that. Each
+bar is pulled towards the ones beside it — a quarter from each side, turned
+down by a setting — applied to the levels after they have been worked out, so
+it is diffusion against the attack pulling each bar back to its own band, and
+it settles somewhere between rather than flattening the row. And while
+something is playing, a slow wave runs along the whole row under everything
+else, the size of the row's own loudness and a fraction of a bar tall. It is
+a floor under the drawn height rather than a level of its own, and it goes
+the moment nothing is playing, so a row at rest is still at rest and whoever
+draws it can stop.
+
+The row fills its width exactly. A bar's slot is the width shared out; the
+gap is a share of that slot and the bar is what is left, which puts the first
+bar against one margin and the last against the other with no part of a slot
+left over at either end. That arithmetic is a free function beside the item
+rather than something inside the painting, so the row a test measures is laid
+out by the same arithmetic as the row on the screen.
+
+All of them are one piece of geometry. Two hundred and fifty-six bars as two
+hundred and fifty-six items would be two hundred and fifty-six things for the
+scene graph to walk, batch and draw a hundred and twenty times a second, for
+a row of rectangles; as one node it is one draw, and the measured frame times
+are the same at two hundred and fifty-six bars as at ninety-six.
 
 Where it stands is the room the desktop leaves free rather than the screen,
 which is what puts it above the taskbar wherever that is — and the reflection
@@ -537,6 +576,33 @@ music moves while the music is *heard*; a record turns while a song is
 questions with different answers — a record turns on a machine with no audio
 capture at all — so the document answers both, and the clock runs while either
 is true.
+
+### Depth without a blur, because there is no shader to blur with
+
+A record slid out of its sleeve only reads as depth if there are shadows: one
+under the composition, and one lying across the record where the sleeve is in
+front of it. A shadow is a blur, and a blur is a pass over the screen with a
+shader — which this has to do without, because the machines it runs on do not
+all have one.
+
+So a shadow is a handful of rounded shapes instead: each a little larger, a
+little lower and a little fainter than the last, standing behind the thing
+that cast it. Where they overlap they add up to something dark, and at the
+edge only the faintest of them is left. From a step away that is a shadow,
+and it is five rectangles rather than a pass over the screen.
+
+The backdrop is the same problem answered the other way. The album art
+blurred past recognition is not a blur worth computing honestly: shrinking
+the picture to a dozen pixels across and letting the painter stretch it back
+out averages it away and leaves its colours where they were, which is exactly
+what is wanted. It costs one small scale when the track changes and nothing
+at all per frame.
+
+It is drawn by the view rather than by the scene, even though it is the
+record that asks for it. A record may be in front of the words, and a
+backdrop in front of the words is a backdrop over the words; so the record
+says it wants one and the view puts it over the wallpaper, under everything
+else.
 
 ### A line a pixel and a half wide is made of triangles
 

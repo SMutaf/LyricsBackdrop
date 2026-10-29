@@ -1,5 +1,6 @@
 #include "view/qml_types.h"
 
+#include "view/artwork_backdrop.h"
 #include "view/record_item.h"
 #include "view/spectrum_item.h"
 #include "view/strings_item.h"
@@ -18,6 +19,7 @@ constexpr const char* kModule = "lw.view";
 void registerQmlTypes() {
     qmlRegisterType<StringsItem>(kModule, 1, 0, "LyricStrings");
     qmlRegisterType<RecordItem>(kModule, 1, 0, "VinylRecord");
+    qmlRegisterType<ArtworkBackdrop>(kModule, 1, 0, "AlbumBackdrop");
     qmlRegisterType<SpectrumItem>(kModule, 1, 0, "SpectrumBars");
 }
 

@@ -1,5 +1,7 @@
 import QtQuick
 
+import lw.view
+
 // The lyrics as they appear on the wallpaper.
 //
 // It reads one object and nothing else, and every number it draws with comes
@@ -231,6 +233,23 @@ Item {
         // whatever size the file happens to be.
         sourceSize.width: width
         sourceSize.height: height
+    }
+
+    // The album art again, blurred past recognition and darkened, over the
+    // wallpaper and under everything else.
+    //
+    // It belongs to the record, which asks for it, but it is drawn here
+    // rather than with the record: a record may be in front of the words,
+    // and a backdrop in front of the words is a backdrop over the words.
+    AlbumBackdrop {
+        anchors.fill: parent
+
+        visible: root.recordPlace !== undefined && root.recordPlace.present === true
+                 && root.recordPlace.backdrop === true
+                 && root.lyrics.artworkUrl.toString() !== "" && root.presence > 0
+
+        artwork: visible ? root.lyrics.artworkUrl : ""
+        opacity: root.presence
     }
 
     // The dim area that makes the text readable over any wallpaper, light or

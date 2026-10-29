@@ -148,7 +148,7 @@ StringMode stringModeFromName(const QString& name) {
 }
 
 bool StringSettings::isUsable() const {
-    return count >= 1 && count <= 6 && waves > 0.0 && amplitude > 0.0;
+    return count >= 1 && count <= 6 && waves > 0.0 && amplitude > 0.0 && maxHeight > 0.0;
 }
 
 qreal waveAt(qreal along, qreal waves, qreal phaseOne, qreal phaseTwo) {
@@ -253,7 +253,8 @@ qreal WaveStrings::amplitudeOf(int string) const {
         size *= std::pow(kFanPerString, string);
     }
 
-    return size;
+    // However loud it gets, no further than this.
+    return std::min(size, m_settings.maxHeight);
 }
 
 qreal WaveStrings::fadeOf(int string) const {

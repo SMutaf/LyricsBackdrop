@@ -145,13 +145,20 @@ void TestThemeLibrary::buildsTheThreeLinesPresetOutOfTheEngine() {
         QVERIFY(theme.document.value(layer.id, QStringLiteral("gap")).toReal() < 0.03);
         QVERIFY(theme.document.value(layer.id, QStringLiteral("thicknessPx")).toReal() <= 2.0);
 
-        // Lit rather than outlined, and barely swinging.
+        // Lit rather than outlined, and swinging a part of the screen
+        // rather than a part of a line.
         QVERIFY(theme.document.value(layer.id, QStringLiteral("glow")).toReal() > 0.0);
-        QVERIFY(theme.document.value(layer.id, QStringLiteral("amplitude")).toReal() <= 0.03);
 
-        // Soft colours unless the user asks for more.
+        const qreal swing = theme.document.value(layer.id, QStringLiteral("amplitude")).toReal();
+        QVERIFY2(swing > 0.04 && swing <= 0.1, qPrintable(QString::number(swing)));
+
+        // However loud the song, bounded well short of the words.
+        const qreal most = theme.document.value(layer.id, QStringLiteral("maxHeight")).toReal();
+        QVERIFY2(most >= swing && most <= 0.2, qPrintable(QString::number(most)));
+
+        // White unless the user asks for more.
         QCOMPARE(theme.document.value(layer.id, QStringLiteral("colorMode")).toString(),
-                 QStringLiteral("calm"));
+                 QStringLiteral("white"));
 
         // Low on the screen, and the words sit above them, so a string that
         // is swinging its hardest never crosses a line of lyrics.

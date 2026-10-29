@@ -169,9 +169,17 @@ middle by default, or the bass, the treble or the beat. **Set** decides how
 they are laid out against that wave: *ribbon*, all the same; *fan*, smaller
 the further down; *echo*, each one arriving a moment later so the movement
 travels down them. How many strings, how many waves across them, how far
-apart, how thick, how far they swing, the glow and the colours are all
-settings, and the strings are an element anybody can add to a scene of their
-own.
+apart, how thick, how far they swing and the glow are all settings. The
+swing is a share of the screen's height — about a twelfth of it by default —
+with a **maximum height** beside it that it never passes however loud the
+song gets, which is what keeps a loud passage off the words.
+
+The colours are a setting of their own: white, one of your own, a soft
+palette with a colour for each string, a gradient running along the string,
+or borrowed from the album art or your wallpaper. Each string can be given
+its own shade of whatever was chosen, and the whole set can turn slowly
+through the wheel. The glow is always the string's own colour. The strings
+are an element anybody can add to a scene of their own.
 
 **Lyric style** is how the words themselves are shown, chosen apart from the
 theme, so any look can be drawn in any of them:
@@ -197,34 +205,62 @@ box. Lyrics with no timestamps fall back to the list, because every other
 style needs to know when each word is sung and a file without timestamps
 cannot say.
 
-**Vinyl** is a theme built around a record: black vinyl with fine grooves,
-the album art of whatever is playing on the label, and the light lying across
-it while the record turns underneath. A new song changes the record rather
-than the picture: one cover fades into the next.
+**Vinyl** is a theme built around a record and the sleeve it came in: the
+album art square on one side, the record pulled part of the way out of it and
+turning there, with the sleeve's shadow lying across it so that one is
+plainly in front of the other. The vinyl has fine grooves, a sheen that stays
+put while the record turns under it, the album art on its label and a spindle
+hole in the middle. A new song changes the record rather than the picture:
+one cover fades into the next.
+
 It winds up over about a second when a song starts and runs down to a stop
 when it is paused, the way a turntable does, and it turns while a song is
 playing whether or not anything is listening to the speakers.
 
-The record is dragged and sized in the preview like the words are, and the
-words sit under it and follow it wherever it goes — unlink them in **Position**
-if you would rather place them yourself. **Title and artist**, in **Text**,
-puts the song's name between the two. The size, the speed, the label colour
-and whether there is a tonearm are settings; the record itself is an element
+Behind the whole thing, the album art again, blurred past recognition and
+darkened, so the desktop takes its colour from whatever is playing. It is
+worked out once when the track changes rather than once a frame, and it can
+be turned off.
+
+How far the record slides out and which side it comes out of are settings, as
+are the size of the sleeve, the speed, how much of a shadow there is, the
+backdrop, and the colours of the sleeve, the vinyl and the label. With no
+album art the sleeve is a plain card rather than something invented. The
+composition is dragged and sized in the preview like the words are, and the
+words sit under it and follow it wherever it goes — unlink them in
+**Position** if you would rather place them yourself. **Title and artist**, in
+**Text**, puts the song's name between the two. The record is an element
 anybody can add to a scene of their own.
 
 **Spectrum** is a row of bars along the bottom of the screen, following what
 is playing. It stands on the room the desktop leaves free, so it sits above
 the taskbar wherever that is, and each bar measures itself against its own
 recent loudest — which is what keeps the treble end moving as much as the bass
-end and makes a quiet song fill the screen as much as a loud one. Bars rise
-quickly and fall slowly, with a mark left at the top of each that falls on its
-own.
+end and makes a quiet song fill the screen as much as a loud one — though
+never a band with nothing but hiss in it, which is the one thing measuring
+against yourself must not turn into a full bar. Bars rise quickly and fall
+slowly, and a mark can be left at the top of each that falls on its own.
 
-There are four ways to draw it — soft bars, a stack of blocks, a single line
-across the tops, or a dot at each — and the colours can be white, one of your
-own, a gradient across the row, or borrowed from the wallpaper or the album
-art, with an optional slow turn through the wheel. Bass can sit in the middle
-instead of at one end.
+No bar stands still while the rest move. **Smoothness** pulls each one
+towards the bars beside it, so an empty band moves with its surroundings
+instead of freezing, and while something is playing a slow breath runs along
+the whole row — far too small to be mistaken for a level, and gone the moment
+the music stops.
+
+The row fills the width it is given exactly: the first bar against one margin,
+the last against the other, and nothing left over at either end. Anything from
+sixteen to two hundred and fifty-six bars, ninety-six by default; how wide
+each one is follows from that, with **gap** deciding how much of the room
+between two of them is air. All of it is one piece of geometry handed to the
+graphics card, so two hundred and fifty-six bars cost what ninety-six do.
+
+There are four ways to draw it — soft bars with rounded tops, a stack of
+blocks, a single line across the tops, or a dot at each. Each bar is drawn
+full at the top and fading out towards the floor, with a soft reflection
+under the row. The colours can be white, one of your own, a gradient across
+the row, or borrowed from the wallpaper or the album art, with an optional
+slow turn through the wheel. Bass can sit in the middle instead of at one
+end.
 
 **Themes**, at the top of the same list, is a set of looks to start from. Each
 card is the real view drawing that theme over your own wallpaper, so what a

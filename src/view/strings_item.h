@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QColor>
 #include <QQuickItem>
 #include <QVariantList>
 #include <QtGlobal>
@@ -33,6 +34,16 @@ class StringsItem : public QQuickItem {
     // How many waves fit across the set.
     Q_PROPERTY(qreal waves READ waves WRITE setWaves NOTIFY lookChanged)
 
+    // One colour per string, which is where every way of colouring a set
+    // ends up: white, one colour, a soft palette, or one borrowed from the
+    // album art or the wallpaper.
+    Q_PROPERTY(QVariantList colours READ colours WRITE setColours NOTIFY lookChanged)
+
+    // The far end of a gradient along each string. Drawn only when there
+    // is one to draw.
+    Q_PROPERTY(QColor colorTo READ colorTo WRITE setColorTo NOTIFY lookChanged)
+    Q_PROPERTY(bool gradient READ gradient WRITE setGradient NOTIFY lookChanged)
+
     // Between one string and the next, as a fraction of the screen height.
     Q_PROPERTY(qreal gap READ gap WRITE setGap NOTIFY lookChanged)
 
@@ -57,6 +68,15 @@ public:
 
     [[nodiscard]] qreal waves() const;
     void setWaves(qreal waves);
+
+    [[nodiscard]] QVariantList colours() const;
+    void setColours(const QVariantList& colours);
+
+    [[nodiscard]] QColor colorTo() const;
+    void setColorTo(const QColor& color);
+
+    [[nodiscard]] bool gradient() const;
+    void setGradient(bool gradient);
 
     [[nodiscard]] qreal gap() const;
     void setGap(qreal gap);
@@ -83,6 +103,10 @@ protected:
 private:
     QVariantList m_strings;
     qreal m_waves = 10.0;
+
+    QVariantList m_colours;
+    QColor m_colorTo{Qt::white};
+    bool m_gradient = false;
 
     qreal m_gap = 0.013;
     qreal m_thicknessPx = 1.8;

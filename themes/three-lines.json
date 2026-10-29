@@ -38,14 +38,18 @@
                 "gap": 0.013,
                 "thicknessPx": 1.8,
                 "color": "#9fc6d8",
-                "colorMode": "calm",
+                "colorMode": "white",
                 "opacity": 0.92,
                 "glow": 0.45,
                 "glowWidthPx": 14.0,
-                "amplitude": 0.03,
+                "amplitude": 0.08,
                 "waves": 10.0,
                 "stringMode": "ribbon",
-                "audioSource": "guitar"
+                "audioSource": "guitar",
+                "maxHeight": 0.14,
+                "colorTo": "#b7a4ff",
+                "perString": false,
+                "cycleColors": false
             }
         }
     ]

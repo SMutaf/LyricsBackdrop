@@ -155,9 +155,12 @@ const QStringList& alignments() {
 // colour chosen; the others are for somebody who wants to be seen.
 const QStringList& stringColours() {
     static const QStringList values = {
-        QStringLiteral("calm"),
+        QStringLiteral("white"),
         QStringLiteral("single"),
-        QStringLiteral("rainbow"),
+        QStringLiteral("palette"),
+        QStringLiteral("gradient"),
+        QStringLiteral("album"),
+        QStringLiteral("wallpaper"),
     };
     return values;
 }
@@ -485,10 +488,20 @@ void appendCommon(LayerSchema& layer) {
 
         // What they listen to, and how far they swing with it.
         choice("audioSource", "Follows", kGroupAnimation, "guitar", audioSources()),
-        real("amplitude", "Swing", kGroupAnimation, 0.03, 0.002, 0.08, 0.001),
+        real("amplitude", "Swing", kGroupAnimation, 0.08, 0.002, 0.2, 0.002),
+
+        // And how far they may go however loud it gets, which is what
+        // keeps a loud song off the words.
+        real("maxHeight", "Maximum height", kGroupAnimation, 0.14, 0.02, 0.2, 0.005),
 
         real("glowWidthPx", "Glow width", kGroupColors, 14.0, 2.0, 60.0, 1.0, "px"),
-        choice("colorMode", "Colours", kGroupColors, "calm", stringColours()),
+        choice("colorMode", "Colours", kGroupColors, "white", stringColours()),
+
+        // The far end of a gradient, and the two switches that apply to
+        // any of the modes.
+        color("colorTo", "Second colour", kGroupColors, "#b7a4ff"),
+        boolean("perString", "A colour each", kGroupColors, false),
+        boolean("cycleColors", "Turn the colours", kGroupColors, false),
     };
 
     appendCommon(layer);
@@ -532,24 +545,29 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
     layer.type = QString::fromUtf8(kSpectrumType);
     layer.label = QStringLiteral("Spectrum");
     layer.properties = {
-        integer("bars", "How many", kGroupShape, 48, 8, 128),
+        integer("bars", "How many", kGroupShape, 96, 16, 256),
 
         // Of the screen's height, and of its width: a row that filled the
         // screen would be a wall rather than something along the bottom.
         real("height", "Height", kGroupShape, 0.1, 0.01, 0.6, 0.005),
         real("sideMargin", "Side margin", kGroupShape, 0.0, 0.0, 0.45, 0.005),
 
-        // How much of each bar's room the bar itself takes. The rest is the
-        // gap beside it.
-        real("barWidth", "Bar width", kGroupShape, 0.55, 0.1, 1.0, 0.01),
+        // How much of the room between one bar and the next is the gap
+        // beside it. The bars themselves are whatever is left over, so
+        // more bars means thinner bars rather than a shorter row.
+        real("gapRatio", "Gap", kGroupShape, 0.3, 0.0, 0.8, 0.01),
 
         choice("barStyle", "Bars", kGroupShape, "soft", barStyles()),
-        boolean("peaks", "Peak marks", kGroupShape, true),
+        boolean("peaks", "Peak marks", kGroupShape, false),
         boolean("mirrored", "Bass in the middle", kGroupShape, false),
 
         // What it does with what it hears.
         integer("riseMs", "Rise", kGroupAnimation, 60, 0, 600, 10, "ms"),
         integer("fallMs", "Fall", kGroupAnimation, 320, 40, 3000, 10, "ms"),
+
+        // How much each bar is pulled towards the ones beside it, which is
+        // what keeps a silent band from standing perfectly still.
+        real("smoothness", "Smoothness", kGroupAnimation, 0.5, 0.0, 1.0, 0.05),
 
         choice("colorMode", "Colours", kGroupColors, "gradient", barColours()),
         color("colorTo", "Second colour", kGroupColors, "#7bd0ff"),
@@ -578,6 +596,10 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
 //
 // One element rather than a disc, a label and a needle: they are one thing,
 // they are moved together and the size of them is a setting like any other.
+[[nodiscard]] QStringList slideSides() {
+    return {QStringLiteral("right"), QStringLiteral("left")};
+}
+
 [[nodiscard]] LayerSchema recordLayer() {
     LayerSchema layer;
     layer.type = QString::fromUtf8(kRecordType);
@@ -590,6 +612,27 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
         // Slower than a real turntable on purpose: this is something to
         // have on a desktop all day, not something to watch.
         real("turnsPerMinute", "Spin speed", kGroupAnimation, 24.0, 2.0, 100.0, 0.5),
+
+        // How far the record is pulled out of its sleeve, as a share of how
+        // wide the sleeve is. None of it is a record put away; all of it is
+        // a record beside its sleeve.
+        real("slideOut", "Slide out", kGroupShape, 0.55, 0.0, 1.0, 0.01),
+
+        // And which way it comes out.
+        choice("slideSide", "Slides to", kGroupShape, "right", slideSides()),
+
+        // How much of a shadow the sleeve and the record throw. None of it
+        // is a flat composition, which is a choice somebody may want.
+        real("shadow", "Shadow", kGroupShape, 0.5, 0.0, 1.0, 0.05),
+
+        // The album art again, far too blurred to make out and darkened,
+        // behind the whole thing. Worked out once a track rather than once
+        // a frame.
+        boolean("backdrop", "Album backdrop", kGroupColors, true),
+
+        // The card the record came in, for when there is no album art to
+        // put on it.
+        color("sleeveColor", "Sleeve", kGroupColors, "#2b2b33"),
 
         // The paper in the middle, when there is no album art to put there.
         color("labelColor", "Label", kGroupColors, "#b9a07c"),

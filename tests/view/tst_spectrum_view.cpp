@@ -7,6 +7,7 @@
 #include "style/style_document.h"
 #include "view/lyrics_view_model.h"
 #include "view/qml_types.h"
+#include "view/spectrum_item.h"
 
 #include <QImage>
 #include <QList>
@@ -95,6 +96,10 @@ private slots:
     void isStillThereWhenNothingIsPlaying();
     void drawsEveryStyleTheSchemaOffers_data();
     void drawsEveryStyleTheSchemaOffers();
+    void fillsTheWidthWhateverTheCount_data();
+    void fillsTheWidthWhateverTheCount();
+    void leavesNoGapAtTheEndsWhenAskedForNone();
+    void handsTheRowItsGapRatio();
 
 private:
     void show(const StyleDocument& document);
@@ -332,6 +337,78 @@ void TestSpectrumView::drawsEveryStyleTheSchemaOffers() {
     };
 
     QTRY_VERIFY_WITH_TIMEOUT(painted() > 200, 3000);
+}
+
+void TestSpectrumView::fillsTheWidthWhateverTheCount_data() {
+    QTest::addColumn<int>("bars");
+
+    // The fewest the schema allows, the row a theme gets by default, and
+    // the most it allows.
+    QTest::newRow("16") << 16;
+    QTest::newRow("96") << 96;
+    QTest::newRow("256") << 256;
+}
+
+void TestSpectrumView::fillsTheWidthWhateverTheCount() {
+    QFETCH(int, bars);
+
+    constexpr qreal kAcross = 1280.0;
+    constexpr qreal kGapRatio = 0.3;
+
+    const lw::view::BarLayout laid = lw::view::barLayout(kAcross, bars, kGapRatio);
+
+    // The first bar starts against one edge and the last ends against the
+    // other, with no part of a slot left over at either end.
+    QCOMPARE(laid.leftOf(0), 0.0);
+    QVERIFY2(std::abs(laid.rightOf(bars - 1) - kAcross) < 1e-6,
+             qPrintable(QString::number(laid.rightOf(bars - 1))));
+
+    // A bar and its gap together are what each bar has to itself, which is
+    // the width shared out.
+    const qreal pitch = kAcross / bars;
+    QVERIFY2(laid.gapAcross < laid.barAcross, qPrintable(QString::number(laid.gapAcross)));
+    QVERIFY2(std::abs(laid.gapAcross - pitch * kGapRatio) < 1e-9,
+             qPrintable(QString::number(laid.gapAcross)));
+
+    // And thin enough to be a bar rather than a smear, however many there
+    // are of them.
+    QVERIFY2(laid.barAcross >= lw::view::SpectrumItem::kThinnestBarPx,
+             qPrintable(QString::number(laid.barAcross)));
+
+    // Nothing overlaps: one bar ends before the next begins.
+    for (int bar = 1; bar < bars; ++bar) {
+        QVERIFY2(laid.leftOf(bar) >= laid.rightOf(bar - 1) - 1e-9,
+                 qPrintable(QString::number(bar)));
+    }
+}
+
+void TestSpectrumView::leavesNoGapAtTheEndsWhenAskedForNone() {
+    constexpr qreal kAcross = 1000.0;
+    const lw::view::BarLayout laid = lw::view::barLayout(kAcross, 50, 0.0);
+
+    // No gap at all is a solid row, which is still the whole width.
+    QCOMPARE(laid.gapAcross, 0.0);
+    QCOMPARE(laid.barAcross, 20.0);
+    QCOMPARE(laid.rightOf(49), kAcross);
+
+    // And nothing to lay out is nothing rather than a division by zero.
+    QCOMPARE(lw::view::barLayout(kAcross, 0, 0.3).barAcross, 0.0);
+    QCOMPARE(lw::view::barLayout(0.0, 16, 0.3).barAcross, 0.0);
+}
+
+void TestSpectrumView::handsTheRowItsGapRatio() {
+    StyleDocument document = StyleDocument::defaults();
+    const QString id = document.addElement(QString::fromUtf8(lw::style::kSpectrumType));
+    QVERIFY(document.setValue(id, QStringLiteral("bars"), 128));
+    QVERIFY(document.setValue(id, QStringLiteral("gapRatio"), 0.45));
+
+    show(document);
+
+    QQuickItem* row = bars();
+    QVERIFY(row != nullptr);
+
+    QCOMPARE(row->property("gapRatio").toReal(), 0.45);
+    QTRY_COMPARE_WITH_TIMEOUT(row->property("levels").value<QList<qreal>>().size(), 128, 3000);
 }
 
 QTEST_MAIN(TestSpectrumView)

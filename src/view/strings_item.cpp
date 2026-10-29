@@ -36,8 +36,20 @@ struct Carried {
     qreal phaseOne = 0.0;
     qreal phaseTwo = 0.0;
     qreal energy = 0.0;
+
     QColor colour;
+    QColor colourTo;
+    bool gradient = false;
 };
+
+// Between two colours, for a string drawn as a gradient.
+[[nodiscard]] QColor mixed(const QColor& from, const QColor& to, qreal along) {
+    const qreal at = std::clamp<qreal>(along, 0.0, 1.0);
+
+    return QColor::fromRgbF(from.redF() * (1.0 - at) + to.redF() * at,
+                            from.greenF() * (1.0 - at) + to.greenF() * at,
+                            from.blueF() * (1.0 - at) + to.blueF() * at);
+}
 
 [[nodiscard]] QList<Carried> read(const QVariantList& given) {
     QList<Carried> strings;
@@ -52,7 +64,6 @@ struct Carried {
         carried.phaseOne = state.value(QStringLiteral("phaseOne")).toReal();
         carried.phaseTwo = state.value(QStringLiteral("phaseTwo")).toReal();
         carried.energy = state.value(QStringLiteral("energy")).toReal();
-        carried.colour = state.value(QStringLiteral("color")).value<QColor>();
 
         strings.append(carried);
     }
@@ -84,16 +95,21 @@ void ribbon(QSGGeometry* geometry,
             qreal alphaAtCore) {
     QSGGeometry::ColoredPoint2D* vertices = geometry->vertexDataAsColoredPoint2D();
 
-    const QColor colour = string.colour;
-    const auto red = static_cast<uchar>(std::clamp(colour.red(), 0, 255));
-    const auto green = static_cast<uchar>(std::clamp(colour.green(), 0, 255));
-    const auto blue = static_cast<uchar>(std::clamp(colour.blue(), 0, 255));
     const auto core = static_cast<uchar>(std::clamp<int>(qRound(alphaAtCore * 255), 0, 255));
 
     for (int step = 0; step <= segments; ++step) {
         const qreal along = static_cast<qreal>(step) / segments;
         const qreal x = along * width;
         const qreal y = centreY + displacement(string, along, waves, swingPx);
+
+        // Along the string where there is a gradient, so the glow under it
+        // is the same colour as the line above it.
+        const QColor colour =
+            string.gradient ? mixed(string.colour, string.colourTo, along) : string.colour;
+
+        const auto red = static_cast<uchar>(std::clamp(colour.red(), 0, 255));
+        const auto green = static_cast<uchar>(std::clamp(colour.green(), 0, 255));
+        const auto blue = static_cast<uchar>(std::clamp(colour.blue(), 0, 255));
 
         const int at = offset + step * 3;
 
@@ -139,6 +155,48 @@ void stitch(QSGGeometry* geometry, int vertexOffset, int indexOffset, int segmen
 
 StringsItem::StringsItem(QQuickItem* parent) : QQuickItem(parent) {
     setFlag(ItemHasContents, true);
+}
+
+QVariantList StringsItem::colours() const {
+    return m_colours;
+}
+
+void StringsItem::setColours(const QVariantList& colours) {
+    if (m_colours == colours) {
+        return;
+    }
+
+    m_colours = colours;
+    emit lookChanged();
+    update();
+}
+
+QColor StringsItem::colorTo() const {
+    return m_colorTo;
+}
+
+void StringsItem::setColorTo(const QColor& color) {
+    if (m_colorTo == color) {
+        return;
+    }
+
+    m_colorTo = color;
+    emit lookChanged();
+    update();
+}
+
+bool StringsItem::gradient() const {
+    return m_gradient;
+}
+
+void StringsItem::setGradient(bool gradient) {
+    if (m_gradient == gradient) {
+        return;
+    }
+
+    m_gradient = gradient;
+    emit lookChanged();
+    update();
 }
 
 qreal StringsItem::waves() const {
@@ -238,7 +296,16 @@ void StringsItem::setScreenHeight(qreal height) {
 QSGNode* StringsItem::updatePaintNode(QSGNode* old, UpdatePaintNodeData* data) {
     Q_UNUSED(data)
 
-    const QList<Carried> strings = read(m_strings);
+    QList<Carried> strings = read(m_strings);
+
+    // The colours arrive one per string, which is where every way of
+    // colouring a set ends up.
+    for (int index = 0; index < strings.size(); ++index) {
+        strings[index].colour =
+            index < m_colours.size() ? m_colours.at(index).value<QColor>() : QColor(Qt::white);
+        strings[index].colourTo = m_colorTo;
+        strings[index].gradient = m_gradient;
+    }
     const qreal across = width();
 
     if (strings.isEmpty() || across <= 1.0 || height() <= 0.0) {

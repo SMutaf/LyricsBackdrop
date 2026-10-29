@@ -205,6 +205,57 @@ Item {
 
                 strings: played.here ? piece.it.strings : []
                 waves: played.here ? piece.it.waves : 10
+
+                // Every way of colouring a set ends up as one colour per
+                // string, worked out here because this is where the album
+                // art and the wallpaper are known.
+                colours: {
+                    if (!played.here) {
+                        return [];
+                    }
+
+                    const mode = piece.it.colorMode;
+                    const count = piece.it.strings.length;
+
+                    // A soft set of its own, for somebody who wants three
+                    // colours that sit together without picking them.
+                    const palette = ["#9fc6d8", "#c3b6e4", "#a9dcc6",
+                                     "#e3bfc6", "#bcd5a8", "#d8c9a0"];
+
+                    const colours = [];
+                    for (let index = 0; index < count; ++index) {
+                        let base = piece.tint;
+
+                        if (mode === "white") {
+                            base = Qt.rgba(1, 1, 1, 1);
+                        } else if (mode === "palette") {
+                            base = root.shifted(Qt.color(palette[index % palette.length]),
+                                                piece.it.hueShift);
+                        } else if (mode === "album") {
+                            base = root.accent.a > 0
+                                   ? root.shifted(root.accent, piece.it.hueShift) : piece.tint;
+                        } else if (mode === "wallpaper") {
+                            base = root.wallpaperColor.a > 0
+                                   ? root.shifted(root.wallpaperColor, piece.it.hueShift)
+                                   : piece.tint;
+                        }
+
+                        // A colour each: a little way round the wheel
+                        // either side of whatever the mode decided.
+                        if (piece.it.perString === true && count > 1 && mode !== "palette") {
+                            const place = index / (count - 1) - 0.5;
+                            base = root.shifted(base, (place * 0.14 + 1) % 1);
+                        }
+
+                        colours.push(base);
+                    }
+
+                    return colours;
+                }
+
+                colorTo: played.here
+                         ? root.shifted(piece.it.colorTo, piece.it.hueShift) : "#ffffff"
+                gradient: played.here && piece.it.colorMode === "gradient"
                 gap: played.here ? piece.it.gap : 0
                 thicknessPx: played.here ? piece.it.thicknessPx : 1
                 glowWidthPx: played.here ? piece.it.glowWidthPx : 0
@@ -236,7 +287,7 @@ Item {
                 peaksShown: meter.here && piece.it.peaks === true
 
                 barStyle: meter.here ? piece.it.barStyle : "soft"
-                barWidth: meter.here ? piece.it.barWidth : 0.5
+                gapRatio: meter.here ? piece.it.gapRatio : 0.3
                 reflection: meter.here ? piece.it.reflection : 0
                 glow: meter.here ? piece.glow : 0
 
@@ -270,86 +321,209 @@ Item {
 
             // --- a record ---------------------------------------------------
 
+            // A sleeve with the record half out of it: the cover square on
+            // one side, the disc turning where it has been pulled clear,
+            // and a shadow between them so that one is plainly in front of
+            // the other. It is one composition rather than a disc on its
+            // own, which is what gives a flat desktop some depth.
             Item {
                 id: turntable
 
+                // Named so that a test can measure the whole composition
+                // rather than the disc, which is only part of it.
+                objectName: "recordComposition"
+
                 readonly property bool here: piece.it.type === "record"
-                readonly property real side: turntable.here ? piece.it.size * root.height : 0
+
+                // The sleeve is square and as tall as the whole thing: the
+                // size setting is how big the cover is, so that changing
+                // how far the record slides out does not resize the cover.
+                readonly property real sleeveSide: turntable.here ? piece.it.size * root.height : 0
+                readonly property real slide: turntable.here
+                                              ? piece.it.slideOut * turntable.sleeveSide : 0
+                readonly property bool toLeft: turntable.here
+                                               && piece.it.slideSide === "left"
+
+                readonly property real shadow: turntable.here ? piece.it.shadow : 0
+
+                // A record is a little smaller than the card it came in.
+                readonly property real discSide: turntable.sleeveSide * 0.94
 
                 visible: turntable.here
-                width: turntable.side
-                height: turntable.side
+                width: turntable.sleeveSide + turntable.slide
+                height: turntable.sleeveSide
 
                 x: piece.it.x * root.width - width / 2
                 y: piece.it.y * root.height - height / 2
 
-                // What is under it. Drawn as a circle rather than a blur so
-                // that it is one more shape rather than a pass over the
-                // whole screen every frame.
-                Rectangle {
-                    anchors.centerIn: parent
+                // --- the record, behind the sleeve ---
 
-                    width: parent.width * 1.04
-                    height: parent.height * 1.04
-                    radius: width / 2
+                Item {
+                    id: holder
 
-                    color: Qt.rgba(0, 0, 0, 0.35)
-                    visible: parent.visible
-                    z: -1
+                    width: turntable.discSide
+                    height: turntable.discSide
+
+                    x: (turntable.toLeft ? 0 : turntable.slide)
+                       + (turntable.sleeveSide - turntable.discSide) / 2
+                    y: (turntable.sleeveSide - turntable.discSide) / 2
+
+                    SoftShadow {
+                        anchors.fill: parent
+
+                        strength: turntable.shadow
+                        corner: 0.5
+                        spread: 0.06
+                        drop: 0.03
+                    }
+
+                    VinylRecord {
+                        id: disc
+
+                        anchors.fill: parent
+
+                        // The only thing that turns. Everything drawn over
+                        // it stays where it is, which is what makes it read
+                        // as a record under a light rather than a picture
+                        // being spun.
+                        rotation: turntable.here ? piece.it.angle : 0
+                        transformOrigin: Item.Center
+
+                        discColor: piece.tint
+                        labelColor: turntable.here ? piece.it.labelColor : "transparent"
+
+                        // The album art goes on the label, which the record
+                        // paints: a picture cut to a circle needs a shader,
+                        // and this has to be drawn on machines that have
+                        // none.
+                        artwork: turntable.here ? root.artwork : ""
+                    }
+
+                    // The light across it, which does not turn. Two soft
+                    // bands rather than a highlight: a record picks up
+                    // whatever is above it in two long reflections.
+                    Shape {
+                        anchors.fill: parent
+                        preferredRendererType: Shape.CurveRenderer
+                        opacity: 0.5
+
+                        ShapePath {
+                            strokeWidth: -1
+                            fillGradient: LinearGradient {
+                                x1: 0
+                                y1: 0
+                                x2: holder.width
+                                y2: holder.height
+
+                                GradientStop { position: 0.0; color: "#00ffffff" }
+                                GradientStop { position: 0.30; color: "#2effffff" }
+                                GradientStop { position: 0.44; color: "#06ffffff" }
+                                GradientStop { position: 0.62; color: "#1cffffff" }
+                                GradientStop { position: 0.80; color: "#04ffffff" }
+                                GradientStop { position: 1.0; color: "#00ffffff" }
+                            }
+
+                            PathAngleArc {
+                                centerX: holder.width / 2
+                                centerY: holder.height / 2
+                                radiusX: holder.width / 2
+                                radiusY: holder.height / 2
+                                startAngle: 0
+                                sweepAngle: 360
+                            }
+                        }
+                    }
                 }
 
-                VinylRecord {
-                    id: disc
+                // --- the sleeve, in front of it ---
 
-                    anchors.fill: parent
+                Item {
+                    id: sleeve
 
-                    // The only thing that turns. Everything drawn over it
-                    // stays where it is, which is what makes it read as a
-                    // record under a light rather than a picture being spun.
-                    rotation: turntable.here ? piece.it.angle : 0
-                    transformOrigin: Item.Center
+                    objectName: "recordSleeve"
 
-                    discColor: piece.tint
-                    labelColor: turntable.here ? piece.it.labelColor : "transparent"
+                    width: turntable.sleeveSide
+                    height: turntable.sleeveSide
 
-                    // The album art goes on the label, which the record
-                    // paints: a picture cut to a circle needs a shader,
-                    // and this has to be drawn on machines that have none.
-                    artwork: turntable.here ? root.artwork : ""
-                }
+                    x: turntable.toLeft ? turntable.slide : 0
+                    y: 0
 
-                // The light across it, which does not turn. Two soft bands
-                // rather than a highlight: a record picks up whatever is
-                // above it in two long reflections.
-                Shape {
-                    anchors.fill: parent
-                    preferredRendererType: Shape.CurveRenderer
-                    opacity: 0.5
+                    // Thrown onto the record behind it as much as onto the
+                    // desktop, which is the whole reason the record reads
+                    // as being behind rather than beside.
+                    SoftShadow {
+                        anchors.fill: parent
 
-                    ShapePath {
-                        strokeWidth: -1
-                        fillGradient: LinearGradient {
-                            x1: 0
-                            y1: 0
-                            x2: turntable.width
-                            y2: turntable.height
+                        strength: turntable.shadow
+                        corner: 0.012
+                        spread: 0.09
+                        drop: 0.045
+                    }
 
-                            GradientStop { position: 0.0; color: "#00ffffff" }
-                            GradientStop { position: 0.30; color: "#2effffff" }
-                            GradientStop { position: 0.44; color: "#06ffffff" }
-                            GradientStop { position: 0.62; color: "#1cffffff" }
-                            GradientStop { position: 0.80; color: "#04ffffff" }
-                            GradientStop { position: 1.0; color: "#00ffffff" }
+                    Rectangle {
+                        id: card
+
+                        anchors.fill: parent
+                        clip: true
+
+                        radius: width * 0.012
+                        color: turntable.here ? piece.it.sleeveColor : "transparent"
+
+                        // The cover, where there is one. Where there is
+                        // not, the card is left plain rather than filled
+                        // with something invented.
+                        Image {
+                            anchors.fill: parent
+
+                            source: turntable.here ? root.artwork : ""
+                            visible: source.toString() !== ""
+
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            smooth: true
                         }
 
-                        PathAngleArc {
-                            centerX: turntable.width / 2
-                            centerY: turntable.height / 2
-                            radiusX: turntable.width / 2
-                            radiusY: turntable.height / 2
-                            startAngle: 0
-                            sweepAngle: 360
+                        // The mouth the record came out of: a shadow down
+                        // the inside of that edge, so the card reads as
+                        // something open rather than something printed.
+                        Rectangle {
+                            width: parent.width * 0.09
+                            height: parent.height
+
+                            x: turntable.toLeft ? 0 : parent.width - width
+
+                            gradient: Gradient {
+                                orientation: Gradient.Horizontal
+
+                                GradientStop {
+                                    position: 0.0
+                                    color: turntable.toLeft ? "#59000000" : "#00000000"
+                                }
+                                GradientStop {
+                                    position: 1.0
+                                    color: turntable.toLeft ? "#00000000" : "#59000000"
+                                }
+                            }
                         }
+
+                        // A hair of light along the top edge, which is what
+                        // gives a piece of card its thickness.
+                        Rectangle {
+                            width: parent.width
+                            height: Math.max(1, parent.width * 0.005)
+
+                            color: Qt.rgba(1, 1, 1, 0.12)
+                        }
+                    }
+
+                    Rectangle {
+                        anchors.fill: parent
+
+                        color: "transparent"
+                        radius: card.radius
+
+                        border.width: 1
+                        border.color: Qt.rgba(1, 1, 1, 0.09)
                     }
                 }
 
@@ -358,8 +532,10 @@ Item {
                 Item {
                     visible: turntable.here && piece.it.showTonearm === true
 
-                    width: parent.width
-                    height: parent.height
+                    width: holder.width
+                    height: holder.height
+                    x: holder.x
+                    y: holder.y
 
                     Rectangle {
                         id: pivot

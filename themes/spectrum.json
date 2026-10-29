@@ -35,21 +35,22 @@
             "properties": {
                 "x": 0.5,
                 "y": 1.0,
-                "bars": 44,
+                "bars": 96,
                 "height": 0.13,
-                "sideMargin": 0.04,
-                "barWidth": 0.7,
+                "sideMargin": 0.0,
+                "gapRatio": 0.3,
                 "barStyle": "soft",
-                "peaks": true,
+                "peaks": false,
                 "mirrored": false,
                 "riseMs": 60,
                 "fallMs": 320,
+                "smoothness": 0.5,
                 "colorMode": "gradient",
                 "color": "#8fd2ff",
                 "colorTo": "#c9b6ff",
-                "reflection": 0.3,
-                "opacity": 0.85,
-                "glow": 0.25
+                "reflection": 0.35,
+                "opacity": 0.7,
+                "glow": 0.12
             }
         }
     ]

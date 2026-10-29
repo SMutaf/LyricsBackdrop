@@ -139,8 +139,7 @@ private:
 
     void advanceSpectra(const core::RhythmFrame& frame, bool active, int elapsedMs);
     [[nodiscard]] bool areSpectraAtRest() const;
-    [[nodiscard]] QVariantList stateOfStrings(const QString& layerId,
-                                              const QVariantMap& values) const;
+    [[nodiscard]] QVariantList stateOfStrings(const QString& layerId) const;
     void considerTicking();
     void tick();
 

@@ -26,6 +26,13 @@ Item {
                                  ? Number(root.drawn.recordPlace.size) * root.drawn.height
                                    * root.factor
                                  : 0
+
+    // The sleeve is what the size setting measures; the record slid out of
+    // it makes the whole thing wider, and it is the whole thing that is
+    // grabbed and sized.
+    readonly property real slide: root.here
+                                  ? Number(root.drawn.recordPlace.slideOut || 0) : 0
+    readonly property real wide: root.side * (1 + root.slide)
     readonly property real middleX: root.here
                                     ? Number(root.drawn.recordPlace.x) * root.drawn.width
                                       * root.factor
@@ -44,9 +51,9 @@ Item {
     MouseArea {
         id: area
 
-        x: root.middleX - root.side / 2
+        x: root.middleX - root.wide / 2
         y: root.middleY - root.side / 2
-        width: root.side
+        width: root.wide
         height: root.side
 
         hoverEnabled: true
@@ -110,7 +117,7 @@ Item {
             height: 44
             radius: 6
 
-            x: root.middleX + handle.way * root.side / 2 - width / 2
+            x: root.middleX + handle.way * root.wide / 2 - width / 2
             y: root.middleY - height / 2
 
             color: sizing.pressed ? ui.accent : (sizing.containsMouse ? ui.hover : ui.raised)
@@ -152,9 +159,13 @@ Item {
                     const acrossPx = (at.x - grabbedX) / root.factor;
 
                     // Sized about its middle, so a record grows where it
-                    // stands rather than walking across the screen.
-                    editor.setValue(root.recordId, "size",
-                                    sizeAtGrab + handle.way * 2 * acrossPx / root.drawn.height);
+                    // stands rather than walking across the screen. The
+                    // edge being dragged is the composition's, which is
+                    // wider than the sleeve the size setting measures.
+                    const grew = handle.way * 2 * acrossPx
+                                 / (root.drawn.height * (1 + root.slide));
+
+                    editor.setValue(root.recordId, "size", sizeAtGrab + grew);
                 }
 
                 function finish() {

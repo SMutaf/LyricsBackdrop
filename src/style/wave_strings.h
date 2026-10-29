@@ -65,9 +65,13 @@ struct StringSettings {
     // sound wave on a screen.
     qreal waves = 10.0;
 
-    // The furthest the middle of a string travels, as a fraction of the
-    // screen's height. Small on purpose: a string that swings is a rope.
-    qreal amplitude = 0.03;
+    // How far the middle of a string travels at full level, as a fraction
+    // of the screen's height.
+    qreal amplitude = 0.08;
+
+    // And as far as it may ever go, whatever the music does. What keeps a
+    // loud song off the words.
+    qreal maxHeight = 0.14;
 
     StringMode mode = StringMode::Ribbon;
     WaveSource source = WaveSource::Guitar;

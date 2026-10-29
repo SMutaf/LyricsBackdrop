@@ -9,6 +9,7 @@
 #include "view/lyrics_view_model.h"
 #include "view/qml_types.h"
 
+#include <QColor>
 #include <QImage>
 #include <QList>
 #include <QObject>
@@ -20,6 +21,7 @@
 #include <QUrl>
 #include <QVariant>
 
+#include <algorithm>
 #include <cmath>
 #include <memory>
 
@@ -82,11 +84,21 @@ private slots:
     void drawsEveryModeTheSchemaOffers_data();
     void drawsEveryModeTheSchemaOffers();
     void standsStillWhenNothingIsPlaying();
+    void givesEveryStringAColourInEveryMode_data();
+    void givesEveryStringAColourInEveryMode();
+    void paintsThemWhiteUntilSomebodySaysOtherwise();
+    void takesTheOneColourItWasGiven();
+    void givesEachStringItsOwnColourFromThePalette();
+    void runsTheColourAlongTheStringWhenAskedForAGradient();
+    void spreadsTheColoursWhenEachStringHasItsOwn();
+    void turnsTheColoursOverTimeWhenAskedTo();
+    void keepsTheSwingInsideTheHeightItWasGiven();
 
 private:
     void show(const StyleDocument& document);
     [[nodiscard]] QQuickItem* strings() const;
     [[nodiscard]] QVariantList carried() const;
+    [[nodiscard]] QList<QColor> colours() const;
 
     std::unique_ptr<lw::state::LyricsStatePublisher> m_publisher;
     std::unique_ptr<lw::state::InProcessStateSource> m_source;
@@ -150,6 +162,20 @@ QQuickItem* TestStringsView::strings() const {
 
 QVariantList TestStringsView::carried() const {
     return strings() == nullptr ? QVariantList{} : strings()->property("strings").toList();
+}
+
+QList<QColor> TestStringsView::colours() const {
+    QList<QColor> found;
+    if (strings() == nullptr) {
+        return found;
+    }
+
+    const QVariantList given = strings()->property("colours").toList();
+    for (const QVariant& entry : given) {
+        found.append(entry.value<QColor>());
+    }
+
+    return found;
 }
 
 void TestStringsView::drawsTheStringsTheSceneAsksFor() {
@@ -254,6 +280,195 @@ void TestStringsView::standsStillWhenNothingIsPlaying() {
 
     for (const QVariant& entry : carried()) {
         QCOMPARE(entry.toMap().value(QStringLiteral("amplitude")).toReal(), 0.0);
+    }
+}
+
+void TestStringsView::givesEveryStringAColourInEveryMode_data() {
+    QTest::addColumn<QString>("mode");
+
+    const lw::style::LayerSchema* layer =
+        lw::style::styleSchema().layer(QString::fromUtf8(lw::style::kStringsType));
+    QVERIFY(layer != nullptr);
+
+    const lw::style::PropertySpec* spec = layer->property(QStringLiteral("colorMode"));
+    QVERIFY(spec != nullptr);
+    QVERIFY(spec->options.size() >= 6);
+
+    for (const QString& mode : spec->options) {
+        QTest::newRow(qPrintable(mode)) << mode;
+    }
+}
+
+void TestStringsView::givesEveryStringAColourInEveryMode() {
+    QFETCH(QString, mode);
+
+    StyleDocument document = StyleDocument::defaults();
+    const QString id = document.addElement(QString::fromUtf8(lw::style::kStringsType));
+    QVERIFY(document.setValue(id, QStringLiteral("count"), 4));
+    QVERIFY(document.setValue(id, QStringLiteral("colorMode"), mode) ||
+            mode == QStringLiteral("white"));
+
+    show(document);
+    m_speakers->play();
+
+    QTRY_COMPARE_WITH_TIMEOUT(colours().size(), 4, 3000);
+
+    // Whatever the mode, every string ends up with a colour you can see:
+    // a mode nobody worked out leaves the set invisible, which looks
+    // exactly like a set that is not there.
+    for (const QColor& colour : colours()) {
+        QVERIFY2(colour.isValid(), qPrintable(mode));
+        QVERIFY2(colour.alphaF() > 0.9, qPrintable(mode + QStringLiteral(": ") + colour.name()));
+    }
+}
+
+void TestStringsView::paintsThemWhiteUntilSomebodySaysOtherwise() {
+    StyleDocument document = StyleDocument::defaults();
+    QVERIFY(!document.addElement(QString::fromUtf8(lw::style::kStringsType)).isEmpty());
+
+    show(document);
+    m_speakers->play();
+
+    QTRY_VERIFY_WITH_TIMEOUT(!colours().isEmpty(), 3000);
+
+    for (const QColor& colour : colours()) {
+        QCOMPARE(colour.rgb(), QColor(Qt::white).rgb());
+    }
+}
+
+void TestStringsView::takesTheOneColourItWasGiven() {
+    StyleDocument document = StyleDocument::defaults();
+    const QString id = document.addElement(QString::fromUtf8(lw::style::kStringsType));
+    QVERIFY(document.setValue(id, QStringLiteral("colorMode"), QStringLiteral("single")));
+    QVERIFY(document.setValue(id, QStringLiteral("color"), QStringLiteral("#ff8844")));
+
+    show(document);
+    m_speakers->play();
+
+    QTRY_VERIFY_WITH_TIMEOUT(!colours().isEmpty(), 3000);
+
+    // One colour means one colour: every string the same, and the one
+    // that was asked for.
+    for (const QColor& colour : colours()) {
+        QCOMPARE(colour.rgb(), QColor(QStringLiteral("#ff8844")).rgb());
+    }
+}
+
+void TestStringsView::givesEachStringItsOwnColourFromThePalette() {
+    StyleDocument document = StyleDocument::defaults();
+    const QString id = document.addElement(QString::fromUtf8(lw::style::kStringsType));
+    QVERIFY(document.setValue(id, QStringLiteral("count"), 4));
+    QVERIFY(document.setValue(id, QStringLiteral("colorMode"), QStringLiteral("palette")));
+
+    show(document);
+    m_speakers->play();
+
+    QTRY_COMPARE_WITH_TIMEOUT(colours().size(), 4, 3000);
+
+    // A set rather than one colour repeated, and nothing in it is white:
+    // the palette is the whole point of asking for it.
+    const QList<QColor> given = colours();
+    for (int string = 0; string < given.size(); ++string) {
+        QVERIFY2(given.at(string).rgb() != QColor(Qt::white).rgb(),
+                 qPrintable(QString::number(string)));
+
+        for (int other = string + 1; other < given.size(); ++other) {
+            QVERIFY2(given.at(string).rgb() != given.at(other).rgb(),
+                     qPrintable(given.at(string).name()));
+        }
+    }
+}
+
+void TestStringsView::runsTheColourAlongTheStringWhenAskedForAGradient() {
+    StyleDocument document = StyleDocument::defaults();
+    const QString id = document.addElement(QString::fromUtf8(lw::style::kStringsType));
+    QVERIFY(document.setValue(id, QStringLiteral("colorMode"), QStringLiteral("gradient")));
+    QVERIFY(document.setValue(id, QStringLiteral("color"), QStringLiteral("#66ccff")));
+    QVERIFY(document.setValue(id, QStringLiteral("colorTo"), QStringLiteral("#ffcc66")));
+
+    show(document);
+    m_speakers->play();
+
+    QQuickItem* item = strings();
+    QVERIFY(item != nullptr);
+
+    QTRY_VERIFY_WITH_TIMEOUT(item->property("gradient").toBool(), 3000);
+    QCOMPARE(item->property("colorTo").value<QColor>().rgb(),
+             QColor(QStringLiteral("#ffcc66")).rgb());
+
+    // The colour the string starts from is the one it was given; the
+    // other end is where it arrives, which the item works out along it.
+    for (const QColor& colour : colours()) {
+        QCOMPARE(colour.rgb(), QColor(QStringLiteral("#66ccff")).rgb());
+    }
+}
+
+void TestStringsView::spreadsTheColoursWhenEachStringHasItsOwn() {
+    StyleDocument document = StyleDocument::defaults();
+    const QString id = document.addElement(QString::fromUtf8(lw::style::kStringsType));
+    QVERIFY(document.setValue(id, QStringLiteral("count"), 4));
+    QVERIFY(document.setValue(id, QStringLiteral("colorMode"), QStringLiteral("single")));
+    QVERIFY(document.setValue(id, QStringLiteral("color"), QStringLiteral("#66ccff")));
+    QVERIFY(document.setValue(id, QStringLiteral("perString"), true));
+
+    show(document);
+    m_speakers->play();
+
+    QTRY_COMPARE_WITH_TIMEOUT(colours().size(), 4, 3000);
+
+    // The same colour, a little way round the wheel either side of it:
+    // near enough to read as one idea, far enough to tell apart.
+    const QList<QColor> given = colours();
+    QVERIFY2(given.first().rgb() != given.last().rgb(), qPrintable(given.first().name()));
+
+    for (const QColor& colour : given) {
+        QVERIFY2(std::abs(colour.lightnessF() - QColor(QStringLiteral("#66ccff")).lightnessF()) <
+                     0.1,
+                 qPrintable(colour.name()));
+    }
+}
+
+void TestStringsView::turnsTheColoursOverTimeWhenAskedTo() {
+    StyleDocument document = StyleDocument::defaults();
+    const QString id = document.addElement(QString::fromUtf8(lw::style::kStringsType));
+    QVERIFY(document.setValue(id, QStringLiteral("colorMode"), QStringLiteral("single")));
+    QVERIFY(document.setValue(id, QStringLiteral("color"), QStringLiteral("#66ccff")));
+    QVERIFY(document.setValue(id, QStringLiteral("cycleColors"), true));
+
+    show(document);
+    m_speakers->play();
+
+    QTRY_VERIFY_WITH_TIMEOUT(!colours().isEmpty(), 3000);
+
+    const QRgb started = colours().first().rgb();
+    QTRY_VERIFY_WITH_TIMEOUT(colours().first().rgb() != started, 6000);
+
+    // Round the wheel rather than off into grey: it is the same colour
+    // the whole way round, pointing somewhere else.
+    QVERIFY2(colours().first().saturationF() > 0.2, qPrintable(colours().first().name()));
+}
+
+void TestStringsView::keepsTheSwingInsideTheHeightItWasGiven() {
+    StyleDocument document = StyleDocument::defaults();
+    const QString id = document.addElement(QString::fromUtf8(lw::style::kStringsType));
+    QVERIFY(document.setValue(id, QStringLiteral("amplitude"), 0.18));
+    QVERIFY(document.setValue(id, QStringLiteral("maxHeight"), 0.05));
+
+    show(document);
+    m_speakers->play();
+
+    QTRY_VERIFY_WITH_TIMEOUT(
+        carried().first().toMap().value(QStringLiteral("amplitude")).toReal() > 0.0, 3000);
+
+    // However loud the music gets, the set stays inside the height it was
+    // given, which is what keeps it off the words.
+    for (int step = 0; step < 20; ++step) {
+        QTest::qWait(30);
+
+        for (const QVariant& entry : carried()) {
+            const qreal swing = entry.toMap().value(QStringLiteral("amplitude")).toReal();
+            QVERIFY2(swing <= 0.05 + 1e-9, qPrintable(QString::number(swing)));
+        }
     }
 }
 

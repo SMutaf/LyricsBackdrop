@@ -22,9 +22,14 @@ struct SpectrumSettings {
     int riseMs = 60;
     int fallMs = 320;
 
+    // How much each bar is pulled towards its neighbours, from none to
+    // all of it. Without this, a band with nothing in it stands perfectly
+    // still while the ones beside it move, which reads as broken.
+    qreal smoothness = 0.5;
+
     // Whether a mark is left at the top of each bar, resting there before
     // it falls.
-    bool peaks = true;
+    bool peaks = false;
 
     // Bass in the middle and the treble out to both sides, instead of low
     // to high across the screen.
@@ -47,8 +52,15 @@ struct SpectrumSettings {
 class SpectrumBars {
 public:
     // As many as a row can hold before one bar is thinner than a line.
-    static constexpr int kMostBars = 128;
+    static constexpr int kMostBars = 256;
     static constexpr int kFewestBars = 8;
+
+    // How much a bar breathes with the row while it has nothing of its
+    // own: enough to see, far too little to read as a level.
+    static constexpr qreal kIdleShare = 0.07;
+
+    // How fast that breathing goes round, in turns a second.
+    static constexpr qreal kIdlePerSecond = 0.22;
 
     // How long a bar's own loudest takes to be forgotten. Slow, so that a
     // quiet passage grows rather than jumping.
@@ -96,6 +108,18 @@ private:
 
     // Which part of the spectrum that bar listens to.
     [[nodiscard]] qreal bandOf(const core::RhythmFrame& frame, int bar) const;
+
+    // Pulls every bar towards the ones beside it, so a quiet band moves
+    // gently with its surroundings instead of standing still.
+    void couple();
+
+    // How far round the breathing has gone, for the bars with nothing of
+    // their own to do.
+    qreal m_idlePhase = 0.0;
+
+    // The loudest anything in the row has been lately, which is what says
+    // whether a band is quiet or the whole song is.
+    qreal m_loudestOfAll = 0.0;
 
     SpectrumSettings m_settings;
     QList<Bar> m_bars;
