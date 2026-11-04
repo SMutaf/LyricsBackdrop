@@ -271,9 +271,9 @@ void TestInkView::drawsTheStillSheetWhereNothingCanSimulate() {
         QSKIP("this device can keep a float texture, so there is no fallback to look at");
     }
 
-    // And the fallback is ink somebody can see: a theme that drew nothing
-    // on a machine without a usable graphics device would be a theme that
-    // looks broken there.
+    // And the fallback is ink somebody can see. There is no panel behind
+    // it any more, so what is looked for is the strands themselves
+    // standing out from whatever was already there.
     const QImage drawn = m_view->grabWindow();
     QVERIFY(!drawn.isNull());
 
@@ -281,27 +281,22 @@ void TestInkView::drawsTheStillSheetWhereNothingCanSimulate() {
     QVERIFY(whole != nullptr);
 
     const QPointF at = whole->mapToItem(nullptr, QPointF(0, 0));
+    const QColor background = drawn.pixelColor(2, 2);
 
-    // The paper is light and the ink is dark, so the darkest pixel on the
-    // sheet is a good deal darker than the lightest.
-    int darkest = 255;
-    int lightest = 0;
-
-    for (int y = static_cast<int>(at.y()); y < at.y() + whole->height(); y += 3) {
-        for (int x = static_cast<int>(at.x()); x < at.x() + whole->width(); x += 3) {
+    int lit = 0;
+    for (int y = static_cast<int>(at.y()); y < at.y() + whole->height(); y += 2) {
+        for (int x = static_cast<int>(at.x()); x < at.x() + whole->width(); x += 2) {
             if (x < 0 || y < 0 || x >= drawn.width() || y >= drawn.height()) {
                 continue;
             }
 
-            const int lightness = drawn.pixelColor(x, y).lightness();
-            darkest = std::min(darkest, lightness);
-            lightest = std::max(lightest, lightness);
+            if (drawn.pixelColor(x, y) != background) {
+                ++lit;
+            }
         }
     }
 
-    QVERIFY2(
-        lightest - darkest > 40,
-        qPrintable(QString::number(darkest) + QStringLiteral("..") + QString::number(lightest)));
+    QVERIFY2(lit > 200, qPrintable(QString::number(lit)));
 }
 
 void TestInkView::carriesWhatTheMusicIsDoing() {
@@ -338,10 +333,11 @@ void TestInkView::turnsThePaperOverWhenAsked() {
     QVERIFY(!light.addElement(QString::fromUtf8(lw::style::kInkType)).isEmpty());
 
     show(light);
-    QVERIFY(still() != nullptr);
+    QVERIFY(flowing() != nullptr);
 
-    const QColor whitePaper = still()->property("paper").value<QColor>();
-    QVERIFY2(whitePaper.lightness() > 200, qPrintable(whitePaper.name()));
+    // Light strands are added to whatever is behind them, so nothing is
+    // ever darkened and there is no panel to darken it with.
+    QVERIFY(flowing()->property("added").toBool());
 
     StyleDocument dark = StyleDocument::defaults();
     const QString id = dark.addElement(QString::fromUtf8(lw::style::kInkType));
@@ -350,10 +346,8 @@ void TestInkView::turnsThePaperOverWhenAsked() {
     m_view.reset();
     show(dark);
 
-    QVERIFY(still() != nullptr);
-
-    const QColor blackPaper = still()->property("paper").value<QColor>();
-    QVERIFY2(blackPaper.lightness() < 60, qPrintable(blackPaper.name()));
+    QVERIFY(flowing() != nullptr);
+    QVERIFY(!flowing()->property("added").toBool());
 }
 
 void TestInkView::takesTheColourItWasGiven() {

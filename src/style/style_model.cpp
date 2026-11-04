@@ -438,10 +438,13 @@ void StyleModel::advanceInk(const core::RhythmFrame& frame, bool active, int ela
 
         InkSettings settings;
         settings.quality = inkQualityFromName(values.value(QStringLiteral("quality")).toString());
-        settings.trail = values.value(QStringLiteral("trail")).toReal();
         settings.burst = values.value(QStringLiteral("burst")).toReal();
         settings.turbulence = values.value(QStringLiteral("turbulence")).toReal();
         settings.coreDrift = values.value(QStringLiteral("coreDrift")).toReal();
+        settings.life = values.value(QStringLiteral("life")).toReal();
+        settings.flowSpeed = values.value(QStringLiteral("flowSpeed")).toReal();
+        settings.emission = values.value(QStringLiteral("emission")).toReal();
+        settings.coherence = values.value(QStringLiteral("coherence")).toReal();
 
         wanted.append(layer.id);
 
@@ -717,6 +720,14 @@ void StyleModel::rebuild() {
                            found == m_ink.constEnd() ? 0.0 : found.value().travelled());
             element.insert(QStringLiteral("core"),
                            found == m_ink.constEnd() ? QPointF{} : found.value().core());
+
+            // How far the ink has been gathered back in, which is what a
+            // pause looks like: the filaments draw themselves together
+            // instead of stopping where they stand.
+            element.insert(QStringLiteral("settle"),
+                           found == m_ink.constEnd() ? 1.0 : found.value().settle());
+            element.insert(QStringLiteral("clusterBreath"),
+                           found == m_ink.constEnd() ? 0.0 : found.value().clusterBreath());
 
             element.insert(QStringLiteral("filaments"),
                            particlesIn(inkQualityFromName(

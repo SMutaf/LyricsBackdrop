@@ -94,3 +94,7 @@ Thumbs.db
 ehthumbs.db
 Desktop.ini
 .DS_Store
+
+# The reference clip and the frames pulled out of it: a recording of
+# somebody else's screen, kept locally while an effect is matched to it.
+/reference/

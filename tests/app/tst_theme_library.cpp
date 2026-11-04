@@ -290,17 +290,18 @@ void TestThemeLibrary::buildsTheInkPresetOutOfTheEngine() {
         QVERIFY2(wide > 0.5 && tall > 0.5,
                  qPrintable(QString::number(wide) + QStringLiteral("x") + QString::number(tall)));
 
-        // Long strands, which is what makes this ink rather than dust.
-        const qreal trail = theme.document.value(layer.id, QStringLiteral("trail")).toReal();
-        QVERIFY2(trail > 0.5, qPrintable(QString::number(trail)));
+        // A gentle wash, which is what leaves long strands rather than
+        // dust: the sheet keeps most of what was put on it each frame.
+        const qreal fade = theme.document.value(layer.id, QStringLiteral("fade")).toReal();
+        QVERIFY2(fade > 0.0 && fade < 0.06, qPrintable(QString::number(fade)));
 
-        // Black on white, and faint enough per mark that the strands are
-        // built out of many of them rather than drawn by a few.
+        // Light strands added to the wallpaper, which is what the theme
+        // does by default, and no panel behind them.
         QCOMPARE(theme.document.value(layer.id, QStringLiteral("paperMode")).toString(),
                  QStringLiteral("light"));
 
         const QColor ink(theme.document.value(layer.id, QStringLiteral("color")).toString());
-        QVERIFY2(ink.lightness() < 60, qPrintable(ink.name()));
+        QVERIFY2(ink.lightness() > 180, qPrintable(ink.name()));
 
         const qreal strength = theme.document.value(layer.id, QStringLiteral("strength")).toReal();
         QVERIFY2(strength > 0.0 && strength < 0.5, qPrintable(QString::number(strength)));
@@ -312,9 +313,16 @@ void TestThemeLibrary::buildsTheInkPresetOutOfTheEngine() {
 
     QCOMPARE(sheets, 1);
 
-    // The words are dark too, because they are on the same white paper.
-    const QColor words(theme.document.value(kLyrics, QStringLiteral("color")).toString());
-    QVERIFY2(words.lightness() < 80, qPrintable(words.name()));
+    // The words are light too, because they are over the same wallpaper
+    // the strands are. Read as the document resolves them rather than as
+    // it stores them: a colour left at its default is not stored at all,
+    // and a key that does not exist reads as black, which would make this
+    // pass for the wrong reason.
+    const QVariantMap words = theme.document.resolved(kLyrics);
+    QVERIFY2(words.contains(QStringLiteral("activeColor")), "the lyrics have no active colour");
+
+    const QColor lit(words.value(QStringLiteral("activeColor")).toString());
+    QVERIFY2(lit.isValid() && lit.lightness() > 180, qPrintable(lit.name()));
 
     // It follows the sound rather than the playing, which is also what
     // makes a card of it move: the editor hands its cards a pretend beat.

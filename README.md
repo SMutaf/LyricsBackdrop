@@ -292,39 +292,47 @@ as a still soft band of colour instead. That is deliberately a picture of
 what the ring is rather than a worse copy of what it does: a hundred specks
 drawn by a painter is a hundred specks, not smoke.
 
-**Ink** is black ink on white paper: filaments carried about by a flow that
-curls, leaving long thin strands behind them. A dense core in the middle
-keeps feeding new ones; a beat throws a burst of them outward, and those
-tendrils shoot out, curl and slowly disperse over the bars that follow. The
-bottom of the sound sets how fast the whole flow runs, the middle how much
-it curls, and the top adds the fine detail. When the music goes quiet the
-strands thin out and drift rather than freezing.
+**Ink** is filaments of light carried about by a flow that curls, drawn
+straight over your own wallpaper. There is no panel behind them: between
+the strands you are looking at your wallpaper, and the strands are added to
+it so nothing is ever darkened. A dense core keeps feeding new filaments; a
+beat throws a burst of them outward in coherent streams, so they travel
+together and curl into bundles rather than spraying. The bottom of the
+sound sets how fast the whole flow runs, the middle how much it curls, and
+the top adds the fine detail.
 
-Nothing about it is laid out and nothing snaps back to a resting place.
-Where every filament is lives on the graphics card, in a pair of
-floating-point textures that take turns being read and written, and the
-strands exist because the sheet they are drawn on is never wiped — only
-washed a little each frame. **Trail length** is how little: wash hard for
-short dashes, gently for long curling threads.
+Each filament is drawn as the stroke it made this frame — a line from where
+it was to where it is — so the strands stay continuous even when a filament
+moves less than its own width. The strands last because the sheet they are
+drawn on is never wiped, only washed a little each frame.
+
+When the music stops the ink does not freeze in mid-air. It is drawn back
+towards the core over a couple of seconds, condenses into a soft cluster
+that goes on breathing for a moment, and only then does drawing stop. Press
+play and the cluster bursts apart again inside a second.
+
+**Strands** turns the whole thing over: light ones added to the wallpaper,
+which is the default, or dark ones laid over it, darkening the way ink
+darkens paper. Neither puts a panel behind them. The colours are one of
+your own, a soft palette, a gradient across the screen, or the album art's
+or your wallpaper's, with an optional slow turn through the wheel.
 
 **Filaments** is low, medium or high — eight, twenty-four or sixty-five
-thousand. Beside that there are the size and density of one mark, how much
-a beat throws, how much the flow curls, how fast the core wanders, a depth
-blur that sits the faint strands behind the dense ones, and an optional
-wet edge that separates into colour the way real ink does.
+thousand. Beside that there are density, how much a beat throws, how much
+the flow curls, how fast the core wanders, a depth blur that sits the faint
+strands behind the dense ones, and an optional wet edge that separates into
+colour the way real ink does.
 
-**Paper** turns the whole thing over: dark ink on light, or glowing light
-ink on dark. The colours are one of your own, a soft palette, a gradient
-across the sheet, or the album art's or your wallpaper's, with an optional
-slow turn through the wheel. There is no white, because white ink on white
-paper is nothing at all.
+Under **Advanced** are the numbers the flow is actually made of — filament
+life, flow speed, trail fade, mark size, emission rate, burst coherence and
+noise scale. They have good defaults and most people will never open it,
+but what a flow looks like is the balance between them, and that is a thing
+to be felt rather than argued about, so they are all there with the preview
+running beside them.
 
 It needs a graphics device that can draw into a floating-point texture,
 which is what keeping the filaments moving between frames requires. On one
-that cannot, a still ink drawing is shown instead — a dark core with a few
-long strands curling away from it — for the same reason the ring has a
-still fallback: a few hundred strokes drawn by a painter is strokes, not
-ink.
+that cannot, a still ink drawing is shown instead.
 
 **Themes**, at the top of the same list, is a set of looks to start from. Each
 card is the real view drawing that theme over your own wallpaper, so what a

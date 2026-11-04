@@ -670,6 +670,26 @@ stepping is a thing with a memory; a frame that took half a second is
 clamped, so a machine that stalled does not come back and throw the ink
 across the paper.
 
+### A stroke, not a dot
+
+The first attempt at this drew each filament as a dot at where it is now,
+and it looked like dust. The reason is arithmetic: a filament moving less
+than its own width in a frame leaves a row of dots that do not touch, and
+no amount of fading turns a row of separate dots into a line.
+
+So a filament is drawn as the stroke it made — a quad spanning from where
+it was to where it is, with both ends rounded off by the fragment shader.
+Consecutive strokes share an end, and two round ends on the same spot are
+one continuous line, so the trail is continuous at any speed including
+none.
+
+Where it was costs nothing to know: it is the other state texture, the one
+the step has not overwritten yet. The only care needed is a filament born
+this frame, whose previous place is wherever it died — a stroke from there
+would be a line across the whole screen. The draw shader asks the same
+question the step asked, from the same numbers, and collapses the stroke to
+a point when the answer is yes.
+
 ### A strand is a sheet that is never wiped
 
 The filaments are points. What makes them read as ink is that the sheet
@@ -685,10 +705,64 @@ card will not do. So it is a draw instead: a quad of nothing at all, blended
 over the sheet as ordinary transparency, which carries every pixel the same
 fraction of the way towards nothing without reading any of them.
 
-The sheet holds how much ink is at a pixel rather than a colour. Paper and
-ink are chosen at the very end, which is what lets the same simulation be
-black on white or glowing white on black without a single change to
-anything that moves.
+The sheet holds how much ink is at a pixel rather than a colour. What that
+becomes is chosen at the very end, which is what lets the same simulation
+be light strands added to the wallpaper or dark ones laid over it without a
+single change to anything that moves.
+
+Neither draws a panel. The wallpaper is the paper: where there is no ink the
+pass writes nothing at all. Light strands are added by writing no opacity —
+the scene blends premultiplied colour as source plus destination times
+one-less-the-source-alpha, so an alpha of nothing leaves the wallpaper whole
+and adds the strands to it. Dark ones carry their own opacity instead, and
+darken only where they are.
+
+### A pause is somewhere to go, not somewhere to stop
+
+Everything else in this scene can simply stop: a bar lies down, a string
+goes straight, a ring freezes mid-breath and nobody minds. Ink cannot.
+Filaments stopped in mid-air read as a crash rather than as a pause,
+because they are visibly in the middle of going somewhere.
+
+So silence is a place the ink goes rather than the moment it stops. For a
+couple of seconds every filament is pulled towards the core, harder the
+further out it is, until the whole thing has condensed into a cluster; the
+cluster then breathes there for a moment; and only after both is the scene
+allowed to stop drawing. Coming back is the same thing faster — six times
+faster — because a song starting should look like the cluster bursting, not
+like it slowly changing its mind.
+
+That is why being at rest is a question this engine answers rather than
+something the view works out: it is not at rest while it still has
+somewhere to go.
+
+### An effect no test can reach still has to be looked at
+
+The ink draws nothing at all in the test suite. The suite runs on the
+software renderer, which cannot keep a floating-point texture, so every
+test of the ink exercises the fallback — correctly, and usefully, but it
+means the simulation itself is never once drawn by anything that checks it.
+The only other way to see it was to take over somebody's desktop.
+
+So there is a third way, in `tools/ink_preview`: a render control, a real
+QRhi, the same QML the application loads, drawing into a texture that no
+window ever shows, with the step pinned so two runs come out the same and
+ten seconds of ink take rather less than ten seconds to make. It writes the
+frames out as pictures, reports what a frame cost, and will dump the
+simulation's own state texture — where every filament is and how fast it is
+going — as an image.
+
+That last one is what matters. Four separate bugs in this effect produced
+the same symptom, a dark block that would not go away, and each of the
+first three had a plausible story that was wrong. Looking at the pictures
+settled nothing. Reading the state texture settled it in one go: fifteen
+thousand of thirty-six thousand filaments sitting on one spot with no
+speed, which is not something any amount of staring at the output would
+have said.
+
+The lesson worth keeping is the ordinary one. A simulation that only exists
+on the card needs a way to be read off the card, and it needs it before the
+first bug, not after the fourth.
 
 ### A fallback can be a different picture, not a worse one
 

@@ -2,8 +2,9 @@
 
 #include <QByteArray>
 #include <QElapsedTimer>
-#include <QMetaObject>
 #include <QFile>
+#include <QImage>
+#include <QMetaObject>
 #include <QSize>
 #include <QString>
 
@@ -26,11 +27,8 @@ constexpr float kCorners[kVerticesPerMark][2] = {
 constexpr float kWholeTarget[kVerticesPerMark][2] = {
     {0.0F, 0.0F}, {1.0F, 0.0F}, {0.0F, 1.0F}, {1.0F, 0.0F}, {1.0F, 1.0F}, {0.0F, 1.0F}};
 
-// How wide the splash filaments are born into is, and how much of the sheet
-// the gentlest and the hardest wash take away each frame.
-constexpr float kSpark = 0.02F;
-constexpr float kGentlestWash = 0.012F;
-constexpr float kHardestWash = 0.16F;
+// How wide the splash filaments are born into.
+constexpr float kSpark = 0.016F;
 
 // How long a step may be. A frame that took half a second — a machine that
 // stalled — must not throw the ink across the paper when it comes back.
@@ -39,8 +37,8 @@ constexpr qreal kLongestStepMs = 40.0;
 // Uniform blocks, as the shaders lay them out. Written as offsets rather
 // than as structs, because what has to match is the arithmetic the shader
 // compiler did and not anything C++ would choose on its own.
-constexpr int kSimBlock = 48;
-constexpr int kDrawBlock = 64;
+constexpr int kSimBlock = 80;
+constexpr int kDrawBlock = 48;
 constexpr int kWashBlock = 16;
 constexpr int kShowBlock = 80;
 
@@ -159,9 +157,20 @@ private:
 
     // Everything the item said, taken once a frame while the two threads
     // are not running.
-    qreal m_trail = 0.5;
-    qreal m_grain = 0.004;
-    qreal m_strength = 0.25;
+    qreal m_fade = 0.025;
+    qreal m_markSize = 0.0016;
+    qreal m_strength = 0.3;
+    qreal m_emission = 0.55;
+    qreal m_coherence = 0.8;
+    qreal m_noiseScale = 1.1;
+    qreal m_life = 0.5;
+    qreal m_settle = 0.0;
+    qreal m_clusterBreath = 0.0;
+    bool m_added = true;
+    qreal m_pinnedStepMs = 0.0;
+    QString m_dumpStateTo;
+    QString m_pendingDump;
+    QRhiReadbackResult m_dumped;
     qreal m_burst = 0.0;
     qreal m_flow = 0.0;
     qreal m_turbulence = 0.0;
@@ -169,9 +178,8 @@ private:
     qreal m_travelled = 0.0;
     QPointF m_core;
 
-    QColor m_paper{Qt::white};
-    QColor m_ink{Qt::black};
-    QColor m_inkTo{Qt::black};
+    QColor m_ink{Qt::white};
+    QColor m_inkTo{Qt::white};
     bool m_gradient = false;
 
     qreal m_depth = 0.4;
@@ -242,9 +250,22 @@ void InkRenderer::synchronize(QQuickRhiItem* item) {
 
     m_count = std::clamp(ink->count(), 0, InkItem::kMostParticles);
 
-    m_trail = ink->trail();
-    m_grain = ink->grain();
+    m_fade = ink->fade();
+    m_markSize = ink->markSize();
     m_strength = ink->strength();
+    m_emission = ink->emission();
+    m_coherence = ink->coherence();
+    m_noiseScale = ink->noiseScale();
+    m_life = ink->life();
+    m_settle = ink->settle();
+    m_clusterBreath = ink->clusterBreath();
+    m_added = ink->added();
+    m_pinnedStepMs = ink->stepMs();
+
+    m_dumpStateTo = ink->dumpStateTo();
+    if (!m_dumpStateTo.isEmpty()) {
+        ink->setDumpStateTo(QString{});
+    }
 
     m_burst = ink->burst();
     m_flow = ink->flow();
@@ -253,7 +274,6 @@ void InkRenderer::synchronize(QQuickRhiItem* item) {
     m_travelled = ink->travelled();
     m_core = ink->core();
 
-    m_paper = ink->paper();
     m_ink = ink->color();
     m_inkTo = ink->colorTo();
     m_gradient = ink->gradient();
@@ -273,9 +293,8 @@ void InkRenderer::synchronize(QQuickRhiItem* item) {
     // The cost is one frame of the still sheet before the simulation
     // takes over, which is the right way round: a frame of the plainer
     // picture is a frame of the plainer picture.
-    const bool able =
-        m_rhi != nullptr &&
-        m_rhi->isTextureFormatSupported(QRhiTexture::RGBA32F, QRhiTexture::RenderTarget);
+    const bool able = m_rhi != nullptr && m_rhi->isTextureFormatSupported(
+                                              QRhiTexture::RGBA32F, QRhiTexture::RenderTarget);
 
     if (able != ink->drawable()) {
         QMetaObject::invokeMethod(
@@ -668,7 +687,11 @@ void InkRenderer::render(QRhiCommandBuffer* cb) {
     // moves it is real time rather than a count of frames — and a frame
     // that took half a second does not get to throw it across the paper.
     qreal stepMs = 16.0;
-    if (m_since.isValid()) {
+    if (m_pinnedStepMs > 0.0) {
+        // Pinned, so that the same ten seconds of ink come out the same
+        // twice over and can be rendered faster than they are watched.
+        stepMs = std::clamp<qreal>(m_pinnedStepMs, 1.0, kLongestStepMs);
+    } else if (m_since.isValid()) {
         stepMs = std::clamp<qreal>(static_cast<qreal>(m_since.restart()), 1.0, kLongestStepMs);
     } else {
         m_since.start();
@@ -690,9 +713,14 @@ void InkRenderer::render(QRhiCommandBuffer* cb) {
         put(block, 24, static_cast<float>(0.5 + m_core.x()));
         put(block, 28, static_cast<float>(0.5 + m_core.y()));
         put(block, 32, kSpark);
-        put(block, 36, static_cast<float>(InkItem::kLife));
+        put(block, 36, static_cast<float>(m_life));
         put(block, 40, static_cast<float>(m_across));
         put(block, 44, aspect);
+        put(block, 48, static_cast<float>(m_settle));
+        put(block, 52, static_cast<float>(m_clusterBreath));
+        put(block, 56, static_cast<float>(m_emission));
+        put(block, 60, static_cast<float>(m_coherence));
+        put(block, 64, static_cast<float>(m_noiseScale));
 
         updates->updateDynamicBuffer(m_simUniforms.get(), 0, kSimBlock, block);
     }
@@ -700,12 +728,18 @@ void InkRenderer::render(QRhiCommandBuffer* cb) {
     {
         char block[kDrawBlock] = {};
 
-        put(block, 0, static_cast<float>(m_grain));
+        put(block, 0, static_cast<float>(m_markSize));
         put(block, 4, static_cast<float>(m_strength));
         put(block, 8, static_cast<float>(m_across));
         put(block, 12, aspect);
         put(block, 16, static_cast<float>(m_burst));
         put(block, 20, static_cast<float>(m_detail));
+        put(block, 24, static_cast<float>(stepMs / 1000.0));
+        put(block, 28, static_cast<float>(m_travelled));
+        put(block, 32, static_cast<float>(m_flow));
+        put(block, 36, static_cast<float>(m_life));
+        put(block, 40, static_cast<float>(m_emission));
+        put(block, 44, static_cast<float>(m_settle));
 
         updates->updateDynamicBuffer(m_drawUniforms.get(), 0, kDrawBlock, block);
     }
@@ -713,22 +747,20 @@ void InkRenderer::render(QRhiCommandBuffer* cb) {
     {
         char block[kWashBlock] = {};
 
-        // A long trail is a gentle wash, so the setting runs the other way
-        // round from the number the shader wants.
-        const auto wash = static_cast<float>(
-            kHardestWash + (kGentlestWash - kHardestWash) * std::clamp<qreal>(m_trail, 0.0, 1.0));
-
-        put(block, 0, wash);
+        // How much of the sheet goes this frame, straight from the
+        // setting: a gentle wash is a long strand.
+        put(block, 0, static_cast<float>(std::clamp<qreal>(m_fade, 0.0, 1.0)));
         updates->updateDynamicBuffer(m_washUniforms.get(), 0, kWashBlock, block);
     }
 
     {
         char block[kShowBlock] = {};
 
-        put(block, 0, static_cast<float>(m_paper.redF()));
-        put(block, 4, static_cast<float>(m_paper.greenF()));
-        put(block, 8, static_cast<float>(m_paper.blueF()));
-        put(block, 12, static_cast<float>(m_paper.alphaF()));
+        // Added to what is behind, or laid over it.
+        put(block, 0, m_added ? 0.0F : 1.0F);
+        put(block, 4, 0.0F);
+        put(block, 8, 0.0F);
+        put(block, 12, 0.0F);
 
         put(block, 16, static_cast<float>(m_ink.redF()));
         put(block, 20, static_cast<float>(m_ink.greenF()));
@@ -781,6 +813,20 @@ void InkRenderer::render(QRhiCommandBuffer* cb) {
     cb->draw(kVerticesPerMark);
     cb->endPass();
 
+    // The state, written out as a picture, when somebody asked for one.
+    // Red and green are where each filament is; blue and alpha are how
+    // fast it is going. One frame's worth, then it stops asking.
+    if (!m_dumpStateTo.isEmpty()) {
+        m_dumped = {};
+
+        QRhiResourceUpdateBatch* batch = m_rhi->nextResourceUpdateBatch();
+        batch->readBackTexture(QRhiReadbackDescription(m_state[writing].get()), &m_dumped);
+        cb->resourceUpdate(batch);
+
+        m_pendingDump = m_dumpStateTo;
+        m_dumpStateTo.clear();
+    }
+
     // --- the sheet, washed a little and then written on
     cb->beginPass(m_sheetTarget.get(), Qt::transparent, {1.0F, 0});
 
@@ -814,6 +860,35 @@ void InkRenderer::render(QRhiCommandBuffer* cb) {
     cb->endPass();
 
     m_reading = writing;
+
+    if (!m_pendingDump.isEmpty() && !m_dumped.data.isEmpty()) {
+        // Floats, four to a filament, as they came off the card.
+        const int side = m_across;
+        QImage picture(side, side, QImage::Format_RGBA8888);
+
+        const auto* values = reinterpret_cast<const float*>(m_dumped.data.constData());
+        for (int row = 0; row < side; ++row) {
+            for (int column = 0; column < side; ++column) {
+                const float* at = values + (static_cast<qsizetype>(row) * side + column) * 4;
+
+                const auto toByte = [](float value, float over) {
+                    return static_cast<int>(
+                        std::clamp<float>((value / over) * 255.0F, 0.0F, 255.0F));
+                };
+
+                picture.setPixelColor(column,
+                                      row,
+                                      QColor(toByte(at[0], 1.0F),
+                                             toByte(at[1], 1.0F),
+                                             toByte(std::abs(at[2]), 2.0F),
+                                             255));
+            }
+        }
+
+        picture.save(m_pendingDump);
+        m_pendingDump.clear();
+        m_dumped = {};
+    }
 }
 
 // --- what the item carries -----------------------------------------------
@@ -841,30 +916,30 @@ void InkItem::setCount(int count) {
     update();
 }
 
-qreal InkItem::trail() const {
-    return m_trail;
+qreal InkItem::fade() const {
+    return m_fade;
 }
 
-void InkItem::setTrail(qreal trail) {
-    if (qFuzzyCompare(m_trail, trail)) {
+void InkItem::setFade(qreal fade) {
+    if (qFuzzyCompare(m_fade, fade)) {
         return;
     }
 
-    m_trail = trail;
+    m_fade = fade;
     emit lookChanged();
     update();
 }
 
-qreal InkItem::grain() const {
-    return m_grain;
+qreal InkItem::markSize() const {
+    return m_markSize;
 }
 
-void InkItem::setGrain(qreal grain) {
-    if (qFuzzyCompare(m_grain, grain)) {
+void InkItem::setMarkSize(qreal markSize) {
+    if (qFuzzyCompare(m_markSize, markSize)) {
         return;
     }
 
-    m_grain = grain;
+    m_markSize = markSize;
     emit lookChanged();
     update();
 }
@@ -879,6 +954,132 @@ void InkItem::setStrength(qreal strength) {
     }
 
     m_strength = strength;
+    emit lookChanged();
+    update();
+}
+
+qreal InkItem::emission() const {
+    return m_emission;
+}
+
+void InkItem::setEmission(qreal emission) {
+    if (qFuzzyCompare(m_emission, emission)) {
+        return;
+    }
+
+    m_emission = emission;
+    emit lookChanged();
+    update();
+}
+
+qreal InkItem::coherence() const {
+    return m_coherence;
+}
+
+void InkItem::setCoherence(qreal coherence) {
+    if (qFuzzyCompare(m_coherence, coherence)) {
+        return;
+    }
+
+    m_coherence = coherence;
+    emit lookChanged();
+    update();
+}
+
+qreal InkItem::noiseScale() const {
+    return m_noiseScale;
+}
+
+void InkItem::setNoiseScale(qreal noiseScale) {
+    if (qFuzzyCompare(m_noiseScale, noiseScale)) {
+        return;
+    }
+
+    m_noiseScale = noiseScale;
+    emit lookChanged();
+    update();
+}
+
+qreal InkItem::life() const {
+    return m_life;
+}
+
+void InkItem::setLife(qreal life) {
+    if (qFuzzyCompare(m_life, life)) {
+        return;
+    }
+
+    m_life = life;
+    emit lookChanged();
+    update();
+}
+
+qreal InkItem::settle() const {
+    return m_settle;
+}
+
+void InkItem::setSettle(qreal settle) {
+    if (qFuzzyCompare(m_settle, settle)) {
+        return;
+    }
+
+    m_settle = settle;
+    emit movedChanged();
+    update();
+}
+
+qreal InkItem::clusterBreath() const {
+    return m_clusterBreath;
+}
+
+void InkItem::setClusterBreath(qreal breath) {
+    if (qFuzzyCompare(m_clusterBreath, breath)) {
+        return;
+    }
+
+    m_clusterBreath = breath;
+    emit movedChanged();
+    update();
+}
+
+QString InkItem::dumpStateTo() const {
+    return m_dumpStateTo;
+}
+
+void InkItem::setDumpStateTo(const QString& path) {
+    if (m_dumpStateTo == path) {
+        return;
+    }
+
+    m_dumpStateTo = path;
+    emit lookChanged();
+    update();
+}
+
+qreal InkItem::stepMs() const {
+    return m_stepMs;
+}
+
+void InkItem::setStepMs(qreal stepMs) {
+    if (qFuzzyCompare(m_stepMs, stepMs)) {
+        return;
+    }
+
+    m_stepMs = stepMs;
+    emit lookChanged();
+    update();
+}
+
+bool InkItem::added() const {
+    return m_added;
+}
+
+void InkItem::setAdded(bool added) {
+    if (m_added == added) {
+        return;
+    }
+
+    m_added = added;
     emit lookChanged();
     update();
 }
@@ -964,20 +1165,6 @@ void InkItem::setCore(const QPointF& core) {
 
     m_core = core;
     emit movedChanged();
-    update();
-}
-
-QColor InkItem::paper() const {
-    return m_paper;
-}
-
-void InkItem::setPaper(const QColor& paper) {
-    if (m_paper == paper) {
-        return;
-    }
-
-    m_paper = paper;
-    emit lookChanged();
     update();
 }
 

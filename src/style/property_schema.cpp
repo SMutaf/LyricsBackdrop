@@ -748,29 +748,25 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
     layer.label = QStringLiteral("Ink");
     layer.properties = {
         // How much of the screen the sheet covers.
-        real("width", "Width", kGroupShape, 0.7, 0.1, 1.0, 0.01),
-        real("height", "Height", kGroupShape, 0.7, 0.1, 1.0, 0.01),
+        real("width", "Width", kGroupShape, 1.0, 0.1, 1.0, 0.01),
+        real("height", "Height", kGroupShape, 1.0, 0.1, 1.0, 0.01),
 
         // How many filaments. Three steps rather than a number: the
         // difference between eight thousand and nine is nothing anybody
         // can see.
         choice("quality", "Filaments", kGroupShape, "medium", inkQualities()),
 
-        // How long the strands are, which is the one setting that decides
-        // whether this reads as ink or as dust.
-        real("trail", "Trail length", kGroupShape, 0.62, 0.0, 1.0, 0.01),
-
-        // How big one mark is and how much ink it carries.
-        real("grain", "Grain", kGroupShape, 0.0035, 0.0005, 0.02, 0.0005),
-        real("strength", "Density", kGroupColors, 0.22, 0.02, 1.0, 0.01),
+        // How much ink a filament lays down as it goes.
+        real("strength", "Density", kGroupColors, 0.018, 0.002, 0.3, 0.002),
 
         // What the music does to it.
-        real("burst", "Beat burst", kGroupAnimation, 0.55, 0.0, 1.0, 0.05),
-        real("turbulence", "Turbulence", kGroupAnimation, 0.5, 0.0, 1.5, 0.05),
+        real("burst", "Beat burst", kGroupAnimation, 0.9, 0.0, 1.0, 0.05),
+        real("turbulence", "Turbulence", kGroupAnimation, 0.9, 0.0, 2.5, 0.05),
         real("coreDrift", "Core drift", kGroupAnimation, 0.5, 0.0, 2.0, 0.05),
 
-        // Black on white, or the other way round.
-        choice("paperMode", "Paper", kGroupColors, "light", inkPapers()),
+        // Light strands laid over the wallpaper, or dark ones. Neither
+        // puts anything behind them: the wallpaper is the paper.
+        choice("paperMode", "Strands", kGroupColors, "light", inkPapers()),
 
         choice("colorMode", "Colours", kGroupColors, "single", inkColours()),
         color("colorTo", "Second colour", kGroupColors, "#7a6cff"),
@@ -778,8 +774,20 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
 
         // The faint strands sit behind the dense ones, and a wet edge can
         // separate into colour the way real ink does.
-        real("depth", "Depth blur", kGroupColors, 0.4, 0.0, 1.0, 0.05),
+        real("depth", "Depth blur", kGroupColors, 0.1, 0.0, 1.0, 0.05),
         real("fringe", "Wet edge", kGroupColors, 0.0, 0.0, 1.0, 0.05),
+
+        // The numbers behind the flow. They have good values and most
+        // people will never open this, but what a flow looks like is the
+        // balance between them and that is a thing to be felt rather than
+        // argued about, so they are all here with the preview running.
+        real("life", "Filament life", kGroupAdvanced, 3.0, 0.5, 48.0, 0.5),
+        real("flowSpeed", "Flow speed", kGroupAdvanced, 2.6, 0.2, 10.0, 0.1),
+        real("fade", "Trail fade", kGroupAdvanced, 0.009, 0.002, 0.3, 0.001),
+        real("markSize", "Mark size", kGroupAdvanced, 0.00035, 0.0001, 0.008, 0.00005),
+        real("emission", "Emission rate", kGroupAdvanced, 0.55, 0.05, 1.0, 0.01),
+        real("coherence", "Burst coherence", kGroupAdvanced, 0.98, 0.0, 1.0, 0.02),
+        real("noiseScale", "Noise scale", kGroupAdvanced, 14.0, 0.5, 24.0, 0.5),
     };
 
     appendCommon(layer);
@@ -802,6 +810,7 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
     schema.addGroup({QString::fromUtf8(kGroupColors), QStringLiteral("Colours")});
     schema.addGroup({QString::fromUtf8(kGroupAnimation), QStringLiteral("Animation")});
     schema.addGroup({QString::fromUtf8(kGroupLayout), QStringLiteral("Layout")});
+    schema.addGroup({QString::fromUtf8(kGroupAdvanced), QStringLiteral("Advanced")});
 
     // Bottom first, which is also the order the view draws them in.
     schema.addLayer(backgroundLayer());

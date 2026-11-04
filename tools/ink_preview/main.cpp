@@ -1,0 +1,438 @@
+// The scene, rendered on the graphics card without a window.
+//
+// There is no way to look at the Ink theme from a test: the suite draws
+// with the software renderer, which cannot keep a float texture and so
+// takes the fallback every time. And looking at it on a desktop means
+// taking over somebody's desktop.
+//
+// So this draws it the way it is really drawn — a render control, a real
+// QRhi, the same QML the application loads — into a texture nobody ever
+// sees, and writes the frames out as pictures. A pretend beat drives it,
+// and each step is pinned, so the same run twice gives the same frames and
+// ten seconds of ink take rather less than ten seconds to make.
+
+#include "audio/simulated_rhythm_source.h"
+#include "state/in_process_state_source.h"
+#include "state/lyrics_state_publisher.h"
+#include "style/style_document.h"
+#include "view/lyrics_view_model.h"
+#include "view/qml_types.h"
+#include "view/theme_loader.h"
+
+#include <QCommandLineOption>
+#include <QCommandLineParser>
+#include <QCoreApplication>
+#include <QDir>
+#include <QFile>
+#include <QGuiApplication>
+#include <QImage>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QList>
+#include <QQmlComponent>
+#include <QQmlEngine>
+#include <QQuickItem>
+#include <QQuickRenderControl>
+#include <QQuickRenderTarget>
+#include <QQuickWindow>
+#include <QSize>
+#include <QString>
+#include <QTextStream>
+#include <QVariant>
+
+#include <algorithm>
+#include <memory>
+#include <rhi/qrhi.h>
+
+namespace {
+
+QTextStream& out() {
+    static QTextStream stream(stdout);
+    return stream;
+}
+
+// Asks for the frame to be copied back off the card. It is not there when
+// this returns: the copy is one more piece of work on the list, and the
+// list is not handed over until the frame is ended.
+void askForTheFrame(QRhi* rhi,
+                    QRhiCommandBuffer* commands,
+                    QRhiTexture* texture,
+                    QRhiReadbackResult* into) {
+    QRhiResourceUpdateBatch* batch = rhi->nextResourceUpdateBatch();
+    batch->readBackTexture(QRhiReadbackDescription(texture), into);
+    commands->resourceUpdate(batch);
+}
+
+// And the frame itself, once that work has been done.
+[[nodiscard]] QImage theFrame(const QRhiReadbackResult& result, const QSize& size) {
+    if (result.data.size() < size.width() * size.height() * 4) {
+        return {};
+    }
+
+    return QImage(reinterpret_cast<const uchar*>(result.data.constData()),
+                  size.width(),
+                  size.height(),
+                  QImage::Format_RGBA8888)
+        .copy();
+}
+
+// Every ink in the scene, found down the drawn tree rather than the object
+// tree: a delegate's object parent is not the item it is drawn in, so
+// asking for children the usual way finds nothing at all.
+void collectInk(QQuickItem* item, QList<QQuickItem*>& found) {
+    if (item == nullptr) {
+        return;
+    }
+
+    if (QString::fromUtf8(item->metaObject()->className()).endsWith(QStringLiteral("::InkItem"))) {
+        found.append(item);
+    }
+
+    for (QQuickItem* child : item->childItems()) {
+        collectInk(child, found);
+    }
+}
+
+}  // namespace
+
+int main(int argc, char* argv[]) {
+    QGuiApplication app(argc, argv);
+    QCoreApplication::setApplicationName(QStringLiteral("ink-preview"));
+
+    QCommandLineParser parser;
+    parser.setApplicationDescription(
+        QStringLiteral("Renders a theme offscreen on the graphics card and writes the frames "
+                       "out as pictures."));
+    parser.addHelpOption();
+
+    const QCommandLineOption themeOption({QStringLiteral("t"), QStringLiteral("theme")},
+                                         QStringLiteral("Which preset to draw."),
+                                         QStringLiteral("name"),
+                                         QStringLiteral("Ink"));
+    const QCommandLineOption secondsOption({QStringLiteral("s"), QStringLiteral("seconds")},
+                                           QStringLiteral("How much to draw."),
+                                           QStringLiteral("count"),
+                                           QStringLiteral("10"));
+    const QCommandLineOption everyOption({QStringLiteral("e"), QStringLiteral("every")},
+                                         QStringLiteral("Write out one frame in this many."),
+                                         QStringLiteral("count"),
+                                         QStringLiteral("15"));
+    const QCommandLineOption outOption({QStringLiteral("o"), QStringLiteral("out")},
+                                       QStringLiteral("Where to put the frames."),
+                                       QStringLiteral("directory"),
+                                       QStringLiteral("ink-frames"));
+    const QCommandLineOption widthOption(QStringLiteral("width"),
+                                         QStringLiteral("Across."),
+                                         QStringLiteral("pixels"),
+                                         QStringLiteral("1920"));
+    const QCommandLineOption heightOption(QStringLiteral("height"),
+                                          QStringLiteral("Down."),
+                                          QStringLiteral("pixels"),
+                                          QStringLiteral("1080"));
+    const QCommandLineOption quietOption(
+        QStringLiteral("quiet-after"),
+        QStringLiteral("Stop the pretend music after this many seconds, to watch it settle."),
+        QStringLiteral("seconds"),
+        QStringLiteral("0"));
+
+    parser.addOption(themeOption);
+    parser.addOption(secondsOption);
+    parser.addOption(everyOption);
+    parser.addOption(outOption);
+    parser.addOption(widthOption);
+    parser.addOption(heightOption);
+    const QCommandLineOption setOption(
+        QStringLiteral("set"),
+        QStringLiteral("Change one of the theme's numbers, as layer.key=value. May be given "
+                       "more than once."),
+        QStringLiteral("change"));
+
+    parser.addOption(quietOption);
+    const QCommandLineOption dumpOption(
+        QStringLiteral("dump-state"),
+        QStringLiteral("Write the simulation's own state out as a picture at this frame."),
+        QStringLiteral("frame"));
+
+    parser.addOption(setOption);
+    parser.addOption(dumpOption);
+    parser.process(app);
+
+    const QSize size(parser.value(widthOption).toInt(), parser.value(heightOption).toInt());
+    const int seconds = parser.value(secondsOption).toInt();
+    const int every = qMax(1, parser.value(everyOption).toInt());
+    const int quietAfter = parser.value(quietOption).toInt();
+
+    QDir where(parser.value(outOption));
+    if (!where.exists() && !where.mkpath(QStringLiteral("."))) {
+        out() << "could not make " << where.absolutePath() << "\n";
+        return 1;
+    }
+
+    for (const QString& old : where.entryList({QStringLiteral("*.png")}, QDir::Files)) {
+        QFile::remove(where.filePath(old));
+    }
+
+    lw::view::registerQmlTypes();
+
+    // The theme, out of the same place the application reads it from. A
+    // name is a file name there, so it is looked for without case.
+    const lw::view::ThemeLoader loader;
+
+    QString wanted;
+    for (const QString& name : loader.availableThemes()) {
+        if (name.compare(parser.value(themeOption), Qt::CaseInsensitive) == 0) {
+            wanted = name;
+            break;
+        }
+    }
+
+    if (wanted.isEmpty()) {
+        out() << "no theme called " << parser.value(themeOption) << ". there is "
+              << loader.availableThemes().join(QStringLiteral(", ")) << "\n";
+        return 1;
+    }
+
+    const QJsonObject read = loader.loadByName(wanted);
+    if (read.isEmpty()) {
+        out() << "could not read the theme " << wanted << "\n";
+        return 1;
+    }
+
+    lw::style::StyleDocument document = lw::style::StyleDocument::fromJson(read);
+
+    // Numbers changed on the way in, so that a run can be tried against
+    // another value without the theme file being edited for it.
+    for (const QString& change : parser.values(setOption)) {
+        const qsizetype split = change.indexOf(QLatin1Char('='));
+        const qsizetype dot = change.indexOf(QLatin1Char('.'));
+
+        if (split < 0 || dot < 0 || dot > split) {
+            out() << "a change is layer.key=value, not " << change << "\n";
+            return 1;
+        }
+
+        const QString layer = change.left(dot);
+        const QString key = change.mid(dot + 1, split - dot - 1);
+        const QString value = change.mid(split + 1);
+
+        bool isNumber = false;
+        const double asNumber = value.toDouble(&isNumber);
+
+        const QVariant asked = isNumber ? QVariant(asNumber) : QVariant(value);
+
+        // Setting a value to what it already is is refused, and is not a
+        // failure: it is a sweep that happens to include the theme's own
+        // number.
+        const QVariant already = document.resolved(layer).value(key);
+        if (already.isValid() && already.toString() == asked.toString()) {
+            out() << "kept " << layer << "." << key << " = " << value << "\n";
+            continue;
+        }
+
+        if (!document.setValue(layer, key, asked)) {
+            out() << "could not set " << layer << "." << key << "\n";
+            return 1;
+        }
+
+        out() << "set " << layer << "." << key << " = " << value << "\n";
+    }
+
+    lw::state::LyricsStatePublisher publisher;
+    lw::state::InProcessStateSource source(publisher);
+    lw::view::LyricsViewModel model(source);
+
+    lw::audio::SimulatedRhythmSource rhythm;
+    rhythm.setRunning(false);
+    model.setRhythmSource(&rhythm);
+
+    publisher.setPlaybackState(lw::core::PlaybackState::Playing);
+    publisher.setLyrics(lw::core::LyricsDocument::synced(
+        {{0, QStringLiteral("First line of the placeholder song")},
+         {4000, QStringLiteral("Second line, a little longer than the one before it")}}));
+    publisher.setStyle(document.toJson());
+
+    // A window that is never shown, drawn through a render control so that
+    // it goes to the card rather than to a painter.
+    QQuickRenderControl control;
+    auto window = std::make_unique<QQuickWindow>(&control);
+    window->setGeometry(0, 0, size.width(), size.height());
+    window->setColor(Qt::black);
+
+    if (!control.initialize()) {
+        out() << "no graphics device to draw with\n";
+        return 1;
+    }
+
+    QRhi* rhi = control.rhi();
+    out() << "drawing with " << rhi->backendName() << " at " << size.width() << "x" << size.height()
+          << "\n";
+
+    std::unique_ptr<QRhiTexture> texture(
+        rhi->newTexture(QRhiTexture::RGBA8,
+                        size,
+                        1,
+                        QRhiTexture::RenderTarget | QRhiTexture::UsedAsTransferSource));
+    if (!texture->create()) {
+        out() << "could not make somewhere to draw\n";
+        return 1;
+    }
+
+    QRhiTextureRenderTargetDescription described({texture.get()});
+    std::unique_ptr<QRhiTextureRenderTarget> target(rhi->newTextureRenderTarget(described));
+    std::unique_ptr<QRhiRenderPassDescriptor> pass(target->newCompatibleRenderPassDescriptor());
+
+    target->setRenderPassDescriptor(pass.get());
+    if (!target->create()) {
+        out() << "could not make somewhere to draw\n";
+        return 1;
+    }
+
+    window->setRenderTarget(QQuickRenderTarget::fromRhiRenderTarget(target.get()));
+
+    QQmlEngine engine;
+    QQmlComponent component(&engine, QUrl(QStringLiteral("qrc:/lw/view/LyricsView.qml")));
+
+    if (component.isError()) {
+        out() << component.errorString();
+        return 1;
+    }
+
+    std::unique_ptr<QObject> made(component.createWithInitialProperties(
+        {{QStringLiteral("lyrics"), QVariant::fromValue(static_cast<QObject*>(&model))}}));
+
+    auto* view = qobject_cast<QQuickItem*>(made.get());
+    if (view == nullptr) {
+        out() << "the view is not an item\n";
+        return 1;
+    }
+
+    view->setParentItem(window->contentItem());
+    view->setWidth(size.width());
+    view->setHeight(size.height());
+
+    // A step of a sixtieth, pinned, so the run is the same every time and
+    // takes as long as it takes rather than as long as it lasts.
+    constexpr qreal kStepMs = 1000.0 / 60.0;
+    const int frames = static_cast<int>(seconds * 1000.0 / kStepMs);
+
+    rhythm.setRunning(true);
+
+    const int dumpAt = parser.isSet(dumpOption) ? parser.value(dumpOption).toInt() : -1;
+
+    // How long each frame took on the card, so that what a quality level
+    // costs can be said without taking over anybody's screen.
+    QList<qint64> took;
+    took.reserve(frames);
+
+    QElapsedTimer drawing;
+
+    int written = 0;
+    for (int frame = 0; frame < frames; ++frame) {
+        const qreal atMs = frame * kStepMs;
+
+        if (quietAfter > 0 && atMs >= quietAfter * 1000.0) {
+            rhythm.setRunning(false);
+        }
+
+        rhythm.advance(static_cast<qint64>(kStepMs));
+        model.style()->advance(kStepMs);
+
+        QList<QQuickItem*> inks;
+        collectInk(view, inks);
+
+        if (frame == 0) {
+            out() << "found " << inks.size() << " ink item(s) to drive\n";
+            out().flush();
+        }
+
+        // Every ink in the scene is told how long a step is, so that what
+        // comes out does not depend on how fast this loop happens to run.
+        for (QQuickItem* item : inks) {
+            item->setProperty("stepMs", kStepMs);
+
+            if (frame == dumpAt) {
+                item->setProperty("dumpStateTo", where.filePath(QStringLiteral("state.png")));
+            }
+        }
+
+        QCoreApplication::processEvents();
+
+        // What the flow is doing, once a second, because a picture that
+        // comes out wrong says nothing about which number is wrong.
+        if (frame % 60 == 0) {
+            for (const QVariant& entry : model.style()->elements()) {
+                const QVariantMap element = entry.toMap();
+                if (element.value(QStringLiteral("type")).toString() != QStringLiteral("ink")) {
+                    continue;
+                }
+
+                out() << "  " << (atMs / 1000.0) << "s"
+                      << "  burst=" << element.value(QStringLiteral("burst")).toReal()
+                      << "  flow=" << element.value(QStringLiteral("flow")).toReal()
+                      << "  turbulence=" << element.value(QStringLiteral("turbulence")).toReal()
+                      << "  settle=" << element.value(QStringLiteral("settle")).toReal()
+                      << "  travelled=" << element.value(QStringLiteral("travelled")).toReal()
+                      << "\n";
+                out().flush();
+            }
+        }
+
+        drawing.restart();
+
+        control.polishItems();
+        control.beginFrame();
+        control.sync();
+        control.render();
+
+        if (frame % every != 0) {
+            control.endFrame();
+            took.append(drawing.nsecsElapsed() / 1000);
+            continue;
+        }
+
+        QRhiReadbackResult result;
+        askForTheFrame(rhi, control.commandBuffer(), texture.get(), &result);
+
+        // Ending the frame is what hands the work over, so the picture
+        // only exists after this and not before it.
+        control.endFrame();
+        took.append(drawing.nsecsElapsed() / 1000);
+
+        const QImage picture = theFrame(result, size);
+        if (picture.isNull()) {
+            out() << "the card gave nothing back for frame " << frame << "\n";
+            return 1;
+        }
+
+        const QString at =
+            where.filePath(QStringLiteral("frame-%1.png").arg(written, 4, 10, QLatin1Char('0')));
+
+        if (!picture.save(at)) {
+            out() << "could not write " << at << "\n";
+            return 1;
+        }
+
+        ++written;
+    }
+
+    out() << "wrote " << written << " frames to " << where.absolutePath() << "\n";
+
+    // The first few are the pipelines being built, which is not what a
+    // frame costs once it is running.
+    if (took.size() > 30) {
+        QList<qint64> steady = took.mid(30);
+        std::sort(steady.begin(), steady.end());
+
+        const auto at = [&steady](double share) {
+            return steady.at(qBound<qsizetype>(
+                0, static_cast<qsizetype>(steady.size() * share), steady.size() - 1));
+        };
+
+        out() << "frame times over " << steady.size() << " frames: median " << at(0.5)
+              << " us, p99 " << at(0.99) << " us, worst " << steady.last() << " us\n";
+    }
+
+    out().flush();
+
+    return 0;
+}

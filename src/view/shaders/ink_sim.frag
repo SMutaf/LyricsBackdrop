@@ -36,13 +36,27 @@ layout(std140, binding = 0) uniform buf {
     vec2 core;
     float spark;
 
-    // How long one lives, in seconds, and how many texels a row of the
-    // state holds, so that a texel can work out which filament it is.
+    // How long one lives, in units of how far the flow has travelled, and
+    // how many texels a row of the state holds.
     float life;
     float across;
 
     // The paper's shape, so that a round splash is round on a wide screen.
     float aspect;
+
+    // How far the ink has been gathered back into the core, from loose at
+    // nothing to a tight cluster at one, and how far round that cluster's
+    // breath has gone.
+    float settle;
+    float breath;
+
+    // How many filaments are alive at all, and how much of a burst travels
+    // together rather than every which way.
+    float emission;
+    float coherence;
+
+    // How big the curling is. Small numbers are long sweeping curves.
+    float noiseScale;
 };
 
 // --- noise ---------------------------------------------------------------
@@ -123,25 +137,84 @@ float noiseAt(vec3 v) {
     return 42.0 * dot(m * m, vec4(dot(p0, x0), dot(p1, x1), dot(p2, x2), dot(p3, x3)));
 }
 
-// The curl of the noise field. A field made this way has nothing flowing
-// into it and nothing flowing out, which is what keeps ink carried by it in
-// strands rather than in clumps and holes.
+// The curl of the noise field, in the shape of the screen rather than in
+// the shape of the numbers. A vortex has to be round on a wide monitor,
+// which it is not if the field is sampled in a square that has been
+// stretched to fit.
+//
+// A field made this way has nothing flowing into it and nothing flowing
+// out, which is what keeps ink carried by it in strands rather than in
+// clumps and holes.
 vec2 curlAt(vec2 at, float when, float fineness) {
-    const float apart = 0.004;
+    const float apart = 0.002;
 
-    float up = noiseAt(vec3(at.x, at.y + apart, when) * fineness);
-    float down = noiseAt(vec3(at.x, at.y - apart, when) * fineness);
-    float right = noiseAt(vec3(at.x + apart, at.y, when) * fineness);
-    float left = noiseAt(vec3(at.x - apart, at.y, when) * fineness);
+    vec2 shaped = vec2(at.x * aspect, at.y);
 
-    return vec2(up - down, left - right) / (2.0 * apart);
+    float up = noiseAt(vec3(shaped.x, shaped.y + apart, when) * fineness);
+    float down = noiseAt(vec3(shaped.x, shaped.y - apart, when) * fineness);
+    float right = noiseAt(vec3(shaped.x + apart, shaped.y, when) * fineness);
+    float left = noiseAt(vec3(shaped.x - apart, shaped.y, when) * fineness);
+
+    return vec2(up - down, left - right) / (2.0 * apart * fineness);
 }
 
 // --- odds and ends -------------------------------------------------------
 
-float hashed(float n) {
-    return fract(sin(n * 12.9898) * 43758.5453);
+// One of a filament's own numbers, and the thing the first attempt at this
+// got wrong.
+//
+// The obvious hash — the fractional part of a sine of a big number — falls
+// apart exactly where this needs it to work. By sixty thousand the argument
+// is large enough that single precision cannot tell one filament's from the
+// next, so whole blocks of neighbouring filaments come out with the same
+// "random" number: born in the same place, thrown the same way, moving as
+// one. What that draws is the state texture's own grid marching in
+// lockstep, which is what it really did draw.
+//
+// This is built out of the same permutation the noise uses: a polynomial
+// over a small range, which keeps its meaning where a sine of a large
+// number loses it. The index is split so neither half is ever big enough to
+// matter, and the channel says which of a filament's numbers is being asked
+// for, so that no two of them are the same number.
+//
+// It is all floats on purpose. Bit mixing would be shorter, and unsigned
+// integers are not in the oldest shading language this is baked for.
+float wrappedOne(float x) {
+    return x - floor(x * (1.0 / 289.0)) * 289.0;
 }
+
+float shuffledOne(float x) {
+    return wrappedOne(((x * 34.0) + 1.0) * x);
+}
+
+float hashed(float which, float channel) {
+    float lo = mod(which, 289.0);
+    float hi = mod(floor(which / 289.0), 289.0);
+
+    float first = shuffledOne(lo + shuffledOne(hi + channel * 37.0));
+    float second = shuffledOne(first + channel * 91.0);
+
+    return (first + second * 289.0) / (289.0 * 289.0);
+}
+
+// And one belonging to a pair, for something a whole stream shares at a
+// particular moment.
+float hashedPair(float first, float second) {
+    return hashed(first * 289.0 + mod(second, 289.0), 17.0);
+}
+
+// How much of a screen a filament crosses in a second at the flow it was
+// given, and how quickly it gives up a throw and joins the flow.
+const float kFlowShare = 0.1;
+const float kSettlesPerSecond = 3.0;
+
+// Where a filament waits when it is not in use. Far enough off the sheet
+// that nothing draws it and nothing has to be told not to.
+const vec2 kParked = vec2(-10.0, -10.0);
+
+// And how far from the core counts as gone. Well past the corners of any
+// sheet, so nothing still worth drawing is ever given up on.
+const float kLost = 3.0;
 
 void main() {
     vec4 was = texture(wasAt, v_at);
@@ -149,50 +222,140 @@ void main() {
     vec2 pos = was.xy;
     vec2 vel = was.zw;
 
-    // Which filament this texel holds, and the two numbers that are its
-    // own for as long as it exists.
+    // Which filament this texel holds, and the numbers that are its own
+    // for as long as it exists.
     float index = floor(v_at.y * across) * across + floor(v_at.x * across);
-    float offset = hashed(index + 1.0);
-    float spin = hashed(index + 71.3);
+    float offset = hashed(index, 1.0);
+    float spin = hashed(index, 2.0);
 
-    // Born, and born again every time its life runs out. Which life it is
-    // in comes from the clock rather than from anything stored, so there is
-    // no age to keep and no list of dead ones to walk.
-    float ownLife = life * (0.55 + 0.9 * hashed(index + 13.7));
-    float now = (travelled + offset * ownLife) / ownLife;
-    float before = (travelled - flow * dt + offset * ownLife) / ownLife;
+    // Not all of them are alive. Turning the rate down leaves the rest
+    // parked, which is how the ink is thinned without drawing fewer
+    // filaments badly.
+    //
+    // Parked well off the sheet rather than at the core. Whoever draws
+    // these does not get to be told which ones are parked — it reads a
+    // texel, and which filament a texel holds is a thing the two of us
+    // have to agree about, which is exactly the sort of agreement that
+    // breaks quietly. Out here nothing has to agree: a filament off the
+    // sheet is not drawn because it is off the sheet.
+    if (hashed(index, 3.0) > emission) {
+        fragColor = vec4(kParked, 0.0, 0.0);
+        return;
+    }
+
+    // Which stream of a burst it belongs to.
+    //
+    // A stream is reborn all at once, not filament by filament. That is
+    // the difference between ink and haze: a few thousand filaments
+    // released together from the same place in the same direction travel
+    // as one sheet and curl as one sheet, which is what a veil is. Released
+    // a few at a time they are a drizzle, and a drizzle of trails is a grey
+    // wash however it is tuned.
+    //
+    // So how long a filament lives and when it is born belong to its
+    // stream rather than to itself, with a hair of its own on top so the
+    // leading edge of a sheet is an edge and not a ruled line.
+    float streams = 12.0;
+    float stream = floor(hashed(index, 4.0) * streams);
+
+    float ownLife = life * (0.7 + 0.6 * hashed(stream, 5.0));
+    float born0 = hashed(stream, 1.0) + 0.03 * offset;
+
+    float now = (travelled + born0 * ownLife) / ownLife;
+    float before = (travelled - flow * dt + born0 * ownLife) / ownLife;
 
     bool born = floor(now) != floor(before) || was == vec4(0.0);
 
     if (born) {
-        // Near the core, in a small splash rather than at a point.
-        float turn = spin * 6.2831853;
-        float away = spark * (0.25 + 0.75 * hashed(index + 5.1));
+        // The direction the whole stream is leaving in, and this
+        // filament's own, mixed by how coherent a burst was asked to be.
+        float ofTheStream = hashedPair(stream, floor(now)) * 6.2831853;
+        float ofItsOwn = spin * 6.2831853;
 
-        pos = core + vec2(cos(turn) * away / aspect, sin(turn) * away);
+        float turn = mix(ofItsOwn, ofTheStream, clamp(coherence, 0.0, 1.0));
 
-        // Thrown outward at whatever the last beat was worth. A quiet
-        // passage still gives them somewhere to go, slowly.
-        float thrown = 0.06 + 1.5 * burst;
+        // Over a small disc rather than a ring, so the sheet that leaves
+        // has a thickness to it.
+        float away = spark * sqrt(hashed(index, 6.0));
+        float round = hashed(index, 9.0) * 6.2831853;
+
+        pos = core + vec2(cos(round) * away / aspect, sin(round) * away);
+
+        // In screen widths a second, so a burst crosses a good part of
+        // the screen before the flow takes it over.
+        float thrown = 0.12 + 1.8 * burst;
         vel = vec2(cos(turn) / aspect, sin(turn)) * thrown;
     } else {
-        // Carried by the flow. The fine octave is what the top of the
-        // sound adds: the same field again, smaller and weaker.
-        vec2 carried = curlAt(pos, travelled * 0.35, 2.6);
-        vec2 fine = curlAt(pos + vec2(17.0, 9.0), travelled * 0.9, 9.0) * detail * 0.35;
+        // Gone, and not coming back until its life runs out. A filament
+        // that has drifted well off the sheet is not drawn and is not
+        // worth carrying, and — this is the part that cost an afternoon —
+        // it must not be put back at the core either. Putting it back is
+        // what piles thousands of them on one spot with no speed at all
+        // and draws a solid block there.
+        if (dot(pos - core, pos - core) > kLost * kLost) {
+            fragColor = vec4(kParked, 0.0, 0.0);
+            return;
+        }
 
-        vec2 force = (carried + fine) * (0.25 + 1.5 * turbulence);
+        // Carried by the flow rather than pushed by it.
+        //
+        // A force added to a velocity every frame is a thing that
+        // accelerates, and in a field that points much the same way across
+        // the whole screen it accelerates in much the same direction for
+        // as long as it lives. That is what turned the first attempt at
+        // this into one diagonal smear: nothing bounded the speed.
+        //
+        // So the field is a velocity, not a force. A filament settles into
+        // whatever the flow is doing where it is, over about a third of a
+        // second, and a filament that was thrown spends that time losing
+        // its throw. Nothing can run away.
+        vec2 together = vec2(stream * 0.011, stream * -0.017) * clamp(coherence, 0.0, 1.0);
 
-        vel += force * dt;
+        vec2 sweeping = curlAt(pos + together, travelled * 0.2, noiseScale);
+        vec2 fine = curlAt(pos + vec2(13.0, 7.0), travelled * 0.75, noiseScale * 5.0) *
+                    detail * 0.25;
 
-        // Slowed as it goes, so a thrown filament stops being a throw and
-        // becomes part of the flow.
-        vel *= exp(-1.9 * dt);
+        vec2 carried = (sweeping + fine) * (0.4 + 1.2 * turbulence) * flow * kFlowShare;
 
-        pos += vel * dt * flow;
+        // In the screen's shape going in, so back out of it coming out:
+        // what moves a filament is where it is on screen, not where it is
+        // in the numbers.
+        carried.x /= aspect;
+
+        vel = mix(carried, vel, exp(-kSettlesPerSecond * dt));
+
+        // And pulled home while the ink is gathering, harder the further
+        // out it is, so the whole thing draws itself into a cluster rather
+        // than stopping where it stands.
+        if (settle > 0.0) {
+            vec2 home = core - pos;
+            vec2 pull = home * (0.9 + 3.0 * settle);
+
+            // Once it is in, the cluster breathes rather than sitting
+            // perfectly still.
+            float turn = 6.2831853 * (breath + hashed(index, 8.0));
+            vec2 stirred = vec2(cos(turn) / aspect, sin(turn)) * 0.02 * settle;
+
+            vel = mix(vel, pull + stirred, clamp(settle * 0.7, 0.0, 1.0));
+        }
+
+        pos += vel * dt;
     }
 
-    // Off the paper is as good as dead: it comes back at the core next
-    // time its life runs out, and in the meantime it is not drawn.
+    // And anything that has stopped being a number at all is parked.
+    //
+    // A float texture keeps whatever it is given, and a not-a-number
+    // spreads to everything it is mixed with and never washes out. Written
+    // as a test that fails rather than one that passes, because nothing
+    // compares true to not-a-number; the large bound catches an infinity
+    // the same way.
+    //
+    // Parked rather than put back at the core, for the reason above: the
+    // core is the one place a filament must never be sent to wait.
+    if (!(dot(pos, pos) < 1.0e18) || !(dot(vel, vel) < 1.0e18)) {
+        pos = kParked;
+        vel = vec2(0.0);
+    }
+
     fragColor = vec4(pos, vel);
 }

@@ -46,6 +46,7 @@ private slots:
     void initTestCase();
 
     void offersEveryCategoryTheLookHasSomethingIn();
+    void offersTheAdvancedNumbersOnlyWhereThereAreAny();
     void opensOnTheFirstCategory();
     void refusesACategoryNobodyDeclared();
     void buildsTheControlsFromTheSchema();
@@ -113,6 +114,49 @@ void TestStyleEditor::offersEveryCategoryTheLookHasSomethingIn() {
     editor.setDocument(withAShape);
 
     QVERIFY(idsOf(editor.categories()).contains(QString::fromUtf8(lw::style::kGroupShape)));
+}
+
+void TestStyleEditor::offersTheAdvancedNumbersOnlyWhereThereAreAny() {
+    StyleEditor editor;
+
+    const auto idsOf = [](const QVariantList& categories) {
+        QStringList ids;
+        for (const QVariant& entry : categories) {
+            ids.append(entry.toMap().value(QStringLiteral("id")).toString());
+        }
+        return ids;
+    };
+
+    // Most things have no numbers behind them worth arguing about, so the
+    // heading is not there to be clicked.
+    QVERIFY(!idsOf(editor.categories()).contains(QString::fromUtf8(lw::style::kGroupAdvanced)));
+
+    StyleDocument withInk = StyleDocument::defaults();
+    const QString id = withInk.addElement(QString::fromUtf8(lw::style::kInkType));
+    QVERIFY(!id.isEmpty());
+    editor.setDocument(withInk);
+
+    QVERIFY(idsOf(editor.categories()).contains(QString::fromUtf8(lw::style::kGroupAdvanced)));
+
+    // And what is under it is every number the flow is tuned by, each one
+    // something that can be dragged while the preview runs.
+    editor.setCategory(QString::fromUtf8(lw::style::kGroupAdvanced));
+
+    QStringList offered;
+    const QAbstractItemModel* model = editor.properties();
+    for (int row = 0; row < model->rowCount(); ++row) {
+        offered.append(roleOf(*model, row, StylePropertyModel::KeyRole));
+    }
+
+    for (const QString& wanted : {QStringLiteral("life"),
+                                  QStringLiteral("flowSpeed"),
+                                  QStringLiteral("fade"),
+                                  QStringLiteral("markSize"),
+                                  QStringLiteral("emission"),
+                                  QStringLiteral("coherence"),
+                                  QStringLiteral("noiseScale")}) {
+        QVERIFY2(offered.contains(wanted), qPrintable(wanted));
+    }
 }
 
 void TestStyleEditor::opensOnTheFirstCategory() {

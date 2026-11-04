@@ -27,20 +27,6 @@ QuietInkItem::QuietInkItem(QQuickItem* parent) : QQuickPaintedItem(parent) {
     setAntialiasing(true);
 }
 
-QColor QuietInkItem::paper() const {
-    return m_paper;
-}
-
-void QuietInkItem::setPaper(const QColor& paper) {
-    if (m_paper == paper) {
-        return;
-    }
-
-    m_paper = paper;
-    emit lookChanged();
-    update();
-}
-
 QColor QuietInkItem::color() const {
     return m_color;
 }
@@ -124,10 +110,7 @@ void QuietInkItem::paint(QPainter* painter) {
 
     painter->setRenderHint(QPainter::Antialiasing, true);
 
-    // The paper, where it is not already there.
-    if (m_paper.alpha() > 0) {
-        painter->fillRect(0, 0, static_cast<int>(wide), static_cast<int>(tall), m_paper);
-    }
+    // Nothing behind the strands: what is already there is the paper.
 
     QRandomGenerator random = settledRandom();
 

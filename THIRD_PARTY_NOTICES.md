@@ -51,8 +51,8 @@ SOFTWARE.
 ## Curl-noise particles
 
 **Used in:** `src/view/ink_item.cpp` and the shaders beside it —
-`ink_sim.frag`, `ink_draw.vert`, `ink_wash.frag` and `ink_show.frag` — which
-are what the Ink theme is drawn with.
+`ink_sim.frag`, `ink_draw.vert`, `ink_draw.frag`, `ink_wash.frag` and
+`ink_show.frag` — which are what the Ink theme is drawn with.
 
 **What was taken:** the method, in some detail. That particle positions and
 velocities live in a floating-point texture advanced by a shader, with two

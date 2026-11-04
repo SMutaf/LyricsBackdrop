@@ -68,6 +68,9 @@ private slots:
     void curlsWithTheMiddleAndFinesWithTheTop();
     void onlyEverTravelsForwards();
     void wandersTheCoreWithoutLeavingThePaper();
+    void gathersItselfInWhenTheMusicStops();
+    void goesOnBreathingWhileItIsGathered();
+    void burstsApartAgainWhenSomethingPlays();
     void settlesWhenTheMusicStops();
     void refusesSettingsThatAreNotInk();
 };
@@ -133,8 +136,12 @@ void TestInkFlow::keepsFlowingWhileTheMusicIsQuiet() {
     // slowly; what they never do is stop.
     play(flow, playing(0.0, 0.02, 0.02, 0.02), 1500);
 
-    QVERIFY2(flow.flow() >= InkFlow::kSlowestFlow, qPrintable(QString::number(flow.flow())));
-    QVERIFY2(flow.flow() < InkFlow::kSlowestFlow * 1.6, qPrintable(QString::number(flow.flow())));
+    // The floor is a share of the speed the flow was set to run at, so
+    // that is what it is measured against.
+    const qreal floor = InkFlow::kSlowestFlow * flow.settings().flowSpeed;
+
+    QVERIFY2(flow.flow() >= floor, qPrintable(QString::number(flow.flow())));
+    QVERIFY2(flow.flow() < floor * 1.6, qPrintable(QString::number(flow.flow())));
 }
 
 void TestInkFlow::runsFasterWithTheBottomOfTheSound() {
@@ -210,6 +217,78 @@ void TestInkFlow::wandersTheCoreWithoutLeavingThePaper() {
     QVERIFY2(furthest <= InkFlow::kCoreReach + 1e-9, qPrintable(QString::number(furthest)));
 }
 
+void TestInkFlow::gathersItselfInWhenTheMusicStops() {
+    InkFlow flow;
+    flow.configure(someInk());
+
+    play(flow, playing(0.8), 1000);
+    QCOMPARE(flow.settle(), 0.0);
+
+    // Filaments left hanging where they were read as a crash rather than
+    // as a pause, so the ink draws itself back towards the core instead.
+    play(flow, silence(), InkFlow::kGatherMs / 2, false);
+
+    const qreal halfWay = flow.settle();
+    QVERIFY2(halfWay > 0.2 && halfWay < 0.8, qPrintable(QString::number(halfWay)));
+
+    // And it is all the way in before anything is allowed to stop
+    // drawing it.
+    play(flow, silence(), InkFlow::kGatherMs, false);
+    QCOMPARE(flow.settle(), 1.0);
+}
+
+void TestInkFlow::goesOnBreathingWhileItIsGathered() {
+    InkFlow flow;
+    flow.configure(someInk());
+
+    play(flow, playing(0.8), 500);
+    play(flow, silence(), InkFlow::kGatherMs + 200, false);
+
+    QCOMPARE(flow.settle(), 1.0);
+
+    // Gathered is not stopped. It goes on breathing there for a moment,
+    // and only then is there nothing left worth drawing.
+    QVERIFY(!flow.isAtRest());
+
+    qreal lowest = 1.0;
+    qreal highest = 0.0;
+
+    for (int step = 0; step < 12; ++step) {
+        play(flow, silence(), 100, false);
+
+        lowest = std::min(lowest, flow.clusterBreath());
+        highest = std::max(highest, flow.clusterBreath());
+    }
+
+    QVERIFY2(highest - lowest > 0.05, qPrintable(QString::number(highest - lowest)));
+
+    // The flow is slowed right down while it is gathered, so the cluster
+    // settles instead of churning.
+    const qreal gathered = flow.flow();
+
+    InkFlow loose;
+    loose.configure(someInk());
+    play(loose, playing(0.0, 0.02, 0.02, 0.02), 1200);
+
+    QVERIFY2(gathered < loose.flow(), qPrintable(QString::number(gathered)));
+}
+
+void TestInkFlow::burstsApartAgainWhenSomethingPlays() {
+    InkFlow flow;
+    flow.configure(someInk());
+
+    play(flow, silence(), InkFlow::kGatherMs + InkFlow::kBreatheMs, false);
+    QCOMPARE(flow.settle(), 1.0);
+    QVERIFY(flow.isAtRest());
+
+    // A song starting should look like the cluster bursting, not like it
+    // slowly changing its mind, so it comes apart faster than it gathered.
+    play(flow, playing(0.9), InkFlow::kGatherMs / 3);
+
+    QCOMPARE(flow.settle(), 0.0);
+    QVERIFY(!flow.isAtRest());
+}
+
 void TestInkFlow::settlesWhenTheMusicStops() {
     InkFlow flow;
     flow.configure(someInk());
@@ -218,8 +297,12 @@ void TestInkFlow::settlesWhenTheMusicStops() {
     QVERIFY(!flow.isAtRest());
 
     // Nothing is listening any more, so nothing is held however loud the
-    // last frame was, and whoever is drawing it can stop.
-    play(flow, playing(1.0), 8000, false);
+    // last frame was. Drawing may stop only once the ink has gathered in
+    // and breathed there for a moment.
+    play(flow, playing(1.0), InkFlow::kGatherMs + InkFlow::kBreatheMs - 200, false);
+    QVERIFY2(!flow.isAtRest(), "it stopped before the ink had gathered itself in");
+
+    play(flow, playing(1.0), 4000, false);
 
     QVERIFY2(flow.isAtRest(), qPrintable(QString::number(flow.burst())));
     QCOMPARE(flow.burst(), 0.0);
@@ -236,11 +319,14 @@ void TestInkFlow::refusesSettingsThatAreNotInk() {
     InkFlow flow;
     flow.configure(someInk());
 
+    const qreal was = flow.settings().flowSpeed;
+
     InkSettings broken = someInk();
-    broken.trail = 4.0;
+    broken.flowSpeed = 0.0;
     flow.configure(broken);
 
-    QVERIFY(flow.settings().trail <= 1.0);
+    // Ink that does not flow is not ink, so the settings it had are kept.
+    QCOMPARE(flow.settings().flowSpeed, was);
 }
 
 QTEST_MAIN(TestInkFlow)

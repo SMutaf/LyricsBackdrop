@@ -80,7 +80,8 @@ InkPaper inkPaperFromName(const QString& name) {
 }
 
 bool InkSettings::isUsable() const {
-    return trail >= 0.0 && trail <= 1.0 && burst >= 0.0 && turbulence >= 0.0 && coreDrift >= 0.0;
+    return burst >= 0.0 && turbulence >= 0.0 && coreDrift >= 0.0 && life > 0.0 && flowSpeed > 0.0 &&
+           emission > 0.0 && coherence >= 0.0;
 }
 
 void InkFlow::configure(const InkSettings& settings) {
@@ -101,6 +102,7 @@ void InkFlow::reset() {
     m_middle = 0.0;
     m_high = 0.0;
 
+    m_settledMs = 0.0;
     m_fed = false;
 }
 
@@ -134,19 +136,51 @@ void InkFlow::advance(const core::RhythmFrame& frame, bool active, int elapsedMs
     m_coreAngle = std::fmod(
         m_coreAngle + kCoreTurnsPerSecond * (0.4 + 1.2 * m_settings.coreDrift) * seconds, 1.0);
 
-    m_fed = active &&
-            (heardLow > kQuiet || heardMiddle > kQuiet || heardHigh > kQuiet || beat > kQuiet);
+    const bool hearing = active && (heardLow > kQuiet || heardMiddle > kQuiet ||
+                                    heardHigh > kQuiet || beat > kQuiet);
+
+    // With nothing playing the ink is gathered back into the core rather
+    // than left hanging where it was. Filaments frozen in mid-air read as
+    // a crash; ink drawing itself together reads as a pause.
+    //
+    // The moment something plays again it comes apart, and quickly: a song
+    // starting should look like the cluster bursting, not like it slowly
+    // changing its mind.
+    if (hearing) {
+        m_settledMs = std::max<qreal>(0.0, m_settledMs - elapsedMs * kBurstsApartTimes);
+    } else {
+        m_settledMs = std::min<qreal>(kGatherMs + kBreatheMs, m_settledMs + elapsedMs);
+    }
+
+    // The gathered cluster breathes while it is there, which is what keeps
+    // a paused song from looking like a stopped one.
+    m_clusterAngle = std::fmod(m_clusterAngle + kClusterTurnsPerSecond * seconds, 1.0);
+
+    m_fed = hearing;
 }
 
 qreal InkFlow::burst() const {
     return m_burst * m_settings.burst;
 }
 
+qreal InkFlow::settle() const {
+    return std::clamp(m_settledMs / kGatherMs, 0.0, 1.0);
+}
+
+qreal InkFlow::clusterBreath() const {
+    return m_clusterAngle;
+}
+
 qreal InkFlow::flow() const {
     // There is always some, because ink that stopped moving would be a
     // picture of ink rather than ink. A quiet passage thins out and drifts;
     // it does not freeze.
-    return kSlowestFlow + (1.0 - kSlowestFlow) * std::clamp(m_low * 0.8 + m_burst * 0.4, 0.0, 1.0);
+    const qreal answering =
+        kSlowestFlow + (1.0 - kSlowestFlow) * std::clamp(m_low * 0.8 + m_burst * 0.4, 0.0, 1.0);
+
+    // Slowed as the ink gathers, so the cluster settles rather than
+    // churning.
+    return m_settings.flowSpeed * answering * (1.0 - 0.75 * settle());
 }
 
 qreal InkFlow::turbulence() const {
@@ -171,7 +205,17 @@ qreal InkFlow::travelled() const {
 }
 
 bool InkFlow::isAtRest() const {
-    return !m_fed && m_burst <= 0.0 && m_low <= 0.0 && m_middle <= 0.0 && m_high <= 0.0;
+    if (m_fed) {
+        return false;
+    }
+
+    // Not until the ink has been gathered in and breathed there for a
+    // moment. Stopping before that is the freeze this exists to avoid.
+    if (m_settledMs < kGatherMs + kBreatheMs) {
+        return false;
+    }
+
+    return m_burst <= 0.0 && m_low <= 0.0 && m_middle <= 0.0 && m_high <= 0.0;
 }
 
 }  // namespace lw::style

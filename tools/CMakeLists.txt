@@ -6,3 +6,7 @@ add_subdirectory(lyrics_monitor)
 add_subdirectory(view_preview)
 add_subdirectory(desktop_probe)
 add_subdirectory(audio_probe)
+
+# Draws a theme on the graphics card without a window, so that an effect
+# the test suite cannot reach can still be looked at.
+add_subdirectory(ink_preview)

@@ -353,23 +353,21 @@ Item {
                 rotation: piece.it.rotation
                 transformOrigin: Item.Center
 
-                // Black ink on white paper, or white ink on black. The
-                // paper is a setting rather than a colour, because what
-                // makes this ink is that the two are opposites.
-                readonly property bool onWhite: drop.here && piece.it.paperMode !== "dark"
-
-                readonly property color sheet: drop.onWhite ? Qt.rgba(0.97, 0.96, 0.94, 1.0)
-                                                            : Qt.rgba(0.04, 0.04, 0.05, 1.0)
+                // Light strands added to the wallpaper, or dark ones laid
+                // over it. Neither puts anything behind them: what the
+                // user chose to look at is still what they see between the
+                // strokes.
+                readonly property bool added: drop.here && piece.it.paperMode !== "dark"
 
                 // A soft set of its own, for somebody who wants a colour
-                // that sits with the paper without picking one.
-                readonly property var palette: drop.onWhite
-                                               ? ["#1b1b22", "#2b2340", "#1d3330", "#3a2224"]
-                                               : ["#e8e4dc", "#cfd8ff", "#ffe6c9", "#d8ffe9"]
+                // that sits with the wallpaper without picking one.
+                readonly property var palette: drop.added
+                                               ? ["#eaf2ff", "#ffe8d6", "#dcffe8", "#f6ddff"]
+                                               : ["#1b1b22", "#2b2340", "#1d3330", "#3a2224"]
 
                 readonly property color tint: {
                     if (!drop.here) {
-                        return "#000000";
+                        return "#ffffff";
                     }
 
                     const mode = piece.it.colorMode;
@@ -391,7 +389,7 @@ Item {
 
                 readonly property color tintTo: {
                     if (!drop.here) {
-                        return "#000000";
+                        return "#ffffff";
                     }
 
                     if (piece.it.colorMode === "palette") {
@@ -405,7 +403,6 @@ Item {
                     anchors.fill: parent
                     visible: drop.here && !flow.drawable
 
-                    paper: drop.sheet
                     color: drop.tint
                     colorTo: drop.tintTo
                     gradient: drop.here && (piece.it.colorMode === "gradient"
@@ -422,9 +419,19 @@ Item {
 
                     count: drop.here ? piece.it.filaments : 0
 
-                    trail: drop.here ? piece.it.trail : 0
-                    grain: drop.here ? piece.it.grain : 0.004
+                    fade: drop.here ? piece.it.fade : 0.025
+                    markSize: drop.here ? piece.it.markSize : 0.0016
                     strength: drop.here ? piece.it.strength : 0
+
+                    emission: drop.here ? piece.it.emission : 0.55
+                    coherence: drop.here ? piece.it.coherence : 0.8
+                    noiseScale: drop.here ? piece.it.noiseScale : 1.1
+                    life: drop.here ? piece.it.life : 0.5
+
+                    settle: drop.here ? piece.it.settle : 1
+                    clusterBreath: drop.here ? piece.it.clusterBreath : 0
+
+                    added: drop.added
 
                     burst: drop.here ? piece.it.burst : 0
                     flow: drop.here ? piece.it.flow : 0
@@ -433,7 +440,6 @@ Item {
                     travelled: drop.here ? piece.it.travelled : 0
                     core: drop.here ? piece.it.core : Qt.point(0, 0)
 
-                    paper: drop.sheet
                     color: drop.tint
                     colorTo: drop.tintTo
                     gradient: drop.here && (piece.it.colorMode === "gradient"

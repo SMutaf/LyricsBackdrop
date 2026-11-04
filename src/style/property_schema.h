@@ -177,4 +177,8 @@ inline constexpr const char* kGroupAnimation = "animation";
 inline constexpr const char* kGroupLayout = "layout";
 inline constexpr const char* kGroupShape = "shape";
 
+// The numbers behind an effect rather than the look of it: offered last,
+// and only by the things that have any.
+inline constexpr const char* kGroupAdvanced = "advanced";
+
 }  // namespace lw::style

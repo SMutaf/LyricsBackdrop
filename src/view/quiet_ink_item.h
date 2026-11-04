@@ -16,14 +16,15 @@ namespace lw::view {
 // a dark core with a few long strands curling away from it, painted once
 // and left alone.
 //
+// Like the flowing kind it puts nothing behind itself: the wallpaper is
+// the paper, and only the strands are drawn.
+//
 // It does not flow and it does not answer the music. That is the honest
 // version of the fallback: a picture of what the ink is, rather than a
 // stuttering copy of what it does.
 class QuietInkItem : public QQuickPaintedItem {
     Q_OBJECT
 
-    // The paper and the ink on it.
-    Q_PROPERTY(QColor paper READ paper WRITE setPaper NOTIFY lookChanged)
     Q_PROPERTY(QColor color READ color WRITE setColor NOTIFY lookChanged)
     Q_PROPERTY(QColor colorTo READ colorTo WRITE setColorTo NOTIFY lookChanged)
     Q_PROPERTY(bool gradient READ gradient WRITE setGradient NOTIFY lookChanged)
@@ -43,9 +44,6 @@ public:
     static constexpr int kCoreRings = 18;
 
     explicit QuietInkItem(QQuickItem* parent = nullptr);
-
-    [[nodiscard]] QColor paper() const;
-    void setPaper(const QColor& paper);
 
     [[nodiscard]] QColor color() const;
     void setColor(const QColor& color);
@@ -68,9 +66,8 @@ signals:
     void lookChanged();
 
 private:
-    QColor m_paper{Qt::white};
-    QColor m_color{Qt::black};
-    QColor m_colorTo{Qt::black};
+    QColor m_color{Qt::white};
+    QColor m_colorTo{Qt::white};
     bool m_gradient = false;
 
     qreal m_strength = 0.6;

@@ -7,7 +7,7 @@
             "type": "background",
             "enabled": true,
             "properties": {
-                "dimOpacity": 0.0,
+                "dimOpacity": 0.28,
                 "dimPadPx": 40
             }
         },
@@ -18,23 +18,28 @@
             "name": "Ink",
             "properties": {
                 "x": 0.5,
-                "y": 0.44,
-                "width": 0.78,
-                "height": 0.74,
-                "quality": "medium",
-                "trail": 0.68,
-                "grain": 0.0032,
-                "strength": 0.2,
-                "burst": 0.6,
-                "turbulence": 0.55,
+                "y": 0.5,
+                "width": 1.0,
+                "height": 1.0,
+                "quality": "high",
+                "strength": 0.018,
+                "burst": 1.0,
+                "turbulence": 1.4,
                 "coreDrift": 0.5,
                 "paperMode": "light",
                 "colorMode": "single",
-                "color": "#101014",
-                "colorTo": "#7a6cff",
+                "color": "#eaf2ff",
+                "colorTo": "#b7c8ff",
                 "cycleColors": false,
-                "depth": 0.45,
+                "depth": 0.1,
                 "fringe": 0.0,
+                "life": 3.0,
+                "flowSpeed": 2.6,
+                "fade": 0.009,
+                "markSize": 0.00035,
+                "emission": 0.55,
+                "coherence": 0.98,
+                "noiseScale": 14.0,
                 "opacity": 1.0
             }
         },
@@ -50,10 +55,11 @@
                 "linesBelow": 1,
                 "widthFraction": 0.6,
                 "textAlignment": "center",
-                "textEffect": "none",
+                "textEffect": "shadow",
                 "lyricStyle": "fade",
-                "color": "#14141a",
-                "showTrackLine": true
+                "showTrackLine": true,
+                "activeColor": "#ffffff",
+                "inactiveColor": "#dfe4ec"
             }
         }
     ]

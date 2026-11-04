@@ -3,6 +3,7 @@
 #include <QColor>
 #include <QPointF>
 #include <QQuickRhiItem>
+#include <QString>
 #include <QtGlobal>
 
 namespace lw::view {
@@ -27,13 +28,28 @@ class InkItem : public QQuickRhiItem {
     // How many filaments.
     Q_PROPERTY(int count READ count WRITE setCount NOTIFY shapeChanged)
 
-    // How long the strands are, as how little of the sheet is washed away
-    // each frame.
-    Q_PROPERTY(qreal trail READ trail WRITE setTrail NOTIFY lookChanged)
+    // How much of the sheet is washed away each frame, which is the one
+    // number that decides how long a strand is.
+    Q_PROPERTY(qreal fade READ fade WRITE setFade NOTIFY lookChanged)
 
-    // How big one mark is and how much ink it carries.
-    Q_PROPERTY(qreal grain READ grain WRITE setGrain NOTIFY lookChanged)
+    // How wide a stroke is and how much ink it lays down.
+    Q_PROPERTY(qreal markSize READ markSize WRITE setMarkSize NOTIFY lookChanged)
     Q_PROPERTY(qreal strength READ strength WRITE setStrength NOTIFY lookChanged)
+
+    // How many filaments are alive at all, how much of a burst travels
+    // together, how big the curling is, and how long one lives.
+    Q_PROPERTY(qreal emission READ emission WRITE setEmission NOTIFY lookChanged)
+    Q_PROPERTY(qreal coherence READ coherence WRITE setCoherence NOTIFY lookChanged)
+    Q_PROPERTY(qreal noiseScale READ noiseScale WRITE setNoiseScale NOTIFY lookChanged)
+    Q_PROPERTY(qreal life READ life WRITE setLife NOTIFY lookChanged)
+
+    // How far the ink has been gathered back into the core, and how far
+    // round the gathered cluster's breath has gone.
+    Q_PROPERTY(qreal settle READ settle WRITE setSettle NOTIFY movedChanged)
+    Q_PROPERTY(qreal clusterBreath READ clusterBreath WRITE setClusterBreath NOTIFY movedChanged)
+
+    // Whether the strands are added to what is behind them or laid over it.
+    Q_PROPERTY(bool added READ added WRITE setAdded NOTIFY lookChanged)
 
     // What the music is doing, which arrives already worked out.
     Q_PROPERTY(qreal burst READ burst WRITE setBurst NOTIFY movedChanged)
@@ -43,8 +59,6 @@ class InkItem : public QQuickRhiItem {
     Q_PROPERTY(qreal travelled READ travelled WRITE setTravelled NOTIFY movedChanged)
     Q_PROPERTY(QPointF core READ core WRITE setCore NOTIFY movedChanged)
 
-    // The paper and the ink on it.
-    Q_PROPERTY(QColor paper READ paper WRITE setPaper NOTIFY lookChanged)
     Q_PROPERTY(QColor color READ color WRITE setColor NOTIFY lookChanged)
     Q_PROPERTY(QColor colorTo READ colorTo WRITE setColorTo NOTIFY lookChanged)
     Q_PROPERTY(bool gradient READ gradient WRITE setGradient NOTIFY lookChanged)
@@ -54,6 +68,21 @@ class InkItem : public QQuickRhiItem {
     Q_PROPERTY(qreal depth READ depth WRITE setDepth NOTIFY lookChanged)
     Q_PROPERTY(qreal fringe READ fringe WRITE setFringe NOTIFY lookChanged)
 
+    // How long a step is, in milliseconds. Nothing means the clock: the
+    // ink is a thing with a memory, so what moves it is how long the last
+    // frame really took.
+    //
+    // A number instead pins it, which is what lets the same ten seconds of
+    // ink be rendered twice and come out the same — and what lets it be
+    // rendered faster than it would be watched.
+    Q_PROPERTY(qreal stepMs READ stepMs WRITE setStepMs NOTIFY lookChanged)
+
+    // Somewhere to write the state out to, once, as a picture: red and
+    // green are where each filament is, blue and alpha how fast it is
+    // going. For looking at what the simulation thinks is happening when
+    // what it draws says something has gone wrong.
+    Q_PROPERTY(QString dumpStateTo READ dumpStateTo WRITE setDumpStateTo NOTIFY lookChanged)
+
     // Whether this machine can run the simulation at all.
     Q_PROPERTY(bool drawable READ drawable NOTIFY drawableChanged)
 
@@ -62,25 +91,41 @@ public:
     // can get. A square of texels holds them, so it is a square number.
     static constexpr int kMostParticles = 65536;
 
-    // How long a filament lives, in units of how far the flow has
-    // travelled. Long enough to draw a tendril, short enough that the
-    // sheet is always being refilled from the core.
-    static constexpr qreal kLife = 2.6;
-
     explicit InkItem(QQuickItem* parent = nullptr);
     ~InkItem() override;
 
     [[nodiscard]] int count() const;
     void setCount(int count);
 
-    [[nodiscard]] qreal trail() const;
-    void setTrail(qreal trail);
+    [[nodiscard]] qreal fade() const;
+    void setFade(qreal fade);
 
-    [[nodiscard]] qreal grain() const;
-    void setGrain(qreal grain);
+    [[nodiscard]] qreal markSize() const;
+    void setMarkSize(qreal markSize);
 
     [[nodiscard]] qreal strength() const;
     void setStrength(qreal strength);
+
+    [[nodiscard]] qreal emission() const;
+    void setEmission(qreal emission);
+
+    [[nodiscard]] qreal coherence() const;
+    void setCoherence(qreal coherence);
+
+    [[nodiscard]] qreal noiseScale() const;
+    void setNoiseScale(qreal noiseScale);
+
+    [[nodiscard]] qreal life() const;
+    void setLife(qreal life);
+
+    [[nodiscard]] qreal settle() const;
+    void setSettle(qreal settle);
+
+    [[nodiscard]] qreal clusterBreath() const;
+    void setClusterBreath(qreal breath);
+
+    [[nodiscard]] bool added() const;
+    void setAdded(bool added);
 
     [[nodiscard]] qreal burst() const;
     void setBurst(qreal burst);
@@ -100,9 +145,6 @@ public:
     [[nodiscard]] QPointF core() const;
     void setCore(const QPointF& core);
 
-    [[nodiscard]] QColor paper() const;
-    void setPaper(const QColor& paper);
-
     [[nodiscard]] QColor color() const;
     void setColor(const QColor& color);
 
@@ -117,6 +159,12 @@ public:
 
     [[nodiscard]] qreal fringe() const;
     void setFringe(qreal fringe);
+
+    [[nodiscard]] qreal stepMs() const;
+    void setStepMs(qreal stepMs);
+
+    [[nodiscard]] QString dumpStateTo() const;
+    void setDumpStateTo(const QString& path);
 
     [[nodiscard]] bool drawable() const;
 
@@ -136,9 +184,20 @@ protected:
 private:
     int m_count = 24576;
 
-    qreal m_trail = 0.5;
-    qreal m_grain = 0.004;
-    qreal m_strength = 0.25;
+    qreal m_fade = 0.025;
+    qreal m_markSize = 0.0016;
+    qreal m_strength = 0.3;
+
+    qreal m_emission = 0.55;
+    qreal m_coherence = 0.8;
+    qreal m_noiseScale = 1.1;
+    qreal m_life = 0.5;
+
+    qreal m_settle = 0.0;
+    qreal m_clusterBreath = 0.0;
+    bool m_added = true;
+    qreal m_stepMs = 0.0;
+    QString m_dumpStateTo;
 
     qreal m_burst = 0.0;
     qreal m_flow = 0.0;
@@ -147,9 +206,8 @@ private:
     qreal m_travelled = 0.0;
     QPointF m_core;
 
-    QColor m_paper{Qt::white};
-    QColor m_color{Qt::black};
-    QColor m_colorTo{Qt::black};
+    QColor m_color{Qt::white};
+    QColor m_colorTo{Qt::white};
     bool m_gradient = false;
 
     qreal m_depth = 0.4;

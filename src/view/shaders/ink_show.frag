@@ -1,12 +1,20 @@
 #version 440
 
-// The ink, put on paper.
+// The ink, laid over whatever is behind it.
 //
-// Everything up to here worked in how much ink is at a pixel. This is where
-// that becomes something to look at: paper of one colour, ink of another
-// laid into it, the faintest strands softened so they sit behind the dense
-// ones, and — if asked for — the thinnest colour fringe at the edges, the
-// way a wet edge separates.
+// There is no sheet of paper. The wallpaper is the paper, and this pass
+// writes only the strands: everywhere there is no ink it writes nothing at
+// all, so what the user chose to look at is still what they are looking at.
+//
+// Two ways of laying them on, and they are opposites rather than colours:
+//
+//   light  the strands are added to what is behind, so they glow. Nothing
+//          is ever darkened. This is what the theme does by default.
+//   dark   the strands are laid over what is behind, darkening it the way
+//          ink on paper darkens paper. Still no panel: only the strokes.
+//
+// Both come out of the same sheet of ink quantities, which is why the
+// simulation knows nothing about either.
 
 layout(location = 0) in vec2 v_at;
 layout(location = 0) out vec4 fragColor;
@@ -14,8 +22,9 @@ layout(location = 0) out vec4 fragColor;
 layout(binding = 1) uniform sampler2D sheet;
 
 layout(std140, binding = 0) uniform buf {
-    // The paper and the ink.
-    vec4 paper;
+    // Whether the strands are added to what is behind or laid over it,
+    // and the colour they are.
+    vec4 mode;
     vec4 ink;
 
     // The far end of a gradient through the ink, and whether there is one.
@@ -84,13 +93,19 @@ void main() {
         colour = mix(colour, colour * (0.45 + 1.1 * split), clamp(fringe, 0.0, 1.0));
     }
 
-    // Ink laid into paper: where there is none the paper shows, where
-    // there is a lot the ink does.
-    vec3 sheetColour = mix(paper.rgb, colour, amount);
+    float lit = amount * through;
 
-    // The paper is part of the picture, so it carries the opacity too: on
-    // a desktop this is a sheet laid over the wallpaper.
-    float alpha = clamp(paper.a + (1.0 - paper.a) * amount, 0.0, 1.0) * through;
+    // Added, by writing no opacity at all. The scene blends premultiplied
+    // colour as source plus destination times one-less-the-source-alpha,
+    // so an alpha of nothing leaves the wallpaper whole and adds the
+    // strands to it.
+    if (mode.x < 0.5) {
+        fragColor = vec4(colour * lit, 0.0);
+        return;
+    }
 
-    fragColor = vec4(sheetColour * alpha, alpha);
+    // Or laid over it, which darkens: the strands carry their own opacity
+    // and nothing else does, so the wallpaper shows everywhere between
+    // them.
+    fragColor = vec4(colour * lit, lit);
 }

@@ -32,16 +32,20 @@ enum class InkPaper {
 struct InkSettings {
     InkQuality quality = InkQuality::Medium;
 
-    // How long a strand is, as how little of the paper is washed away each
-    // frame. Longer trails are a slower wash.
-    qreal trail = 0.5;
-
     // How hard a beat throws ink outwards.
     qreal burst = 0.5;
 
     // How much the flow curls, and how fast the core wanders.
     qreal turbulence = 0.5;
     qreal coreDrift = 0.5;
+
+    // The numbers behind the flow, which the editor offers under its own
+    // heading. They are here rather than in the view because what a
+    // filament does is not a drawing question.
+    qreal life = 0.5;
+    qreal flowSpeed = 2.6;
+    qreal emission = 0.55;
+    qreal coherence = 0.8;
 
     [[nodiscard]] bool isUsable() const;
 };
@@ -79,6 +83,24 @@ public:
     static constexpr qreal kCoreTurnsPerSecond = 0.021;
     static constexpr qreal kCoreReach = 0.09;
 
+    // How long the ink takes to gather itself back into the core once the
+    // music stops, and how long it then goes on breathing there before
+    // there is nothing left worth drawing.
+    //
+    // Filaments frozen in mid-air is what a scene that simply stopped
+    // would look like, and it reads as a crash rather than as a pause. So
+    // there is somewhere for them to go first.
+    static constexpr int kGatherMs = 2600;
+    static constexpr int kBreatheMs = 1700;
+
+    // How fast the gathered cluster breathes, in turns a second.
+    static constexpr qreal kClusterTurnsPerSecond = 0.33;
+
+    // And how much faster it comes apart than it gathered. A song starting
+    // should look like the cluster bursting, not like it slowly changing
+    // its mind, so from fully gathered it is loose again inside a second.
+    static constexpr qreal kBurstsApartTimes = 6.0;
+
     InkFlow() = default;
 
     void configure(const InkSettings& settings);
@@ -93,6 +115,15 @@ public:
     // How hard the last beat threw the ink, from nothing to full. What a
     // strand's speed is at the moment it is born.
     [[nodiscard]] qreal burst() const;
+
+    // How far the ink has been gathered back into the core, from loose at
+    // nothing to a tight cluster at one. It rises while nothing is playing
+    // and falls the moment something is, so a song starting bursts the
+    // cluster apart again.
+    [[nodiscard]] qreal settle() const;
+
+    // How far round the gathered cluster's slow breath has gone.
+    [[nodiscard]] qreal clusterBreath() const;
 
     // How fast the whole flow runs, which the bottom of the sound sets.
     // Never nothing while a song is on.
@@ -125,6 +156,11 @@ private:
 
     qreal m_travelled = 0.0;
     qreal m_coreAngle = 0.0;
+
+    // How far through gathering the ink is, in milliseconds, and how far
+    // round the cluster's breath has gone.
+    qreal m_settledMs = 0.0;
+    qreal m_clusterAngle = 0.0;
 
     bool m_fed = false;
 };
