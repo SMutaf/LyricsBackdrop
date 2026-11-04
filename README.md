@@ -266,6 +266,32 @@ the row, or borrowed from the wallpaper or the album art, with an optional
 slow turn through the wheel. Bass can sit in the middle instead of at one
 end.
 
+**Halo** is a ring of smoke that breathes with the music: thousands of soft
+points of light laid out round a circle and carried about by a slow
+wandering, so the ring is never quite the same shape twice. A beat pushes the
+whole ring out and opens the smoke a little; the ring answers the drum and
+the smoke draws itself back in over the bar, which is what keeps it calm
+rather than twitchy. With nothing playing it is still, and a slow breath
+underneath means it is never a perfect circle while a song is on.
+
+**Particles** is low, medium or high — four thousand, twelve thousand or
+forty thousand. They cost the same to work out, because none of them is moved
+by the processor: each one is laid out once and displaced by a function of
+where it sits and what time it is, which the graphics card works out as it
+draws. What changes with the setting is how dense the smoke looks.
+
+How big the ring is, how thick its band of smoke, how far and how fast the
+smoke wanders, how much a beat moves it, how big one speck is and how much
+light it carries are all settings. The colours are the strings' — white by
+default, or one of your own, a gradient round the ring, or borrowed from the
+album art or your wallpaper, with an optional slow turn through the wheel.
+
+It needs a graphics device that can run the shaders this ships with. On one
+that cannot — a machine falling back to software drawing — the ring is drawn
+as a still soft band of colour instead. That is deliberately a picture of
+what the ring is rather than a worse copy of what it does: a hundred specks
+drawn by a painter is a hundred specks, not smoke.
+
 **Themes**, at the top of the same list, is a set of looks to start from. Each
 card is the real view drawing that theme over your own wallpaper, so what a
 card shows is what picking it does, and picking one is a single undo away.
@@ -496,10 +522,16 @@ directory automatically.
     5. Lyric styles: word timing, seven ways to show the words, cards to pick one *(done)*
     6. Vinyl: a record that spins up and runs down, with the album art on its label *(done)*
     7. Spectrum: a row of bars above the taskbar, each measuring itself *(done)*
-    8. An editor for building scenes by hand — later
+    8. Shaders, with the plainer drawing kept as the fallback *(done)*
+    9. Halo: a ring of smoke that breathes with the music *(done)*
+    10. An editor for building scenes by hand — later
 
 ## License
 
 lyrics-wallpaper is released under the GNU GPL, version 3; see [LICENSE](LICENSE).
+
+Two pieces of other people's work are used, both under the MIT License, and
+both are credited with their licence text in
+[THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md).
 
 Qt is used under the LGPL v3 and is linked dynamically.

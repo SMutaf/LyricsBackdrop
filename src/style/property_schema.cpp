@@ -1,5 +1,6 @@
 #include "style/property_schema.h"
 
+#include "style/particle_ring.h"
 #include "style/wave_strings.h"
 
 #include <QColor>
@@ -153,6 +154,19 @@ const QStringList& alignments() {
 
 // How the strings are coloured. Calm is three soft neighbours of the
 // colour chosen; the others are for somebody who wants to be seen.
+// The ways a ring can be coloured: the same as a set of strings, less the
+// one that gives every string its own, because a ring has no strings.
+const QStringList& ringColours() {
+    static const QStringList values = {
+        QStringLiteral("white"),
+        QStringLiteral("single"),
+        QStringLiteral("gradient"),
+        QStringLiteral("album"),
+        QStringLiteral("wallpaper"),
+    };
+    return values;
+}
+
 const QStringList& stringColours() {
     static const QStringList values = {
         QStringLiteral("white"),
@@ -650,6 +664,58 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
     return layer;
 }
 
+[[nodiscard]] QStringList ringQualities() {
+    return {nameOfRingQuality(RingQuality::Low),
+            nameOfRingQuality(RingQuality::Medium),
+            nameOfRingQuality(RingQuality::High)};
+}
+
+[[nodiscard]] LayerSchema particlesLayer() {
+    LayerSchema layer;
+    layer.type = QString::fromUtf8(kParticlesType);
+    layer.label = QStringLiteral("Particle ring");
+    layer.properties = {
+        // How far out the ring sits and how wide the band of smoke around
+        // it is, both across the screen's height.
+        real("radius", "Size", kGroupShape, 0.26, 0.05, 0.6, 0.005),
+        real("band", "Thickness", kGroupShape, 0.08, 0.01, 0.3, 0.005),
+
+        // How many particles. Three steps rather than a number, because
+        // the difference between four thousand and five is nothing anybody
+        // can see and the difference between four and forty is what a
+        // machine can carry.
+        choice("quality", "Particles", kGroupShape, "medium", ringQualities()),
+
+        // How big one of them is drawn, and how much light it carries.
+        // Small, because thousands of them are added together.
+        real("grainPx", "Grain", kGroupShape, 4.2, 1.0, 12.0, 0.1, "px"),
+        real("brightness", "Brightness", kGroupColors, 0.075, 0.01, 0.4, 0.005),
+
+        // How far the smoke wanders from the ring, and how fast that
+        // wandering travels.
+        real("wander", "Drift", kGroupAnimation, 0.55, 0.0, 1.5, 0.05),
+        real("swirl", "Swirl", kGroupAnimation, 0.5, 0.0, 2.0, 0.05),
+
+        // And how much a beat pushes the whole ring out.
+        real("beat", "Answers the beat", kGroupAnimation, 0.5, 0.0, 1.0, 0.05),
+
+        // The same ways of colouring it the strings have, less the one that
+        // gives every string its own: a ring has no strings to give.
+        choice("colorMode", "Colours", kGroupColors, "white", ringColours()),
+        color("colorTo", "Second colour", kGroupColors, "#b7a4ff"),
+        boolean("cycleColors", "Turn the colours", kGroupColors, false),
+    };
+
+    appendCommon(layer);
+
+    // Smoke is light, so it starts where light starts rather than where a
+    // shape does.
+    startsAt(layer, "color", QStringLiteral("#ffffff"));
+    startsAt(layer, "opacity", 0.9);
+
+    return layer;
+}
+
 [[nodiscard]] StyleSchema buildSchema() {
     StyleSchema schema;
 
@@ -675,6 +741,7 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
     schema.addLayer(stringsLayer());
     schema.addLayer(recordLayer());
     schema.addLayer(spectrumLayer());
+    schema.addLayer(particlesLayer());
 
     return schema;
 }

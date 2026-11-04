@@ -604,6 +604,57 @@ backdrop in front of the words is a backdrop over the words; so the record
 says it wants one and the view puts it over the wallpaper, under everything
 else.
 
+### Forty thousand particles cost what four thousand cost
+
+A ring of smoke is the first thing in this scene the processor could not
+possibly move. Forty thousand positions written sixty times a second is
+millions of writes a second for something nobody is looking at closely, and
+it would make the quality setting a setting about whether the machine copes
+rather than about how the ring looks.
+
+So nothing is moved. Each particle has a place it belongs — a point round the
+ring, with a little of its own randomness in where across the band it sits
+and how big it is drawn — and that is written once, when the ring changes
+size or count. Where it actually ends up is a function of where it belongs,
+how far a slow wandering has travelled, and what the music is doing, worked
+out in the vertex shader as it is drawn. Nothing is kept between frames, so
+there is no second render target to ping-pong through and nothing to go
+stale.
+
+What the processor does per frame is hand over four numbers: how far the ring
+is pushed out, how far the smoke has spread, how far the wandering has got,
+and the colour. The engine that works those out knows nothing about
+particles at all — it is a handful of followed values with a breath
+underneath, and it is tested as such.
+
+The three qualities are therefore a setting about density rather than about
+cost, which is what the measured frame times say: the median is the same at
+four thousand and at forty, and what grows is the tail by two milliseconds.
+
+The light is added rather than laid over. The scene graph blends
+premultiplied colour as source plus destination times one-less-the-source
+alpha, so a fragment with an alpha of nothing leaves the destination whole
+and adds its colour to it. That is what lets thousands of nearly invisible
+specks build into smoke, and it needs no blend mode of our own.
+
+### A fallback can be a different picture, not a worse one
+
+The ring needs a shader, and the rule everywhere else in this scene is that
+whatever has a shader has a way of drawing without one. The tempting version
+of that here is fewer particles drawn by a painter, and it is the wrong
+version twice over: a few hundred specks painted one at a time costs a
+painter more than forty thousand cost a graphics card, and what it draws is
+specks rather than smoke.
+
+So the fallback is a different picture of the same idea — a soft band of
+colour round a circle, painted once and left alone. It does not breathe and
+it does not answer the music, and that is the honest version: a still picture
+of what the ring is, rather than a stuttering copy of what it does.
+
+Which of the two is on screen follows from the renderer, through the same
+answer everything else uses. Exactly one is ever shown, which is what the
+tests of it check, because two rings at once would be worse than either.
+
 ### A line a pixel and a half wide is made of triangles
 
 A string is drawn as geometry handed to the graphics card rather than as a

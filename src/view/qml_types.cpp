@@ -1,8 +1,10 @@
 #include "view/qml_types.h"
 
 #include "view/artwork_backdrop.h"
+#include "view/quiet_ring_item.h"
 #include "view/record_item.h"
 #include "view/renderer_support.h"
+#include "view/ring_item.h"
 #include "view/spectrum_item.h"
 #include "view/strings_item.h"
 
@@ -22,6 +24,8 @@ void registerQmlTypes() {
     qmlRegisterType<RecordItem>(kModule, 1, 0, "VinylRecord");
     qmlRegisterType<ArtworkBackdrop>(kModule, 1, 0, "AlbumBackdrop");
     qmlRegisterType<SpectrumItem>(kModule, 1, 0, "SpectrumBars");
+    qmlRegisterType<RingItem>(kModule, 1, 0, "SmokeRing");
+    qmlRegisterType<QuietRingItem>(kModule, 1, 0, "QuietRing");
 
     // Not a thing to draw: the one answer QML cannot work out for itself
     // about whether there are shaders of ours to run.

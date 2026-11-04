@@ -333,6 +333,7 @@ void StyleModel::step(int elapsedMs) {
     m_engine.advance(frame, listening, taken);
     advanceStrings(frame, listening, taken);
     advanceSpectra(frame, listening, taken);
+    advanceRings(frame, listening, taken);
     advanceRecords(taken);
 
     // The scene's own clock, which is what carries a wave along a path. It
@@ -360,8 +361,9 @@ void StyleModel::considerTicking() {
     // Two reasons for a scene to move, and they are different questions.
     // Something bound to the music moves while the music is heard; a record
     // turns while a song is playing, whatever is coming out of the speakers.
-    const bool followsMusic = isReacting() && (listening || !m_engine.atRest() ||
-                                               !areStringsAtRest() || !areSpectraAtRest());
+    const bool followsMusic =
+        isReacting() && (listening || !m_engine.atRest() || !areStringsAtRest() ||
+                         !areSpectraAtRest() || !areRingsAtRest());
     const bool turning = m_document.movesWithPlayback() && (m_playing || !areRecordsAtRest());
 
     const bool wanted = followsMusic || turning;
@@ -404,6 +406,60 @@ void StyleModel::advanceStrings(const core::RhythmFrame& frame, bool active, int
         strings.configure(settingsFrom(m_engine.resolved(layer.id)));
         strings.advance(frame, active, elapsedMs);
     }
+}
+
+namespace {
+
+// What a ring was asked for, as the engine reads it.
+[[nodiscard]] RingSettings ringSettingsFrom(const QVariantMap& values) {
+    RingSettings settings;
+    settings.quality = ringQualityFromName(values.value(QStringLiteral("quality")).toString());
+    settings.radius = values.value(QStringLiteral("radius")).toReal();
+    settings.spread = values.value(QStringLiteral("band")).toReal();
+    settings.drift = values.value(QStringLiteral("wander")).toReal();
+    settings.swirl = values.value(QStringLiteral("swirl")).toReal();
+    settings.beat = values.value(QStringLiteral("beat")).toReal();
+
+    return settings;
+}
+
+}  // namespace
+
+void StyleModel::advanceRings(const core::RhythmFrame& frame, bool active, int elapsedMs) {
+    for (const StyleLayer& layer : m_document.layers()) {
+        if (layer.type != QString::fromUtf8(kParticlesType)) {
+            continue;
+        }
+
+        ParticleRing& ring = m_rings[layer.id];
+        ring.configure(ringSettingsFrom(m_engine.resolved(layer.id)));
+        ring.advance(frame, active && layer.enabled, elapsedMs);
+    }
+
+    // A ring that is no longer in the scene is a ring nothing will ask
+    // about again.
+    QStringList wanted;
+    for (const StyleLayer& layer : m_document.layers()) {
+        if (layer.type == QString::fromUtf8(kParticlesType)) {
+            wanted.append(layer.id);
+        }
+    }
+
+    for (const QString& id : m_rings.keys()) {
+        if (!wanted.contains(id)) {
+            m_rings.remove(id);
+        }
+    }
+}
+
+bool StyleModel::areRingsAtRest() const {
+    for (const ParticleRing& ring : m_rings) {
+        if (!ring.isAtRest()) {
+            return false;
+        }
+    }
+
+    return true;
 }
 
 void StyleModel::advanceSpectra(const core::RhythmFrame& frame, bool active, int elapsedMs) {
@@ -563,6 +619,36 @@ void StyleModel::rebuild() {
                 // Round the wheel on the scene's own clock, which only runs
                 // while something is playing. Slow: a full turn takes about
                 // two minutes.
+                const qreal turned = std::fmod(m_sceneTimeMs / 1000.0 / kColourTurnSeconds, 1.0);
+
+                element.insert(
+                    QStringLiteral("hueShift"),
+                    std::fmod(element.value(QStringLiteral("hueShift")).toReal() + turned, 1.0));
+            }
+        }
+
+        if (layer.type == QString::fromUtf8(kParticlesType)) {
+            const auto found = m_rings.constFind(layer.id);
+
+            // Four numbers for a ring of forty thousand: what the music has
+            // done to it, and how far the wandering has travelled. Where any
+            // one particle ends up is not worked out here and is not worked
+            // out per frame at all.
+            element.insert(QStringLiteral("swell"),
+                           found == m_rings.constEnd() ? 0.0 : found.value().swell());
+            element.insert(QStringLiteral("spreadNow"),
+                           found == m_rings.constEnd() ? 0.0 : found.value().spread());
+            element.insert(QStringLiteral("drift"),
+                           found == m_rings.constEnd() ? 0.0 : found.value().drift());
+
+            // How many of them there are, as a number rather than as the
+            // word the document holds, so the view does not have to know
+            // what a quality is.
+            element.insert(QStringLiteral("particles"),
+                           particlesIn(ringQualityFromName(
+                               element.value(QStringLiteral("quality")).toString())));
+
+            if (element.value(QStringLiteral("cycleColors")).toBool()) {
                 const qreal turned = std::fmod(m_sceneTimeMs / 1000.0 / kColourTurnSeconds, 1.0);
 
                 element.insert(

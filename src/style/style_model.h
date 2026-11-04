@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/i_rhythm_source.h"
+#include "style/particle_ring.h"
 #include "style/reaction_engine.h"
 #include "style/scene_element_model.h"
 #include "style/spectrum_bars.h"
@@ -139,6 +140,9 @@ private:
 
     void advanceSpectra(const core::RhythmFrame& frame, bool active, int elapsedMs);
     [[nodiscard]] bool areSpectraAtRest() const;
+
+    void advanceRings(const core::RhythmFrame& frame, bool active, int elapsedMs);
+    [[nodiscard]] bool areRingsAtRest() const;
     [[nodiscard]] QVariantList stateOfStrings(const QString& layerId) const;
     void considerTicking();
     void tick();
@@ -169,6 +173,10 @@ private:
     // One row of bars per spectrum in the scene, kept between frames
     // because a bar on its way down is a thing with a memory.
     QHash<QString, SpectrumBars> m_spectra;
+
+    // One ring per set of particles in the scene, kept between frames
+    // because a ring letting go of a beat is a thing with a memory.
+    QHash<QString, ParticleRing> m_rings;
 
     bool m_playing = false;
 

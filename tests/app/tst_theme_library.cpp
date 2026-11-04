@@ -82,6 +82,7 @@ private slots:
     void offersThePresetsThatShipWithTheApplication();
     void buildsTheThreeLinesPresetOutOfTheEngine();
     void buildsTheVinylPresetOutOfTheEngine();
+    void buildsTheHaloPresetOutOfTheEngine();
     void marksThePresetsAsNotTheUsersOwn();
     void putsThePresetsBeforeTheUsersOwn();
 
@@ -209,6 +210,60 @@ void TestThemeLibrary::buildsTheVinylPresetOutOfTheEngine() {
     // moves on a machine that is not listening to anything.
     QVERIFY(theme.document.movesWithPlayback());
     QVERIFY(!theme.document.followsTheMusic());
+}
+
+void TestThemeLibrary::buildsTheHaloPresetOutOfTheEngine() {
+    const Isolated world;
+
+    const ThemeLibrary::Theme theme = firstNamed(world.library.themes(), QStringLiteral("Halo"));
+    QVERIFY2(!theme.name.isEmpty(), "the Halo preset is not installed");
+
+    const QString particlesType = QString::fromUtf8(lw::style::kParticlesType);
+    int rings = 0;
+
+    for (const lw::style::StyleLayer& layer : theme.document.layers()) {
+        if (layer.type != particlesType) {
+            continue;
+        }
+
+        ++rings;
+        QVERIFY2(lw::style::styleSchema().layer(layer.type) != nullptr, qPrintable(layer.type));
+
+        // A ring somebody would put on a desktop: big enough to be the
+        // thing on screen, with a band of smoke rather than a drawn line.
+        const qreal radius = theme.document.value(layer.id, QStringLiteral("radius")).toReal();
+        QVERIFY2(radius > 0.1 && radius < 0.4, qPrintable(QString::number(radius)));
+
+        const qreal band = theme.document.value(layer.id, QStringLiteral("band")).toReal();
+        QVERIFY2(band > 0.01 && band < radius, qPrintable(QString::number(band)));
+
+        // White, soft and calm unless the user asks for more.
+        QCOMPARE(theme.document.value(layer.id, QStringLiteral("colorMode")).toString(),
+                 QStringLiteral("white"));
+        QVERIFY(!theme.document.value(layer.id, QStringLiteral("cycleColors")).toBool());
+
+        // One particle carries very little light, because thousands of them
+        // are added together.
+        const qreal brightness =
+            theme.document.value(layer.id, QStringLiteral("brightness")).toReal();
+        QVERIFY2(brightness > 0.0 && brightness < 0.2, qPrintable(QString::number(brightness)));
+
+        // It answers the beat without being thrown about by it.
+        const qreal beat = theme.document.value(layer.id, QStringLiteral("beat")).toReal();
+        QVERIFY2(beat > 0.1 && beat <= 0.7, qPrintable(QString::number(beat)));
+
+        // Above the middle, with the words below rather than across it.
+        const qreal middle = theme.document.value(layer.id, QStringLiteral("y")).toReal();
+        QVERIFY2(middle < 0.5, qPrintable(QString::number(middle)));
+        QVERIFY(theme.document.value(kLyrics, QStringLiteral("offsetY")).toReal() > 0.0);
+    }
+
+    QCOMPARE(rings, 1);
+
+    // It follows the sound rather than the playing, which is also what
+    // makes a card of it move: the editor hands its cards a pretend beat.
+    QVERIFY(theme.document.followsTheMusic());
+    QVERIFY(!theme.document.movesWithPlayback());
 }
 
 void TestThemeLibrary::marksThePresetsAsNotTheUsersOwn() {

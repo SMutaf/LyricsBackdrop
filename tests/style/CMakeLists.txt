@@ -52,6 +52,13 @@ lw_add_test(tst_wave_strings
     LIBS lw::core lw::style
 )
 
+# A ring of smoke, as the handful of numbers it really is: what the music
+# does to it, and what it does on its own.
+lw_add_test(tst_particle_ring
+    SOURCES tst_particle_ring.cpp
+    LIBS lw::core lw::style
+)
+
 # A row of bars that measures each band against its own recent loudest, so
 # that the treble end moves as much as the bass end.
 lw_add_test(tst_spectrum_bars

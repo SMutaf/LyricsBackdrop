@@ -329,6 +329,110 @@ Item {
 
             }
 
+            // --- a ring of smoke --------------------------------------------
+
+            // Thousands of soft points of light added together, laid out
+            // once round a circle and displaced by noise every frame. It
+            // needs a renderer that can run a shader of ours; where there is
+            // none, the quiet ring underneath is what is drawn instead.
+            Item {
+                id: smoke
+
+                objectName: "particleRing"
+
+                readonly property bool here: piece.it.type === "particles"
+
+                // The item holds the ring and the room its smoke needs, so
+                // nothing is cut off at the edge when a beat opens it out.
+                readonly property real reach: smoke.here
+                                              ? (piece.it.radius + piece.it.band * 2.4) * 2.2 : 0
+
+                visible: smoke.here
+                width: smoke.reach * root.height
+                height: smoke.reach * root.height
+
+                x: piece.it.x * root.width - width / 2
+                y: piece.it.y * root.height - height / 2
+
+                rotation: piece.it.rotation
+                transformOrigin: Item.Center
+
+                // Every way of colouring it ends up as one colour, worked
+                // out here because this is where the album art and the
+                // wallpaper are known.
+                readonly property color tint: {
+                    if (!smoke.here) {
+                        return "#ffffff";
+                    }
+
+                    const mode = piece.it.colorMode;
+                    if (mode === "white") {
+                        return Qt.rgba(1, 1, 1, 1);
+                    }
+                    if (mode === "album") {
+                        return root.accent.a > 0
+                               ? root.shifted(root.accent, piece.it.hueShift) : piece.tint;
+                    }
+                    if (mode === "wallpaper") {
+                        return root.wallpaperColor.a > 0
+                               ? root.shifted(root.wallpaperColor, piece.it.hueShift)
+                               : piece.tint;
+                    }
+
+                    return piece.tint;
+                }
+
+                // How far the ring sits out and how wide its band is, as
+                // shares of the item rather than of the screen, because the
+                // item is the ring plus the room its smoke needs.
+                readonly property real ringRadius: smoke.reach > 0
+                                                   ? piece.it.radius / smoke.reach : 0
+                readonly property real ringBand: smoke.reach > 0
+                                                 ? piece.it.band / smoke.reach : 0
+
+                QuietRing {
+                    anchors.fill: parent
+                    visible: smoke.here && !ring.drawable
+
+                    radius: smoke.ringRadius
+                    band: smoke.ringBand
+
+                    color: smoke.tint
+                    colorTo: smoke.here ? root.shifted(piece.it.colorTo, piece.it.hueShift)
+                                        : "#ffffff"
+                    gradient: smoke.here && piece.it.colorMode === "gradient"
+
+                    // Brighter than one particle is, because it is the whole
+                    // band at once rather than thousands of them added up.
+                    brightness: smoke.here ? Math.min(1.0, piece.it.brightness * 6.0) : 0
+                }
+
+                SmokeRing {
+                    id: ring
+
+                    anchors.fill: parent
+                    visible: smoke.here && ring.drawable
+
+                    count: smoke.here ? piece.it.particles : 0
+
+                    radius: smoke.ringRadius
+                    band: smoke.ringBand
+
+                    swell: smoke.here ? piece.it.swell : 0
+                    spread: smoke.here ? piece.it.spreadNow : 0
+                    drift: smoke.here ? piece.it.drift : 0
+
+                    wander: smoke.here ? piece.it.wander : 0
+                    grain: smoke.here ? piece.it.grainPx : 2
+                    brightness: smoke.here ? piece.it.brightness : 0
+
+                    color: smoke.tint
+                    colorTo: smoke.here ? root.shifted(piece.it.colorTo, piece.it.hueShift)
+                                        : "#ffffff"
+                    gradient: smoke.here && piece.it.colorMode === "gradient"
+                }
+            }
+
             // --- a record ---------------------------------------------------
 
             // A sleeve with the record half out of it: the cover square on

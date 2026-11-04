@@ -15,6 +15,10 @@ lw_add_module(view
         renderer_support.cpp
         scene_materials.h
         scene_materials.cpp
+        ring_item.h
+        ring_item.cpp
+        quiet_ring_item.h
+        quiet_ring_item.cpp
         spectrum_item.h
         spectrum_item.cpp
         qml_types.h
@@ -73,6 +77,7 @@ qt_add_resources(lw_view "lw_view_themes"
         "${PROJECT_SOURCE_DIR}/themes/three-lines.json"
         "${PROJECT_SOURCE_DIR}/themes/vinyl.json"
         "${PROJECT_SOURCE_DIR}/themes/spectrum.json"
+        "${PROJECT_SOURCE_DIR}/themes/halo.json"
 )
 
 # Shaders of our own, baked to the form the scene graph loads. Only where the
@@ -91,6 +96,7 @@ if(TARGET Qt6::ShaderTools)
         FILES
             shaders/bar.vert
             shaders/string.vert
+            shaders/ring.vert
     )
 
     qt_add_shaders(lw_view "lw_view_fragment_shaders"
@@ -101,6 +107,7 @@ if(TARGET Qt6::ShaderTools)
             shaders/string.frag
             shaders/sheen.frag
             shaders/shadow.frag
+            shaders/ring.frag
     )
 
     target_compile_definitions(lw_view PUBLIC LW_HAS_SHADERS)

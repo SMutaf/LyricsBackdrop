@@ -18,6 +18,8 @@ lw_add_module(style
         spinning_record.cpp
         spectrum_bars.h
         spectrum_bars.cpp
+        particle_ring.h
+        particle_ring.cpp
         scene_element_model.h
         scene_element_model.cpp
         reaction.h

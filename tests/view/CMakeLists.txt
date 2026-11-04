@@ -41,6 +41,13 @@ lw_add_test(tst_record_view
     LIBS Qt6::Quick lw::core lw::state lw::style lw::view
 )
 
+# The ring of smoke: where it stands, how many particles it is made of, and
+# above all that the quiet ring is what a machine with no shader shows.
+lw_add_test(tst_ring_view
+    SOURCES tst_ring_view.cpp
+    LIBS Qt6::Quick lw::core lw::state lw::style lw::view
+)
+
 # The row of bars: where it stands, how wide it is, and that it moves only
 # while something is playing.
 lw_add_test(tst_spectrum_view
