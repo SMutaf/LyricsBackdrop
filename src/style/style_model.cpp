@@ -334,6 +334,7 @@ void StyleModel::step(int elapsedMs) {
     advanceStrings(frame, listening, taken);
     advanceSpectra(frame, listening, taken);
     advanceRings(frame, listening, taken);
+    advanceInk(frame, listening, taken);
     advanceRecords(taken);
 
     // The scene's own clock, which is what carries a wave along a path. It
@@ -424,6 +425,47 @@ namespace {
 }
 
 }  // namespace
+
+void StyleModel::advanceInk(const core::RhythmFrame& frame, bool active, int elapsedMs) {
+    QStringList wanted;
+
+    for (const StyleLayer& layer : m_document.layers()) {
+        if (layer.type != QString::fromUtf8(kInkType)) {
+            continue;
+        }
+
+        const QVariantMap values = m_engine.resolved(layer.id);
+
+        InkSettings settings;
+        settings.quality = inkQualityFromName(values.value(QStringLiteral("quality")).toString());
+        settings.trail = values.value(QStringLiteral("trail")).toReal();
+        settings.burst = values.value(QStringLiteral("burst")).toReal();
+        settings.turbulence = values.value(QStringLiteral("turbulence")).toReal();
+        settings.coreDrift = values.value(QStringLiteral("coreDrift")).toReal();
+
+        wanted.append(layer.id);
+
+        InkFlow& flow = m_ink[layer.id];
+        flow.configure(settings);
+        flow.advance(frame, active && layer.enabled, elapsedMs);
+    }
+
+    for (const QString& id : m_ink.keys()) {
+        if (!wanted.contains(id)) {
+            m_ink.remove(id);
+        }
+    }
+}
+
+bool StyleModel::isInkAtRest() const {
+    for (const InkFlow& flow : m_ink) {
+        if (!flow.isAtRest()) {
+            return false;
+        }
+    }
+
+    return true;
+}
 
 void StyleModel::advanceRings(const core::RhythmFrame& frame, bool active, int elapsedMs) {
     for (const StyleLayer& layer : m_document.layers()) {
@@ -646,6 +688,38 @@ void StyleModel::rebuild() {
             // what a quality is.
             element.insert(QStringLiteral("particles"),
                            particlesIn(ringQualityFromName(
+                               element.value(QStringLiteral("quality")).toString())));
+
+            if (element.value(QStringLiteral("cycleColors")).toBool()) {
+                const qreal turned = std::fmod(m_sceneTimeMs / 1000.0 / kColourTurnSeconds, 1.0);
+
+                element.insert(
+                    QStringLiteral("hueShift"),
+                    std::fmod(element.value(QStringLiteral("hueShift")).toReal() + turned, 1.0));
+            }
+        }
+
+        if (layer.type == QString::fromUtf8(kInkType)) {
+            const auto found = m_ink.constFind(layer.id);
+
+            // What the flow is doing, for the simulation to be given. Not
+            // one filament of it is worked out here: there are tens of
+            // thousands and they live on the graphics card.
+            element.insert(QStringLiteral("burst"),
+                           found == m_ink.constEnd() ? 0.0 : found.value().burst());
+            element.insert(QStringLiteral("flow"),
+                           found == m_ink.constEnd() ? 0.0 : found.value().flow());
+            element.insert(QStringLiteral("turbulence"),
+                           found == m_ink.constEnd() ? 0.0 : found.value().turbulence());
+            element.insert(QStringLiteral("detail"),
+                           found == m_ink.constEnd() ? 0.0 : found.value().detail());
+            element.insert(QStringLiteral("travelled"),
+                           found == m_ink.constEnd() ? 0.0 : found.value().travelled());
+            element.insert(QStringLiteral("core"),
+                           found == m_ink.constEnd() ? QPointF{} : found.value().core());
+
+            element.insert(QStringLiteral("filaments"),
+                           particlesIn(inkQualityFromName(
                                element.value(QStringLiteral("quality")).toString())));
 
             if (element.value(QStringLiteral("cycleColors")).toBool()) {

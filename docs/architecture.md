@@ -637,6 +637,59 @@ alpha, so a fragment with an alpha of nothing leaves the destination whole
 and adds its colour to it. That is what lets thousands of nearly invisible
 specks build into smoke, and it needs no blend mode of our own.
 
+### Ink is the one thing here that has to remember where it was
+
+Everything else in this scene is a function of the moment: hand it the
+music and the clock and it will tell you where every bar, string and
+particle belongs. Ink is not. A filament is wherever the flow has carried
+it since it was born, and there is no expression for that — the only way to
+know is to have kept it.
+
+Keeping it on the processor is out: sixty-five thousand positions rewritten
+a hundred and twenty times a second is millions of writes a second, and it
+would put the quality setting back to being about whether the machine
+copes. So the state lives on the graphics card, in a pair of
+floating-point textures that take turns: one is read while the other is
+written, and they swap every frame. Four values a filament — where it is
+and how fast it is going — and the processor never touches any of them.
+
+What moves them is the curl of a noise field. Curl has the property that
+matters here: a field made that way has nothing flowing into it and nothing
+flowing out, so ink carried by it stays in strands instead of piling into
+clumps and leaving holes. That technique, and the shape of the ping-pong
+around it, is the one credited in `THIRD_PARTY_NOTICES`.
+
+Three things follow from the state being on the card. Qt Quick's ordinary
+scene graph cannot express any of it, so this one item drives the graphics
+device directly through `QQuickRhiItem`, which is the public way in. Doing
+that means including `rhi/qrhi.h`, which Qt holds compatible within a minor
+series and no further — the price of a simulation that stays on the card,
+and the only private Qt header this project uses. And the step is driven by
+real elapsed time rather than by the scene's clock, because what it is
+stepping is a thing with a memory; a frame that took half a second is
+clamped, so a machine that stalled does not come back and throw the ink
+across the paper.
+
+### A strand is a sheet that is never wiped
+
+The filaments are points. What makes them read as ink is that the sheet
+they are drawn on keeps what was put on it: it is never cleared, only
+washed a little each frame, so a moving point leaves a line of fading marks
+behind it. How little is washed is the only thing that decides how long a
+strand is, which is why it is the setting with the biggest effect on the
+look.
+
+A wash is the kind of thing that wants to read the sheet and write it
+darker, and reading the target you are writing is the one thing a graphics
+card will not do. So it is a draw instead: a quad of nothing at all, blended
+over the sheet as ordinary transparency, which carries every pixel the same
+fraction of the way towards nothing without reading any of them.
+
+The sheet holds how much ink is at a pixel rather than a colour. Paper and
+ink are chosen at the very end, which is what lets the same simulation be
+black on white or glowing white on black without a single change to
+anything that moves.
+
 ### A fallback can be a different picture, not a worse one
 
 The ring needs a shader, and the rule everywhere else in this scene is that
@@ -650,6 +703,12 @@ So the fallback is a different picture of the same idea — a soft band of
 colour round a circle, painted once and left alone. It does not breathe and
 it does not answer the music, and that is the honest version: a still picture
 of what the ring is, rather than a stuttering copy of what it does.
+
+The ink answers the same way and for the same reason, with one more test to
+pass first: it needs not only a shader but a graphics device that can draw
+into a floating-point texture, because that is where the filaments live.
+Where there is none, a still ink drawing is shown — a dark core with a few
+long strands curling away from it.
 
 Which of the two is on screen follows from the renderer, through the same
 answer everything else uses. Exactly one is ever shown, which is what the

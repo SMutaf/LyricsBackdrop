@@ -292,6 +292,40 @@ as a still soft band of colour instead. That is deliberately a picture of
 what the ring is rather than a worse copy of what it does: a hundred specks
 drawn by a painter is a hundred specks, not smoke.
 
+**Ink** is black ink on white paper: filaments carried about by a flow that
+curls, leaving long thin strands behind them. A dense core in the middle
+keeps feeding new ones; a beat throws a burst of them outward, and those
+tendrils shoot out, curl and slowly disperse over the bars that follow. The
+bottom of the sound sets how fast the whole flow runs, the middle how much
+it curls, and the top adds the fine detail. When the music goes quiet the
+strands thin out and drift rather than freezing.
+
+Nothing about it is laid out and nothing snaps back to a resting place.
+Where every filament is lives on the graphics card, in a pair of
+floating-point textures that take turns being read and written, and the
+strands exist because the sheet they are drawn on is never wiped — only
+washed a little each frame. **Trail length** is how little: wash hard for
+short dashes, gently for long curling threads.
+
+**Filaments** is low, medium or high — eight, twenty-four or sixty-five
+thousand. Beside that there are the size and density of one mark, how much
+a beat throws, how much the flow curls, how fast the core wanders, a depth
+blur that sits the faint strands behind the dense ones, and an optional
+wet edge that separates into colour the way real ink does.
+
+**Paper** turns the whole thing over: dark ink on light, or glowing light
+ink on dark. The colours are one of your own, a soft palette, a gradient
+across the sheet, or the album art's or your wallpaper's, with an optional
+slow turn through the wheel. There is no white, because white ink on white
+paper is nothing at all.
+
+It needs a graphics device that can draw into a floating-point texture,
+which is what keeping the filaments moving between frames requires. On one
+that cannot, a still ink drawing is shown instead — a dark core with a few
+long strands curling away from it — for the same reason the ring has a
+still fallback: a few hundred strokes drawn by a painter is strokes, not
+ink.
+
 **Themes**, at the top of the same list, is a set of looks to start from. Each
 card is the real view drawing that theme over your own wallpaper, so what a
 card shows is what picking it does, and picking one is a single undo away.
@@ -524,14 +558,15 @@ directory automatically.
     7. Spectrum: a row of bars above the taskbar, each measuring itself *(done)*
     8. Shaders, with the plainer drawing kept as the fallback *(done)*
     9. Halo: a ring of smoke that breathes with the music *(done)*
-    10. An editor for building scenes by hand — later
+    10. Ink: filaments carried by a curling flow, simulated on the card *(done)*
+    11. An editor for building scenes by hand — later
 
 ## License
 
 lyrics-wallpaper is released under the GNU GPL, version 3; see [LICENSE](LICENSE).
 
-Two pieces of other people's work are used, both under the MIT License, and
-both are credited with their licence text in
+A few pieces of other people's work are used, all under the MIT License,
+and all credited with their licence text in
 [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md).
 
 Qt is used under the LGPL v3 and is linked dynamically.

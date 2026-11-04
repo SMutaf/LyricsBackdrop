@@ -1,5 +1,6 @@
 #include "style/property_schema.h"
 
+#include "style/ink_flow.h"
 #include "style/particle_ring.h"
 #include "style/wave_strings.h"
 
@@ -154,6 +155,21 @@ const QStringList& alignments() {
 
 // How the strings are coloured. Calm is three soft neighbours of the
 // colour chosen; the others are for somebody who wants to be seen.
+// The ways ink can be coloured: one of your own, a soft palette, or the
+// colours of the album art or the wallpaper. There is no white, because
+// white ink on white paper is nothing at all — the paper is a setting of
+// its own instead.
+const QStringList& inkColours() {
+    static const QStringList values = {
+        QStringLiteral("single"),
+        QStringLiteral("palette"),
+        QStringLiteral("gradient"),
+        QStringLiteral("album"),
+        QStringLiteral("wallpaper"),
+    };
+    return values;
+}
+
 // The ways a ring can be coloured: the same as a set of strings, less the
 // one that gives every string its own, because a ring has no strings.
 const QStringList& ringColours() {
@@ -716,6 +732,66 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
     return layer;
 }
 
+[[nodiscard]] QStringList inkQualities() {
+    return {nameOfInkQuality(InkQuality::Low),
+            nameOfInkQuality(InkQuality::Medium),
+            nameOfInkQuality(InkQuality::High)};
+}
+
+[[nodiscard]] QStringList inkPapers() {
+    return {nameOfInkPaper(InkPaper::Light), nameOfInkPaper(InkPaper::Dark)};
+}
+
+[[nodiscard]] LayerSchema inkLayer() {
+    LayerSchema layer;
+    layer.type = QString::fromUtf8(kInkType);
+    layer.label = QStringLiteral("Ink");
+    layer.properties = {
+        // How much of the screen the sheet covers.
+        real("width", "Width", kGroupShape, 0.7, 0.1, 1.0, 0.01),
+        real("height", "Height", kGroupShape, 0.7, 0.1, 1.0, 0.01),
+
+        // How many filaments. Three steps rather than a number: the
+        // difference between eight thousand and nine is nothing anybody
+        // can see.
+        choice("quality", "Filaments", kGroupShape, "medium", inkQualities()),
+
+        // How long the strands are, which is the one setting that decides
+        // whether this reads as ink or as dust.
+        real("trail", "Trail length", kGroupShape, 0.62, 0.0, 1.0, 0.01),
+
+        // How big one mark is and how much ink it carries.
+        real("grain", "Grain", kGroupShape, 0.0035, 0.0005, 0.02, 0.0005),
+        real("strength", "Density", kGroupColors, 0.22, 0.02, 1.0, 0.01),
+
+        // What the music does to it.
+        real("burst", "Beat burst", kGroupAnimation, 0.55, 0.0, 1.0, 0.05),
+        real("turbulence", "Turbulence", kGroupAnimation, 0.5, 0.0, 1.5, 0.05),
+        real("coreDrift", "Core drift", kGroupAnimation, 0.5, 0.0, 2.0, 0.05),
+
+        // Black on white, or the other way round.
+        choice("paperMode", "Paper", kGroupColors, "light", inkPapers()),
+
+        choice("colorMode", "Colours", kGroupColors, "single", inkColours()),
+        color("colorTo", "Second colour", kGroupColors, "#7a6cff"),
+        boolean("cycleColors", "Turn the colours", kGroupColors, false),
+
+        // The faint strands sit behind the dense ones, and a wet edge can
+        // separate into colour the way real ink does.
+        real("depth", "Depth blur", kGroupColors, 0.4, 0.0, 1.0, 0.05),
+        real("fringe", "Wet edge", kGroupColors, 0.0, 0.0, 1.0, 0.05),
+    };
+
+    appendCommon(layer);
+
+    // Ink is ink: it starts black, and the sheet it is on is most of the
+    // picture rather than something laid faintly over the wallpaper.
+    startsAt(layer, "color", QStringLiteral("#101014"));
+    startsAt(layer, "opacity", 1.0);
+
+    return layer;
+}
+
 [[nodiscard]] StyleSchema buildSchema() {
     StyleSchema schema;
 
@@ -742,6 +818,7 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
     schema.addLayer(recordLayer());
     schema.addLayer(spectrumLayer());
     schema.addLayer(particlesLayer());
+    schema.addLayer(inkLayer());
 
     return schema;
 }

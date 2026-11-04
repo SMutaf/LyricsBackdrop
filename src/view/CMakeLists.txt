@@ -17,6 +17,10 @@ lw_add_module(view
         scene_materials.cpp
         ring_item.h
         ring_item.cpp
+        ink_item.h
+        ink_item.cpp
+        quiet_ink_item.h
+        quiet_ink_item.cpp
         quiet_ring_item.h
         quiet_ring_item.cpp
         spectrum_item.h
@@ -32,6 +36,14 @@ lw_add_module(view
         lw::state
         lw::style
 )
+
+# The ink keeps where its filaments are in float textures it swaps between
+# frames, which means driving the graphics device directly rather than
+# through the scene graph. QQuickRhiItem is the public way in, and the
+# header it hands over, rhi/qrhi.h, lives in Qt's private include path.
+# Qt holds it compatible within a minor series and no further, which is the
+# price of a simulation that stays on the card.
+target_link_libraries(lw_view PRIVATE Qt6::GuiPrivate)
 
 # QtQuick.Shapes, which the scene's drawn lines need, is a QML module rather
 # than something to link: it arrives with Qt and the engine loads it when the
@@ -78,6 +90,7 @@ qt_add_resources(lw_view "lw_view_themes"
         "${PROJECT_SOURCE_DIR}/themes/vinyl.json"
         "${PROJECT_SOURCE_DIR}/themes/spectrum.json"
         "${PROJECT_SOURCE_DIR}/themes/halo.json"
+        "${PROJECT_SOURCE_DIR}/themes/ink.json"
 )
 
 # Shaders of our own, baked to the form the scene graph loads. Only where the
@@ -89,7 +102,7 @@ if(TARGET Qt6::ShaderTools)
     # graph merges nodes that can be merged and then asks for that form of
     # the shader; without it the pipeline cannot be built and the row draws
     # nothing at all.
-    qt_add_shaders(lw_view "lw_view_vertex_shaders"
+    qt_add_shaders(lw_view "lw_view_material_shaders"
         BATCHABLE
         PREFIX "/lw/view"
         BASE "shaders"
@@ -99,7 +112,10 @@ if(TARGET Qt6::ShaderTools)
             shaders/ring.vert
     )
 
-    qt_add_shaders(lw_view "lw_view_fragment_shaders"
+    # The ink's vertex shaders are not a material's, so they are baked
+    # plain: nothing merges them and the batchable form would be a second
+    # copy of each for nothing.
+    qt_add_shaders(lw_view "lw_view_shaders"
         PREFIX "/lw/view"
         BASE "shaders"
         FILES
@@ -108,6 +124,12 @@ if(TARGET Qt6::ShaderTools)
             shaders/sheen.frag
             shaders/shadow.frag
             shaders/ring.frag
+            shaders/ink_quad.vert
+            shaders/ink_draw.vert
+            shaders/ink_sim.frag
+            shaders/ink_wash.frag
+            shaders/ink_draw.frag
+            shaders/ink_show.frag
     )
 
     target_compile_definitions(lw_view PUBLIC LW_HAS_SHADERS)

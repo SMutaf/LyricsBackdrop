@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/i_rhythm_source.h"
+#include "style/ink_flow.h"
 #include "style/particle_ring.h"
 #include "style/reaction_engine.h"
 #include "style/scene_element_model.h"
@@ -143,6 +144,9 @@ private:
 
     void advanceRings(const core::RhythmFrame& frame, bool active, int elapsedMs);
     [[nodiscard]] bool areRingsAtRest() const;
+
+    void advanceInk(const core::RhythmFrame& frame, bool active, int elapsedMs);
+    [[nodiscard]] bool isInkAtRest() const;
     [[nodiscard]] QVariantList stateOfStrings(const QString& layerId) const;
     void considerTicking();
     void tick();
@@ -177,6 +181,10 @@ private:
     // One ring per set of particles in the scene, kept between frames
     // because a ring letting go of a beat is a thing with a memory.
     QHash<QString, ParticleRing> m_rings;
+
+    // One flow per drop of ink in the scene, kept between frames because
+    // ink still carrying the last beat is a thing with a memory.
+    QHash<QString, InkFlow> m_ink;
 
     bool m_playing = false;
 

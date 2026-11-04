@@ -20,6 +20,8 @@ lw_add_module(style
         spectrum_bars.cpp
         particle_ring.h
         particle_ring.cpp
+        ink_flow.h
+        ink_flow.cpp
         scene_element_model.h
         scene_element_model.cpp
         reaction.h

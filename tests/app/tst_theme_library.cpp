@@ -83,6 +83,7 @@ private slots:
     void buildsTheThreeLinesPresetOutOfTheEngine();
     void buildsTheVinylPresetOutOfTheEngine();
     void buildsTheHaloPresetOutOfTheEngine();
+    void buildsTheInkPresetOutOfTheEngine();
     void marksThePresetsAsNotTheUsersOwn();
     void putsThePresetsBeforeTheUsersOwn();
 
@@ -259,6 +260,61 @@ void TestThemeLibrary::buildsTheHaloPresetOutOfTheEngine() {
     }
 
     QCOMPARE(rings, 1);
+
+    // It follows the sound rather than the playing, which is also what
+    // makes a card of it move: the editor hands its cards a pretend beat.
+    QVERIFY(theme.document.followsTheMusic());
+    QVERIFY(!theme.document.movesWithPlayback());
+}
+
+void TestThemeLibrary::buildsTheInkPresetOutOfTheEngine() {
+    const Isolated world;
+
+    const ThemeLibrary::Theme theme = firstNamed(world.library.themes(), QStringLiteral("Ink"));
+    QVERIFY2(!theme.name.isEmpty(), "the Ink preset is not installed");
+
+    const QString inkType = QString::fromUtf8(lw::style::kInkType);
+    int sheets = 0;
+
+    for (const lw::style::StyleLayer& layer : theme.document.layers()) {
+        if (layer.type != inkType) {
+            continue;
+        }
+
+        ++sheets;
+        QVERIFY2(lw::style::styleSchema().layer(layer.type) != nullptr, qPrintable(layer.type));
+
+        // A sheet big enough to be the thing on screen.
+        const qreal wide = theme.document.value(layer.id, QStringLiteral("width")).toReal();
+        const qreal tall = theme.document.value(layer.id, QStringLiteral("height")).toReal();
+        QVERIFY2(wide > 0.5 && tall > 0.5,
+                 qPrintable(QString::number(wide) + QStringLiteral("x") + QString::number(tall)));
+
+        // Long strands, which is what makes this ink rather than dust.
+        const qreal trail = theme.document.value(layer.id, QStringLiteral("trail")).toReal();
+        QVERIFY2(trail > 0.5, qPrintable(QString::number(trail)));
+
+        // Black on white, and faint enough per mark that the strands are
+        // built out of many of them rather than drawn by a few.
+        QCOMPARE(theme.document.value(layer.id, QStringLiteral("paperMode")).toString(),
+                 QStringLiteral("light"));
+
+        const QColor ink(theme.document.value(layer.id, QStringLiteral("color")).toString());
+        QVERIFY2(ink.lightness() < 60, qPrintable(ink.name()));
+
+        const qreal strength = theme.document.value(layer.id, QStringLiteral("strength")).toReal();
+        QVERIFY2(strength > 0.0 && strength < 0.5, qPrintable(QString::number(strength)));
+
+        // And it answers the beat, which is what throws the tendrils out.
+        const qreal burst = theme.document.value(layer.id, QStringLiteral("burst")).toReal();
+        QVERIFY2(burst > 0.2, qPrintable(QString::number(burst)));
+    }
+
+    QCOMPARE(sheets, 1);
+
+    // The words are dark too, because they are on the same white paper.
+    const QColor words(theme.document.value(kLyrics, QStringLiteral("color")).toString());
+    QVERIFY2(words.lightness() < 80, qPrintable(words.name()));
 
     // It follows the sound rather than the playing, which is also what
     // makes a card of it move: the editor hands its cards a pretend beat.

@@ -1,0 +1,60 @@
+{
+    "schemaVersion": 1,
+    "name": "Ink",
+    "layers": [
+        {
+            "id": "background",
+            "type": "background",
+            "enabled": true,
+            "properties": {
+                "dimOpacity": 0.0,
+                "dimPadPx": 40
+            }
+        },
+        {
+            "id": "ink",
+            "type": "ink",
+            "enabled": true,
+            "name": "Ink",
+            "properties": {
+                "x": 0.5,
+                "y": 0.44,
+                "width": 0.78,
+                "height": 0.74,
+                "quality": "medium",
+                "trail": 0.68,
+                "grain": 0.0032,
+                "strength": 0.2,
+                "burst": 0.6,
+                "turbulence": 0.55,
+                "coreDrift": 0.5,
+                "paperMode": "light",
+                "colorMode": "single",
+                "color": "#101014",
+                "colorTo": "#7a6cff",
+                "cycleColors": false,
+                "depth": 0.45,
+                "fringe": 0.0,
+                "opacity": 1.0
+            }
+        },
+        {
+            "id": "lyrics",
+            "type": "lyrics",
+            "enabled": true,
+            "properties": {
+                "anchor": "bottom",
+                "offsetY": -0.04,
+                "fontSizePx": 30,
+                "linesAbove": 1,
+                "linesBelow": 1,
+                "widthFraction": 0.6,
+                "textAlignment": "center",
+                "textEffect": "none",
+                "lyricStyle": "fade",
+                "color": "#14141a",
+                "showTrackLine": true
+            }
+        }
+    ]
+}

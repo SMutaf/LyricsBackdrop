@@ -329,6 +329,121 @@ Item {
 
             }
 
+            // --- ink ---------------------------------------------------------
+
+            // Filaments carried about by a field that curls, leaving
+            // strands behind them on a sheet that is only ever washed a
+            // little. All of it happens on the graphics card and stays
+            // there; where the card cannot keep a float texture, the still
+            // sheet underneath is what is drawn instead.
+            Item {
+                id: drop
+
+                objectName: "inkSheet"
+
+                readonly property bool here: piece.it.type === "ink"
+
+                visible: drop.here
+                width: drop.here ? piece.it.width * root.width : 0
+                height: drop.here ? piece.it.height * root.height : 0
+
+                x: piece.it.x * root.width - width / 2
+                y: piece.it.y * root.height - height / 2
+
+                rotation: piece.it.rotation
+                transformOrigin: Item.Center
+
+                // Black ink on white paper, or white ink on black. The
+                // paper is a setting rather than a colour, because what
+                // makes this ink is that the two are opposites.
+                readonly property bool onWhite: drop.here && piece.it.paperMode !== "dark"
+
+                readonly property color sheet: drop.onWhite ? Qt.rgba(0.97, 0.96, 0.94, 1.0)
+                                                            : Qt.rgba(0.04, 0.04, 0.05, 1.0)
+
+                // A soft set of its own, for somebody who wants a colour
+                // that sits with the paper without picking one.
+                readonly property var palette: drop.onWhite
+                                               ? ["#1b1b22", "#2b2340", "#1d3330", "#3a2224"]
+                                               : ["#e8e4dc", "#cfd8ff", "#ffe6c9", "#d8ffe9"]
+
+                readonly property color tint: {
+                    if (!drop.here) {
+                        return "#000000";
+                    }
+
+                    const mode = piece.it.colorMode;
+                    if (mode === "palette") {
+                        return root.shifted(Qt.color(drop.palette[0]), piece.it.hueShift);
+                    }
+                    if (mode === "album") {
+                        return root.accent.a > 0
+                               ? root.shifted(root.accent, piece.it.hueShift) : piece.tint;
+                    }
+                    if (mode === "wallpaper") {
+                        return root.wallpaperColor.a > 0
+                               ? root.shifted(root.wallpaperColor, piece.it.hueShift)
+                               : piece.tint;
+                    }
+
+                    return piece.tint;
+                }
+
+                readonly property color tintTo: {
+                    if (!drop.here) {
+                        return "#000000";
+                    }
+
+                    if (piece.it.colorMode === "palette") {
+                        return root.shifted(Qt.color(drop.palette[1]), piece.it.hueShift);
+                    }
+
+                    return root.shifted(piece.it.colorTo, piece.it.hueShift);
+                }
+
+                QuietInk {
+                    anchors.fill: parent
+                    visible: drop.here && !flow.drawable
+
+                    paper: drop.sheet
+                    color: drop.tint
+                    colorTo: drop.tintTo
+                    gradient: drop.here && (piece.it.colorMode === "gradient"
+                                            || piece.it.colorMode === "palette")
+
+                    strength: drop.here ? Math.min(1.0, piece.it.strength * 2.6) : 0
+                }
+
+                FlowingInk {
+                    id: flow
+
+                    anchors.fill: parent
+                    visible: drop.here && flow.drawable
+
+                    count: drop.here ? piece.it.filaments : 0
+
+                    trail: drop.here ? piece.it.trail : 0
+                    grain: drop.here ? piece.it.grain : 0.004
+                    strength: drop.here ? piece.it.strength : 0
+
+                    burst: drop.here ? piece.it.burst : 0
+                    flow: drop.here ? piece.it.flow : 0
+                    turbulence: drop.here ? piece.it.turbulence : 0
+                    detail: drop.here ? piece.it.detail : 0
+                    travelled: drop.here ? piece.it.travelled : 0
+                    core: drop.here ? piece.it.core : Qt.point(0, 0)
+
+                    paper: drop.sheet
+                    color: drop.tint
+                    colorTo: drop.tintTo
+                    gradient: drop.here && (piece.it.colorMode === "gradient"
+                                            || piece.it.colorMode === "palette")
+
+                    depth: drop.here ? piece.it.depth : 0
+                    fringe: drop.here ? piece.it.fringe : 0
+                }
+            }
+
             // --- a ring of smoke --------------------------------------------
 
             // Thousands of soft points of light added together, laid out

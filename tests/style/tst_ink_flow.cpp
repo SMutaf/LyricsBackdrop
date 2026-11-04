@@ -1,0 +1,247 @@
+#include "core/i_rhythm_source.h"
+#include "style/ink_flow.h"
+
+#include <QObject>
+#include <QPointF>
+#include <QString>
+#include <QTest>
+#include <QtGlobal>
+
+#include <algorithm>
+#include <cmath>
+
+using lw::core::RhythmFrame;
+using lw::style::InkFlow;
+using lw::style::InkPaper;
+using lw::style::InkQuality;
+using lw::style::InkSettings;
+
+namespace {
+
+[[nodiscard]] RhythmFrame playing(qreal beat,
+                                  qreal lowEnd = 0.6,
+                                  qreal middle = 0.5,
+                                  qreal highEnd = 0.4) {
+    RhythmFrame frame;
+    frame.beatStrength = beat;
+    frame.bass = lowEnd;
+    frame.mid = middle;
+    frame.treble = highEnd;
+
+    return frame;
+}
+
+[[nodiscard]] RhythmFrame silence() {
+    return playing(0.0, 0.0, 0.0, 0.0);
+}
+
+void play(InkFlow& flow, const RhythmFrame& frame, int forMs, bool listening = true) {
+    for (int elapsed = 0; elapsed < forMs; elapsed += 16) {
+        flow.advance(frame, listening, 16);
+    }
+}
+
+[[nodiscard]] InkSettings someInk() {
+    InkSettings settings;
+    settings.burst = 1.0;
+    settings.turbulence = 1.0;
+    settings.coreDrift = 1.0;
+    return settings;
+}
+
+}  // namespace
+
+// What the music does to a drop of ink. None of this is a filament: the
+// filaments are moved by the graphics card, and these are the numbers that
+// movement is given.
+class TestInkFlow : public QObject {
+    Q_OBJECT
+
+private slots:
+    void countsOutTheThreeQualities();
+    void readsAQualityBackFromItsName();
+    void readsThePaperBackFromItsName();
+    void throwsTheInkOnABeat();
+    void landsAThrowAtOnceAndDispersesItSlowly();
+    void keepsFlowingWhileTheMusicIsQuiet();
+    void runsFasterWithTheBottomOfTheSound();
+    void curlsWithTheMiddleAndFinesWithTheTop();
+    void onlyEverTravelsForwards();
+    void wandersTheCoreWithoutLeavingThePaper();
+    void settlesWhenTheMusicStops();
+    void refusesSettingsThatAreNotInk();
+};
+
+void TestInkFlow::countsOutTheThreeQualities() {
+    // Powers of four, because the filaments live in a square of texels and
+    // a square that is not full is filaments nobody asked for.
+    QCOMPARE(lw::style::particlesIn(InkQuality::Low), 8192);
+    QCOMPARE(lw::style::particlesIn(InkQuality::Medium), 24576);
+    QCOMPARE(lw::style::particlesIn(InkQuality::High), 65536);
+}
+
+void TestInkFlow::readsAQualityBackFromItsName() {
+    for (const InkQuality quality : {InkQuality::Low, InkQuality::Medium, InkQuality::High}) {
+        QCOMPARE(lw::style::inkQualityFromName(lw::style::nameOfInkQuality(quality)), quality);
+    }
+
+    QCOMPARE(lw::style::inkQualityFromName(QStringLiteral("enormous")), InkQuality::Medium);
+}
+
+void TestInkFlow::readsThePaperBackFromItsName() {
+    for (const InkPaper paper : {InkPaper::Light, InkPaper::Dark}) {
+        QCOMPARE(lw::style::inkPaperFromName(lw::style::nameOfInkPaper(paper)), paper);
+    }
+
+    QCOMPARE(lw::style::inkPaperFromName(QStringLiteral("parchment")), InkPaper::Light);
+}
+
+void TestInkFlow::throwsTheInkOnABeat() {
+    InkFlow flow;
+    flow.configure(someInk());
+
+    play(flow, silence(), 400, false);
+    QCOMPARE(flow.burst(), 0.0);
+
+    play(flow, playing(0.9), 160);
+
+    QVERIFY2(flow.burst() > 0.4, qPrintable(QString::number(flow.burst())));
+}
+
+void TestInkFlow::landsAThrowAtOnceAndDispersesItSlowly() {
+    InkFlow flow;
+    flow.configure(someInk());
+
+    // A throw lands in the time a drum takes.
+    play(flow, playing(1.0), InkFlow::kThrowMs);
+    const qreal landed = flow.burst();
+    QVERIFY2(landed > 0.6, qPrintable(QString::number(landed)));
+
+    // And the same time again spent in silence takes almost none of it
+    // away: a tendril shoots out and then curls away over the bars after
+    // it, which is the whole shape of the thing.
+    play(flow, silence(), InkFlow::kThrowMs, false);
+
+    QVERIFY2(flow.burst() > landed * 0.8, qPrintable(QString::number(flow.burst() / landed)));
+}
+
+void TestInkFlow::keepsFlowingWhileTheMusicIsQuiet() {
+    InkFlow flow;
+    flow.configure(someInk());
+
+    // A song playing almost nothing at all. The strands thin out and drift
+    // slowly; what they never do is stop.
+    play(flow, playing(0.0, 0.02, 0.02, 0.02), 1500);
+
+    QVERIFY2(flow.flow() >= InkFlow::kSlowestFlow, qPrintable(QString::number(flow.flow())));
+    QVERIFY2(flow.flow() < InkFlow::kSlowestFlow * 1.6, qPrintable(QString::number(flow.flow())));
+}
+
+void TestInkFlow::runsFasterWithTheBottomOfTheSound() {
+    InkFlow quiet;
+    InkFlow loud;
+    quiet.configure(someInk());
+    loud.configure(someInk());
+
+    play(quiet, playing(0.0, 0.05, 0.5, 0.5), 1200);
+    play(loud, playing(0.0, 0.95, 0.5, 0.5), 1200);
+
+    QVERIFY2(loud.flow() > quiet.flow() * 1.8,
+             qPrintable(QString::number(loud.flow()) + QStringLiteral(" vs ") +
+                        QString::number(quiet.flow())));
+}
+
+void TestInkFlow::curlsWithTheMiddleAndFinesWithTheTop() {
+    InkFlow flow;
+    flow.configure(someInk());
+
+    play(flow, playing(0.0, 0.2, 0.9, 0.1), 1200);
+    const qreal curledHard = flow.turbulence();
+    const qreal fineLittle = flow.detail();
+
+    InkFlow other;
+    other.configure(someInk());
+    play(other, playing(0.0, 0.2, 0.1, 0.9), 1200);
+
+    // The middle of the sound is what curls it; the top is what puts the
+    // fine detail on. They are different questions with different answers.
+    QVERIFY2(curledHard > other.turbulence(), qPrintable(QString::number(curledHard)));
+    QVERIFY2(other.detail() > fineLittle, qPrintable(QString::number(other.detail())));
+}
+
+void TestInkFlow::onlyEverTravelsForwards() {
+    InkFlow flow;
+    flow.configure(someInk());
+
+    qreal last = flow.travelled();
+
+    for (int step = 0; step < 60; ++step) {
+        play(flow, step % 2 == 0 ? playing(0.8) : silence(), 100, step % 3 != 0);
+
+        QVERIFY2(flow.travelled() >= last, qPrintable(QString::number(flow.travelled())));
+        last = flow.travelled();
+    }
+
+    QVERIFY2(last > 0.0, qPrintable(QString::number(last)));
+}
+
+void TestInkFlow::wandersTheCoreWithoutLeavingThePaper() {
+    InkFlow flow;
+    flow.configure(someInk());
+
+    const QPointF started = flow.core();
+    qreal furthest = 0.0;
+    bool moved = false;
+
+    for (int step = 0; step < 200; ++step) {
+        play(flow, playing(0.4), 200);
+
+        const QPointF at = flow.core();
+        furthest = std::max(furthest, std::hypot(at.x(), at.y()));
+
+        if (std::hypot(at.x() - started.x(), at.y() - started.y()) > 0.01) {
+            moved = true;
+        }
+    }
+
+    QVERIFY(moved);
+
+    // It wanders, but never so far that the ink is born off the edge.
+    QVERIFY2(furthest <= InkFlow::kCoreReach + 1e-9, qPrintable(QString::number(furthest)));
+}
+
+void TestInkFlow::settlesWhenTheMusicStops() {
+    InkFlow flow;
+    flow.configure(someInk());
+
+    play(flow, playing(0.9), 1000);
+    QVERIFY(!flow.isAtRest());
+
+    // Nothing is listening any more, so nothing is held however loud the
+    // last frame was, and whoever is drawing it can stop.
+    play(flow, playing(1.0), 8000, false);
+
+    QVERIFY2(flow.isAtRest(), qPrintable(QString::number(flow.burst())));
+    QCOMPARE(flow.burst(), 0.0);
+    QCOMPARE(flow.detail(), 0.0);
+
+    // The curl keeps its floor rather than going to nothing. That floor is
+    // what a quiet passage drifts on, and with nothing playing at all the
+    // scene has stopped being drawn anyway, so nobody sees it.
+    QVERIFY2(flow.turbulence() > 0.0, qPrintable(QString::number(flow.turbulence())));
+    QVERIFY2(flow.turbulence() < 0.4, qPrintable(QString::number(flow.turbulence())));
+}
+
+void TestInkFlow::refusesSettingsThatAreNotInk() {
+    InkFlow flow;
+    flow.configure(someInk());
+
+    InkSettings broken = someInk();
+    broken.trail = 4.0;
+    flow.configure(broken);
+
+    QVERIFY(flow.settings().trail <= 1.0);
+}
+
+QTEST_MAIN(TestInkFlow)
+#include "tst_ink_flow.moc"

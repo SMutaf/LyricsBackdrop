@@ -52,6 +52,13 @@ lw_add_test(tst_wave_strings
     LIBS lw::core lw::style
 )
 
+# What the music does to a drop of ink, which is all the engine knows about
+# it: the filaments themselves never leave the graphics card.
+lw_add_test(tst_ink_flow
+    SOURCES tst_ink_flow.cpp
+    LIBS lw::core lw::style
+)
+
 # A ring of smoke, as the handful of numbers it really is: what the music
 # does to it, and what it does on its own.
 lw_add_test(tst_particle_ring
