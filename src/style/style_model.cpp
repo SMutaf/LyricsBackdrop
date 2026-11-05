@@ -438,6 +438,8 @@ void StyleModel::advanceInk(const core::RhythmFrame& frame, bool active, int ela
 
         InkSettings settings;
         settings.quality = inkQualityFromName(values.value(QStringLiteral("quality")).toString());
+        settings.coreX = values.value(QStringLiteral("coreX")).toReal();
+        settings.coreY = values.value(QStringLiteral("coreY")).toReal();
         settings.burst = values.value(QStringLiteral("burst")).toReal();
         settings.turbulence = values.value(QStringLiteral("turbulence")).toReal();
         settings.coreDrift = values.value(QStringLiteral("coreDrift")).toReal();
@@ -710,6 +712,37 @@ void StyleModel::rebuild() {
             // thousands and they live on the graphics card.
             element.insert(QStringLiteral("burst"),
                            found == m_ink.constEnd() ? 0.0 : found.value().burst());
+            element.insert(QStringLiteral("pulse"),
+                           found == m_ink.constEnd() ? 0.0 : found.value().pulse());
+            element.insert(QStringLiteral("brightness"),
+                           found == m_ink.constEnd() ? 1.0 : found.value().brightness());
+
+            // And what the music has been doing over seconds, which is what
+            // decides what the ink is doing at all rather than how hard it
+            // is twitching.
+            element.insert(QStringLiteral("intensity"),
+                           found == m_ink.constEnd() ? 0.0 : found.value().intensity());
+            element.insert(QStringLiteral("character"),
+                           found == m_ink.constEnd() ? 0.0 : found.value().character());
+            element.insert(QStringLiteral("buildUp"),
+                           found == m_ink.constEnd() ? 0.0 : found.value().buildUp());
+            element.insert(QStringLiteral("drop"),
+                           found == m_ink.constEnd() ? 0.0 : found.value().drop());
+            element.insert(QStringLiteral("silent"),
+                           found == m_ink.constEnd() ? true : found.value().isSilent());
+
+            element.insert(QStringLiteral("coreSqueeze"),
+                           found == m_ink.constEnd() ? 0.0 : found.value().coreSqueeze());
+            element.insert(QStringLiteral("coreStretch"),
+                           found == m_ink.constEnd() ? 0.0 : found.value().coreStretch());
+
+            // The three bands as they were heard, for the beat meter.
+            element.insert(QStringLiteral("low"),
+                           found == m_ink.constEnd() ? 0.0 : found.value().low());
+            element.insert(QStringLiteral("middle"),
+                           found == m_ink.constEnd() ? 0.0 : found.value().middle());
+            element.insert(QStringLiteral("high"),
+                           found == m_ink.constEnd() ? 0.0 : found.value().high());
             element.insert(QStringLiteral("flow"),
                            found == m_ink.constEnd() ? 0.0 : found.value().flow());
             element.insert(QStringLiteral("turbulence"),

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/music_state.h"
+
 #include <QList>
 #include <QMetaType>
 #include <QObject>
@@ -39,6 +41,13 @@ struct RhythmFrame {
     // rather than a band needs to know what a band is.
     qreal binLowHz = 0.0;
     qreal binHighHz = 0.0;
+
+    // And what the music has been doing over the last several seconds,
+    // which is a different question from any of the above. It rides along
+    // here for the same reason everything else does: it was worked out from
+    // the same sound, and handing it over separately would let a listener
+    // read a drop from one moment and a level from another.
+    MusicState music;
 };
 
 // Where the beat comes from.

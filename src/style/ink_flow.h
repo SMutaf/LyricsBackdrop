@@ -35,9 +35,19 @@ struct InkSettings {
     // How hard a beat throws ink outwards.
     qreal burst = 0.5;
 
-    // How much the flow curls, and how fast the core wanders.
+    // How much the flow curls, and how far the core is allowed to wander
+    // off its anchor. Nothing by default: the core is the thing the eye
+    // settles on, and a thing the eye settles on that slides about for no
+    // reason anybody can hear is a thing the eye keeps having to find
+    // again. What the music does to it is squeeze it and stretch it, which
+    // happens whether or not it is allowed to drift.
     qreal turbulence = 0.5;
-    qreal coreDrift = 0.5;
+    qreal coreDrift = 0.0;
+
+    // Where the core sits, as a place on the layer with the middle at
+    // nought. The drift, if there is any, is around this.
+    qreal coreX = 0.0;
+    qreal coreY = 0.0;
 
     // The numbers behind the flow, which the editor offers under its own
     // heading. They are here rather than in the view because what a
@@ -63,25 +73,56 @@ struct InkSettings {
 // whoever is drawing it, by however long has passed.
 class InkFlow {
 public:
-    // How quickly a beat arrives and how slowly the ink stops carrying it.
-    // A burst is a throw, so it lands at once and takes a long time to
-    // disperse.
-    static constexpr int kThrowMs = 70;
-    static constexpr int kDisperseMs = 1400;
+    // How long the slow states take to follow what was heard.
+    //
+    // Only the slow ones. They already move over seconds, so this is not
+    // about smoothing them: it is about the moment a song starts or stops,
+    // when they step from nothing to something between two frames.
+    static constexpr int kStateFollowsMs = 500;
 
-    // And how the three parts of the sound are followed, which is gentler:
-    // these set how the flow runs rather than throwing anything.
-    static constexpr int kRiseMs = 180;
-    static constexpr int kFallMs = 900;
+    // How long a drop takes to let go. Far longer than a beat, because a
+    // drop is a section arriving rather than a bar: the ink is thrown right
+    // across the paper and then has to be seen to curl back out of it.
+    static constexpr int kDropFallsMs = 2600;
+
+    // How long a beat takes to disperse once it has landed.
+    //
+    // There is no rise to match it. A beat has to be on screen in the frame
+    // it was heard, so the attack is not followed at all: whatever is heard
+    // is taken whole, and only the way back down is smoothed. Anything else
+    // is a delay, however small the number on it.
+    static constexpr int kDisperseMs = 900;
+
+    // And how the three parts of the sound fall back, which is gentler:
+    // these set how the flow runs rather than throwing anything. They have
+    // no rise either, for the same reason.
+    static constexpr int kFallMs = 700;
+
+    // How hard a beat squeezes the core, and how quickly that goes. The
+    // core is the thing the eye is on, so its answer is the quickest part
+    // of the whole effect.
+    static constexpr int kPulseMs = 260;
 
     // How fast the flow runs with a song playing quietly. Never nothing:
     // ink that stopped moving would be a picture of ink.
-    static constexpr qreal kSlowestFlow = 0.22;
+    //
+    // And not nearly nothing either. A strand is as long as the distance a
+    // filament covered in the time its record holds, so a flow slowed to a
+    // tenth does not draw slow long strands, it draws short stubs. A held
+    // passage is meant to be long and wavy, and that is a third of the
+    // speed with a much coarser field rather than a twentieth of it.
+    static constexpr qreal kSlowestFlow = 0.34;
 
-    // How fast the core wanders round the paper, in turns a second, and how
-    // far from the middle it goes.
+    // How fast the core wanders round the paper when it is allowed to, in
+    // turns a second, and how far from its anchor it goes at full drift.
     static constexpr qreal kCoreTurnsPerSecond = 0.021;
     static constexpr qreal kCoreReach = 0.09;
+
+    // How far the core is squeezed and stretched by the music, as a share
+    // of its own size. Small on purpose: this is the thing that reads as
+    // the core answering, and a core that visibly changes size is a core
+    // that is being animated at you.
+    static constexpr qreal kCoreSqueeze = 0.35;
 
     // How long the ink takes to gather itself back into the core once the
     // music stops, and how long it then goes on breathing there before
@@ -116,6 +157,31 @@ public:
     // strand's speed is at the moment it is born.
     [[nodiscard]] qreal burst() const;
 
+    // How much the core is lit and swollen by the beat just heard. It is
+    // the fastest thing here, up in one frame and back down over a
+    // quarter of a second.
+    [[nodiscard]] qreal pulse() const;
+
+    // How brightly the strands are drawn, which the top of the sound
+    // lifts. How much fine jitter it puts on them is detail(), below.
+    [[nodiscard]] qreal brightness() const;
+
+    // How much the core is drawn in and how far it is pulled out of round,
+    // both from the music and both small. One is the swell closing it up;
+    // the other is the beat and the drop opening it out.
+    [[nodiscard]] qreal coreSqueeze() const;
+    [[nodiscard]] qreal coreStretch() const;
+
+    // What the music has been doing over seconds rather than this instant,
+    // as it was handed over. The drop is this engine's own envelope of it
+    // rather than the moment: it lands whole on the frame it is heard and
+    // lets go over a couple of seconds.
+    [[nodiscard]] qreal intensity() const;
+    [[nodiscard]] qreal character() const;
+    [[nodiscard]] qreal buildUp() const;
+    [[nodiscard]] qreal drop() const;
+    [[nodiscard]] bool isSilent() const;
+
     // How far the ink has been gathered back into the core, from loose at
     // nothing to a tight cluster at one. It rises while nothing is playing
     // and falls the moment something is, so a song starting bursts the
@@ -134,6 +200,15 @@ public:
     [[nodiscard]] qreal turbulence() const;
     [[nodiscard]] qreal detail() const;
 
+    // The three parts of the sound as they were heard, before any of the
+    // settings got at them. Nothing in the drawing uses these: they are
+    // for the beat meter, which exists to answer "why does that feel
+    // late", and an answer in terms of a number that has already been
+    // scaled by two settings is not an answer.
+    [[nodiscard]] qreal low() const;
+    [[nodiscard]] qreal middle() const;
+    [[nodiscard]] qreal high() const;
+
     // Where the core the strands are born from has wandered to, as a place
     // on the paper with the middle at nought.
     [[nodiscard]] QPointF core() const;
@@ -150,6 +225,16 @@ private:
     InkSettings m_settings;
 
     qreal m_burst = 0.0;
+    qreal m_pulse = 0.0;
+    qreal m_drop = 0.0;
+
+    // What the music has been doing over seconds, smoothed on the way in so
+    // that a scene does not step between two states. The drop is not among
+    // them: a drop smoothed is a drop that arrives late.
+    qreal m_intensity = 0.0;
+    qreal m_character = 0.0;
+    qreal m_buildUp = 0.0;
+    bool m_silent = true;
     qreal m_low = 0.0;
     qreal m_middle = 0.0;
     qreal m_high = 0.0;

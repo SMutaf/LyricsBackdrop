@@ -1,5 +1,7 @@
 qt_add_executable(ink-preview
     main.cpp
+    test_track.h
+    test_track.cpp
 )
 
 target_compile_definitions(ink-preview PRIVATE

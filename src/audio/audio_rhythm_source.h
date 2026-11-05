@@ -34,6 +34,11 @@ public:
     void setSettings(const AnalysisSettings& settings);
     [[nodiscard]] AnalysisSettings settings() const;
 
+    // How eager the build-up and the drop are. Applied without starting
+    // anything again: they are a judgement about what has been heard, not a
+    // change to how it is heard.
+    void setMusicStateSettings(const MusicStateSettings& settings);
+
     // How long without a sample before this decides nothing is playing.
     static constexpr int kSilenceAfterMs = 400;
 

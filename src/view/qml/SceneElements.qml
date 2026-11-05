@@ -418,15 +418,19 @@ Item {
                     visible: drop.here && flow.drawable
 
                     count: drop.here ? piece.it.filaments : 0
+                    trailLength: drop.here ? Math.round(piece.it.trailLength) : 48
 
-                    fade: drop.here ? piece.it.fade : 0.025
-                    markSize: drop.here ? piece.it.markSize : 0.0016
                     strength: drop.here ? piece.it.strength : 0
+                    lineWidth: drop.here ? piece.it.lineWidth : 0.0011
 
-                    emission: drop.here ? piece.it.emission : 0.55
-                    coherence: drop.here ? piece.it.coherence : 0.8
-                    noiseScale: drop.here ? piece.it.noiseScale : 1.1
-                    life: drop.here ? piece.it.life : 0.5
+                    taper: drop.here ? piece.it.taper : 0.85
+                    fallOff: drop.here ? piece.it.coreGlow : 1.1
+                    depth: drop.here ? piece.it.depth : 0
+
+                    emission: drop.here ? piece.it.emission : 0.5
+                    coherence: drop.here ? piece.it.coherence : 0.98
+                    noiseScale: drop.here ? piece.it.noiseScale : 16
+                    life: drop.here ? piece.it.life : 2.2
 
                     settle: drop.here ? piece.it.settle : 1
                     clusterBreath: drop.here ? piece.it.clusterBreath : 0
@@ -434,6 +438,16 @@ Item {
                     added: drop.added
 
                     burst: drop.here ? piece.it.burst : 0
+                    pulse: drop.here ? piece.it.pulse : 0
+
+                    squeeze: drop.here ? piece.it.coreSqueeze : 0
+                    stretch: drop.here ? piece.it.coreStretch : 0
+
+                    // Held sound draws the ink home; struck sound lets it
+                    // run. A quiet passage is the ink collecting rather
+                    // than the ink carrying on more quietly.
+                    gather: drop.here ? (1 - piece.it.character) * (1 - piece.it.buildUp) : 0
+                    brightness: drop.here ? piece.it.brightness : 1
                     flow: drop.here ? piece.it.flow : 0
                     turbulence: drop.here ? piece.it.turbulence : 0
                     detail: drop.here ? piece.it.detail : 0
@@ -444,9 +458,33 @@ Item {
                     colorTo: drop.tintTo
                     gradient: drop.here && (piece.it.colorMode === "gradient"
                                             || piece.it.colorMode === "palette")
+                }
 
-                    depth: drop.here ? piece.it.depth : 0
-                    fringe: drop.here ? piece.it.fringe : 0
+                // The beat meter, which is off unless somebody turned it
+                // on to measure something. Three bars for the bands, a
+                // square that lights on a beat, and a row of marks that
+                // walks across as the frames go by so a delay between a
+                // beat and the ink answering it can be counted rather
+                // than argued about.
+                InkBeatMeter {
+                    anchors.left: parent.left
+                    anchors.top: parent.top
+                    anchors.margins: 12
+
+                    visible: drop.here && piece.it.debugOverlay === true
+
+                    bass: drop.here ? piece.it.low : 0
+                    mid: drop.here ? piece.it.middle : 0
+                    treble: drop.here ? piece.it.high : 0
+
+                    beat: drop.here ? piece.it.pulse : 0
+                    burst: drop.here ? piece.it.burst : 0
+
+                    intensity: drop.here ? piece.it.intensity : 0
+                    character: drop.here ? piece.it.character : 0
+                    buildUp: drop.here ? piece.it.buildUp : 0
+                    drop: drop.here ? piece.it.drop : 0
+                    silent: drop.here ? piece.it.silent === true : true
                 }
             }
 

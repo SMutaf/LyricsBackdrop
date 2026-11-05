@@ -443,6 +443,26 @@ void Application::considerListening() {
 void Application::showStyle(const style::StyleDocument& document) {
     const style::StyleDocument& shown = document;
 
+    // How eager the listening is about swells and drops is a thing the look
+    // asks for, and the listening is upstream of every look, so it is told
+    // here. The first layer that asks wins: there is one pair of ears.
+    for (const style::StyleLayer& layer : shown.layers()) {
+        const QVariantMap values = shown.resolved(layer.id);
+        if (!values.contains(QStringLiteral("dropSensitivity"))) {
+            continue;
+        }
+
+        audio::MusicStateSettings listening;
+        listening.buildUpSensitivity =
+            values.value(QStringLiteral("buildUpSensitivity"), 1.0).toDouble();
+        listening.dropSensitivity = values.value(QStringLiteral("dropSensitivity"), 1.0).toDouble();
+
+        if (m_audioRhythm) {
+            m_audioRhythm->setMusicStateSettings(listening);
+        }
+        break;
+    }
+
     const QJsonObject asData = shown.toJson();
     m_publisher.setStyle(asData);
 

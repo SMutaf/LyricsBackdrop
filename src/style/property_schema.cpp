@@ -754,15 +754,24 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
         // How many filaments. Three steps rather than a number: the
         // difference between eight thousand and nine is nothing anybody
         // can see.
-        choice("quality", "Filaments", kGroupShape, "medium", inkQualities()),
+        choice("quality", "Filaments", kGroupShape, "high", inkQualities()),
 
-        // How much ink a filament lays down as it goes.
-        real("strength", "Density", kGroupColors, 0.018, 0.002, 0.3, 0.002),
+        // How much ink a strand lays down as it goes. It is a line now and
+        // not a dab: the old number was what one of tens of thousands of
+        // dabs contributed, where a strand is one line drawn once and has
+        // to carry the lot.
+        real("strength", "Density", kGroupColors, 0.5, 0.01, 1.0, 0.01),
 
         // What the music does to it.
         real("burst", "Beat burst", kGroupAnimation, 0.9, 0.0, 1.0, 0.05),
         real("turbulence", "Turbulence", kGroupAnimation, 0.9, 0.0, 2.5, 0.05),
-        real("coreDrift", "Core drift", kGroupAnimation, 0.5, 0.0, 2.0, 0.05),
+
+        // Where the core sits, and how far it is allowed off that. Nothing
+        // by default: a core that slides about for no reason anybody can
+        // hear is one the eye keeps having to find again.
+        real("coreX", "Core across", kGroupAnimation, 0.0, -0.45, 0.45, 0.01),
+        real("coreY", "Core down", kGroupAnimation, 0.0, -0.45, 0.45, 0.01),
+        real("coreDrift", "Core drift", kGroupAnimation, 0.0, 0.0, 2.0, 0.05),
 
         // Light strands laid over the wallpaper, or dark ones. Neither
         // puts anything behind them: the wallpaper is the paper.
@@ -772,22 +781,35 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
         color("colorTo", "Second colour", kGroupColors, "#7a6cff"),
         boolean("cycleColors", "Turn the colours", kGroupColors, false),
 
-        // The faint strands sit behind the dense ones, and a wet edge can
-        // separate into colour the way real ink does.
-        real("depth", "Depth blur", kGroupColors, 0.1, 0.0, 1.0, 0.05),
-        real("fringe", "Wet edge", kGroupColors, 0.0, 0.0, 1.0, 0.05),
+        // The faint strands can be softened a little so they sit behind the
+        // sharp ones. Nothing by default: the whole point of the strands is
+        // that they are hair thin and clean, and a blur undoes that.
+        real("depth", "Depth blur", kGroupColors, 0.0, 0.0, 1.0, 0.05),
 
         // The numbers behind the flow. They have good values and most
         // people will never open this, but what a flow looks like is the
         // balance between them and that is a thing to be felt rather than
         // argued about, so they are all here with the preview running.
-        real("life", "Filament life", kGroupAdvanced, 3.0, 0.5, 48.0, 0.5),
-        real("flowSpeed", "Flow speed", kGroupAdvanced, 2.6, 0.2, 10.0, 0.1),
-        real("fade", "Trail fade", kGroupAdvanced, 0.009, 0.002, 0.3, 0.001),
-        real("markSize", "Mark size", kGroupAdvanced, 0.00035, 0.0001, 0.008, 0.00005),
-        real("emission", "Emission rate", kGroupAdvanced, 0.55, 0.05, 1.0, 0.01),
-        real("coherence", "Burst coherence", kGroupAdvanced, 0.98, 0.0, 1.0, 0.02),
-        real("noiseScale", "Noise scale", kGroupAdvanced, 14.0, 0.5, 24.0, 0.5),
+        real("life", "Filament life", kGroupAdvanced, 13.0, 0.5, 48.0, 0.5),
+        real("flowSpeed", "Flow speed", kGroupAdvanced, 2.6, 0.2, 16.0, 0.1),
+        real("trailLength", "Strand length", kGroupAdvanced, 64.0, 8.0, 64.0, 1.0),
+        real("lineWidth", "Line width", kGroupAdvanced, 0.0011, 0.0003, 0.006, 0.0001),
+        real("taper", "Tail taper", kGroupAdvanced, 0.85, 0.0, 1.0, 0.05),
+        real("coreGlow", "Core falloff", kGroupAdvanced, 1.5, 0.0, 6.0, 0.1),
+        real("emission", "Bundles in use", kGroupAdvanced, 0.5, 0.05, 1.0, 0.01),
+        real("coherence", "Bundle coherence", kGroupAdvanced, 0.98, 0.0, 1.0, 0.02),
+        real("noiseScale", "Noise scale", kGroupAdvanced, 4.5, 0.5, 24.0, 0.5),
+
+        // How eager the two judgements the sound is put through are. They
+        // belong to the shared listening rather than to the ink, and they
+        // are here because the ink is the only thing using it so far.
+        real("buildUpSensitivity", "Build-up sensitivity", kGroupAdvanced, 1.0, 0.2, 5.0, 0.1),
+        real("dropSensitivity", "Drop sensitivity", kGroupAdvanced, 1.0, 0.2, 5.0, 0.1),
+
+        // Off. It is a ruler, not a decoration: it draws the beats it
+        // heard and the three band levels over the top so a delay between
+        // one and the other can be seen rather than argued about.
+        boolean("debugOverlay", "Show the beat meter", kGroupAdvanced, false),
     };
 
     appendCommon(layer);

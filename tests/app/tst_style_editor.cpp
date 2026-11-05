@@ -150,11 +150,14 @@ void TestStyleEditor::offersTheAdvancedNumbersOnlyWhereThereAreAny() {
 
     for (const QString& wanted : {QStringLiteral("life"),
                                   QStringLiteral("flowSpeed"),
-                                  QStringLiteral("fade"),
-                                  QStringLiteral("markSize"),
+                                  QStringLiteral("trailLength"),
+                                  QStringLiteral("lineWidth"),
+                                  QStringLiteral("taper"),
+                                  QStringLiteral("coreGlow"),
                                   QStringLiteral("emission"),
                                   QStringLiteral("coherence"),
-                                  QStringLiteral("noiseScale")}) {
+                                  QStringLiteral("noiseScale"),
+                                  QStringLiteral("debugOverlay")}) {
         QVERIFY2(offered.contains(wanted), qPrintable(wanted));
     }
 }
@@ -235,7 +238,14 @@ void TestStyleEditor::everyPropertyInTheSchemaCanBeReached() {
     // This is the architecture requirement as a test. A property added to the
     // schema has to turn up in the editor without a line being written for
     // it, so a property that belongs to no category is one nobody can change.
-    for (const lw::style::StyleLayer& layer : StyleDocument::defaults().layers()) {
+    // Held in a name of its own. Walking StyleDocument::defaults().layers()
+    // straight walks a list belonging to a document that was already gone:
+    // a range-for keeps the last temporary alive and not the one whose
+    // member handed out the reference, so every layer read out of it is
+    // whatever is left on the stack. It passed for months and then stopped.
+    const StyleDocument defaults = StyleDocument::defaults();
+
+    for (const lw::style::StyleLayer& layer : defaults.layers()) {
         const LayerSchema* schema = styleSchema().layer(layer.type);
         QVERIFY(schema != nullptr);
 

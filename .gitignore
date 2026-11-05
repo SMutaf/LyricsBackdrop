@@ -95,6 +95,10 @@ ehthumbs.db
 Desktop.ini
 .DS_Store
 
+# The write-up of the ink round: a working note about a reference recording
+# that is not in the repository either.
+ink-report.md
+
 # The reference clip and the frames pulled out of it: a recording of
 # somebody else's screen, kept locally while an effect is matched to it.
 /reference/

@@ -65,6 +65,11 @@ void SimulatedRhythmSource::setRunning(bool running) {
     setFrame({});
     m_elapsedMs = 0;
     m_lastBeat = -1;
+    m_music.reset();
+}
+
+void SimulatedRhythmSource::setMusicStateSettings(const MusicStateSettings& settings) {
+    m_music.configure(settings);
 }
 
 void SimulatedRhythmSource::advance(qint64 elapsedMs) {
@@ -120,6 +125,19 @@ void SimulatedRhythmSource::advance(qint64 elapsedMs) {
     // anything reading a range of frequencies reads the same range here.
     invented.binLowHz = 30.0;
     invented.binHighHz = 16000.0;
+
+    // And through the same music-state analyser the real sound goes
+    // through, so the editor's preview is driven by the thing being
+    // shipped rather than by a second guess at it. What stands in for how
+    // much the spectrum jumped is the beat: a pretence that beats is a
+    // pretence that is being struck.
+    m_music.take(invented.bass,
+                 invented.mid,
+                 invented.treble,
+                 0.35 * invented.beatStrength * invented.bass,
+                 static_cast<double>(elapsedMs));
+
+    invented.music = m_music.state();
 
     setFrame(invented);
 

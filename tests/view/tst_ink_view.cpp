@@ -215,9 +215,9 @@ void TestInkView::handsOverTheFilamentsTheQualityMeans_data() {
     QTest::addColumn<QString>("quality");
     QTest::addColumn<int>("filaments");
 
-    QTest::newRow("low") << QStringLiteral("low") << 8192;
-    QTest::newRow("medium") << QStringLiteral("medium") << 24576;
-    QTest::newRow("high") << QStringLiteral("high") << 65536;
+    QTest::newRow("low") << QStringLiteral("low") << 256;
+    QTest::newRow("medium") << QStringLiteral("medium") << 1024;
+    QTest::newRow("high") << QStringLiteral("high") << 4096;
 }
 
 void TestInkView::handsOverTheFilamentsTheQualityMeans() {
@@ -226,8 +226,10 @@ void TestInkView::handsOverTheFilamentsTheQualityMeans() {
 
     StyleDocument document = StyleDocument::defaults();
     const QString id = document.addElement(QString::fromUtf8(lw::style::kInkType));
-    QVERIFY(document.setValue(id, QStringLiteral("quality"), quality) ||
-            quality == QStringLiteral("medium"));
+    // Setting a value to what it already is is refused, and the preset's
+    // own quality is one of the three being asked for here.
+    const QString already = document.resolved(id).value(QStringLiteral("quality")).toString();
+    QVERIFY(document.setValue(id, QStringLiteral("quality"), quality) || quality == already);
 
     show(document);
 

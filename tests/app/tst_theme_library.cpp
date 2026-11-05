@@ -290,10 +290,18 @@ void TestThemeLibrary::buildsTheInkPresetOutOfTheEngine() {
         QVERIFY2(wide > 0.5 && tall > 0.5,
                  qPrintable(QString::number(wide) + QStringLiteral("x") + QString::number(tall)));
 
-        // A gentle wash, which is what leaves long strands rather than
-        // dust: the sheet keeps most of what was put on it each frame.
-        const qreal fade = theme.document.value(layer.id, QStringLiteral("fade")).toReal();
-        QVERIFY2(fade > 0.0 && fade < 0.06, qPrintable(QString::number(fade)));
+        // Strands long enough to read as strands, and lines thin enough to
+        // read as lines. A dozen places kept is a dash, and a line four
+        // pixels wide at this height is a brush stroke.
+        const qreal places = theme.document.value(layer.id, QStringLiteral("trailLength")).toReal();
+        QVERIFY2(places >= 24.0 && places <= 64.0, qPrintable(QString::number(places)));
+
+        const qreal wideLine = theme.document.value(layer.id, QStringLiteral("lineWidth")).toReal();
+        QVERIFY2(wideLine > 0.0 && wideLine < 0.0025, qPrintable(QString::number(wideLine)));
+
+        // And no blur on them, which is the whole difference between this
+        // and the haze it replaced.
+        QCOMPARE(theme.document.value(layer.id, QStringLiteral("depth")).toReal(), 0.0);
 
         // Light strands added to the wallpaper, which is what the theme
         // does by default, and no panel behind them.
@@ -303,8 +311,12 @@ void TestThemeLibrary::buildsTheInkPresetOutOfTheEngine() {
         const QColor ink(theme.document.value(layer.id, QStringLiteral("color")).toString());
         QVERIFY2(ink.lightness() > 180, qPrintable(ink.name()));
 
+        // Ink in the line, but not a solid one. A strand is drawn once, at
+        // a pixel wide, so most of what it lays down is edge: the number
+        // that reads as faint here is much larger than the one that read as
+        // faint when a stroke was thousands of overlapping dabs.
         const qreal strength = theme.document.value(layer.id, QStringLiteral("strength")).toReal();
-        QVERIFY2(strength > 0.0 && strength < 0.5, qPrintable(QString::number(strength)));
+        QVERIFY2(strength > 0.0 && strength < 0.9, qPrintable(QString::number(strength)));
 
         // And it answers the beat, which is what throws the tendrils out.
         const qreal burst = theme.document.value(layer.id, QStringLiteral("burst")).toReal();

@@ -9,6 +9,8 @@ lw_add_module(audio
         fft.cpp
         audio_analyser.h
         audio_analyser.cpp
+        music_state_analyser.h
+        music_state_analyser.cpp
         audio_rhythm_source.h
         audio_rhythm_source.cpp
         simulated_rhythm_source.h

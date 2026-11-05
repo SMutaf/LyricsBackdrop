@@ -200,12 +200,32 @@ void AudioAnalyser::analyseBlock(const std::vector<float>& block) {
         measured.tempoPhase = std::clamp(std::fmod(since, periodMs) / periodMs, 0.0, 1.0);
     }
 
+    // --- and what the music has been doing -----------------------------------
+
+    // Fed from the same block, with how much music a hop is worth as its
+    // clock. Driving it by the samples rather than by a timer is what lets
+    // a test play a minute through in a millisecond.
+    m_music.take(measured.bass, measured.mid, measured.treble, jump, hopMs);
+
+    measured.music = m_music.state();
+
     m_frame = measured;
 
     emit analysed(m_frame);
     if (landed) {
         emit beatDetected(m_frame.beatStrength);
     }
+    if (m_music.justDropped()) {
+        emit dropDetected(m_frame.music.drop);
+    }
+}
+
+void AudioAnalyser::setMusicStateSettings(const MusicStateSettings& settings) {
+    m_music.configure(settings);
+}
+
+MusicStateSettings AudioAnalyser::musicStateSettings() const {
+    return m_music.settings();
 }
 
 qreal AudioAnalyser::levelBetween(const std::vector<float>& magnitudes,

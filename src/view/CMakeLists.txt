@@ -60,6 +60,7 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/LyricsView.qml
         qml/LyricsLine.qml
         qml/SceneElements.qml
+        qml/InkBeatMeter.qml
         qml/SoftShadow.qml
         qml/StatusOverlay.qml
         qml/LyricStyleHost.qml
@@ -125,11 +126,10 @@ if(TARGET Qt6::ShaderTools)
             shaders/shadow.frag
             shaders/ring.frag
             shaders/ink_quad.vert
-            shaders/ink_draw.vert
+            shaders/ink_line.vert
             shaders/ink_sim.frag
-            shaders/ink_wash.frag
-            shaders/ink_draw.frag
-            shaders/ink_show.frag
+            shaders/ink_history.frag
+            shaders/ink_line.frag
     )
 
     target_compile_definitions(lw_view PUBLIC LW_HAS_SHADERS)

@@ -292,19 +292,34 @@ as a still soft band of colour instead. That is deliberately a picture of
 what the ring is rather than a worse copy of what it does: a hundred specks
 drawn by a painter is a hundred specks, not smoke.
 
-**Ink** is filaments of light carried about by a flow that curls, drawn
-straight over your own wallpaper. There is no panel behind them: between
-the strands you are looking at your wallpaper, and the strands are added to
-it so nothing is ever darkened. A dense core keeps feeding new filaments; a
-beat throws a burst of them outward in coherent streams, so they travel
-together and curl into bundles rather than spraying. The bottom of the
-sound sets how fast the whole flow runs, the middle how much it curls, and
-the top adds the fine detail.
+**Ink** is a few hundred filaments carried about by a flow that curls,
+drawn straight over your own wallpaper. There is no panel behind them:
+between the strands you are looking at your wallpaper, and the strands are
+added to it so nothing is ever darkened. A dense core keeps releasing new
+bundles — a handful of filaments abreast, so they travel side by side and
+read as one translucent ribbon. A beat lights the core, opens the whole
+drawing outward and sends fresh bundles out of it, and they begin curling
+at once. The bottom of the sound throws them and lights the core, the
+middle sets how much the flow curls, and the top puts a fine shiver on the
+strands and lifts how brightly they are drawn.
 
-Each filament is drawn as the stroke it made this frame — a line from where
-it was to where it is — so the strands stay continuous even when a filament
-moves less than its own width. The strands last because the sheet they are
-drawn on is never wiped, only washed a little each frame.
+Every filament keeps the last few dozen places it has been, and what is
+drawn is the line through them: a hair-thin polyline, sharp along its
+length, thinning and fading towards its tail. Nothing is left on the screen
+between frames, so there is no haze and no residue — only strands, and
+clean wallpaper between them.
+
+It also follows what the music is doing over seconds rather than only what
+it is doing this instant, and it does it relative to the song rather than to
+a meter, so a quietly mastered record reaches the top of its own range the
+same way a loud one does. Through held, soft playing the flow slows, the
+turns of it open out into long wavy strands, and the ink drifts gently home.
+Through a swell the core draws in and brightens and the flow gathers speed
+with it. On a drop — a sudden rise in both loudness and drumming, after
+something quieter or building — the core flares and bundles shoot right
+across the screen within a frame, and then start curling back. Through an
+ordinary rhythmic passage it is small bursts on the beats, and through
+silence a small cluster breathing at the core.
 
 When the music stops the ink does not freeze in mid-air. It is drawn back
 towards the core over a couple of seconds, condenses into a soft cluster
@@ -317,18 +332,24 @@ darkens paper. Neither puts a panel behind them. The colours are one of
 your own, a soft palette, a gradient across the screen, or the album art's
 or your wallpaper's, with an optional slow turn through the wheel.
 
-**Filaments** is low, medium or high — eight, twenty-four or sixty-five
-thousand. Beside that there are density, how much a beat throws, how much
-the flow curls, how fast the core wanders, a depth blur that sits the faint
-strands behind the dense ones, and an optional wet edge that separates into
-colour the way real ink does.
+**Filaments** is low, medium or high — two hundred and fifty-six, a
+thousand or four thousand. Beside that there are density, how much a beat
+throws, how much the flow curls, how fast the core wanders, and a depth
+blur that can sit the faint strands behind the sharp ones, which is off by
+default: the whole point of the strands is that they are hair thin and
+clean.
 
 Under **Advanced** are the numbers the flow is actually made of — filament
-life, flow speed, trail fade, mark size, emission rate, burst coherence and
-noise scale. They have good defaults and most people will never open it,
-but what a flow looks like is the balance between them, and that is a thing
-to be felt rather than argued about, so they are all there with the preview
-running beside them.
+life, flow speed, how long a strand is, how wide its line is, how much its
+tail tapers, how quickly a strand dims with distance from the core, how
+many bundles are in use, how tightly a bundle holds together, and the size
+of the curling. Two more say how eager the listening is about swells and
+drops. There is also a beat meter that draws the beats it heard, the three
+band levels and what it makes of the music over seconds, off unless you
+want to see why something feels late. They all have good defaults and most people will
+never open this, but what a flow looks like is the balance between them,
+and that is a thing to be felt rather than argued about, so they are there
+with the preview running beside them.
 
 It needs a graphics device that can draw into a floating-point texture,
 which is what keeping the filaments moving between frames requires. On one

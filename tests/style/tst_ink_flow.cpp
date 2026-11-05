@@ -63,11 +63,16 @@ private slots:
     void readsThePaperBackFromItsName();
     void throwsTheInkOnABeat();
     void landsAThrowAtOnceAndDispersesItSlowly();
+    void litsTheStrandsWithTheTopOfTheSound();
     void keepsFlowingWhileTheMusicIsQuiet();
     void runsFasterWithTheBottomOfTheSound();
     void curlsWithTheMiddleAndFinesWithTheTop();
     void onlyEverTravelsForwards();
+    void holdsTheCoreStillUnlessAskedToWanderIt();
+    void putsTheCoreWhereItWasPutAndSqueezesItThere();
     void wandersTheCoreWithoutLeavingThePaper();
+    void runsSlowAndHeldThroughSustainedSoundAndOnThroughStruck();
+    void throwsTheInkFarHarderOnADropThanOnABeat();
     void gathersItselfInWhenTheMusicStops();
     void goesOnBreathingWhileItIsGathered();
     void burstsApartAgainWhenSomethingPlays();
@@ -78,9 +83,9 @@ private slots:
 void TestInkFlow::countsOutTheThreeQualities() {
     // Powers of four, because the filaments live in a square of texels and
     // a square that is not full is filaments nobody asked for.
-    QCOMPARE(lw::style::particlesIn(InkQuality::Low), 8192);
-    QCOMPARE(lw::style::particlesIn(InkQuality::Medium), 24576);
-    QCOMPARE(lw::style::particlesIn(InkQuality::High), 65536);
+    QCOMPARE(lw::style::particlesIn(InkQuality::Low), 256);
+    QCOMPARE(lw::style::particlesIn(InkQuality::Medium), 1024);
+    QCOMPARE(lw::style::particlesIn(InkQuality::High), 4096);
 }
 
 void TestInkFlow::readsAQualityBackFromItsName() {
@@ -115,17 +120,51 @@ void TestInkFlow::landsAThrowAtOnceAndDispersesItSlowly() {
     InkFlow flow;
     flow.configure(someInk());
 
-    // A throw lands in the time a drum takes.
-    play(flow, playing(1.0), InkFlow::kThrowMs);
+    play(flow, silence(), 300, false);
+    QCOMPARE(flow.burst(), 0.0);
+
+    // One frame. A beat smoothed on the way up is a beat that arrives
+    // late, and late is the thing the eye notices, so the throw is taken
+    // whole on the frame it was heard.
+    flow.advance(playing(1.0), true, 16);
+
+    QVERIFY2(flow.burst() > 0.9, qPrintable(QString::number(flow.burst())));
+    QVERIFY2(flow.pulse() > 0.9, qPrintable(QString::number(flow.pulse())));
+
     const qreal landed = flow.burst();
-    QVERIFY2(landed > 0.6, qPrintable(QString::number(landed)));
 
-    // And the same time again spent in silence takes almost none of it
-    // away: a tendril shoots out and then curls away over the bars after
-    // it, which is the whole shape of the thing.
-    play(flow, silence(), InkFlow::kThrowMs, false);
+    // And the way back down is a curve: a quarter of a second of silence
+    // leaves most of the throw there.
+    play(flow, silence(), 250, false);
 
-    QVERIFY2(flow.burst() > landed * 0.8, qPrintable(QString::number(flow.burst() / landed)));
+    QVERIFY2(flow.burst() > landed * 0.3, qPrintable(QString::number(flow.burst() / landed)));
+
+    // The core lets go faster than the ink does, because the core is what
+    // the eye is on.
+    QVERIFY2(flow.pulse() < flow.burst(),
+             qPrintable(QString::number(flow.pulse()) + QStringLiteral(" vs ") +
+                        QString::number(flow.burst())));
+}
+
+void TestInkFlow::litsTheStrandsWithTheTopOfTheSound() {
+    InkFlow flow;
+    flow.configure(someInk());
+
+    // A bright passage is a brighter drawing rather than a bigger one, so
+    // the top of the sound lifts how brightly a strand is drawn and
+    // nothing else. There is always some: ink that went out altogether in
+    // a quiet passage would be a scene that blinks.
+    play(flow, silence(), 300, false);
+    const qreal quiet = flow.brightness();
+
+    QVERIFY2(quiet > 0.0, qPrintable(QString::number(quiet)));
+
+    play(flow, playing(0.0, 0.2, 0.2, 1.0), 200);
+
+    QVERIFY2(flow.brightness() > quiet,
+             qPrintable(QString::number(flow.brightness()) + QStringLiteral(" vs ") +
+                        QString::number(quiet)));
+    QVERIFY2(flow.brightness() <= 1.0, qPrintable(QString::number(flow.brightness())));
 }
 
 void TestInkFlow::keepsFlowingWhileTheMusicIsQuiet() {
@@ -190,6 +229,99 @@ void TestInkFlow::onlyEverTravelsForwards() {
     }
 
     QVERIFY2(last > 0.0, qPrintable(QString::number(last)));
+}
+
+void TestInkFlow::holdsTheCoreStillUnlessAskedToWanderIt() {
+    // The bug this was written for: a core that slid about the screen for
+    // no reason anybody could hear, so the eye kept having to find it
+    // again. It holds still now unless somebody asks for otherwise.
+    InkFlow flow;
+
+    InkSettings still;
+    still.coreDrift = 0.0;
+    flow.configure(still);
+
+    const QPointF began = flow.core();
+
+    play(flow, playing(1.0), 4000);
+    QCOMPARE(flow.core(), began);
+
+    play(flow, silence(), 4000, false);
+    QCOMPARE(flow.core(), began);
+}
+
+void TestInkFlow::putsTheCoreWhereItWasPutAndSqueezesItThere() {
+    InkFlow flow;
+
+    InkSettings offCentre;
+    offCentre.coreDrift = 0.0;
+    offCentre.coreX = 0.2;
+    offCentre.coreY = -0.15;
+    flow.configure(offCentre);
+
+    play(flow, playing(0.6), 2000);
+
+    QCOMPARE(flow.core(), QPointF(0.2, -0.15));
+
+    // What the music is allowed to do to it is squeeze it and stretch it,
+    // which happens where it is rather than somewhere else.
+    QVERIFY2(flow.coreStretch() > 0.0, qPrintable(QString::number(flow.coreStretch())));
+    QCOMPARE(flow.core(), QPointF(0.2, -0.15));
+}
+
+void TestInkFlow::runsSlowAndHeldThroughSustainedSoundAndOnThroughStruck() {
+    const auto ran = [](qreal character) {
+        InkFlow flow;
+        flow.configure(someInk());
+
+        RhythmFrame frame = playing(0.0, 0.4, 0.4, 0.4);
+        frame.music.intensity = 0.5;
+        frame.music.character = character;
+
+        play(flow, frame, 2500);
+        return flow.flow();
+    };
+
+    const qreal held = ran(0.0);
+    const qreal struck = ran(1.0);
+
+    QVERIFY2(struck > held * 1.2,
+             qPrintable(QString::number(struck) + QStringLiteral(" vs ") + QString::number(held)));
+
+    // And held sound still moves. Ink that stopped would be a picture of
+    // ink, and that is as true of a pad as of a pause.
+    QVERIFY2(held > 0.0, qPrintable(QString::number(held)));
+}
+
+void TestInkFlow::throwsTheInkFarHarderOnADropThanOnABeat() {
+    InkFlow onABeat;
+    InkFlow onADrop;
+    onABeat.configure(someInk());
+    onADrop.configure(someInk());
+
+    RhythmFrame beat = playing(1.0);
+    RhythmFrame dropped = playing(1.0);
+    dropped.music.drop = 1.0;
+
+    // One frame of each. A drop that took a moment to arrive would be a
+    // drop that arrived after it.
+    onABeat.advance(beat, true, 16);
+    onADrop.advance(dropped, true, 16);
+
+    QVERIFY2(onADrop.burst() > onABeat.burst() * 2.0,
+             qPrintable(QString::number(onADrop.burst()) + QStringLiteral(" vs ") +
+                        QString::number(onABeat.burst())));
+
+    QVERIFY2(onADrop.drop() > 0.9, qPrintable(QString::number(onADrop.drop())));
+
+    // And it lets go far more slowly than the core lets go of a beat,
+    // because a drop is a section arriving and not a bar.
+    play(onABeat, silence(), 900, false);
+    play(onADrop, silence(), 900, false);
+
+    QVERIFY2(onADrop.drop() > onABeat.pulse() * 4.0,
+             qPrintable(QString::number(onADrop.drop()) + QStringLiteral(" vs ") +
+                        QString::number(onABeat.pulse())));
 }
 
 void TestInkFlow::wandersTheCoreWithoutLeavingThePaper() {

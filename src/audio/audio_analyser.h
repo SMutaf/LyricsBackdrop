@@ -1,5 +1,6 @@
 #pragma once
 
+#include "audio/music_state_analyser.h"
 #include "core/i_rhythm_source.h"
 
 #include <QList>
@@ -73,6 +74,12 @@ public:
     void setSettings(const AnalysisSettings& settings);
     [[nodiscard]] AnalysisSettings settings() const;
 
+    // How eager the build-up and the drop are. They are a judgement rather
+    // than a measurement, so they are the one thing about the music state
+    // anybody is offered.
+    void setMusicStateSettings(const MusicStateSettings& settings);
+    [[nodiscard]] MusicStateSettings musicStateSettings() const;
+
     // What the last block came to, for a caller that drives this directly
     // rather than listening.
     [[nodiscard]] core::RhythmFrame frame() const;
@@ -89,6 +96,10 @@ public slots:
 signals:
     void analysed(const lw::core::RhythmFrame& frame);
     void beatDetected(qreal strength);
+
+    // A drop landed. The frame carries it too, held for a breath, so this
+    // is for whoever wants the moment rather than the value.
+    void dropDetected(qreal strength);
 
 private:
     void analyseBlock(const std::vector<float>& block);
@@ -119,6 +130,10 @@ private:
     qint64 m_lastBeatMs = -1;
 
     core::RhythmFrame m_frame;
+
+    // What the music has been doing over the last several seconds, which is
+    // worked out from the same blocks and rides out on the same frame.
+    MusicStateAnalyser m_music;
 };
 
 }  // namespace lw::audio

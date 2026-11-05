@@ -15,6 +15,7 @@
 #include "state/in_process_state_source.h"
 #include "state/lyrics_state_publisher.h"
 #include "style/style_document.h"
+#include "test_track.h"
 #include "view/lyrics_view_model.h"
 #include "view/qml_types.h"
 #include "view/theme_loader.h"
@@ -49,6 +50,21 @@ namespace {
 QTextStream& out() {
     static QTextStream stream(stdout);
     return stream;
+}
+
+// Everything Qt has to say, said where the rest of this says things.
+//
+// This is a windowed program with no window, which on Windows means it has
+// no error stream to speak of either. Without this, a warning from the ink
+// about a pipeline it could not build -- or anything turned on with a
+// logging rule -- goes nowhere at all, and what is left to go on is a black
+// picture.
+void alsoSay(QtMsgType type, const QMessageLogContext& about, const QString& said) {
+    Q_UNUSED(type)
+
+    out() << (about.category != nullptr ? QString::fromUtf8(about.category) : QStringLiteral("qt"))
+          << ": " << said << Qt::endl;
+    out().flush();
 }
 
 // Asks for the frame to be copied back off the card. It is not there when
@@ -96,6 +112,8 @@ void collectInk(QQuickItem* item, QList<QQuickItem*>& found) {
 }  // namespace
 
 int main(int argc, char* argv[]) {
+    qInstallMessageHandler(alsoSay);
+
     QGuiApplication app(argc, argv);
     QCoreApplication::setApplicationName(QStringLiteral("ink-preview"));
 
@@ -150,11 +168,29 @@ int main(int argc, char* argv[]) {
     parser.addOption(quietOption);
     const QCommandLineOption dumpOption(
         QStringLiteral("dump-state"),
-        QStringLiteral("Write the simulation's own state out as a picture at this frame."),
+        QStringLiteral("Write the simulation's own state out as a picture, and the record of "
+                       "where everything has been as a list of numbers, at this frame."),
         QStringLiteral("frame"));
+
+    const QCommandLineOption clickOption(
+        QStringLiteral("click"),
+        QStringLiteral("Beat the pretend drum at this tempo and write a line per frame to "
+                       "timing.csv: when the beat landed, what the engine made of it, and how "
+                       "much ink was on the paper. Reads the picture back every frame, so use "
+                       "a small one."),
+        QStringLiteral("bpm"));
+
+    const QCommandLineOption trackOption(
+        QStringLiteral("track"),
+        QStringLiteral("Play a written-out test track instead of the pretend beat: a held pad, "
+                       "a swell, a drop, a rhythmic passage and then silence. Writes a line a "
+                       "frame to track.csv along with where each section begins, and renders "
+                       "the whole of it."));
 
     parser.addOption(setOption);
     parser.addOption(dumpOption);
+    parser.addOption(clickOption);
+    parser.addOption(trackOption);
     parser.process(app);
 
     const QSize size(parser.value(widthOption).toInt(), parser.value(heightOption).toInt());
@@ -218,7 +254,15 @@ int main(int argc, char* argv[]) {
         bool isNumber = false;
         const double asNumber = value.toDouble(&isNumber);
 
-        const QVariant asked = isNumber ? QVariant(asNumber) : QVariant(value);
+        // A word, a number, or one of the two words that are not words: the
+        // document keeps a type as well as a value, and a switch handed the
+        // string "true" is a switch that refuses it.
+        const bool isYes = value.compare(QStringLiteral("true"), Qt::CaseInsensitive) == 0;
+        const bool isNo = value.compare(QStringLiteral("false"), Qt::CaseInsensitive) == 0;
+
+        const QVariant asked = isNumber          ? QVariant(asNumber)
+                               : (isYes || isNo) ? QVariant(isYes)
+                                                 : QVariant(value);
 
         // Setting a value to what it already is is refused, and is not a
         // failure: it is a sweep that happens to include the theme's own
@@ -234,7 +278,17 @@ int main(int argc, char* argv[]) {
             return 1;
         }
 
-        out() << "set " << layer << "." << key << " = " << value << "\n";
+        // What the document took, not what it was asked for. A value past
+        // the end of a schema's range is clamped without a word said, and
+        // an afternoon of sweeping a number that never moved is what that
+        // costs.
+        const QVariant took = document.resolved(layer).value(key);
+
+        out() << "set " << layer << "." << key << " = " << took.toString();
+        if (took.toString() != asked.toString()) {
+            out() << "  (asked for " << value << "; the schema would not go that far)";
+        }
+        out() << "\n";
     }
 
     lw::state::LyricsStatePublisher publisher;
@@ -243,7 +297,41 @@ int main(int argc, char* argv[]) {
 
     lw::audio::SimulatedRhythmSource rhythm;
     rhythm.setRunning(false);
-    model.setRhythmSource(&rhythm);
+
+    // The written-out track, when one was asked for. It is a source of its
+    // own rather than a mode of the pretend beat, because what it is for is
+    // being played once from the top with its answers known.
+    const bool playingTrack = parser.isSet(trackOption);
+    lw::tools::TestTrack track;
+
+    if (playingTrack) {
+        model.setRhythmSource(&track);
+    } else {
+        model.setRhythmSource(&rhythm);
+    }
+
+    // A click track at a tempo somebody chose, and a note of the exact
+    // frame each click landed on.
+    //
+    // This is the only way to say what the delay between a beat and the ink
+    // answering it actually is. Watching it and counting is not a
+    // measurement, and the question is worth a number: a beat that lands
+    // two frames late is a beat somebody feels.
+    const bool clicking = parser.isSet(clickOption);
+    QList<int> clickedOn;
+    int nowFrame = 0;
+
+    if (clicking) {
+        const qreal bpm = parser.value(clickOption).toDouble();
+        if (bpm > 0.0) {
+            rhythm.setBpm(bpm);
+        }
+
+        QObject::connect(&rhythm,
+                         &lw::core::IRhythmSource::beat,
+                         &rhythm,
+                         [&clickedOn, &nowFrame](qreal) { clickedOn.append(nowFrame); });
+    }
 
     publisher.setPlaybackState(lw::core::PlaybackState::Playing);
     publisher.setLyrics(lw::core::LyricsDocument::synced(
@@ -313,9 +401,15 @@ int main(int argc, char* argv[]) {
     // A step of a sixtieth, pinned, so the run is the same every time and
     // takes as long as it takes rather than as long as it lasts.
     constexpr qreal kStepMs = 1000.0 / 60.0;
-    const int frames = static_cast<int>(seconds * 1000.0 / kStepMs);
 
-    rhythm.setRunning(true);
+    // The test track is as long as it is: playing half of it would be
+    // playing half of its sections.
+    const double runForMs = playingTrack ? lw::tools::TestTrack::lengthMs() : seconds * 1000.0;
+    const int frames = static_cast<int>(runForMs / kStepMs);
+
+    if (!playingTrack) {
+        rhythm.setRunning(true);
+    }
 
     const int dumpAt = parser.isSet(dumpOption) ? parser.value(dumpOption).toInt() : -1;
 
@@ -326,16 +420,81 @@ int main(int argc, char* argv[]) {
 
     QElapsedTimer drawing;
 
+    // What the engine made of each click, and what was on the paper, one
+    // line a frame.
+    QList<QByteArray> timing;
+    if (clicking) {
+        timing.append(QByteArrayLiteral("frame,ms,clicked,beatStrength,burst,pulse,flow,ink,core"));
+    }
+
+    QList<QByteArray> played;
+    if (playingTrack) {
+        played.append(QByteArrayLiteral(
+            "frame,ms,section,intensity,character,buildUp,drop,silent,beatStrength,burst,flow"));
+    }
+
     int written = 0;
     for (int frame = 0; frame < frames; ++frame) {
         const qreal atMs = frame * kStepMs;
+        nowFrame = frame;
 
         if (quietAfter > 0 && atMs >= quietAfter * 1000.0) {
             rhythm.setRunning(false);
         }
 
-        rhythm.advance(static_cast<qint64>(kStepMs));
+        if (playingTrack) {
+            track.advance(kStepMs);
+        } else {
+            rhythm.advance(static_cast<qint64>(kStepMs));
+        }
+
         model.style()->advance(kStepMs);
+
+        if (playingTrack) {
+            // Both sides of it: what the listening made of the track, and
+            // what the ink was told to do about that. A row that disagrees
+            // with the section it is in is the thing being looked for.
+            qreal burst = 0.0;
+            qreal flow = 0.0;
+            qreal intensity = 0.0;
+            qreal character = 0.0;
+            qreal buildUp = 0.0;
+            qreal dropped = 0.0;
+            bool silent = true;
+
+            for (const QVariant& entry : model.style()->elements()) {
+                const QVariantMap element = entry.toMap();
+                if (element.value(QStringLiteral("type")).toString() != QStringLiteral("ink")) {
+                    continue;
+                }
+
+                burst = element.value(QStringLiteral("burst")).toReal();
+                flow = element.value(QStringLiteral("flow")).toReal();
+                intensity = element.value(QStringLiteral("intensity")).toReal();
+                character = element.value(QStringLiteral("character")).toReal();
+                buildUp = element.value(QStringLiteral("buildUp")).toReal();
+                dropped = element.value(QStringLiteral("drop")).toReal();
+                silent = element.value(QStringLiteral("silent")).toBool();
+                break;
+            }
+
+            // The track's own clock, not the loop's count of frames: it has
+            // already been moved on by one step when this is read, and a
+            // row labelled with the moment before the one it describes is
+            // a row that puts the drop in the wrong section.
+            const qreal trackMs = track.elapsedMs();
+
+            played.append(
+                QByteArray::number(frame) + ',' + QByteArray::number(trackMs, 'f', 1) + ',' +
+                lw::tools::nameOfSection(
+                    lw::tools::TestTrack::sectionAtMs(static_cast<int>(trackMs)))
+                    .toUtf8() +
+                ',' + QByteArray::number(intensity, 'f', 5) + ',' +
+                QByteArray::number(character, 'f', 5) + ',' + QByteArray::number(buildUp, 'f', 5) +
+                ',' + QByteArray::number(dropped, 'f', 5) + ',' + (silent ? "1" : "0") + ',' +
+                QByteArray::number(track.frame().beatStrength, 'f', 5) + ',' +
+                QByteArray::number(burst, 'f', 5) + ',' + QByteArray::number(flow, 'f', 5));
+        }
 
         QList<QQuickItem*> inks;
         collectInk(view, inks);
@@ -352,6 +511,7 @@ int main(int argc, char* argv[]) {
 
             if (frame == dumpAt) {
                 item->setProperty("dumpStateTo", where.filePath(QStringLiteral("state.png")));
+                item->setProperty("dumpTrailsTo", where.filePath(QStringLiteral("trails.txt")));
             }
         }
 
@@ -384,7 +544,9 @@ int main(int argc, char* argv[]) {
         control.sync();
         control.render();
 
-        if (frame % every != 0) {
+        const bool keeping = frame % every == 0;
+
+        if (!clicking && !keeping) {
             control.endFrame();
             took.append(drawing.nsecsElapsed() / 1000);
             continue;
@@ -404,6 +566,72 @@ int main(int argc, char* argv[]) {
             return 1;
         }
 
+        if (clicking) {
+            // How much ink is on the paper this frame. The lyrics are on it
+            // too and never move, so they are a constant that comes out in
+            // the wash when a rise is what is being looked for.
+            qint64 lit = 0;
+            qint64 middle = 0;
+            qint64 middleCount = 0;
+
+            // The whole paper, and the third of it the core wanders about
+            // in. A beat makes a handful of new bundles at the core, and
+            // against the hundreds of strands already drawn that is a
+            // rounding error on the whole picture but plain in the middle.
+            const int fromRow = picture.height() / 3;
+            const int toRow = picture.height() - fromRow;
+            const int fromColumn = picture.width() / 3;
+            const int toColumn = picture.width() - fromColumn;
+
+            for (int row = 0; row < picture.height(); ++row) {
+                const auto* line = reinterpret_cast<const QRgb*>(picture.constScanLine(row));
+                const bool down = row >= fromRow && row < toRow;
+
+                for (int column = 0; column < picture.width(); ++column) {
+                    const int grey = qGray(line[column]);
+                    lit += grey;
+
+                    if (down && column >= fromColumn && column < toColumn) {
+                        middle += grey;
+                        ++middleCount;
+                    }
+                }
+            }
+
+            const qreal ink =
+                static_cast<qreal>(lit) / (picture.width() * picture.height() * 255.0);
+            const qreal core =
+                middleCount > 0 ? static_cast<qreal>(middle) / (middleCount * 255.0) : 0.0;
+
+            qreal burst = 0.0;
+            qreal pulse = 0.0;
+            qreal flow = 0.0;
+
+            for (const QVariant& entry : model.style()->elements()) {
+                const QVariantMap element = entry.toMap();
+                if (element.value(QStringLiteral("type")).toString() != QStringLiteral("ink")) {
+                    continue;
+                }
+
+                burst = element.value(QStringLiteral("burst")).toReal();
+                pulse = element.value(QStringLiteral("pulse")).toReal();
+                flow = element.value(QStringLiteral("flow")).toReal();
+                break;
+            }
+
+            timing.append(QByteArray::number(frame) + ',' + QByteArray::number(atMs, 'f', 2) + ',' +
+                          (clickedOn.contains(frame) ? "1" : "0") + ',' +
+                          QByteArray::number(rhythm.beatStrength(), 'f', 5) + ',' +
+                          QByteArray::number(burst, 'f', 5) + ',' +
+                          QByteArray::number(pulse, 'f', 5) + ',' +
+                          QByteArray::number(flow, 'f', 5) + ',' + QByteArray::number(ink, 'f', 7) +
+                          ',' + QByteArray::number(core, 'f', 7));
+        }
+
+        if (!keeping) {
+            continue;
+        }
+
         const QString at =
             where.filePath(QStringLiteral("frame-%1.png").arg(written, 4, 10, QLatin1Char('0')));
 
@@ -416,6 +644,47 @@ int main(int argc, char* argv[]) {
     }
 
     out() << "wrote " << written << " frames to " << where.absolutePath() << "\n";
+
+    if (playingTrack) {
+        QFile file(where.filePath(QStringLiteral("track.csv")));
+        if (file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+            for (const QByteArray& line : played) {
+                file.write(line);
+                file.write("\n");
+            }
+        }
+
+        QFile parts(where.filePath(QStringLiteral("sections.csv")));
+        if (parts.open(QIODevice::WriteOnly | QIODevice::Text)) {
+            parts.write("section,fromMs,toMs\n");
+
+            const QList<lw::tools::Part> all = lw::tools::TestTrack::parts();
+            for (int which = 0; which < all.size(); ++which) {
+                parts.write(lw::tools::nameOfSection(all.at(which).section).toUtf8());
+                parts.write(",");
+                parts.write(QByteArray::number(lw::tools::TestTrack::startOfMs(which)));
+                parts.write(",");
+                parts.write(QByteArray::number(lw::tools::TestTrack::startOfMs(which + 1)));
+                parts.write("\n");
+            }
+        }
+
+        out() << "played " << (lw::tools::TestTrack::lengthMs() / 1000.0) << " s of test track; "
+              << "wrote " << file.fileName() << "\n";
+    }
+
+    if (clicking) {
+        QFile file(where.filePath(QStringLiteral("timing.csv")));
+        if (file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+            for (const QByteArray& line : timing) {
+                file.write(line);
+                file.write("\n");
+            }
+        }
+
+        out() << "clicked " << clickedOn.size() << " times at " << rhythm.bpm() << " bpm; wrote "
+              << file.fileName() << "\n";
+    }
 
     // The first few are the pipelines being built, which is not what a
     // frame costs once it is running.

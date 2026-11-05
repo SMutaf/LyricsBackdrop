@@ -1,5 +1,6 @@
 #pragma once
 
+#include "audio/music_state_analyser.h"
 #include "core/i_rhythm_source.h"
 
 #include <QTimer>
@@ -35,6 +36,8 @@ public:
     [[nodiscard]] bool isRunning() const;
     void setRunning(bool running);
 
+    void setMusicStateSettings(const MusicStateSettings& settings);
+
     // Moves the pretence on by that much. The timer calls this; a test calls
     // it instead, which is what makes a pretend beat something that can be
     // measured rather than waited for.
@@ -51,6 +54,11 @@ private:
     // beat from being announced twice at a slow tempo.
     qint64 m_elapsedMs = 0;
     qint64 m_lastBeat = -1;
+
+    // The pretence goes through the same analyser the real sound does, so
+    // the editor's preview is driven by the thing being shipped rather than
+    // by a second guess at it.
+    MusicStateAnalyser m_music;
 };
 
 }  // namespace lw::audio

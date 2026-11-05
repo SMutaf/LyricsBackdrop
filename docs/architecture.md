@@ -690,25 +690,34 @@ would be a line across the whole screen. The draw shader asks the same
 question the step asked, from the same numbers, and collapses the stroke to
 a point when the answer is yes.
 
-### A strand is a sheet that is never wiped
+### A strand is a line through where a filament has been
 
-The filaments are points. What makes them read as ink is that the sheet
-they are drawn on keeps what was put on it: it is never cleared, only
-washed a little each frame, so a moving point leaves a line of fading marks
-behind it. How little is washed is the only thing that decides how long a
-strand is, which is why it is the setting with the biggest effect on the
-look.
+The first version of this kept the strands on a sheet that was never
+cleared, only washed a little each frame, so a moving point left a line of
+fading marks behind it. It is the obvious way to do it and it cannot be
+made to work. A sheet washed a little every frame keeps a little of
+everything forever, which is a haze, and what survives the wash is a smear
+of where a filament was rather than a line through where it went. Every
+setting that makes the strands longer also makes the haze thicker. There is
+no balance point; there is only a different design.
 
-A wash is the kind of thing that wants to read the sheet and write it
-darker, and reading the target you are writing is the one thing a graphics
-card will not do. So it is a draw instead: a quad of nothing at all, blended
-over the sheet as ordinary transparency, which carries every pixel the same
-fraction of the way towards nothing without reading any of them.
+So nothing survives a frame except a record. Every filament keeps the last
+few dozen places it has been, in a column of its own in a float texture,
+and what is drawn is the polyline through them: one thin quad per piece,
+smoothed across its width, thinning and fading towards the tail. The paper
+is cleared every frame. A strand is as long as its record, and the space
+between strands is empty because nothing was ever put there.
 
-The sheet holds how much ink is at a pixel rather than a colour. What that
-becomes is chosen at the very end, which is what lets the same simulation
-be light strands added to the wallpaper or dark ones laid over it without a
-single change to anything that moves.
+The record is written whole every frame — one row of it new, the rest
+copied — rather than a row at a time into a texture that survives between
+frames. Writing one row means a one-row viewport and an agreement with the
+drawing about which way up the rows go, and that agreement is exactly the
+kind that breaks quietly. Written whole, through the same sampling the
+drawing uses, there is nothing to agree about.
+
+What a strand's colour is gets chosen at the very end, which is what lets
+the same simulation be light strands added to the wallpaper or dark ones
+laid over it without a single change to anything that moves.
 
 Neither draws a panel. The wallpaper is the paper: where there is no ink the
 pass writes nothing at all. Light strands are added by writing no opacity —
@@ -716,6 +725,49 @@ the scene blends premultiplied colour as source plus destination times
 one-less-the-source-alpha, so an alpha of nothing leaves the wallpaper whole
 and adds the strands to it. Dark ones carry their own opacity instead, and
 darken only where they are.
+
+### What the music is doing, as opposed to how loud it is this instant
+
+Everything else measured from the sound answers one question: how much is
+there right now. A level, a beat, a spectrum. None of it can tell a held
+chord from a drum fill, or the quiet before a chorus from the chorus, and
+those are the things that decide what an effect should be *doing* rather
+than how hard it should be twitching. An effect driven by levels alone is an
+effect that twitches in time and never changes its mind.
+
+So there is a second layer of listening, in `audio/music_state_analyser`,
+fed from the same blocks and riding out on the same frame: how loud this is
+for this song, whether it is being held or struck, how far into a swell it
+is, whether that was a drop, and whether anything is playing at all. It is
+a plain class with no clock of its own — one analysis frame and how long
+since the last one — which is what lets a test play a minute of invented
+music through it in a millisecond.
+
+Every threshold in it is a share of a range the song set itself. That is not
+a refinement, it is the whole thing working at all: a fixed level for "loud"
+is a setting that is wrong for most records, so what the analyser keeps is
+the quietest and loudest this song has been lately and everything else is a
+position between the two. The range follows the music quickly in one
+direction and crawls back in the other — but *quickly* and not *at once*,
+which is the part that took three attempts. Snapping the ceiling straight up
+to any new peak sounds reasonable and makes the loudest moment of a song
+exactly as loud as the moment before it, so a floor falling in reads as no
+change at all.
+
+The drop is the hard one, and it is two surges rather than one level. Not a
+jump in loudness, because after a build-up the music is already at the top
+of its own range and cannot rise; and not "is it percussive", because most
+dance music is percussive from the first bar and that says nothing about
+where the drop is. What a drop does is put this instant a long way above the
+seconds behind it, in energy and in drumming at once — and the drumming part
+has to be measured against how much drumming there already was rather than
+against the song's range, or a four-second crescendo in a quiet passage
+looks like the biggest thing that has ever happened.
+
+Only Ink reads it so far. It is on the rhythm frame rather than beside it
+for the same reason everything else is: it was worked out from the same
+sound, and handing it over separately would let a listener read a drop from
+one moment and a level from another.
 
 ### A pause is somewhere to go, not somewhere to stop
 
@@ -763,6 +815,42 @@ have said.
 The lesson worth keeping is the ordinary one. A simulation that only exists
 on the card needs a way to be read off the card, and it needs it before the
 first bug, not after the fourth.
+
+It was needed twice more, and the second time it was the record rather than
+the state. The strands had come out as scribbles with corners in them, and
+three rounds of tuning the speed, the lifetime and the size of the vortices
+changed nothing about that. Written out as numbers, one filament's record
+read: a place, a place four hundred pixels away, the first place again. Two
+filaments interleaved, one row each, every frame. No picture would ever
+have said that, and nothing about the picture suggested it.
+
+### Two bugs that look like a tuning problem
+
+Both of the hard ones this effect has had were a layout, and both of them
+looked like a number that needed turning up.
+
+The first was a uniform block. A new value was added to the shader's block
+in the middle of it, and the arithmetic on the other side was not moved to
+match, so the shader read one number as another: a flag as a slowly rising
+clock, a clock as a beat. Everything still ran and everything still drew,
+and what it drew was wrong in a way that looked like a field that needed
+calming down. A uniform block is two declarations of one layout in two
+languages, and nothing checks that they agree.
+
+The second was which way up a texture is. A fragment's place down a render
+target and a texel's place down a texture do not count the same way on
+every graphics device, so a pass that reads a texture at the place it is
+writing can be reading the mirror image of where it is writing. The state
+was a square of texels, which meant it had rows, which meant it had that
+question — and getting it wrong made the two textures it takes turns in
+disagree about which texel holds which filament, so every other frame a
+filament was somebody else.
+
+The fix was not to answer the question. It was to lay the state out one
+texel tall, so there are no rows and there is nothing to be upside down.
+The record still has rows, because it is a record of moments, but it is
+written whole and read through the same sampling, so its rows never have to
+be matched to anything.
 
 ### A fallback can be a different picture, not a worse one
 
