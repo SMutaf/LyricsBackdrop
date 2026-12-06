@@ -83,7 +83,9 @@ private slots:
     void buildsTheThreeLinesPresetOutOfTheEngine();
     void buildsTheVinylPresetOutOfTheEngine();
     void buildsTheHaloPresetOutOfTheEngine();
+    void buildsTheInkPresetOutOfTheEngine_data();
     void buildsTheInkPresetOutOfTheEngine();
+    void buildsTheConcertPresetOutOfTheEngine();
     void marksThePresetsAsNotTheUsersOwn();
     void putsThePresetsBeforeTheUsersOwn();
 
@@ -267,11 +269,31 @@ void TestThemeLibrary::buildsTheHaloPresetOutOfTheEngine() {
     QVERIFY(!theme.document.movesWithPlayback());
 }
 
+void TestThemeLibrary::buildsTheInkPresetOutOfTheEngine_data() {
+    QTest::addColumn<QString>("name");
+    QTest::addColumn<QString>("look");
+    QTest::addColumn<QString>("paper");
+    QTest::addColumn<bool>("lightInk");
+
+    // A drop of ink that takes its colour from the wallpaper under it, and
+    // the older filaments, light strands added to the wallpaper. Both keep
+    // a light colour and light words for where there is nothing to read.
+    QTest::newRow("ink") << QStringLiteral("Ink") << QStringLiteral("drop")
+                         << QStringLiteral("auto") << true;
+    QTest::newRow("filaments") << QStringLiteral("Filaments") << QStringLiteral("filaments")
+                               << QStringLiteral("light") << true;
+}
+
 void TestThemeLibrary::buildsTheInkPresetOutOfTheEngine() {
+    QFETCH(QString, name);
+    QFETCH(QString, look);
+    QFETCH(QString, paper);
+    QFETCH(bool, lightInk);
+
     const Isolated world;
 
-    const ThemeLibrary::Theme theme = firstNamed(world.library.themes(), QStringLiteral("Ink"));
-    QVERIFY2(!theme.name.isEmpty(), "the Ink preset is not installed");
+    const ThemeLibrary::Theme theme = firstNamed(world.library.themes(), name);
+    QVERIFY2(!theme.name.isEmpty(), qPrintable(name + QStringLiteral(" is not installed")));
 
     const QString inkType = QString::fromUtf8(lw::style::kInkType);
     int sheets = 0;
@@ -303,13 +325,12 @@ void TestThemeLibrary::buildsTheInkPresetOutOfTheEngine() {
         // and the haze it replaced.
         QCOMPARE(theme.document.value(layer.id, QStringLiteral("depth")).toReal(), 0.0);
 
-        // Light strands added to the wallpaper, which is what the theme
-        // does by default, and no panel behind them.
-        QCOMPARE(theme.document.value(layer.id, QStringLiteral("paperMode")).toString(),
-                 QStringLiteral("light"));
+        QCOMPARE(theme.document.value(layer.id, QStringLiteral("look")).toString(), look);
+        QCOMPARE(theme.document.value(layer.id, QStringLiteral("paperMode")).toString(), paper);
 
+        // Light ink, for a dark ground or for adding to the wallpaper.
         const QColor ink(theme.document.value(layer.id, QStringLiteral("color")).toString());
-        QVERIFY2(ink.lightness() > 180, qPrintable(ink.name()));
+        QVERIFY2(lightInk ? ink.lightness() > 180 : ink.lightness() < 60, qPrintable(ink.name()));
 
         // Ink in the line, but not a solid one. A strand is drawn once, at
         // a pixel wide, so most of what it lays down is edge: the number
@@ -325,8 +346,8 @@ void TestThemeLibrary::buildsTheInkPresetOutOfTheEngine() {
 
     QCOMPARE(sheets, 1);
 
-    // The words are light too, because they are over the same wallpaper
-    // the strands are. Read as the document resolves them rather than as
+    // The words are the same way round as the ink, because they are over
+    // the same ground the strands are. Read as the document resolves them rather than as
     // it stores them: a colour left at its default is not stored at all,
     // and a key that does not exist reads as black, which would make this
     // pass for the wrong reason.
@@ -334,10 +355,71 @@ void TestThemeLibrary::buildsTheInkPresetOutOfTheEngine() {
     QVERIFY2(words.contains(QStringLiteral("activeColor")), "the lyrics have no active colour");
 
     const QColor lit(words.value(QStringLiteral("activeColor")).toString());
-    QVERIFY2(lit.isValid() && lit.lightness() > 180, qPrintable(lit.name()));
+    QVERIFY2(lit.isValid() && (lightInk ? lit.lightness() > 180 : lit.lightness() < 60),
+             qPrintable(lit.name()));
 
     // It follows the sound rather than the playing, which is also what
     // makes a card of it move: the editor hands its cards a pretend beat.
+    QVERIFY(theme.document.followsTheMusic());
+    QVERIFY(!theme.document.movesWithPlayback());
+}
+
+void TestThemeLibrary::buildsTheConcertPresetOutOfTheEngine() {
+    const Isolated world;
+
+    const ThemeLibrary::Theme theme =
+        firstNamed(world.library.themes(), QStringLiteral("Concert"));
+    QVERIFY2(!theme.name.isEmpty(), "the Concert preset is not installed");
+
+    const QString lightsType = QString::fromUtf8(lw::style::kLightsType);
+    int rigs = 0;
+    bool behindTheWords = false;
+
+    for (const lw::style::StyleLayer& layer : theme.document.layers()) {
+        if (layer.id == kLyrics) {
+            break;
+        }
+
+        if (layer.type != lightsType) {
+            continue;
+        }
+
+        ++rigs;
+        behindTheWords = true;
+        QVERIFY2(lw::style::styleSchema().layer(layer.type) != nullptr, qPrintable(layer.type));
+
+        // A handful of heads, narrow enough to be beams rather than a wash.
+        const int heads = theme.document.value(layer.id, QStringLiteral("beams")).toInt();
+        QVERIFY2(heads >= 2 && heads <= 6, qPrintable(QString::number(heads)));
+
+        const qreal wide = theme.document.value(layer.id, QStringLiteral("beamWidth")).toReal();
+        QVERIFY2(wide > 0.0 && wide < 0.12, qPrintable(QString::number(wide)));
+
+        // Seen through smoke, which is what makes them beams at all.
+        QVERIFY(theme.document.value(layer.id, QStringLiteral("haze")).toReal() > 0.2);
+
+        // Kept a desktop: modest under its cap, and the flashes gentle.
+        const qreal cap = theme.document.value(layer.id, QStringLiteral("brightnessCap")).toReal();
+        QVERIFY2(cap > 0.1 && cap <= 0.7, qPrintable(QString::number(cap)));
+
+        const qreal flash = theme.document.value(layer.id, QStringLiteral("flashStrength")).toReal();
+        QVERIFY2(flash <= 0.6, qPrintable(QString::number(flash)));
+
+        // And coloured by the song rather than by a choice made for it.
+        QCOMPARE(theme.document.value(layer.id, QStringLiteral("palette")).toString(),
+                 QStringLiteral("auto"));
+        QVERIFY(theme.document.value(layer.id, QStringLiteral("followSpot")).toBool());
+    }
+
+    QCOMPARE(rigs, 1);
+    QVERIFY2(behindTheWords, "the lights are in front of the words");
+
+    // Dark round the words, which is a stage between sets.
+    const QColor dim(theme.document.resolved(QStringLiteral("background"))
+                         .value(QStringLiteral("dimColor"))
+                         .toString());
+    QVERIFY2(dim.lightness() < 40, qPrintable(dim.name()));
+
     QVERIFY(theme.document.followsTheMusic());
     QVERIFY(!theme.document.movesWithPlayback());
 }

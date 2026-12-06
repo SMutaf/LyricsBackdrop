@@ -22,6 +22,10 @@ lw_add_module(style
         particle_ring.cpp
         ink_flow.h
         ink_flow.cpp
+        concert_lights.h
+        concert_lights.cpp
+        pixel_heart.h
+        pixel_heart.cpp
         scene_element_model.h
         scene_element_model.cpp
         reaction.h

@@ -1,0 +1,51 @@
+{
+    "schemaVersion": 1,
+    "name": "Pixel Heart",
+    "layers": [
+        {
+            "id": "background",
+            "type": "background",
+            "enabled": true,
+            "properties": {
+                "dimColor": "#000000",
+                "dimOpacity": 0.35,
+                "dimPadPx": 48,
+                "dimFeather": 0.35
+            }
+        },
+        {
+            "id": "heart",
+            "type": "pixelHeart",
+            "enabled": true,
+            "name": "Heart",
+            "properties": {
+                "x": 0.5,
+                "y": 0.42,
+                "size": 0.3,
+                "cells": 19,
+                "kick": 0.6,
+                "sparks": 0.6,
+                "glow": 0.35,
+                "color": "#ffffff",
+                "opacity": 1.0
+            }
+        },
+        {
+            "id": "lyrics",
+            "type": "lyrics",
+            "enabled": true,
+            "properties": {
+                "anchor": "bottom",
+                "offsetY": -0.06,
+                "fontSizePx": 32,
+                "linesAbove": 1,
+                "linesBelow": 1,
+                "widthFraction": 0.56,
+                "textAlignment": "center",
+                "textEffect": "shadow",
+                "lyricStyle": "fade",
+                "showTrackLine": true
+            }
+        }
+    ]
+}

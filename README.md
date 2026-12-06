@@ -317,9 +317,17 @@ turns of it open out into long wavy strands, and the ink drifts gently home.
 Through a swell the core draws in and brightens and the flow gathers speed
 with it. On a drop — a sudden rise in both loudness and drumming, after
 something quieter or building — the core flares and bundles shoot right
-across the screen within a frame, and then start curling back. Through an
-ordinary rhythmic passage it is small bursts on the beats, and through
-silence a small cluster breathing at the core.
+across the screen within a frame, and then start curling back. A big enough drop also lights a few of
+the filaments already out on the paper, and they throw bundles of their own
+from where they are for a second. Through an ordinary rhythmic passage it is
+small bursts on the beats; and when the music pauses or stops, the ink is
+drawn in over four seconds into a small cluster that goes on breathing for a
+moment before the drawing stops — press play again and it bursts apart.
+
+How loud the player is set does not change any of this. What a machine
+captures is post-volume, so the level is tracked and taken out before
+anything is measured, slowly enough that the song's own quiet and loud parts
+survive.
 
 When the music stops the ink does not freeze in mid-air. It is drawn back
 towards the core over a couple of seconds, condenses into a soft cluster
@@ -343,8 +351,9 @@ Under **Advanced** are the numbers the flow is actually made of — filament
 life, flow speed, how long a strand is, how wide its line is, how much its
 tail tapers, how quickly a strand dims with distance from the core, how
 many bundles are in use, how tightly a bundle holds together, and the size
-of the curling. Two more say how eager the listening is about swells and
-drops. There is also a beat meter that draws the beats it heard, the three
+of the curling, and whether a drop sets off a few smaller bursts from where
+the ink already is. Two more say how eager the listening is about swells
+and drops. There is also a beat meter that draws the beats it heard, the three
 band levels and what it makes of the music over seconds, off unless you
 want to see why something feels late. They all have good defaults and most people will
 never open this, but what a flow looks like is the balance between them,

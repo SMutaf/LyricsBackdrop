@@ -66,9 +66,23 @@ lw_add_test(tst_particle_ring
     LIBS lw::core lw::style
 )
 
+# A concert rig, as the numbers it hands the shader, and above all the
+# safety rules on the blinder that no setting and no music reaches past.
+lw_add_test(tst_concert_lights
+    SOURCES tst_concert_lights.cpp
+    LIBS lw::core lw::style
+)
+
 # A row of bars that measures each band against its own recent loudest, so
 # that the treble end moves as much as the bass end.
 lw_add_test(tst_spectrum_bars
     SOURCES tst_spectrum_bars.cpp
+    LIBS lw::core lw::style
+)
+
+# A heart in pixels: that it is a heart, that a beat shakes it and it comes
+# home, and that however much flies off it, most of it is always there.
+lw_add_test(tst_pixel_heart
+    SOURCES tst_pixel_heart.cpp
     LIBS lw::core lw::style
 )

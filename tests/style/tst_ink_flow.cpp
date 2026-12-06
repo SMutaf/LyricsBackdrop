@@ -61,6 +61,7 @@ private slots:
     void countsOutTheThreeQualities();
     void readsAQualityBackFromItsName();
     void readsThePaperBackFromItsName();
+    void readsTheShapeBackFromItsName();
     void throwsTheInkOnABeat();
     void landsAThrowAtOnceAndDispersesItSlowly();
     void litsTheStrandsWithTheTopOfTheSound();
@@ -73,6 +74,8 @@ private slots:
     void wandersTheCoreWithoutLeavingThePaper();
     void runsSlowAndHeldThroughSustainedSoundAndOnThroughStruck();
     void throwsTheInkFarHarderOnADropThanOnABeat();
+    void lightsAFewSecondaryBurstsOnADropAndNotOnEveryOne();
+    void turnsTheSecondaryBurstsOffWhenAskedTo();
     void gathersItselfInWhenTheMusicStops();
     void goesOnBreathingWhileItIsGathered();
     void burstsApartAgainWhenSomethingPlays();
@@ -102,6 +105,15 @@ void TestInkFlow::readsThePaperBackFromItsName() {
     }
 
     QCOMPARE(lw::style::inkPaperFromName(QStringLiteral("parchment")), InkPaper::Light);
+}
+
+void TestInkFlow::readsTheShapeBackFromItsName() {
+    for (const lw::style::InkShape shape : {lw::style::InkShape::Dot, lw::style::InkShape::Heart}) {
+        QCOMPARE(lw::style::inkShapeFromName(lw::style::nameOfInkShape(shape)), shape);
+    }
+
+    // A name this does not know is a dot, the plainer of the two.
+    QCOMPARE(lw::style::inkShapeFromName(QStringLiteral("star")), lw::style::InkShape::Dot);
 }
 
 void TestInkFlow::throwsTheInkOnABeat() {
@@ -324,6 +336,73 @@ void TestInkFlow::throwsTheInkFarHarderOnADropThanOnABeat() {
                         QString::number(onABeat.pulse())));
 }
 
+void TestInkFlow::lightsAFewSecondaryBurstsOnADropAndNotOnEveryOne() {
+    InkFlow flow;
+
+    InkSettings settings = someInk();
+    settings.secondary = true;
+    settings.secondaryStrength = 1.0;
+    settings.secondaryFrom = 0.45;
+    flow.configure(settings);
+
+    play(flow, playing(0.3), 1000);
+    QCOMPARE(flow.secondary(), 0.0);
+
+    // A drop too small for one lights nothing.
+    RhythmFrame small = playing(1.0);
+    small.music.drop = 0.3;
+    flow.advance(small, true, 16);
+    QCOMPARE(flow.secondary(), 0.0);
+
+    // One big enough lights them at once.
+    RhythmFrame big = playing(1.0);
+    big.music.drop = 0.8;
+    flow.advance(big, true, 16);
+
+    QCOMPARE(flow.secondary(), 1.0);
+    const qreal first = flow.secondaryEpoch();
+
+    // And the next frame of the same drop does not light another: without
+    // a wait between them a drop held for a moment would leave the screen
+    // full of them.
+    flow.advance(big, true, 16);
+    QVERIFY2(flow.secondary() < 1.0, qPrintable(QString::number(flow.secondary())));
+    QCOMPARE(flow.secondaryEpoch(), first);
+
+    // They are all but gone within about a second, and gone altogether
+    // shortly after: a burst that never quite finishes is one the next
+    // drop has to wait behind.
+    play(flow, silence(), 1200, false);
+    QVERIFY2(flow.secondary() < 0.05, qPrintable(QString::number(flow.secondary())));
+
+    play(flow, silence(), 1200, false);
+    QCOMPARE(flow.secondary(), 0.0);
+
+    // A later drop lights a different handful, which is what the number
+    // is for: the same one twice would be the same filaments twice.
+    play(flow, playing(0.3), 600);
+    flow.advance(big, true, 16);
+
+    QCOMPARE(flow.secondary(), 1.0);
+    QVERIFY(flow.secondaryEpoch() != first);
+}
+
+void TestInkFlow::turnsTheSecondaryBurstsOffWhenAskedTo() {
+    InkFlow flow;
+
+    InkSettings settings = someInk();
+    settings.secondary = false;
+    flow.configure(settings);
+
+    RhythmFrame big = playing(1.0);
+    big.music.drop = 1.0;
+
+    play(flow, playing(0.3), 1000);
+    flow.advance(big, true, 16);
+
+    QCOMPARE(flow.secondary(), 0.0);
+}
+
 void TestInkFlow::wandersTheCoreWithoutLeavingThePaper() {
     InkFlow flow;
     flow.configure(someInk());
@@ -378,9 +457,12 @@ void TestInkFlow::goesOnBreathingWhileItIsGathered() {
 
     QCOMPARE(flow.settle(), 1.0);
 
-    // Gathered is not stopped. It goes on breathing there for a moment,
-    // and only then is there nothing left worth drawing.
-    QVERIFY(!flow.isAtRest());
+    // Gathered is not stopped. It is a dot that goes on breathing for as
+    // long as nothing plays -- a minute on, it is still breathing, and
+    // still something whoever draws it has to keep drawing.
+    play(flow, silence(), 60000, false);
+    QCOMPARE(flow.settle(), 1.0);
+    QVERIFY2(!flow.isAtRest(), "the gathered ink stopped breathing");
 
     qreal lowest = 1.0;
     qreal highest = 0.0;
@@ -409,9 +491,8 @@ void TestInkFlow::burstsApartAgainWhenSomethingPlays() {
     InkFlow flow;
     flow.configure(someInk());
 
-    play(flow, silence(), InkFlow::kGatherMs + InkFlow::kBreatheMs, false);
+    play(flow, silence(), InkFlow::kGatherMs + 1000, false);
     QCOMPARE(flow.settle(), 1.0);
-    QVERIFY(flow.isAtRest());
 
     // A song starting should look like the cluster bursting, not like it
     // slowly changing its mind, so it comes apart faster than it gathered.
@@ -429,20 +510,21 @@ void TestInkFlow::settlesWhenTheMusicStops() {
     QVERIFY(!flow.isAtRest());
 
     // Nothing is listening any more, so nothing is held however loud the
-    // last frame was. Drawing may stop only once the ink has gathered in
-    // and breathed there for a moment.
-    play(flow, playing(1.0), InkFlow::kGatherMs + InkFlow::kBreatheMs - 200, false);
-    QVERIFY2(!flow.isAtRest(), "it stopped before the ink had gathered itself in");
+    // last frame was: everything it was fed lets go, and the ink gathers
+    // into the dot instead.
+    play(flow, playing(1.0), InkFlow::kGatherMs + 4000, false);
 
-    play(flow, playing(1.0), 4000, false);
-
-    QVERIFY2(flow.isAtRest(), qPrintable(QString::number(flow.burst())));
+    QCOMPARE(flow.settle(), 1.0);
     QCOMPARE(flow.burst(), 0.0);
     QCOMPARE(flow.detail(), 0.0);
 
+    // But it is never at rest. A stopped song leaves a dot breathing at
+    // the core, not a picture of one.
+    QVERIFY(!flow.isAtRest());
+
     // The curl keeps its floor rather than going to nothing. That floor is
-    // what a quiet passage drifts on, and with nothing playing at all the
-    // scene has stopped being drawn anyway, so nobody sees it.
+    // what a quiet passage drifts on; with the ink gathered, the dot is
+    // what is drawn and the flow under it is set aside.
     QVERIFY2(flow.turbulence() > 0.0, qPrintable(QString::number(flow.turbulence())));
     QVERIFY2(flow.turbulence() < 0.4, qPrintable(QString::number(flow.turbulence())));
 }

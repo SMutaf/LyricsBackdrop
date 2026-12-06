@@ -32,6 +32,7 @@
 #include <QList>
 #include <QQmlComponent>
 #include <QQmlEngine>
+#include <QQmlProperty>
 #include <QQuickItem>
 #include <QQuickRenderControl>
 #include <QQuickRenderTarget>
@@ -180,6 +181,14 @@ int main(int argc, char* argv[]) {
                        "a small one."),
         QStringLiteral("bpm"));
 
+    const QCommandLineOption volumeOption(
+        QStringLiteral("volume"),
+        QStringLiteral("How far the player's volume slider is up, in per cent, for the test "
+                       "track. What is captured from a machine is post-volume, so this is "
+                       "what the gain stage has to undo."),
+        QStringLiteral("percent"),
+        QStringLiteral("100"));
+
     const QCommandLineOption trackOption(
         QStringLiteral("track"),
         QStringLiteral("Play a written-out test track instead of the pretend beat: a held pad, "
@@ -187,10 +196,20 @@ int main(int argc, char* argv[]) {
                        "frame to track.csv along with where each section begins, and renders "
                        "the whole of it."));
 
+    // A picture to draw under the scene, for looking at ink that takes its
+    // colour from the wallpaper. Without one there is no wallpaper, which
+    // is a dark ground.
+    const QCommandLineOption wallpaperOption(
+        QStringLiteral("wallpaper"),
+        QStringLiteral("Draw this picture as the wallpaper under the scene."),
+        QStringLiteral("file"));
+
+    parser.addOption(wallpaperOption);
     parser.addOption(setOption);
     parser.addOption(dumpOption);
     parser.addOption(clickOption);
     parser.addOption(trackOption);
+    parser.addOption(volumeOption);
     parser.process(app);
 
     const QSize size(parser.value(widthOption).toInt(), parser.value(heightOption).toInt());
@@ -295,6 +314,10 @@ int main(int argc, char* argv[]) {
     lw::state::InProcessStateSource source(publisher);
     lw::view::LyricsViewModel model(source);
 
+    if (parser.isSet(wallpaperOption)) {
+        model.setWallpaperUrl(QUrl::fromLocalFile(parser.value(wallpaperOption)));
+    }
+
     lw::audio::SimulatedRhythmSource rhythm;
     rhythm.setRunning(false);
 
@@ -305,6 +328,7 @@ int main(int argc, char* argv[]) {
     lw::tools::TestTrack track;
 
     if (playingTrack) {
+        track.setVolume(parser.value(volumeOption).toDouble() / 100.0);
         model.setRhythmSource(&track);
     } else {
         model.setRhythmSource(&rhythm);
@@ -394,6 +418,23 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    // The scene keeps a clock of its own, one tick per frame the screen
+    // draws. Here the step is pinned instead, so that the same ten seconds
+    // of ink come out the same twice over -- and two clocks on one scene
+    // move it on twice, which made every run here drift against its own
+    // frame count by about a third.
+    if (QObject* clock = view->findChild<QObject*>(QStringLiteral("sceneClock"))) {
+        // Written through QQmlProperty rather than set on the object,
+        // because the property has a binding behind it and only this takes
+        // the binding away. Setting it plainly leaves the binding to work
+        // it out again on the next change, and the clock comes back on.
+        QQmlProperty(clock, QStringLiteral("running")).write(false);
+    } else {
+        out() << "the scene clock could not be found; timings here will not be the "
+                 "scene's own"
+              << Qt::endl;
+    }
+
     view->setParentItem(window->contentItem());
     view->setWidth(size.width());
     view->setHeight(size.height());
@@ -430,8 +471,21 @@ int main(int argc, char* argv[]) {
     QList<QByteArray> played;
     if (playingTrack) {
         played.append(QByteArrayLiteral(
-            "frame,ms,section,intensity,character,buildUp,drop,silent,beatStrength,burst,flow"));
+            "frame,ms,section,intensity,character,buildUp,drop,silent,beatStrength,burst,flow,"
+            "bass,mid,treble,gain,secondary"));
     }
+
+    // Said once, before anything is drawn: this loop is the scene's clock.
+    //
+    // Until a scene is told that, it runs a timer of its own, and a timer
+    // that is still running when the scene is also being stepped by hand
+    // moves it on about half as much again -- which is a settle that looks
+    // two thirds the length it is, and a measurement of it that is wrong
+    // in the same direction every time.
+    model.style()->advance(0.0);
+
+    // The frame the scene stopped moving on, if it did.
+    int stoppedAt = -1;
 
     int written = 0;
     for (int frame = 0; frame < frames; ++frame) {
@@ -448,7 +502,20 @@ int main(int argc, char* argv[]) {
             rhythm.advance(static_cast<qint64>(kStepMs));
         }
 
-        model.style()->advance(kStepMs);
+        // Only while the scene says it is moving, which is exactly what
+        // the view does. It matters: the thing most worth watching here is
+        // what happens after the music stops, and a loop that advanced
+        // regardless would show a settle the real scene never runs.
+        const bool moving = model.style()->isMoving();
+        if (moving) {
+            model.style()->advance(kStepMs);
+        }
+
+        if (!moving && stoppedAt < 0 && frame > 0) {
+            stoppedAt = frame;
+            out() << "the scene stopped moving at " << (atMs / 1000.0) << " s" << Qt::endl;
+            out().flush();
+        }
 
         if (playingTrack) {
             // Both sides of it: what the listening made of the track, and
@@ -461,6 +528,7 @@ int main(int argc, char* argv[]) {
             qreal buildUp = 0.0;
             qreal dropped = 0.0;
             bool silent = true;
+            qreal secondary = 0.0;
 
             for (const QVariant& entry : model.style()->elements()) {
                 const QVariantMap element = entry.toMap();
@@ -475,6 +543,7 @@ int main(int argc, char* argv[]) {
                 buildUp = element.value(QStringLiteral("buildUp")).toReal();
                 dropped = element.value(QStringLiteral("drop")).toReal();
                 silent = element.value(QStringLiteral("silent")).toBool();
+                secondary = element.value(QStringLiteral("secondary")).toReal();
                 break;
             }
 
@@ -493,7 +562,12 @@ int main(int argc, char* argv[]) {
                 QByteArray::number(character, 'f', 5) + ',' + QByteArray::number(buildUp, 'f', 5) +
                 ',' + QByteArray::number(dropped, 'f', 5) + ',' + (silent ? "1" : "0") + ',' +
                 QByteArray::number(track.frame().beatStrength, 'f', 5) + ',' +
-                QByteArray::number(burst, 'f', 5) + ',' + QByteArray::number(flow, 'f', 5));
+                QByteArray::number(burst, 'f', 5) + ',' + QByteArray::number(flow, 'f', 5) + ',' +
+                QByteArray::number(track.frame().bass, 'f', 5) + ',' +
+                QByteArray::number(track.frame().mid, 'f', 5) + ',' +
+                QByteArray::number(track.frame().treble, 'f', 5) + ',' +
+                QByteArray::number(track.gain(), 'f', 4) + ',' +
+                QByteArray::number(secondary, 'f', 4));
         }
 
         QList<QQuickItem*> inks;
@@ -669,7 +743,8 @@ int main(int argc, char* argv[]) {
             }
         }
 
-        out() << "played " << (lw::tools::TestTrack::lengthMs() / 1000.0) << " s of test track; "
+        out() << "played " << (lw::tools::TestTrack::lengthMs() / 1000.0) << " s of test track at "
+              << (track.volume() * 100.0) << "% volume; "
               << "wrote " << file.fileName() << "\n";
     }
 

@@ -209,6 +209,14 @@ Item {
     // desktop is set to a plain colour rather than a picture. Transparent
     // until a wallpaper host says otherwise, which is right for the window
     // the view is developed in.
+    //
+    // The two together are the ground, which ink that takes its colour from
+    // what is under it reads.
+    Item {
+        id: ground
+
+        anchors.fill: parent
+
     Rectangle {
         anchors.fill: parent
         color: root.lyrics.desktopColor
@@ -233,6 +241,7 @@ Item {
         // whatever size the file happens to be.
         sourceSize.width: width
         sourceSize.height: height
+    }
     }
 
     // The album art again, blurred past recognition and darkened, over the
@@ -300,6 +309,12 @@ Item {
     // than that; moving the scene on here is what keeps the one from
     // stepping the other.
     FrameAnimation {
+        // Named so that something driving this scene on its own clock can
+        // find it and switch it off. The offscreen preview does exactly
+        // that: it pins the step so two runs come out the same, and a
+        // second clock running beside it moves the scene on twice.
+        objectName: "sceneClock"
+
         running: root.animationsEnabled && root.style.moving === true
         onTriggered: root.style.advance(frameTime * 1000)
     }
@@ -312,7 +327,9 @@ Item {
         artwork: root.lyrics.artworkUrl
         accent: root.lyrics.accentColor
         wallpaperColor: root.lyrics.wallpaperColor
+        ground: ground
         floorY: root.floorY
+        wordsBox: Qt.rect(root.boxX, root.boxY, root.boxWidth, root.boxHeight)
         behindTheWords: true
     }
 
@@ -396,7 +413,9 @@ Item {
         artwork: root.lyrics.artworkUrl
         accent: root.lyrics.accentColor
         wallpaperColor: root.lyrics.wallpaperColor
+        ground: ground
         floorY: root.floorY
+        wordsBox: Qt.rect(root.boxX, root.boxY, root.boxWidth, root.boxHeight)
         behindTheWords: false
     }
 

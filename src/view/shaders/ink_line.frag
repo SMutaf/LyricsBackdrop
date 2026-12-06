@@ -58,6 +58,14 @@ layout(std140, binding = 0) uniform buf {
 
     // How hard the beat just heard is lighting the core.
     float pulse;
+
+    // Whether this is the drawing onto the sheet the veils are kept on
+    // rather than onto the screen, and whether the ink is a drop at all.
+    float sheet;
+    float look;
+
+    // How tall one pixel is, as a share of the paper.
+    float pixel;
 };
 
 void main() {
@@ -71,6 +79,13 @@ void main() {
     float alpha = lit * v_weight;
     if (alpha <= 0.0) {
         discard;
+    }
+
+    // Onto the sheet, it is only how much ink: the colour is put on when
+    // the sheet is laid on the paper.
+    if (sheet > 0.5) {
+        fragColor = vec4(alpha);
+        return;
     }
 
     vec3 colour = (gradient > 0.5) ? mix(ink.rgb, inkTo.rgb, v_place) : ink.rgb;

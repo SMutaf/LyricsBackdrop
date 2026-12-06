@@ -51,6 +51,19 @@ public:
     }
 };
 
+// What one ink layer in the scene is saying this frame.
+[[nodiscard]] qreal inkValue(const StyleModel& model, const QString& key) {
+    for (const QVariant& entry : model.elements()) {
+        const QVariantMap element = entry.toMap();
+        if (element.value(QStringLiteral("type")).toString() ==
+            QString::fromUtf8(lw::style::kInkType)) {
+            return element.value(key).toReal();
+        }
+    }
+
+    return 0.0;
+}
+
 [[nodiscard]] QJsonObject jsonFrom(const QByteArray& text) {
     return QJsonDocument::fromJson(text).object();
 }
@@ -69,6 +82,8 @@ private slots:
     void saysWhichSideOfTheWordsEachElementIsOn();
     void wavesAPathAsTheSceneGoesOn();
     void standsStillWithNothingBoundToTheMusic();
+    void keepsDrawingUntilTheInkHasDrawnItselfIn();
+    void burstsTheInkApartAgainWhenTheMusicComesBack();
     void followsTheMusicWithStringsInTheSceneAndNoReactions();
     void saysWhatEachStringIsDoing();
     void keepsTheSameRowsWhileOnlyTheNumbersChange();
@@ -168,6 +183,83 @@ void TestStyleModel::followsTheMusicWithStringsInTheSceneAndNoReactions() {
 
     QVERIFY2(!model.isMoving(), "the scene never settled");
     QVERIFY(model.areStringsAtRest());
+}
+
+void TestStyleModel::keepsDrawingUntilTheInkHasDrawnItselfIn() {
+    StyleDocument scene = StyleDocument::defaults();
+    QVERIFY(!scene.addElement(QString::fromUtf8(lw::style::kInkType)).isEmpty());
+
+    StyleModel model;
+    model.setDocument(scene);
+
+    Speakers speakers;
+    model.setRhythmSource(&speakers);
+    speakers.play(0.6, 0.5, 0.4);
+
+    QVERIFY(model.isMoving());
+
+    // Let it run for a moment so there is ink out on the paper to draw in.
+    for (int frame = 0; frame < 120; ++frame) {
+        model.advance(16);
+    }
+
+    speakers.stop();
+    model.advance(16);
+
+    // The bug this was written for: every other engine was asked whether
+    // it had finished letting go and the ink was not, so the scene stopped
+    // drawing the instant the song paused and left the filaments frozen in
+    // mid-air, visibly on their way somewhere. The settle it had been
+    // given never once ran.
+    QVERIFY2(model.isMoving(), "the scene stopped the moment the music did");
+    QVERIFY(!model.isInkAtRest());
+
+    // And once it has drawn itself in, it goes on being drawn: what a
+    // paused song leaves is a dot breathing at the core, and a dot that
+    // stopped breathing would be the same freeze a few seconds later.
+    for (int frame = 0; frame < 2000; ++frame) {
+        model.advance(16);
+    }
+
+    QVERIFY2(model.isMoving(), "the gathered ink stopped breathing");
+    QVERIFY(!model.isInkAtRest());
+}
+
+void TestStyleModel::burstsTheInkApartAgainWhenTheMusicComesBack() {
+    StyleDocument scene = StyleDocument::defaults();
+    QVERIFY(!scene.addElement(QString::fromUtf8(lw::style::kInkType)).isEmpty());
+
+    StyleModel model;
+    model.setDocument(scene);
+
+    Speakers speakers;
+    model.setRhythmSource(&speakers);
+    speakers.play(0.6, 0.5, 0.4);
+
+    for (int frame = 0; frame < 120; ++frame) {
+        model.advance(16);
+    }
+
+    // Paused, and most of the way gathered.
+    speakers.stop();
+    for (int frame = 0; frame < 150; ++frame) {
+        model.advance(16);
+    }
+
+    const qreal gathered = inkValue(model, QStringLiteral("settle"));
+    QVERIFY2(gathered > 0.5, qPrintable(QString::number(gathered)));
+
+    // And playing again. The cluster comes apart quickly rather than
+    // slowly changing its mind.
+    speakers.play(0.6, 0.5, 0.4);
+    for (int frame = 0; frame < 40; ++frame) {
+        model.advance(16);
+    }
+
+    const qreal apart = inkValue(model, QStringLiteral("settle"));
+    QVERIFY2(
+        apart < gathered * 0.5,
+        qPrintable(QString::number(apart) + QStringLiteral(" from ") + QString::number(gathered)));
 }
 
 void TestStyleModel::saysWhatEachStringIsDoing() {

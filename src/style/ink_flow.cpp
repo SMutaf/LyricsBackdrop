@@ -86,6 +86,10 @@ QString nameOfInkPaper(InkPaper paper) {
     switch (paper) {
     case InkPaper::Dark:
         return QStringLiteral("dark");
+    case InkPaper::Paper:
+        return QStringLiteral("paper");
+    case InkPaper::Wallpaper:
+        return QStringLiteral("auto");
     case InkPaper::Light:
         break;
     }
@@ -94,7 +98,47 @@ QString nameOfInkPaper(InkPaper paper) {
 }
 
 InkPaper inkPaperFromName(const QString& name) {
-    return name == QStringLiteral("dark") ? InkPaper::Dark : InkPaper::Light;
+    if (name == QStringLiteral("dark")) {
+        return InkPaper::Dark;
+    }
+    if (name == QStringLiteral("paper")) {
+        return InkPaper::Paper;
+    }
+    if (name == QStringLiteral("auto")) {
+        return InkPaper::Wallpaper;
+    }
+
+    return InkPaper::Light;
+}
+
+QString nameOfInkLook(InkLook look) {
+    switch (look) {
+    case InkLook::Filaments:
+        return QStringLiteral("filaments");
+    case InkLook::Drop:
+        break;
+    }
+
+    return QStringLiteral("drop");
+}
+
+InkLook inkLookFromName(const QString& name) {
+    return name == QStringLiteral("filaments") ? InkLook::Filaments : InkLook::Drop;
+}
+
+QString nameOfInkShape(InkShape shape) {
+    switch (shape) {
+    case InkShape::Heart:
+        return QStringLiteral("heart");
+    case InkShape::Dot:
+        break;
+    }
+
+    return QStringLiteral("dot");
+}
+
+InkShape inkShapeFromName(const QString& name) {
+    return name == QStringLiteral("heart") ? InkShape::Heart : InkShape::Dot;
 }
 
 bool InkSettings::isUsable() const {
@@ -118,6 +162,8 @@ void InkFlow::reset() {
     m_burst = 0.0;
     m_pulse = 0.0;
     m_drop = 0.0;
+    m_secondary = 0.0;
+    m_secondaryApartMs = 0.0;
     m_intensity = 0.0;
     m_character = 0.0;
     m_buildUp = 0.0;
@@ -127,7 +173,6 @@ void InkFlow::reset() {
     m_high = 0.0;
 
     m_settledMs = 0.0;
-    m_fed = false;
 }
 
 void InkFlow::advance(const core::RhythmFrame& frame, bool active, int elapsedMs) {
@@ -178,6 +223,29 @@ void InkFlow::advance(const core::RhythmFrame& frame, bool active, int elapsedMs
     // paper and curling back out of it.
     m_drop = followed(m_drop, std::clamp<qreal>(heard.drop, 0.0, 1.0), kDropFallsMs, elapsedMs);
 
+    // And a drop big enough lights a few of the filaments already out on
+    // the paper, which throw bundles of their own from where they are.
+    //
+    // Which filaments is not a question this can answer: it does not know
+    // where any of them are, and the one thing that does is the card. So
+    // what it decides is when and how hard, and it changes a number every
+    // time so that whoever draws them lights different ones each time.
+    m_secondaryApartMs = std::max<qreal>(0.0, m_secondaryApartMs - elapsedMs);
+
+    const qreal struckHard = std::clamp<qreal>(heard.drop, 0.0, 1.0);
+
+    if (m_settings.secondary && struckHard >= m_settings.secondaryFrom &&
+        m_secondaryApartMs <= 0.0) {
+        m_secondary = 1.0;
+        m_secondaryApartMs = kSecondaryApartMs;
+        m_secondaryEpoch = std::fmod(m_secondaryEpoch + 1.0, 4096.0);
+    } else {
+        // All the way to nothing, not nearly to nothing. A burst that
+        // never quite finishes is one the next drop has to wait behind.
+        const qreal left = towards(m_secondary, 0.0, kSecondaryMs, elapsedMs);
+        m_secondary = left < kQuiet ? 0.0 : left;
+    }
+
     // How far the flow has carried, which only ever goes forwards.
     m_travelled += flow() * seconds;
 
@@ -198,14 +266,12 @@ void InkFlow::advance(const core::RhythmFrame& frame, bool active, int elapsedMs
     if (hearing) {
         m_settledMs = std::max<qreal>(0.0, m_settledMs - elapsedMs * kBurstsApartTimes);
     } else {
-        m_settledMs = std::min<qreal>(kGatherMs + kBreatheMs, m_settledMs + elapsedMs);
+        m_settledMs = std::min<qreal>(kGatherMs, m_settledMs + elapsedMs);
     }
 
     // The gathered cluster breathes while it is there, which is what keeps
     // a paused song from looking like a stopped one.
     m_clusterAngle = std::fmod(m_clusterAngle + kClusterTurnsPerSecond * seconds, 1.0);
-
-    m_fed = hearing;
 }
 
 qreal InkFlow::burst() const {
@@ -327,6 +393,14 @@ qreal InkFlow::drop() const {
     return m_drop;
 }
 
+qreal InkFlow::secondary() const {
+    return m_secondary * std::clamp(m_settings.secondaryStrength, 0.0, 1.0);
+}
+
+qreal InkFlow::secondaryEpoch() const {
+    return m_secondaryEpoch;
+}
+
 bool InkFlow::isSilent() const {
     return m_silent;
 }
@@ -336,17 +410,9 @@ qreal InkFlow::travelled() const {
 }
 
 bool InkFlow::isAtRest() const {
-    if (m_fed) {
-        return false;
-    }
-
-    // Not until the ink has been gathered in and breathed there for a
-    // moment. Stopping before that is the freeze this exists to avoid.
-    if (m_settledMs < kGatherMs + kBreatheMs) {
-        return false;
-    }
-
-    return m_burst <= 0.0 && m_pulse <= 0.0 && m_low <= 0.0 && m_middle <= 0.0 && m_high <= 0.0;
+    // Playing, it is carried by the music; paused or stopped, it is a dot
+    // breathing at the core. Neither is a picture that can be left alone.
+    return false;
 }
 
 }  // namespace lw::style

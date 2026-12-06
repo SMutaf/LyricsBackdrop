@@ -93,6 +93,8 @@ void AudioAnalyser::reset() {
     m_lastBeatMs = -1;
     m_samplesSeen = 0;
     m_frame = {};
+    m_music.reset();
+    m_gain.reset();
 
     // Nothing is sent. A frame of zeros looks exactly like a block of
     // silence that was measured, and whoever is listening would take it as
@@ -104,8 +106,18 @@ void AudioAnalyser::takeSamples(const QList<float>& mono, int sampleRate) {
         m_sampleRate = sampleRate;
     }
 
+    // Before anything else, the volume knob is taken out.
+    //
+    // It has to be here rather than on the levels afterwards: what the
+    // player's slider does is scale the waveform, and the band levels are
+    // a shaped sum of a transform of it, so scaling them back is not the
+    // same operation and does not come to the same answer.
+    const double forMs = m_sampleRate > 0 ? mono.size() * 1000.0 / m_sampleRate : 0.0;
+
+    const double gain = m_gain.gainFor(mono.constData(), static_cast<int>(mono.size()), forMs);
+
     for (const float sample : mono) {
-        m_waiting.push_back(sample);
+        m_waiting.push_back(static_cast<float>(sample * gain));
     }
 
     const std::size_t blockSize = static_cast<std::size_t>(m_settings.blockSize);
@@ -218,6 +230,18 @@ void AudioAnalyser::analyseBlock(const std::vector<float>& block) {
     if (m_music.justDropped()) {
         emit dropDetected(m_frame.music.drop);
     }
+}
+
+void AudioAnalyser::setInputGainSettings(const InputGainSettings& settings) {
+    m_gain.configure(settings);
+}
+
+InputGainSettings AudioAnalyser::inputGainSettings() const {
+    return m_gain.settings();
+}
+
+qreal AudioAnalyser::inputGain() const {
+    return m_gain.gain();
 }
 
 void AudioAnalyser::setMusicStateSettings(const MusicStateSettings& settings) {

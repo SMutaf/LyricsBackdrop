@@ -334,11 +334,22 @@ void TestInkView::turnsThePaperOverWhenAsked() {
     StyleDocument light = StyleDocument::defaults();
     QVERIFY(!light.addElement(QString::fromUtf8(lw::style::kInkType)).isEmpty());
 
+    // Ink starts by taking its colour from the wallpaper, which means it is
+    // drawn as an amount of ink and laid over, not added.
     show(light);
     QVERIFY(flowing() != nullptr);
+    QVERIFY(!flowing()->property("added").toBool());
 
     // Light strands are added to whatever is behind them, so nothing is
     // ever darkened and there is no panel to darken it with.
+    StyleDocument added = StyleDocument::defaults();
+    const QString addedId = added.addElement(QString::fromUtf8(lw::style::kInkType));
+    QVERIFY(added.setValue(addedId, QStringLiteral("paperMode"), QStringLiteral("light")));
+
+    m_view.reset();
+    show(added);
+
+    QVERIFY(flowing() != nullptr);
     QVERIFY(flowing()->property("added").toBool());
 
     StyleDocument dark = StyleDocument::defaults();
@@ -360,6 +371,10 @@ void TestInkView::takesTheColourItWasGiven() {
     QCOMPARE(document.resolved(id).value(QStringLiteral("colorMode")).toString(),
              QStringLiteral("single"));
     QVERIFY(document.setValue(id, QStringLiteral("color"), QStringLiteral("#2a1d5e")));
+
+    // On a ground of its own choosing. Taking its colour from the
+    // wallpaper, which is what ink starts as, it has no colour of its own.
+    QVERIFY(document.setValue(id, QStringLiteral("paperMode"), QStringLiteral("dark")));
 
     show(document);
 

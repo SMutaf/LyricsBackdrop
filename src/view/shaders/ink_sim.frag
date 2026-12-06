@@ -5,7 +5,7 @@
 // Every filament is one texel of a float texture holding where it is and
 // how fast it is going. This pass reads the texture it was in last frame
 // and writes where everything has got to, into the other one; next frame
-// the two swap over. Nothing here starts from a resting place — a filament
+// the two swap over. Nothing here starts from a resting place â€” a filament
 // carries on from wherever it was, which is the whole reason the ink flows
 // rather than pulsing.
 //
@@ -76,6 +76,22 @@ layout(std140, binding = 0) uniform buf {
     // which is what a held passage looks like: the flow slowed right down
     // and everything slowly coming home.
     float gather;
+
+    // A drop lights a few of the filaments already out on the paper, and
+    // bundles born while they burn leave from where those filaments are
+    // rather than from the core. How brightly they are burning, how many
+    // there are, and which burst this is -- the last so that a different
+    // handful is lit each time.
+    float secondary;
+    float secondaryCount;
+    float secondaryEpoch;
+
+    // One for a heart, nought for a dot: what the ink gathers into when
+    // the music stops, and the shape of the core it leaves while it plays.
+    float heart;
+
+    // One for a drop of ink in water, nought for the older bare filaments.
+    float look;
 };
 
 // --- noise ---------------------------------------------------------------
@@ -179,10 +195,26 @@ vec2 curlAt(vec2 at, float when, float fineness) {
 
 // --- odds and ends -------------------------------------------------------
 
+// A heart about two across with its middle at nought, in the paper's own
+// way up: down the screen is larger. The classic curve, with t going once
+// round it, nudged so the middle of the shape sits on the core. Every ray
+// out of the middle crosses it once, so a point on it scaled towards the
+// middle is always inside.
+vec2 heartAt(float t) {
+    float s = sin(t);
+    float up = 13.0 * cos(t) - 5.0 * cos(2.0 * t) - 2.0 * cos(3.0 * t) - cos(4.0 * t);
+
+    return vec2(s * s * s, -(up + 2.5) / 15.0);
+}
+
+// How big the heart is against the core's own size. Bigger than the dot,
+// because a heart a few pixels across is a blot.
+const float kHeartSize = 2.2;
+
 // One of a filament's own numbers, and the thing the first attempt at this
 // got wrong.
 //
-// The obvious hash — the fractional part of a sine of a big number — falls
+// The obvious hash â€” the fractional part of a sine of a big number â€” falls
 // apart exactly where this needs it to work. By sixty thousand the argument
 // is large enough that single precision cannot tell one filament's from the
 // next, so whole blocks of neighbouring filaments come out with the same
@@ -222,6 +254,165 @@ float hashedPair(float first, float second) {
     return hashed(first * 289.0 + mod(second, 289.0), 17.0);
 }
 
+// A place inside the heart, evenly over its area, for the filament with
+// this index. Scaling a point on the outline in towards the middle fills
+// it too, but the curve spends most of its length near the middle line,
+// so that heart has a bright seam down the centre. So places are drawn
+// from a box around it until one lands inside -- a dozen tries, which
+// fail together about one time in a few hundred thousand, and then the middle.
+//
+// Inside is the plainest heart there is, with y up: two round lobes, and
+// below them the point, which is what is between the two lines running
+// from the tip at the bottom out to where the lobes are widest. The lobes
+// overlap only a little, so the cleft between them is a wide V -- a few
+// dozen pixels of grain is all this ever is, and a narrow cleft
+// disappears into the grain and leaves a triangle.
+vec2 insideHeart(float index) {
+    const vec2 lobe = vec2(0.45, 0.3);
+    const float round = 0.55;
+
+    for (int attempt = 0; attempt < 12; ++attempt) {
+        float x = hashed(index, 20.0 + float(attempt)) * 2.0 - 1.0;
+        float y = hashed(index, 40.0 + float(attempt)) * 1.85 - 1.0;
+
+        vec2 fromLobe = vec2(abs(x), y) - lobe;
+        bool inLobe = dot(fromLobe, fromLobe) <= round * round;
+        bool inPoint = y <= lobe.y && abs(x) <= (y + 1.0) * (lobe.x + round) / (lobe.y + 1.0);
+
+        if (inLobe || inPoint) {
+            return vec2(x, -(y + 0.07));
+        }
+    }
+
+    return vec2(0.0);
+}
+
+// Where a filament belongs once the ink has gathered: its own place in the
+// breathing dot or heart.
+vec2 restingAt(float index) {
+    // One slow breath for the whole dot, and a small one: it eases
+    // a little larger and back, which is enough to say it is
+    // waiting rather than gone, and not so much that it is
+    // something to watch.
+    float inhale = 0.5 + 0.5 * sin(6.2831853 * breath);
+    float bigger = look > 0.5 ? 1.45 : 1.0;
+    float size = heart > 0.5 ? spark * kHeartSize * bigger * (1.0 + 0.1 * inhale)
+                             : spark * bigger * (1.2 + 0.15 * inhale);
+
+    // A place of its own, evenly over the disc: a square root, or
+    // the middle crowds. It does not go round the dot.
+    //
+    // Both from the two halves of one hash rather than from two
+    // channels: two channels of this hash are shifted copies of one
+    // permutation, and a disc laid out from them comes out as a
+    // spiral, which is a pattern where there should be a texture.
+    float placed = hashed(index, 8.0);
+    float around = 6.2831853 * placed;
+    float depth = sqrt(fract(placed * 289.0));
+
+    // Only a small slow circle about that place, once a breath, so
+    // each strand stays a short soft curl rather than a still point
+    // with nothing to draw. Whole turns of the breath only: it
+    // wraps from one to nought, and anything else would jump.
+    float circling = 6.2831853 * (breath + hashed(index, 13.0));
+
+    // On the disc, or anywhere inside the heart.
+    vec2 shape = heart > 0.5 ? insideHeart(index) : vec2(cos(around), sin(around)) * depth;
+
+    // And a heart has an edge. Filled evenly and nothing else, a few
+    // thousand grains of it read as a blot with a point -- the lobes and
+    // the dip between them are only there if something draws round them.
+    // So a share of the ink lies on the outline itself, just inside it.
+    if (heart > 0.5 && hashed(index, 50.0) < 0.38) {
+        float round_ = fract(placed * 289.0 * 17.0);
+        shape = heartAt(6.2831853 * round_) * (0.96 - 0.05 * hashed(index, 51.0));
+    }
+
+    return core + vec2(shape.x / aspect, shape.y) * size +
+           vec2(cos(circling) / aspect, sin(circling)) * spark * 0.12;
+}
+
+// --- a drop ---------------------------------------------------------------
+//
+// A drop of ink is three things, and every bundle is one of them for as
+// long as it exists: a loop circling the core, a ray thrown out on a beat,
+// or a veil drifting off on the flow. Most are veils. Which one a bundle is
+// is worked out from its number, the same way the drawing works it out.
+const float kOrbitShare = 0.14;
+const float kRayShare = 0.07;
+
+// The way the ink is mostly going at the moment.
+//
+// A drop is not a sea urchin. Ink thrown evenly every way is a ball with
+// a fringe, the same from every side and so nothing to look at; ink in
+// water goes off in two or three directions at once and leaves the rest of
+// the paper empty. So there is a main way, which turns slowly round, and
+// a second and a third that some of the ink takes instead.
+float lobeTurn(float bundle, float when) {
+    float main_ = 6.2831853 * (0.13 + drift * 0.6);
+    float pick = hashedPair(bundle, when + 3.0);
+
+    float base = pick < 0.55 ? main_ : (pick < 0.85 ? main_ + 2.5 : main_ - 2.1);
+
+    return base + (hashedPair(bundle, when + 5.0) - 0.5) * 1.5;
+}
+
+// Where a filament of a loop is.
+//
+// A loop is a circle in a plane that is tipped over and turning, seen
+// from the front: an ellipse that opens and closes as it turns, which is
+// what reads as a thing going round the core in depth rather than as a
+// circle painted on the glass. Most are small, which is what makes the
+// core a dark knot; a few are big, and those are the loops thrown round
+// the knot. Each filament of a bundle is a little way round from the
+// next, so a bundle draws most of its loop at once.
+//
+// It is placed rather than flown. A loop has to close, and anything
+// carried by a field drifts off it in a turn or two.
+vec2 orbitAt(float index, float bundle, float t) {
+    float big = hashed(bundle, 32.0);
+    big = big * big * big;
+
+    // The filaments of one loop barely differ in size, so they draw over
+    // one another into a single bold line rather than a row of hairs.
+    float radius = spark * (0.35 + 2.6 * big) * (0.97 + 0.06 * hashed(index, 31.0));
+
+    // The beat throws the loops out and the drop throws them further; a
+    // swell draws them in. Bigger loops answer more, so the knot stays a
+    // knot while what is round it opens.
+    radius *= 1.0 + (0.9 * burst + 0.7 * stretch) * (0.3 + big) - 0.3 * squeeze;
+
+    // And they close up into the shape the ink rests in as it gathers.
+    radius *= 1.0 - clamp(settle, 0.0, 1.0);
+
+    // Small ones turn fast and big ones slowly, either way round.
+    float way = hashed(bundle, 34.0) < 0.5 ? -1.0 : 1.0;
+    float rate = (3.5 + 3.5 * hashed(bundle, 33.0)) * mix(1.4, 0.75, big) * way;
+
+    float round_ = rate * t + 6.2831853 * (hashed(bundle, 36.0) + 0.14 * hashed(index, 35.0));
+
+    // The plane it is in, tipped and turning.
+    float facing = 6.2831853 * hashed(bundle, 37.0) + 0.07 * t * way;
+    float tipped = 3.1415927 * hashed(bundle, 38.0) + 0.11 * t;
+
+    vec2 u = vec2(cos(facing), sin(facing));
+    vec2 v = vec2(-sin(facing) * cos(tipped), cos(facing) * cos(tipped)) *
+             (0.45 + 0.55 * hashed(bundle, 42.0));
+
+    // Not quite round, so a loop is drawn by a hand rather than a compass.
+    float wobble = 1.0 + 0.4 * sin(2.0 * round_ + 6.2831853 * hashed(bundle, 39.0)) +
+                   0.15 * sin(3.0 * round_ + 6.2831853 * hashed(bundle, 43.0));
+
+    vec2 around = radius * wobble * (cos(round_) * u + sin(round_) * v);
+
+    // Not all on the one centre either.
+    vec2 off = (vec2(hashed(bundle, 40.0), hashed(bundle, 41.0)) - 0.5) * spark * (1.0 + 3.0 * big);
+
+    vec2 shaped = around + off;
+
+    return core + vec2(shaped.x / aspect, shaped.y);
+}
+
 // How much of a screen a filament crosses in a second at the flow it was
 // given, and how quickly it gives up a throw and joins the flow.
 //
@@ -255,6 +446,10 @@ const float kSettlesPerSecond = 8.0;
 const float kSpreadShare = 0.035;
 
 const float kPerBundle = 8.0;
+
+// What share of the bundles coming up for rebirth leave from a secondary
+// emitter rather than from the core, at the height of a burst.
+const float kSecondaryShare = 0.55;
 
 // Where a filament waits when it is not in use. Far enough off the sheet
 // that nothing draws it and nothing has to be told not to.
@@ -290,7 +485,7 @@ void main() {
     // filaments badly.
     //
     // Parked well off the sheet rather than at the core. Whoever draws
-    // these does not get to be told which ones are parked — it reads a
+    // these does not get to be told which ones are parked â€” it reads a
     // texel, and which filament a texel holds is a thing the two of us
     // have to agree about, which is exactly the sort of agreement that
     // breaks quietly. Out here nothing has to agree: a filament off the
@@ -306,6 +501,28 @@ void main() {
         return;
     }
 
+    float role = hashed(bundle, 30.0);
+    bool drop_ = look > 0.5;
+    bool loop = drop_ && role < kOrbitShare;
+    bool ray = drop_ && !loop && role < kOrbitShare + kRayShare;
+
+    // A loop is placed, not flown: see orbitAt. Its clock is how far the
+    // flow has travelled, so loud passages turn it faster without it ever
+    // jumping. Gathering, it is drawn into its place in the resting shape.
+    if (loop) {
+        vec2 going = orbitAt(index, bundle, travelled / 2.6);
+
+        // A shiver from the fine field on top, so a loop is not a wire.
+        going += curlAt(going + vec2(5.0, 3.0), drift * 4.0, noiseScale * 5.0) *
+                 (0.0004 + 0.0012 * detail);
+
+        float gathered = smoothstep(0.0, 1.0, clamp(settle, 0.0, 1.0));
+        vec2 placed = gathered > 0.0 ? mix(going, restingAt(index), gathered) : going;
+
+        fragColor = vec4(placed, 0.0, 0.0);
+        return;
+    }
+
     // A bundle is reborn all at once, not filament by filament. That is
     // the difference between ink and haze: eight filaments released
     // together from the same spot in the same direction travel as one
@@ -315,13 +532,60 @@ void main() {
     // So how long a filament lives and when it is born belong to its
     // bundle rather than to itself, with a hair of its own on top so the
     // leading edge of a ribbon is an edge and not a ruled line.
-    float ownLife = life * (0.7 + 0.6 * hashed(bundle, 5.0));
+    float ownLife = life * (0.7 + 0.6 * hashed(bundle, 5.0)) * (ray ? 0.22 : 1.0);
     float born0 = hashed(bundle, 1.0) + 0.004 * offset;
 
     float now = (travelled + born0 * ownLife) / ownLife;
     float before = (travelled - flow * dt + born0 * ownLife) / ownLife;
 
     bool born = floor(now) != floor(before);
+
+    // Is this bundle one a drop sent out from somewhere else?
+    //
+    // Where a secondary burst comes from is the one thing the engine
+    // driving this cannot decide: it does not know where a single
+    // filament is, and this does. So the engine says when and how hard
+    // and gives each burst a number of its own, and which filaments are
+    // lit is worked out here from that number -- a different handful each
+    // time.
+    //
+    // While a burst is alive, a share of the bundles coming up for rebirth
+    // leave from one of those filaments instead of from the core. Not a
+    // handful of bundles forced out on the frame it lands: that is a few
+    // dozen filaments among thousands and nobody can see it. A share of
+    // every rebirth for a second is a few points on the paper that visibly
+    // throw ink of their own, which is what a drop setting off the ink
+    // already out there looks like.
+    vec2 from = core;
+    float own = 1.0;
+    bool fromElsewhere = false;
+
+    if (secondary > 0.01 && secondaryCount >= 1.0 && hashed(bundle, 12.0) < kSecondaryShare *
+                                                                                secondary) {
+        float slot = floor(hashedPair(bundle, secondaryEpoch) * secondaryCount);
+        float which =
+            floor(hashedPair(slot + 1.0, secondaryEpoch + 7.0) * max(count - 1.0, 1.0));
+
+        vec2 lit = texture(wasAt, vec2((which + 0.5) / count, 0.5)).xy;
+
+        // Far enough out to be somewhere else, and on the sheet. A
+        // filament that is parked, or still inside the core, is not worth
+        // leaving from -- those bundles leave from the core like any
+        // other.
+        float outBy = length((lit - core) * vec2(aspect, 1.0));
+        bool worthIt = outBy > spark * 3.0 && lit.x > -0.2 && lit.x < 1.2 && lit.y > -0.2 &&
+                       lit.y < 1.2;
+
+        if (worthIt) {
+            from = lit;
+            fromElsewhere = true;
+
+            // Smaller than the core's own and fading with the burst, so it
+            // reads as something the drop set off rather than as a second
+            // core.
+            own = 0.5 + 0.3 * secondary;
+        }
+    }
 
     // Nothing has ever been here. It waits, parked, until its bundle's own
     // moment comes round -- which is within one life, and staggered, so the
@@ -341,6 +605,19 @@ void main() {
 
         float turn = mix(ofItsOwn, ofTheBundle, clamp(coherence, 0.0, 1.0));
 
+        // In a drop the ink goes the ways the drop is going, not every way.
+        if (drop_ && !fromElsewhere) {
+            turn = lobeTurn(bundle, floor(now)) + (spin - 0.5) * 0.25 * (1.0 - coherence);
+        }
+
+        // A ray is thrown by a beat or not at all. One that comes up for
+        // rebirth while nothing is being struck waits for its next turn,
+        // so the long lines are the beats and nothing else.
+        if (ray && burst < 0.3 && settle < 0.5) {
+            fragColor = vec4(kParked, 0.0, 0.0);
+            return;
+        }
+
         // Abreast, not in a clump.
         //
         // A bundle born over a disc and sent off in one direction fans out
@@ -350,9 +627,24 @@ void main() {
         // you can follow, a ribbon when they are close and a veil when the
         // flow has drawn them apart.
         vec2 heading = vec2(cos(turn), sin(turn));
+
+        // With a heart, the core is a heart: a bundle leaves from a place
+        // on its outline and heads straight out through it, so what the
+        // music scatters is a heart coming apart rather than a round
+        // splash. Not a secondary burst, which leaves from where it was
+        // lit.
+        vec2 onOutline = vec2(0.0);
+
+        if (heart > 0.5 && !fromElsewhere && !drop_) {
+            vec2 outline = heartAt(turn);
+            heading = length(outline) > 1.0e-4 ? normalize(outline) : vec2(0.0, 1.0);
+            onOutline = outline * spark * kHeartSize * (1.0 - 0.5 * squeeze);
+        }
+
         vec2 sideways = vec2(-heading.y, heading.x);
 
-        float across2 = (hashed(index, 6.0) - 0.5) * 2.0;
+        // A ray is a few lines nearly on top of each other, not a ribbon.
+        float across2 = (hashed(index, 6.0) - 0.5) * 2.0 * (ray ? 0.08 : 1.0);
         float ahead = hashed(index, 9.0) * 0.4;
 
         // The beat opens the bundle out, which is the core answering it.
@@ -361,20 +653,43 @@ void main() {
         // stretched by what is leaving it rather than simply inflated.
         float wide = spark * (0.6 + 0.9 * pulse) * (1.0 - 0.7 * squeeze);
 
-        vec2 placed = sideways * (across2 * wide) +
+        vec2 placed = onOutline + sideways * (across2 * wide) +
                       heading * (ahead * wide + stretch * spark * 2.0);
 
-        pos = core + vec2(placed.x / aspect, placed.y);
+        pos = from + vec2(placed.x / aspect, placed.y) * own;
+
+        // Born while the ink is gathered, it is born where it belongs.
+        // Born on the outline and left to find its own place, every new
+        // bundle drew a line across the resting shape on its way there.
+        if (!fromElsewhere) {
+            pos = mix(pos, restingAt(index), clamp(settle, 0.0, 1.0));
+        }
 
         // In screen widths a second. Short, because the drag has it back
         // within a quarter of a second: a beat is a dart out of the core,
         // not a flight across the paper.
-        float thrown = 0.06 + 0.9 * burst;
+        // A bundle leaving a secondary emitter is thrown harder than one
+        // leaving the core, because it has one second to be seen going
+        // somewhere and the core has the rest of the song.
+        //
+        // And hardly thrown at all while the ink is gathered: a bundle born
+        // into the paused dot belongs in the dot, and one darting out of it
+        // is a hair sticking out of what is meant to be a still point.
+        float thrown = (0.06 + 0.9 * burst) * (fromElsewhere ? 1.5 : 1.0) *
+                       (1.0 - 0.9 * clamp(settle, 0.0, 1.0));
+        // And a ray goes far: it is the one thing in a drop that crosses
+        // the paper, each of its lines at a slightly different speed, so it
+        // leaves as one line and fans as it goes.
+        if (ray) {
+            thrown = (0.4 + 0.75 * burst) * (0.85 + 0.3 * hashed(index, 7.0)) *
+                     (1.0 - clamp(settle, 0.0, 1.0));
+        }
+
         vel = vec2(heading.x / aspect, heading.y) * thrown;
     } else {
         // Gone, and not coming back until its life runs out. A filament
         // that has drifted well off the sheet is not drawn and is not
-        // worth carrying, and — this is the part that cost an afternoon —
+        // worth carrying, and â€” this is the part that cost an afternoon â€”
         // it must not be put back at the core either. Putting it back is
         // what piles thousands of them on one spot with no speed at all
         // and draws a solid block there.
@@ -462,7 +777,19 @@ void main() {
         // in the numbers.
         carried.x /= aspect;
 
-        vel = mix(carried, vel, exp(-kSettlesPerSecond * dt));
+        // None of which is wanted once the ink has been gathered. The flow
+        // and the spreading both carry a filament away from where the dot
+        // wants it, and left running underneath they are what kept the
+        // gathered ink fraying outwards into a hairy ring.
+        carried *= 1.0 - clamp(settle, 0.0, 1.0);
+
+        // A ray keeps its throw: hardly any drag and hardly any flow, so
+        // it runs out straight and slows rather than curling up.
+        if (ray) {
+            vel = mix(carried * 0.25, vel, exp(-1.4 * dt));
+        } else {
+            vel = mix(carried, vel, exp(-kSettlesPerSecond * dt));
+        }
 
         // Held sound draws the ink slowly home. Not the gathering below,
         // which is where it goes when the music stops: this is a drift
@@ -478,19 +805,30 @@ void main() {
             }
         }
 
-        // And pulled home while the ink is gathering, harder the further
-        // out it is, so the whole thing draws itself into a cluster rather
-        // than stopping where it stands.
+        // And drawn home while the ink is gathering, into a small dot that
+        // breathes.
+        //
+        // Each filament has a place of its own inside the dot rather than
+        // all of them being pulled to one distance from the core. Pulled to
+        // a distance, they made a shell: everything inside it was pushed
+        // back out to it, and what a paused song left on the screen was a
+        // hollow, hairy ring. Spread evenly over a disc, they fill it.
         if (settle > 0.0) {
-            vec2 home = core - pos;
-            vec2 pull = home * (0.9 + 3.0 * settle);
+            float gathered = clamp(settle, 0.0, 1.0);
 
-            // Once it is in, the cluster breathes rather than sitting
-            // perfectly still.
-            float turn = 6.2831853 * (breath + hashed(index, 8.0));
-            vec2 stirred = vec2(cos(turn) / aspect, sin(turn)) * 0.02 * settle;
+            vec2 place = restingAt(index);
 
-            vel = mix(vel, pull + stirred, clamp(settle * 0.7, 0.0, 1.0));
+            // Towards it, faster as the gathering completes, and never
+            // faster than a screen in a little over a second, so ink far out
+            // comes home as a drawing-in rather than a snap.
+            vec2 pull = (place - pos) * (1.5 + 6.0 * gathered);
+            float speed = length(pull * vec2(aspect, 1.0));
+
+            if (speed > 0.8) {
+                pull *= 0.8 / speed;
+            }
+
+            vel = mix(vel, pull, 1.0 - exp(-10.0 * gathered * dt));
         }
 
         pos += vel * dt;

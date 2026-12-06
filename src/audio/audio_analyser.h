@@ -1,5 +1,6 @@
 #pragma once
 
+#include "audio/input_gain.h"
 #include "audio/music_state_analyser.h"
 #include "core/i_rhythm_source.h"
 
@@ -80,6 +81,14 @@ public:
     void setMusicStateSettings(const MusicStateSettings& settings);
     [[nodiscard]] MusicStateSettings musicStateSettings() const;
 
+    // Undoing the player's volume knob, which is in front of everything
+    // else here because what is captured is what came out of the speakers.
+    void setInputGainSettings(const InputGainSettings& settings);
+    [[nodiscard]] InputGainSettings inputGainSettings() const;
+
+    // What it is multiplying by at the moment, for a meter to show.
+    [[nodiscard]] qreal inputGain() const;
+
     // What the last block came to, for a caller that drives this directly
     // rather than listening.
     [[nodiscard]] core::RhythmFrame frame() const;
@@ -134,6 +143,9 @@ private:
     // What the music has been doing over the last several seconds, which is
     // worked out from the same blocks and rides out on the same frame.
     MusicStateAnalyser m_music;
+
+    // And what the samples were multiplied by before any of it.
+    InputGain m_gain;
 };
 
 }  // namespace lw::audio

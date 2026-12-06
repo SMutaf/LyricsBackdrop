@@ -19,14 +19,44 @@ enum class InkQuality {
 [[nodiscard]] InkQuality inkQualityFromName(const QString& name);
 [[nodiscard]] int particlesIn(InkQuality quality);
 
-// Black ink on white paper, or the other way round.
+// Ink that turns light or dark with the wallpaper under it, light strands
+// added to the wallpaper, dark ones laid over it, or dark ink on a sheet of
+// paper of its own that hides the wallpaper altogether.
 enum class InkPaper {
     Light,
     Dark,
+    Paper,
+    Wallpaper,
 };
 
 [[nodiscard]] QString nameOfInkPaper(InkPaper paper);
 [[nodiscard]] InkPaper inkPaperFromName(const QString& name);
+
+// What the ink is made of.
+//
+// A drop is ink falling into water: a dark knot at the core with loops
+// circling it, a few long rays thrown out on the beat, and soft veils that
+// are left on the paper and spread out slowly as they fade. Filaments are
+// the older look, thousands of hair-thin strands and nothing left between
+// frames.
+enum class InkLook {
+    Drop,
+    Filaments,
+};
+
+[[nodiscard]] QString nameOfInkLook(InkLook look);
+[[nodiscard]] InkLook inkLookFromName(const QString& name);
+
+// The shape the ink has: what it gathers into when the music stops and
+// breathes as, and the shape of the core it is thrown out of while the
+// music plays.
+enum class InkShape {
+    Dot,
+    Heart,
+};
+
+[[nodiscard]] QString nameOfInkShape(InkShape shape);
+[[nodiscard]] InkShape inkShapeFromName(const QString& name);
 
 // How a drop of ink behaves.
 struct InkSettings {
@@ -48,6 +78,14 @@ struct InkSettings {
     // nought. The drift, if there is any, is around this.
     qreal coreX = 0.0;
     qreal coreY = 0.0;
+
+    // Whether a drop throws a few bundles from where the ink already is
+    // rather than only from the core, how many of them, how hard, and how
+    // big a drop it takes.
+    bool secondary = true;
+    qreal secondaryCount = 3.0;
+    qreal secondaryStrength = 0.6;
+    qreal secondaryFrom = 0.45;
 
     // The numbers behind the flow, which the editor offers under its own
     // heading. They are here rather than in the view because what a
@@ -79,6 +117,13 @@ public:
     // about smoothing them: it is about the moment a song starts or stops,
     // when they step from nothing to something between two frames.
     static constexpr int kStateFollowsMs = 500;
+
+    // How long a secondary burst lasts, and how long before another one
+    // may be lit. A second each way: long enough to read as a burst of
+    // its own and short enough that two drops in a bar do not leave the
+    // screen full of them.
+    static constexpr int kSecondaryMs = 1000;
+    static constexpr int kSecondaryApartMs = 1000;
 
     // How long a drop takes to let go. Far longer than a beat, because a
     // drop is a section arriving rather than a bar: the ink is thrown right
@@ -125,17 +170,17 @@ public:
     static constexpr qreal kCoreSqueeze = 0.35;
 
     // How long the ink takes to gather itself back into the core once the
-    // music stops, and how long it then goes on breathing there before
-    // there is nothing left worth drawing.
+    // music stops. After that it is a small dot that goes on breathing for
+    // as long as it is on screen.
     //
     // Filaments frozen in mid-air is what a scene that simply stopped
     // would look like, and it reads as a crash rather than as a pause. So
     // there is somewhere for them to go first.
     static constexpr int kGatherMs = 2600;
-    static constexpr int kBreatheMs = 1700;
 
     // How fast the gathered cluster breathes, in turns a second.
-    static constexpr qreal kClusterTurnsPerSecond = 0.33;
+    // Slow, about eight seconds a breath: a resting thing, not a pulse.
+    static constexpr qreal kClusterTurnsPerSecond = 0.125;
 
     // And how much faster it comes apart than it gathered. A song starting
     // should look like the cluster bursting, not like it slowly changing
@@ -182,6 +227,13 @@ public:
     [[nodiscard]] qreal drop() const;
     [[nodiscard]] bool isSilent() const;
 
+    // How strongly the secondary emitters are burning, from nothing to
+    // full, and which burst this is. The second is a number that changes
+    // every time one is lit, so that whoever draws them picks different
+    // filaments to light each time.
+    [[nodiscard]] qreal secondary() const;
+    [[nodiscard]] qreal secondaryEpoch() const;
+
     // How far the ink has been gathered back into the core, from loose at
     // nothing to a tight cluster at one. It rises while nothing is playing
     // and falls the moment something is, so a song starting bursts the
@@ -217,8 +269,11 @@ public:
     // at. It only ever goes forwards, so the ink never rewinds.
     [[nodiscard]] qreal travelled() const;
 
-    // True while nothing is feeding it and nothing it was fed is still
-    // letting go, which is when whoever is drawing it can stop.
+    // Never. Unlike everything else in a scene, ink with nothing playing is
+    // not still: it is a dot breathing at the core, and a dot that stopped
+    // breathing would be the freeze this exists to avoid. Whoever draws it
+    // keeps drawing for as long as it can be seen; the view already stops
+    // the moment the desktop is covered or the lyrics are hidden.
     [[nodiscard]] bool isAtRest() const;
 
 private:
@@ -231,6 +286,12 @@ private:
     // What the music has been doing over seconds, smoothed on the way in so
     // that a scene does not step between two states. The drop is not among
     // them: a drop smoothed is a drop that arrives late.
+    // How much of the secondary burst is left, which one it is, and how
+    // long until another may be lit.
+    qreal m_secondary = 0.0;
+    qreal m_secondaryEpoch = 0.0;
+    qreal m_secondaryApartMs = 0.0;
+
     qreal m_intensity = 0.0;
     qreal m_character = 0.0;
     qreal m_buildUp = 0.0;
@@ -246,8 +307,6 @@ private:
     // round the cluster's breath has gone.
     qreal m_settledMs = 0.0;
     qreal m_clusterAngle = 0.0;
-
-    bool m_fed = false;
 };
 
 }  // namespace lw::style

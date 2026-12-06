@@ -55,6 +55,14 @@ lw_add_test(tst_ring_view
     LIBS Qt6::Quick lw::core lw::state lw::style lw::view
 )
 
+# The concert lights: that they cover the screen, that the heads reach the
+# item, that the spot finds the words, and that the quiet rig is what a
+# machine with no shader shows.
+lw_add_test(tst_lights_view
+    SOURCES tst_lights_view.cpp
+    LIBS Qt6::Quick lw::core lw::state lw::style lw::view
+)
+
 # The row of bars: where it stands, how wide it is, and that it moves only
 # while something is playing.
 lw_add_test(tst_spectrum_view

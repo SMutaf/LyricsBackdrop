@@ -7,6 +7,8 @@ lw_add_module(audio
     SOURCES
         fft.h
         fft.cpp
+        input_gain.h
+        input_gain.cpp
         audio_analyser.h
         audio_analyser.cpp
         music_state_analyser.h

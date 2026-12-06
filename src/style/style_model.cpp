@@ -335,6 +335,8 @@ void StyleModel::step(int elapsedMs) {
     advanceSpectra(frame, listening, taken);
     advanceRings(frame, listening, taken);
     advanceInk(frame, listening, taken);
+    advanceLights(frame, listening, taken);
+    advanceHearts(frame, listening, taken);
     advanceRecords(taken);
 
     // The scene's own clock, which is what carries a wave along a path. It
@@ -362,9 +364,17 @@ void StyleModel::considerTicking() {
     // Two reasons for a scene to move, and they are different questions.
     // Something bound to the music moves while the music is heard; a record
     // turns while a song is playing, whatever is coming out of the speakers.
+    //
+    // The ink has to be asked as well, and for a long time it was not.
+    // Everything else in a scene can stop the instant the music does; the
+    // ink has somewhere to go first -- it draws itself into a cluster over
+    // a few seconds -- and a scene that stopped drawing as the song paused
+    // left it frozen in mid-air with the filaments visibly on their way
+    // somewhere. The settle it had been given never once ran.
     const bool followsMusic =
         isReacting() && (listening || !m_engine.atRest() || !areStringsAtRest() ||
-                         !areSpectraAtRest() || !areRingsAtRest());
+                         !areSpectraAtRest() || !areRingsAtRest() || !isInkAtRest() ||
+                         !areLightsAtRest() || !areHeartsAtRest());
     const bool turning = m_document.movesWithPlayback() && (m_playing || !areRecordsAtRest());
 
     const bool wanted = followsMusic || turning;
@@ -447,6 +457,10 @@ void StyleModel::advanceInk(const core::RhythmFrame& frame, bool active, int ela
         settings.flowSpeed = values.value(QStringLiteral("flowSpeed")).toReal();
         settings.emission = values.value(QStringLiteral("emission")).toReal();
         settings.coherence = values.value(QStringLiteral("coherence")).toReal();
+        settings.secondary = values.value(QStringLiteral("secondaryBursts")).toBool();
+        settings.secondaryCount = values.value(QStringLiteral("secondaryCount")).toReal();
+        settings.secondaryStrength = values.value(QStringLiteral("secondaryStrength")).toReal();
+        settings.secondaryFrom = values.value(QStringLiteral("secondaryFrom")).toReal();
 
         wanted.append(layer.id);
 
@@ -497,6 +511,114 @@ void StyleModel::advanceRings(const core::RhythmFrame& frame, bool active, int e
             m_rings.remove(id);
         }
     }
+}
+
+namespace {
+
+// What a rig was asked for, as the engine reads it.
+[[nodiscard]] LightSettings lightSettingsFrom(const QVariantMap& values) {
+    LightSettings settings;
+    settings.beams = std::clamp(values.value(QStringLiteral("beams")).toInt(),
+                                1,
+                                ConcertLights::kMostBeams);
+    settings.sweepSpeed = values.value(QStringLiteral("sweepSpeed")).toReal();
+    settings.flashes = values.value(QStringLiteral("flashes")).toBool();
+    settings.flashStrength = values.value(QStringLiteral("flashStrength")).toReal();
+    settings.palette = lightPaletteFromName(values.value(QStringLiteral("palette")).toString());
+    settings.followSpot = values.value(QStringLiteral("followSpot")).toBool();
+
+    const QColor mono = values.value(QStringLiteral("color")).value<QColor>();
+    if (mono.isValid()) {
+        settings.monoColor = mono;
+    }
+
+    return settings;
+}
+
+}  // namespace
+
+void StyleModel::advanceLights(const core::RhythmFrame& frame, bool active, int elapsedMs) {
+    QStringList wanted;
+
+    for (const StyleLayer& layer : m_document.layers()) {
+        if (layer.type != QString::fromUtf8(kLightsType)) {
+            continue;
+        }
+
+        wanted.append(layer.id);
+
+        ConcertLights& rig = m_lights[layer.id];
+        rig.configure(lightSettingsFrom(m_engine.resolved(layer.id)));
+        rig.advance(frame, active && layer.enabled, elapsedMs);
+    }
+
+    // A rig that is no longer in the scene is one nothing will ask about
+    // again.
+    for (const QString& id : m_lights.keys()) {
+        if (!wanted.contains(id)) {
+            m_lights.remove(id);
+        }
+    }
+}
+
+bool StyleModel::areLightsAtRest() const {
+    for (const ConcertLights& rig : m_lights) {
+        if (!rig.isAtRest()) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+namespace {
+
+[[nodiscard]] PixelHeartSettings heartSettingsFrom(const QVariantMap& values) {
+    PixelHeartSettings settings;
+    if (values.contains(QStringLiteral("cells"))) {
+        settings.cells = values.value(QStringLiteral("cells")).toInt();
+    }
+    if (values.contains(QStringLiteral("kick"))) {
+        settings.kick = values.value(QStringLiteral("kick")).toReal();
+    }
+    if (values.contains(QStringLiteral("sparks"))) {
+        settings.sparks = values.value(QStringLiteral("sparks")).toReal();
+    }
+    return settings;
+}
+
+}  // namespace
+
+void StyleModel::advanceHearts(const core::RhythmFrame& frame, bool active, int elapsedMs) {
+    QStringList wanted;
+
+    for (const StyleLayer& layer : m_document.layers()) {
+        if (layer.type != QString::fromUtf8(kPixelHeartType)) {
+            continue;
+        }
+
+        wanted.append(layer.id);
+
+        PixelHeart& heart = m_hearts[layer.id];
+        heart.configure(heartSettingsFrom(m_engine.resolved(layer.id)));
+        heart.advance(frame, active && layer.enabled, elapsedMs);
+    }
+
+    for (const QString& id : m_hearts.keys()) {
+        if (!wanted.contains(id)) {
+            m_hearts.remove(id);
+        }
+    }
+}
+
+bool StyleModel::areHeartsAtRest() const {
+    for (const PixelHeart& heart : m_hearts) {
+        if (!heart.isAtRest()) {
+            return false;
+        }
+    }
+
+    return true;
 }
 
 bool StyleModel::areRingsAtRest() const {
@@ -731,6 +853,14 @@ void StyleModel::rebuild() {
             element.insert(QStringLiteral("silent"),
                            found == m_ink.constEnd() ? true : found.value().isSilent());
 
+            element.insert(QStringLiteral("secondary"),
+                           found == m_ink.constEnd() ? 0.0 : found.value().secondary());
+            element.insert(QStringLiteral("secondaryEpoch"),
+                           found == m_ink.constEnd() ? 0.0 : found.value().secondaryEpoch());
+            element.insert(QStringLiteral("secondaryCount"),
+                           found == m_ink.constEnd() ? 0.0
+                                                     : found.value().settings().secondaryCount);
+
             element.insert(QStringLiteral("coreSqueeze"),
                            found == m_ink.constEnd() ? 0.0 : found.value().coreSqueeze());
             element.insert(QStringLiteral("coreStretch"),
@@ -773,6 +903,50 @@ void StyleModel::rebuild() {
                     QStringLiteral("hueShift"),
                     std::fmod(element.value(QStringLiteral("hueShift")).toReal() + turned, 1.0));
             }
+        }
+
+        if (layer.type == QString::fromUtf8(kLightsType)) {
+            const auto found = m_lights.constFind(layer.id);
+
+            // A rig nobody has played anything to yet is still a rig: the
+            // house lights, worked out from the settings alone.
+            ConcertLights resting;
+            if (found == m_lights.constEnd()) {
+                resting.configure(lightSettingsFrom(element));
+            }
+
+            const ConcertLights& rig = found == m_lights.constEnd() ? resting : found.value();
+
+            // A few dozen numbers for the whole rig. Every pixel of it is
+            // lit by the shader from these; nothing here knows how big the
+            // screen is.
+            element.insert(QStringLiteral("beamList"), QVariant::fromValue(rig.beamList()));
+            element.insert(QStringLiteral("gather"), rig.gather());
+            element.insert(QStringLiteral("washNow"), rig.wash());
+            element.insert(QStringLiteral("washColor"), rig.washColor());
+            element.insert(QStringLiteral("spotNow"), rig.spot());
+            element.insert(QStringLiteral("spotColor"), rig.spotColor());
+            element.insert(QStringLiteral("flash"), rig.flash());
+            element.insert(QStringLiteral("hazeTravelled"), rig.hazeTravelled());
+            element.insert(QStringLiteral("warmth"), rig.warmth());
+            element.insert(QStringLiteral("presence"), rig.presence());
+        }
+
+        if (layer.type == QString::fromUtf8(kPixelHeartType)) {
+            const auto found = m_hearts.constFind(layer.id);
+
+            // A heart nobody has played anything to yet is still a heart,
+            // at rest on its grid.
+            PixelHeart resting;
+            if (found == m_hearts.constEnd()) {
+                resting.configure(heartSettingsFrom(element));
+            }
+
+            const PixelHeart& heart = found == m_hearts.constEnd() ? resting : found.value();
+
+            element.insert(QStringLiteral("squares"), QVariant::fromValue(heart.squares()));
+            element.insert(QStringLiteral("across"), heart.across());
+            element.insert(QStringLiteral("down"), heart.down());
         }
 
         if (layer.type == QString::fromUtf8(kRecordType)) {

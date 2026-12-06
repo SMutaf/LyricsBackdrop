@@ -1,11 +1,14 @@
 #pragma once
 
+#include "audio/audio_analyser.h"
 #include "audio/music_state_analyser.h"
 #include "core/i_rhythm_source.h"
 
 #include <QList>
 #include <QString>
 #include <QtGlobal>
+
+#include <random>
 
 namespace lw::tools {
 
@@ -14,13 +17,14 @@ namespace lw::tools {
 // Five sections, each of them the thing it is named after and nothing else:
 // a held pad, a swell, the floor falling in, a steady rhythmic passage, and
 // then nothing. The boundaries are written down rather than detected, which
-// is the whole point — a detector can only be judged against a track whose
+// is the whole point -- a detector can only be judged against a track whose
 // answers are known before it is run.
 //
-// It produces band levels and spectral flux, which is what the real
-// analysis hands over, and puts them through the same music-state analyser
-// the real sound goes through. What is being tested is that analyser and
-// everything downstream of it, not a second pretence at it.
+// It makes actual sound. Earlier it handed over band levels directly, which
+// tested the music state and nothing underneath it; now it synthesises
+// samples and puts them through the real analyser, so what a run of it
+// exercises is the transform, the bands, the beat, the volume knob being
+// taken out and the music state, in that order and all at once.
 enum class Section {
     Pad,
     BuildUp,
@@ -52,6 +56,16 @@ public:
     [[nodiscard]] static Section sectionAtMs(int atMs);
 
     void setMusicStateSettings(const audio::MusicStateSettings& settings);
+    void setInputGainSettings(const audio::InputGainSettings& settings);
+
+    // How far the player's volume slider is down, from nothing playing to
+    // all of it. Everything this makes is multiplied by it, which is what
+    // a capture of the speakers hears.
+    void setVolume(double volume);
+    [[nodiscard]] double volume() const;
+
+    // What the gain stage is multiplying by, for a run to report.
+    [[nodiscard]] qreal gain() const;
 
     // Moves it on. Driven by whoever is drawing, like the pretend beat, so
     // that a run of it is the same every time.
@@ -66,10 +80,18 @@ public:
     [[nodiscard]] qreal elapsedMs() const;
 
 private:
-    audio::MusicStateAnalyser m_music;
+    [[nodiscard]] QList<float> soundFor(qreal toMs);
+
+    audio::AudioAnalyser m_analyser;
+
+    // Noise for the cymbals, from a seed that never changes, because a run
+    // of this has to come out the same twice.
+    std::mt19937 m_noise{20261105U};
 
     qreal m_elapsedMs = 0.0;
-    qint64 m_lastBeat = -1;
+    qint64 m_madeSamples = 0;
+
+    double m_volume = 1.0;
 };
 
 }  // namespace lw::tools

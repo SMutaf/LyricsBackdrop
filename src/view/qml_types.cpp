@@ -2,7 +2,10 @@
 
 #include "view/artwork_backdrop.h"
 #include "view/ink_item.h"
+#include "view/lights_item.h"
+#include "view/pixel_heart_item.h"
 #include "view/quiet_ink_item.h"
+#include "view/quiet_lights_item.h"
 #include "view/quiet_ring_item.h"
 #include "view/record_item.h"
 #include "view/renderer_support.h"
@@ -30,6 +33,9 @@ void registerQmlTypes() {
     qmlRegisterType<QuietRingItem>(kModule, 1, 0, "QuietRing");
     qmlRegisterType<InkItem>(kModule, 1, 0, "FlowingInk");
     qmlRegisterType<QuietInkItem>(kModule, 1, 0, "QuietInk");
+    qmlRegisterType<LightsItem>(kModule, 1, 0, "StageLights");
+    qmlRegisterType<QuietLightsItem>(kModule, 1, 0, "QuietStageLights");
+    qmlRegisterType<PixelHeartItem>(kModule, 1, 0, "PixelHeart");
 
     // Not a thing to draw: the one answer QML cannot work out for itself
     // about whether there are shaders of ours to run.

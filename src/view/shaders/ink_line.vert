@@ -71,7 +71,41 @@ layout(std140, binding = 0) uniform buf {
 
     // How hard the beat just heard is lighting the core.
     float pulse;
+
+    // Whether this is the drawing onto the sheet the veils are kept on
+    // rather than onto the screen, and whether the ink is a drop at all.
+    float sheet;
+    float look;
+
+    // How tall one pixel is, as a share of the paper.
+    float pixel;
 };
+
+// Which part of a drop a filament is, worked out the same way the step
+// works it out: from its bundle, through the same hash. See the step for
+// why the hash is built the way it is.
+float wrappedOne(float x) {
+    return x - floor(x * (1.0 / 289.0)) * 289.0;
+}
+
+float shuffledOne(float x) {
+    return wrappedOne(((x * 34.0) + 1.0) * x);
+}
+
+float hashed(float which, float channel) {
+    float lo = mod(which, 289.0);
+    float hi = mod(floor(which / 289.0), 289.0);
+
+    float first = shuffledOne(lo + shuffledOne(hi + channel * 37.0));
+    float second = shuffledOne(first + channel * 91.0);
+
+    return (first + second * 289.0) / (289.0 * 289.0);
+}
+
+// These three have to match the step.
+const float kPerBundle = 8.0;
+const float kOrbitShare = 0.14;
+const float kRayShare = 0.07;
 
 // The longest piece worth drawing, as a share of the paper. A filament that
 // died out in the corner and was born again at the core has one piece of
@@ -135,7 +169,46 @@ void main() {
     float sunk = depth * (1.0 - nearness);
     float widening = 1.0 + 3.0 * sunk;
 
-    float halfWide = max(lineWidth * 0.5 * thinning * widening, 0.00006);
+    // A drop is three kinds of line, and they are drawn differently. The
+    // loops round the core and the rays are the sharp dark lines; the
+    // veils are hardly drawn as lines at all, and mostly laid on the sheet
+    // wide and soft, where they spread. On the sheet everything is wider,
+    // because what is on it is meant to be soft.
+    float carries = 1.0;
+    float broad = 1.0;
+
+    if (look > 0.5) {
+        // A filament that has stopped is not drawing anything: laid on the
+        // sheet over and over in one place it is a black dot, and on the
+        // screen it is a speck. So in a drop the ink goes down with
+        // movement, which is also how a pen lays it.
+        float moving = clamp(span / 0.0025, 0.0, 1.0);
+        carries = moving;
+
+        float role = hashed(floor(index / kPerBundle), 30.0);
+        bool loop = role < kOrbitShare;
+        bool ray = !loop && role < kOrbitShare + kRayShare;
+
+        if (sheet > 0.5) {
+            carries *= loop ? 0.3 : (ray ? 0.2 : 1.0);
+            broad = loop ? 2.5 : (ray ? 2.0 : 5.0);
+        } else {
+            // The loops are the boldest thing in a drop, so they are drawn
+            // a little wider than a hair.
+            carries *= loop ? 1.0 : (ray ? 0.9 : 0.18);
+            broad = loop ? 1.7 : 1.0;
+        }
+    }
+
+    float wanted = lineWidth * 0.5 * thinning * widening * broad;
+
+    // Never thinner than a pixel. A line thinner than that is not a finer
+    // line, it is a row of dots, because it only lands on a pixel's middle
+    // now and then. So it is drawn a pixel wide carrying as much less ink
+    // as it is wider than it wanted to be, which is what a fine line looks
+    // like when it is drawn properly.
+    float halfWide = max(wanted, pixel * 0.75);
+    float thinned = wanted / halfWide;
 
     // Half a pixel of overlap along the run, so one piece meets the next
     // without a gap where the paper shows through.
@@ -145,7 +218,8 @@ void main() {
                   sideways * (corner.y * halfWide);
 
     v_across = corner.y;
-    v_weight = joined ? strength * fading * nearness * lit * toward.w / widening : 0.0;
+    v_weight = joined ? strength * carries * thinned * fading * nearness * lit * toward.w / widening
+                      : 0.0;
     v_place = clamp(to.x, 0.0, 1.0);
 
     vec2 ndc = (placed / scale) * 2.0 - 1.0;

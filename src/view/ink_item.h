@@ -82,6 +82,28 @@ class InkItem : public QQuickRhiItem {
     Q_PROPERTY(qreal squeeze READ squeeze WRITE setSqueeze NOTIFY movedChanged)
     Q_PROPERTY(qreal stretch READ stretch WRITE setStretch NOTIFY movedChanged)
     Q_PROPERTY(qreal gather READ gather WRITE setGather NOTIFY movedChanged)
+
+    // How brightly the secondary emitters a drop lit are burning, how
+    // many of them there are, and which burst this is.
+    Q_PROPERTY(qreal secondary READ secondary WRITE setSecondary NOTIFY movedChanged)
+    Q_PROPERTY(qreal secondaryCount READ secondaryCount WRITE setSecondaryCount NOTIFY movedChanged)
+    Q_PROPERTY(qreal secondaryEpoch READ secondaryEpoch WRITE setSecondaryEpoch NOTIFY movedChanged)
+
+    // Whether the ink is a heart rather than a dot: what it gathers into
+    // and breathes as when the music stops, and the shape of the core it
+    // is thrown out of while it plays.
+    Q_PROPERTY(bool heart READ heart WRITE setHeart NOTIFY movedChanged)
+
+    // Whether this is a drop of ink in water rather than bare filaments: a
+    // knot of loops at the core, rays thrown on the beat, and veils that are
+    // kept on a sheet of their own between frames, spreading and fading.
+    //
+    // The sheet is back, and it is not the haze the old one was. That one
+    // was only washed by a share every frame, so a little of everything
+    // stayed forever; this one is also cut by a fixed amount, so what is
+    // faint enough goes to nothing and the paper between the veils is clean.
+    // And the strands are still drawn sharp over it, from the record.
+    Q_PROPERTY(bool veiled READ veiled WRITE setVeiled NOTIFY lookChanged)
     Q_PROPERTY(qreal brightness READ brightness WRITE setBrightness NOTIFY movedChanged)
     Q_PROPERTY(qreal flow READ flow WRITE setFlow NOTIFY movedChanged)
     Q_PROPERTY(qreal turbulence READ turbulence WRITE setTurbulence NOTIFY movedChanged)
@@ -189,6 +211,21 @@ public:
     [[nodiscard]] qreal gather() const;
     void setGather(qreal gather);
 
+    [[nodiscard]] qreal secondary() const;
+    void setSecondary(qreal secondary);
+
+    [[nodiscard]] qreal secondaryCount() const;
+    void setSecondaryCount(qreal secondaryCount);
+
+    [[nodiscard]] qreal secondaryEpoch() const;
+    void setSecondaryEpoch(qreal secondaryEpoch);
+
+    [[nodiscard]] bool heart() const;
+    void setHeart(bool heart);
+
+    [[nodiscard]] bool veiled() const;
+    void setVeiled(bool veiled);
+
     [[nodiscard]] qreal brightness() const;
     void setBrightness(qreal brightness);
 
@@ -268,6 +305,11 @@ private:
     qreal m_squeeze = 0.0;
     qreal m_stretch = 0.0;
     qreal m_gather = 0.0;
+    qreal m_secondary = 0.0;
+    qreal m_secondaryCount = 3.0;
+    qreal m_secondaryEpoch = 0.0;
+    bool m_heart = false;
+    bool m_veiled = false;
     qreal m_brightness = 1.0;
     qreal m_flow = 0.0;
     qreal m_turbulence = 0.0;

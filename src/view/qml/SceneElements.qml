@@ -30,6 +30,11 @@ Item {
     required property color accent
     required property color wallpaperColor
 
+    // What is drawn under the scene -- the wallpaper and the colour behind
+    // it -- for whatever takes its colour from what is under it. Nothing
+    // where there is no wallpaper to read, such as a card in the editor.
+    property Item ground: null
+
     // Where the room the desktop leaves free ends, which is where a taskbar
     // starts. Anything along the bottom is drawn along this.
     required property real floorY
@@ -37,6 +42,11 @@ Item {
     // Which side of the words this layer is. The list says which side each
     // element belongs on, and the two instances draw one side each.
     required property bool behindTheWords
+
+    // Where the box of words is, in this item's pixels, for whatever lights
+    // them. Empty where nobody said, which puts a follow-spot back on the
+    // position its element was given.
+    property rect wordsBox: Qt.rect(0, 0, 0, 0)
 
     // Whether this machine's renderer can run shaders of our own. The
     // software one cannot — it draws with a painter and has no pipeline to
@@ -357,7 +367,32 @@ Item {
                 // over it. Neither puts anything behind them: what the
                 // user chose to look at is still what they see between the
                 // strokes.
-                readonly property bool added: drop.here && piece.it.paperMode !== "dark"
+                readonly property bool added: drop.here && piece.it.paperMode === "light"
+
+                // Or ink that takes its colour from the wallpaper under it.
+                readonly property bool fromGround: drop.here && piece.it.paperMode === "auto"
+
+                // Light over dark and dark over light. Where there is no
+                // wallpaper to read the plain light ink is used, which is
+                // what an empty desktop needs.
+                readonly property color overDark: "#dfe5ef"
+                readonly property color overLight: "#121318"
+
+                // Whether it can read the ground pixel by pixel. Where it
+                // cannot -- no wallpaper to read, or no shaders to read it
+                // with -- it picks one of the two for the whole sheet from
+                // the wallpaper's own colour.
+                readonly property bool readsGround: drop.fromGround && root.ground !== null
+                                                    && root.shaders
+                readonly property color guessed: root.wallpaperColor.a > 0
+                                                 && root.wallpaperColor.hslLightness > 0.55
+                                                 ? drop.overLight : drop.overDark
+
+                // Or a sheet of paper of its own, which is the one way of
+                // the three that hides the wallpaper: dark ink on a warm
+                // off-white, the way ink is seen in water against a white
+                // ground. Not pure white, which on a whole screen glares.
+                readonly property bool onPaper: drop.here && piece.it.paperMode === "paper"
 
                 // A soft set of its own, for somebody who wants a colour
                 // that sits with the wallpaper without picking one.
@@ -397,6 +432,13 @@ Item {
                     }
 
                     return root.shifted(piece.it.colorTo, piece.it.hueShift);
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    visible: drop.onPaper
+                    color: "#f1efea"
+                    opacity: drop.here ? piece.it.opacity : 0
                 }
 
                 QuietInk {
@@ -447,6 +489,15 @@ Item {
                     // run. A quiet passage is the ink collecting rather
                     // than the ink carrying on more quietly.
                     gather: drop.here ? (1 - piece.it.character) * (1 - piece.it.buildUp) : 0
+
+                    secondary: drop.here ? piece.it.secondary : 0
+                    secondaryCount: drop.here ? piece.it.secondaryCount : 0
+                    secondaryEpoch: drop.here ? piece.it.secondaryEpoch : 0
+                    // Only the older look rests in a heart. A drop rests in
+                    // a dot: the heart is a layer of its own now.
+                    heart: drop.here && piece.it.restShape === "heart"
+                           && piece.it.look === "filaments"
+                    veiled: drop.here && piece.it.look !== "filaments"
                     brightness: drop.here ? piece.it.brightness : 1
                     flow: drop.here ? piece.it.flow : 0
                     turbulence: drop.here ? piece.it.turbulence : 0
@@ -454,10 +505,33 @@ Item {
                     travelled: drop.here ? piece.it.travelled : 0
                     core: drop.here ? piece.it.core : Qt.point(0, 0)
 
-                    color: drop.tint
-                    colorTo: drop.tintTo
-                    gradient: drop.here && (piece.it.colorMode === "gradient"
-                                            || piece.it.colorMode === "palette")
+                    // Taking its colour from the ground, it is drawn white
+                    // and laid over, so what reaches the effect below is
+                    // only how much ink there is at each place.
+                    color: drop.readsGround ? "#ffffff" : (drop.fromGround ? drop.guessed : drop.tint)
+                    colorTo: drop.readsGround ? "#ffffff"
+                                              : (drop.fromGround ? drop.guessed : drop.tintTo)
+                    gradient: drop.here && !drop.fromGround
+                              && (piece.it.colorMode === "gradient"
+                                  || piece.it.colorMode === "palette")
+
+                    layer.enabled: drop.readsGround
+                    layer.effect: ShaderEffect {
+                        readonly property color light: drop.overDark
+                        readonly property color dark: drop.overLight
+
+                        // A small, soft copy of whatever is under the ink.
+                        // Small on purpose: see the shader.
+                        readonly property var ground: ShaderEffectSource {
+                            sourceItem: root.ground
+                            sourceRect: Qt.rect(drop.x, drop.y, drop.width, drop.height)
+                            textureSize: Qt.size(96, 54)
+                            smooth: true
+                            hideSource: false
+                        }
+
+                        fragmentShader: "qrc:/lw/view/ink_contrast.frag.qsb"
+                    }
                 }
 
                 // The beat meter, which is off unless somebody turned it
@@ -485,6 +559,187 @@ Item {
                     buildUp: drop.here ? piece.it.buildUp : 0
                     drop: drop.here ? piece.it.drop : 0
                     silent: drop.here ? piece.it.silent === true : true
+                }
+            }
+
+            // --- concert lights ---------------------------------------------
+
+            // A rig of moving heads seen through haze, a wash from below, a
+            // follow-spot on the words and a blinder kept for the drops, all
+            // added over the wallpaper by one shader across the whole screen.
+            // Where that shader cannot run, the quiet rig is a still picture
+            // of a lit stage instead.
+            Item {
+                id: rig
+
+                objectName: "concertLights"
+
+                readonly property bool here: piece.it.type === "lights"
+
+                anchors.fill: parent
+                visible: rig.here
+
+                // The words, if the view said where they are; otherwise a
+                // box the size of a few lines on the position the element
+                // was given.
+                readonly property rect spotBox: {
+                    if (!rig.here || piece.it.followSpot !== true) {
+                        return Qt.rect(0, 0, 0, 0);
+                    }
+
+                    if (root.wordsBox.width > 0 && root.wordsBox.height > 0) {
+                        return root.wordsBox;
+                    }
+
+                    const wide = root.width * 0.4;
+                    const tall = root.height * 0.14;
+                    return Qt.rect(piece.it.x * root.width - wide / 2,
+                                   piece.it.y * root.height - tall / 2, wide, tall);
+                }
+
+                // The quiet rig's one colour. Taken from the settings rather
+                // than from what the music is doing, because the quiet rig
+                // is a still picture: a colour that moved with the song
+                // would have the painter paint the whole screen again every
+                // frame.
+                readonly property color quietColour: {
+                    if (!rig.here) {
+                        return "#6f86ff";
+                    }
+                    if (piece.it.palette === "mono") {
+                        return piece.it.color;
+                    }
+                    return piece.it.palette === "warm" ? "#ff8a3c" : "#6f86ff";
+                }
+
+                QuietStageLights {
+                    anchors.fill: parent
+                    visible: rig.here && !lights.drawable
+
+                    count: rig.here ? piece.it.beams : 0
+                    beamWidth: rig.here ? piece.it.beamWidth : 0.06
+
+                    color: rig.quietColour
+                    washColor: Qt.darker(rig.quietColour, 1.6)
+                    wash: rig.here ? piece.it.wash : 0
+                    brightness: rig.here ? piece.it.brightnessCap : 0
+                }
+
+                StageLights {
+                    id: lights
+
+                    anchors.fill: parent
+                    visible: rig.here && lights.drawable
+
+                    // Lit at half the screen's size each way and drawn back
+                    // up smoothly. Nothing in it has an edge -- the beams are
+                    // soft and the smoke is softer -- so a quarter of the
+                    // pixels look the same, and the shader runs a quarter as
+                    // often. The texture it is drawn into keeps the light as
+                    // light: colour with nothing in the alpha, which the
+                    // scene graph adds to what is under it exactly as it
+                    // would have added the shader's own output.
+                    layer.enabled: lights.visible
+                    layer.smooth: true
+                    layer.textureSize: Qt.size(Math.max(1, Math.ceil(width / 2)),
+                                               Math.max(1, Math.ceil(height / 2)))
+
+                    beams: rig.here ? piece.it.beamList : []
+                    beamWidth: rig.here ? piece.it.beamWidth : 0.06
+                    gather: rig.here ? piece.it.gather : 0
+
+                    haze: rig.here ? piece.it.haze : 0
+                    hazeTravelled: rig.here ? piece.it.hazeTravelled : 0
+
+                    wash: rig.here ? piece.it.washNow * piece.it.wash : 0
+                    washColor: rig.here ? piece.it.washColor : "#000000"
+
+                    spot: rig.here ? piece.it.spotNow : 0
+                    spotColor: rig.here ? piece.it.spotColor : "#ffffff"
+                    spotBox: rig.spotBox
+
+                    flash: rig.here ? piece.it.flash : 0
+                    cap: rig.here ? piece.it.brightnessCap : 0.55
+                }
+            }
+
+            // --- a heart in pixels -------------------------------------------
+
+            // Its pixels and the ones flying off it are worked out by the
+            // style model; this only says where the heart's middle is and
+            // how big one of its pixels is on the screen, and lays a soft
+            // light of its own colour behind it.
+            Item {
+                id: pixels
+
+                objectName: "pixelHeart"
+
+                readonly property bool here: piece.it.type === "pixelHeart"
+
+                // One pixel of the heart, in whole screen pixels so every
+                // one of them is the same size.
+                readonly property real cell: pixels.here && piece.it.down > 0
+                                             ? Math.max(1, Math.round(piece.it.size * root.height
+                                                                      / piece.it.down))
+                                             : 1
+                readonly property point middle: Qt.point(Math.round(piece.it.x * root.width),
+                                                         Math.round(piece.it.y * root.height))
+
+                anchors.fill: parent
+                visible: pixels.here
+                opacity: pixels.here ? piece.it.opacity : 0
+
+                Shape {
+                    id: glow
+
+                    readonly property real reach: pixels.here
+                                                  ? piece.it.size * root.height * 1.1 : 0
+
+                    visible: pixels.here && piece.it.glow > 0.001
+                    anchors.fill: parent
+                    preferredRendererType: Shape.CurveRenderer
+
+                    ShapePath {
+                        strokeWidth: -1
+                        fillGradient: RadialGradient {
+                            centerX: pixels.middle.x
+                            centerY: pixels.middle.y
+                            centerRadius: glow.reach
+                            focalX: pixels.middle.x
+                            focalY: pixels.middle.y
+                            GradientStop {
+                                position: 0.0
+                                color: Qt.rgba(piece.tint.r, piece.tint.g, piece.tint.b,
+                                               pixels.here ? 0.45 * piece.it.glow : 0)
+                            }
+                            GradientStop {
+                                position: 0.45
+                                color: Qt.rgba(piece.tint.r, piece.tint.g, piece.tint.b,
+                                               pixels.here ? 0.14 * piece.it.glow : 0)
+                            }
+                            GradientStop {
+                                position: 1.0
+                                color: Qt.rgba(piece.tint.r, piece.tint.g, piece.tint.b, 0)
+                            }
+                        }
+
+                        PathAngleArc {
+                            centerX: pixels.middle.x
+                            centerY: pixels.middle.y
+                            radiusX: glow.reach
+                            radiusY: glow.reach
+                            startAngle: 0
+                            sweepAngle: 360
+                        }
+                    }
+                }
+
+                PixelHeart {
+                    anchors.fill: parent
+                    squares: pixels.here ? piece.it.squares : []
+                    pixelSize: pixels.cell
+                    middle: pixels.middle
+                    color: piece.tint
                 }
             }
 

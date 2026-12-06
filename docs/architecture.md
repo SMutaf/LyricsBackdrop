@@ -769,6 +769,36 @@ for the same reason everything else is: it was worked out from the same
 sound, and handing it over separately would let a listener read a drop from
 one moment and a level from another.
 
+### Turning the volume down is not the music getting quieter
+
+What is captured is the sound coming out of the speakers, which means it is
+whatever the player's volume slider left of it. Halve the slider and every
+level, every beat and every drop halves with it, and the drawing goes quiet
+for a reason that has nothing to do with the music. So the level is tracked
+and taken out, in `audio/input_gain`, before the transform — it has to be
+before, because a slider scales the waveform and the band levels are a
+shaped sum of a transform of it, so scaling those back is a different
+operation and comes to a different answer.
+
+The difficulty is not undoing the slider. It is undoing the slider *without*
+undoing the quiet verse before the loud chorus, which is the thing most
+worth drawing. A gain that follows the sound closely does both.
+
+So it follows slowly — over a minute, far slower than any phrase — and that
+raises the real question: how is a volume change ever noticed at all, since
+it looks exactly like a chorus arriving? A level that goes up and stays up.
+
+It does not look like one. Turning a knob multiplies every sample by the
+same number and changes nothing about what is playing; a chorus brings in
+drums and cymbals. So the shape of the sound is measured as well, in a
+number that scaling leaves exactly alone — the energy of the difference
+between one sample and the next against the energy of the samples — and the
+gain is allowed to hurry only when the level moved and the shape did not.
+
+Which leaves one honest limitation: a passage that differs from the one
+before it *only* in level, with no change of instrument at all, is
+indistinguishable from the slider, and will be taken for it.
+
 ### A pause is somewhere to go, not somewhere to stop
 
 Everything else in this scene can simply stop: a bar lies down, a string

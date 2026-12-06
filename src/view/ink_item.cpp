@@ -61,9 +61,34 @@ constexpr qreal kFieldTurnsPerSecond = 0.05;
 // Uniform blocks, as the shaders lay them out. Written as offsets rather
 // than as structs, because what has to match is the arithmetic the shader
 // compiler did and not anything C++ would choose on its own.
-constexpr int kSimBlock = 96;
+constexpr int kSimBlock = 112;
 constexpr int kHistoryBlock = 32;
-constexpr int kLineBlock = 96;
+constexpr int kLineBlock = 112;
+constexpr int kFadeBlock = 64;
+constexpr int kVeilBlock = 32;
+
+// How the veils of a drop are kept: the share of them still there after a
+// second, how much is cut away every second regardless, how fast they are
+// carried out from the core, and how quickly layers of them build to the
+// full colour. See the fade for why there are two ways of taking it away.
+constexpr float kVeilKeep = 0.3F;
+constexpr float kVeilCut = 0.2F;
+constexpr float kVeilSpread = 0.06F;
+constexpr float kVeilGain = 1.1F;
+
+// How much ink a strand lays on the sheet, against what it draws on the
+// screen. The sheet is kept between frames, so a strand passing over the
+// same place lays it down again and again.
+constexpr float kVeilLaid = 0.032F;
+
+// And how fine the sheet is against the paper. Half: it only ever holds
+// soft things, and a quarter of the pixels is a quarter of the work.
+constexpr int kSheetShrink = 2;
+
+// How tall the shape a drop rests in is, against the birthplace: the same
+// as the step gathers the filaments into.
+constexpr float kRestingHeart = 2.2F * 1.45F * 2.0F * 0.9F;
+constexpr float kRestingDot = 1.2F * 1.45F * 2.0F;
 
 [[nodiscard]] QShader loaded(const QString& name) {
     QFile file(QStringLiteral(":/lw/view/%1.qsb").arg(name));
@@ -103,6 +128,8 @@ private:
     [[nodiscard]] bool buildState();
     [[nodiscard]] bool buildHistory();
     [[nodiscard]] bool buildLines(QRhiRenderPassDescriptor* pass);
+    [[nodiscard]] bool buildSheet(const QSize& size, QRhiRenderPassDescriptor* pass);
+    void forgetTheSheet();
 
     [[nodiscard]] QRhiGraphicsPipeline* makePipeline(const QShader& vertex,
                                                      const QShader& fragment,
@@ -151,6 +178,28 @@ private:
     std::unique_ptr<QRhiGraphicsPipeline> m_sim;
     std::unique_ptr<QRhiGraphicsPipeline> m_record;
     std::unique_ptr<QRhiGraphicsPipeline> m_lines;
+
+    // The sheet a drop's veils are kept on, only while there is a drop:
+    // two of it taking turns like everything else, the strands laid onto
+    // it, and the sheet laid onto the paper.
+    std::unique_ptr<QRhiTexture> m_sheet[2];
+    std::unique_ptr<QRhiTextureRenderTarget> m_sheetTarget[2];
+    std::unique_ptr<QRhiRenderPassDescriptor> m_sheetPass;
+    std::unique_ptr<QRhiShaderResourceBindings> m_fadeBindings[2];
+    std::unique_ptr<QRhiShaderResourceBindings> m_veilBindings[2];
+    std::unique_ptr<QRhiShaderResourceBindings> m_laidBindings[2];
+    std::unique_ptr<QRhiBuffer> m_fadeUniforms;
+    std::unique_ptr<QRhiBuffer> m_veilUniforms;
+    std::unique_ptr<QRhiBuffer> m_laidUniforms;
+    std::unique_ptr<QRhiSampler> m_smooth;
+    std::unique_ptr<QRhiGraphicsPipeline> m_fade;
+    std::unique_ptr<QRhiGraphicsPipeline> m_laid;
+    std::unique_ptr<QRhiGraphicsPipeline> m_veil;
+    QShader m_fadeFragment;
+    QShader m_veilFragment;
+    QSize m_sheetSize;
+    int m_sheetReading = 0;
+    bool m_sheetWiped = false;
 
     QShader m_quadVertex;
     QShader m_simFragment;
@@ -206,6 +255,11 @@ private:
     qreal m_squeeze = 0.0;
     qreal m_stretch = 0.0;
     qreal m_gather = 0.0;
+    qreal m_secondary = 0.0;
+    qreal m_secondaryCount = 3.0;
+    qreal m_secondaryEpoch = 0.0;
+    bool m_heart = false;
+    bool m_veiled = false;
     qreal m_brightness = 1.0;
     qreal m_flow = 0.0;
     qreal m_turbulence = 0.0;
@@ -220,7 +274,32 @@ private:
     qreal m_opacity = 1.0;
 };
 
+void InkRenderer::forgetTheSheet() {
+    m_fade.reset();
+    m_laid.reset();
+    m_veil.reset();
+
+    for (int which = 0; which < 2; ++which) {
+        m_fadeBindings[which].reset();
+        m_veilBindings[which].reset();
+        m_laidBindings[which].reset();
+        m_sheetTarget[which].reset();
+        m_sheet[which].reset();
+    }
+
+    m_sheetPass.reset();
+    m_sheetSize = {};
+    m_sheetWiped = false;
+}
+
 void InkRenderer::forgetEverything() {
+    forgetTheSheet();
+
+    m_fadeUniforms.reset();
+    m_veilUniforms.reset();
+    m_laidUniforms.reset();
+    m_smooth.reset();
+
     m_sim.reset();
     m_record.reset();
     m_lines.reset();
@@ -302,6 +381,11 @@ void InkRenderer::synchronize(QQuickRhiItem* item) {
     m_squeeze = ink->squeeze();
     m_stretch = ink->stretch();
     m_gather = ink->gather();
+    m_secondary = ink->secondary();
+    m_secondaryCount = ink->secondaryCount();
+    m_secondaryEpoch = ink->secondaryEpoch();
+    m_heart = ink->heart();
+    m_veiled = ink->veiled();
     m_brightness = ink->brightness();
     m_flow = ink->flow();
     m_turbulence = ink->turbulence();
@@ -379,9 +463,12 @@ bool InkRenderer::buildShared() {
     m_historyFragment = loaded(QStringLiteral("ink_history.frag"));
     m_lineVertex = loaded(QStringLiteral("ink_line.vert"));
     m_lineFragment = loaded(QStringLiteral("ink_line.frag"));
+    m_fadeFragment = loaded(QStringLiteral("ink_fade.frag"));
+    m_veilFragment = loaded(QStringLiteral("ink_veil.frag"));
 
     if (!m_quadVertex.isValid() || !m_simFragment.isValid() || !m_historyFragment.isValid() ||
-        !m_lineVertex.isValid() || !m_lineFragment.isValid()) {
+        !m_lineVertex.isValid() || !m_lineFragment.isValid() || !m_fadeFragment.isValid() ||
+        !m_veilFragment.isValid()) {
         qCWarning(logInk) << "one of the ink shaders is missing from the resources";
         return false;
     }
@@ -399,6 +486,17 @@ bool InkRenderer::buildShared() {
         return false;
     }
 
+    // The sheet is a picture, so it is read smoothly.
+    m_smooth.reset(m_rhi->newSampler(QRhiSampler::Linear,
+                                     QRhiSampler::Linear,
+                                     QRhiSampler::None,
+                                     QRhiSampler::ClampToEdge,
+                                     QRhiSampler::ClampToEdge));
+
+    if (!m_smooth->create()) {
+        return false;
+    }
+
     m_wholeTarget.reset(
         m_rhi->newBuffer(QRhiBuffer::Immutable, QRhiBuffer::VertexBuffer, sizeof(kWholeTarget)));
     if (!m_wholeTarget->create()) {
@@ -412,7 +510,8 @@ bool InkRenderer::buildShared() {
 
     return makeUniforms(m_simUniforms, kSimBlock) &&
            makeUniforms(m_historyUniforms, kHistoryBlock) &&
-           makeUniforms(m_lineUniforms, kLineBlock);
+           makeUniforms(m_lineUniforms, kLineBlock) && makeUniforms(m_laidUniforms, kLineBlock) &&
+           makeUniforms(m_fadeUniforms, kFadeBlock) && makeUniforms(m_veilUniforms, kVeilBlock);
 }
 
 bool InkRenderer::buildState() {
@@ -617,6 +716,125 @@ bool InkRenderer::buildLines(QRhiRenderPassDescriptor* pass) {
     return m_lines != nullptr;
 }
 
+bool InkRenderer::buildSheet(const QSize& size, QRhiRenderPassDescriptor* pass) {
+    forgetTheSheet();
+
+    // Half floats where the device has them: the sheet is cut by a little
+    // every frame, and a little is lost in eight bits. Where there are none
+    // eight bits still work, because the cut takes the last of it anyway.
+    const QRhiTexture::Format format =
+        m_rhi->isTextureFormatSupported(QRhiTexture::RGBA16F, QRhiTexture::RenderTarget)
+            ? QRhiTexture::RGBA16F
+            : QRhiTexture::RGBA8;
+
+    for (auto& texture : m_sheet) {
+        texture.reset(m_rhi->newTexture(format, size, 1, QRhiTexture::RenderTarget));
+        if (!texture->create()) {
+            return false;
+        }
+    }
+
+    for (int which = 0; which < 2; ++which) {
+        QRhiTextureRenderTargetDescription description({m_sheet[which].get()});
+        m_sheetTarget[which].reset(m_rhi->newTextureRenderTarget(description));
+
+        if (which == 0) {
+            m_sheetPass.reset(m_sheetTarget[0]->newCompatibleRenderPassDescriptor());
+        }
+
+        m_sheetTarget[which]->setRenderPassDescriptor(m_sheetPass.get());
+        if (!m_sheetTarget[which]->create()) {
+            return false;
+        }
+    }
+
+    for (int which = 0; which < 2; ++which) {
+        // The fade reads one sheet and writes the other.
+        m_fadeBindings[which].reset(m_rhi->newShaderResourceBindings());
+        m_fadeBindings[which]->setBindings(
+            {QRhiShaderResourceBinding::uniformBuffer(
+                 0, QRhiShaderResourceBinding::FragmentStage, m_fadeUniforms.get()),
+             QRhiShaderResourceBinding::sampledTexture(1,
+                                                       QRhiShaderResourceBinding::FragmentStage,
+                                                       m_sheet[which].get(),
+                                                       m_smooth.get())});
+
+        // The paper reads whichever was just written.
+        m_veilBindings[which].reset(m_rhi->newShaderResourceBindings());
+        m_veilBindings[which]->setBindings(
+            {QRhiShaderResourceBinding::uniformBuffer(
+                 0, QRhiShaderResourceBinding::FragmentStage, m_veilUniforms.get()),
+             QRhiShaderResourceBinding::sampledTexture(1,
+                                                       QRhiShaderResourceBinding::FragmentStage,
+                                                       m_sheet[which].get(),
+                                                       m_smooth.get())});
+
+        // And the strands are laid on it from the record, the same way
+        // they are drawn on the screen, with numbers of their own.
+        m_laidBindings[which].reset(m_rhi->newShaderResourceBindings());
+        m_laidBindings[which]->setBindings(
+            {QRhiShaderResourceBinding::uniformBuffer(0,
+                                                      QRhiShaderResourceBinding::VertexStage |
+                                                          QRhiShaderResourceBinding::FragmentStage,
+                                                      m_laidUniforms.get()),
+             QRhiShaderResourceBinding::sampledTexture(1,
+                                                       QRhiShaderResourceBinding::VertexStage,
+                                                       m_history[which].get(),
+                                                       m_exact.get())});
+
+        if (!m_fadeBindings[which]->create() || !m_veilBindings[which]->create() ||
+            !m_laidBindings[which]->create()) {
+            return false;
+        }
+    }
+
+    QRhiVertexInputLayout quadLayout;
+    quadLayout.setBindings({QRhiVertexInputBinding(2 * sizeof(float))});
+    quadLayout.setAttributes({QRhiVertexInputAttribute(0, 0, QRhiVertexInputAttribute::Float2, 0)});
+
+    QRhiVertexInputLayout pieceLayout;
+    pieceLayout.setBindings({QRhiVertexInputBinding(4 * sizeof(float))});
+    pieceLayout.setAttributes(
+        {QRhiVertexInputAttribute(0, 0, QRhiVertexInputAttribute::Float2, 0),
+         QRhiVertexInputAttribute(0, 1, QRhiVertexInputAttribute::Float2, 2 * sizeof(float))});
+
+    m_fade.reset(makePipeline(m_quadVertex,
+                              m_fadeFragment,
+                              quadLayout,
+                              m_fadeBindings[0].get(),
+                              m_sheetPass.get(),
+                              QRhiGraphicsPipeline::One,
+                              QRhiGraphicsPipeline::Zero,
+                              false));
+
+    // Added: ink laid on the sheet only ever adds to what is there.
+    m_laid.reset(makePipeline(m_lineVertex,
+                              m_lineFragment,
+                              pieceLayout,
+                              m_laidBindings[0].get(),
+                              m_sheetPass.get(),
+                              QRhiGraphicsPipeline::One,
+                              QRhiGraphicsPipeline::One,
+                              true));
+
+    m_veil.reset(makePipeline(m_quadVertex,
+                              m_veilFragment,
+                              quadLayout,
+                              m_veilBindings[0].get(),
+                              pass,
+                              QRhiGraphicsPipeline::One,
+                              QRhiGraphicsPipeline::OneMinusSrcAlpha,
+                              true));
+
+    if (m_fade == nullptr || m_laid == nullptr || m_veil == nullptr) {
+        return false;
+    }
+
+    m_sheetSize = size;
+    m_sheetReading = 0;
+    return true;
+}
+
 void InkRenderer::nothingToSee(QRhiCommandBuffer* cb) {
     cb->beginPass(renderTarget(), Qt::transparent, {1.0F, 0});
     cb->endPass();
@@ -678,6 +896,23 @@ void InkRenderer::render(QRhiCommandBuffer* cb) {
         qCWarning(logInk) << "the strands would not build";
         nothingToSee(cb);
         return;
+    }
+
+    // The sheet a drop keeps its veils on, at a fraction of the paper.
+    // Built again whenever the paper or the record is, because what is laid
+    // on it is read out of the record.
+    if (m_veiled) {
+        const QSize sheetSize(std::max(1, wanted.width() / kSheetShrink),
+                              std::max(1, wanted.height() / kSheetShrink));
+
+        if ((m_sheet[0] == nullptr || m_sheetSize != sheetSize || historyChanged) &&
+            !buildSheet(sheetSize, renderTarget()->renderPassDescriptor())) {
+            qCWarning(logInk) << "the sheet would not build at" << sheetSize;
+            forgetTheSheet();
+            m_veiled = false;
+        }
+    } else if (m_sheet[0] != nullptr) {
+        forgetTheSheet();
     }
 
     QRhiResourceUpdateBatch* updates = m_rhi->nextResourceUpdateBatch();
@@ -762,6 +997,11 @@ void InkRenderer::render(QRhiCommandBuffer* cb) {
         put(block, 76, static_cast<float>(std::clamp<qreal>(m_squeeze, 0.0, 1.0)));
         put(block, 80, static_cast<float>(std::clamp<qreal>(m_stretch, 0.0, 1.0)));
         put(block, 84, static_cast<float>(std::clamp<qreal>(m_gather, 0.0, 1.0)));
+        put(block, 88, static_cast<float>(std::clamp<qreal>(m_secondary, 0.0, 1.0)));
+        put(block, 92, static_cast<float>(std::clamp<qreal>(m_secondaryCount, 0.0, 16.0)));
+        put(block, 96, static_cast<float>(m_secondaryEpoch));
+        put(block, 100, m_heart ? 1.0F : 0.0F);
+        put(block, 104, m_veiled ? 1.0F : 0.0F);
 
         updates->updateDynamicBuffer(m_simUniforms.get(), 0, kSimBlock, block);
     }
@@ -814,8 +1054,64 @@ void InkRenderer::render(QRhiCommandBuffer* cb) {
         put(block, 80, m_gradient ? 1.0F : 0.0F);
         put(block, 84, m_added ? 1.0F : 0.0F);
         put(block, 88, static_cast<float>(std::clamp<qreal>(m_pulse, 0.0, 1.0)));
+        put(block, 92, 0.0F);
+        put(block, 96, m_veiled ? 1.0F : 0.0F);
+        put(block, 100, 1.0F / static_cast<float>(std::max(wanted.height(), 1)));
 
         updates->updateDynamicBuffer(m_lineUniforms.get(), 0, kLineBlock, block);
+
+        // The same strands laid on the sheet: only how much ink, and not
+        // faded by the scene's opacity, which is put on with the sheet.
+        if (m_veiled) {
+            put(block, 16, static_cast<float>(m_strength) * kVeilLaid);
+            put(block, 92, 1.0F);
+            put(block, 100, 1.0F / static_cast<float>(std::max(m_sheetSize.height(), 1)));
+
+            updates->updateDynamicBuffer(m_laidUniforms.get(), 0, kLineBlock, block);
+        }
+    }
+
+    if (m_veiled) {
+        char fade[kFadeBlock] = {};
+
+        put(fade, 0, static_cast<float>(stepMs / 1000.0));
+        put(fade, 4, flip);
+        put(fade, 8, aspect);
+        put(fade, 12, kVeilKeep);
+        put(fade, 16, static_cast<float>(0.5 + m_core.x()));
+        put(fade, 20, static_cast<float>(0.5 + m_core.y()));
+        put(fade, 24, 1.0F / static_cast<float>(m_sheetSize.width()));
+        put(fade, 28, 1.0F / static_cast<float>(m_sheetSize.height()));
+
+        // The beat and the drop push the veils out; between them they
+        // only drift.
+        put(fade,
+            32,
+            kVeilSpread + static_cast<float>(0.5 * std::clamp<qreal>(m_burst, 0.0, 1.0) +
+                                             0.4 * std::clamp<qreal>(m_stretch, 0.0, 1.0)));
+        put(fade, 36, kVeilCut);
+        put(fade, 40, static_cast<float>(std::clamp<qreal>(m_settle, 0.0, 1.0)));
+        put(fade, 44, static_cast<float>(m_clusterBreath));
+        put(fade, 48, m_heart ? 1.0F : 0.0F);
+
+        // As tall as the resting shape the filaments gather into.
+        put(fade, 52, m_heart ? kSpark * kRestingHeart : kSpark * kRestingDot);
+        put(fade, 56, static_cast<float>(std::clamp<qreal>(m_pulse, 0.0, 1.0)));
+
+        updates->updateDynamicBuffer(m_fadeUniforms.get(), 0, kFadeBlock, fade);
+
+        char veil[kVeilBlock] = {};
+
+        put(veil, 0, static_cast<float>(m_ink.redF()));
+        put(veil, 4, static_cast<float>(m_ink.greenF()));
+        put(veil, 8, static_cast<float>(m_ink.blueF()));
+        put(veil, 12, static_cast<float>(m_ink.alphaF()));
+        put(veil, 16, flip);
+        put(veil, 20, m_added ? 1.0F : 0.0F);
+        put(veil, 24, static_cast<float>(std::clamp<qreal>(m_opacity, 0.0, 1.0)));
+        put(veil, 28, kVeilGain);
+
+        updates->updateDynamicBuffer(m_veilUniforms.get(), 0, kVeilBlock, veil);
     }
 
     // Both states and both records start empty. A filament whose state is
@@ -879,8 +1175,54 @@ void InkRenderer::render(QRhiCommandBuffer* cb) {
     cb->draw(kVerticesPerPiece);
     cb->endPass();
 
+    const int sheetWriting = 1 - m_sheetReading;
+
+    // --- a drop's veils: last frame's spread and faded, and this frame's
+    // strands laid on top
+    if (m_veiled) {
+        if (!m_sheetWiped) {
+            for (auto& target : m_sheetTarget) {
+                cb->beginPass(target.get(), Qt::transparent, {1.0F, 0});
+                cb->endPass();
+            }
+
+            m_sheetWiped = true;
+        }
+
+        const QRhiViewport sheetView(0.0F,
+                                     0.0F,
+                                     static_cast<float>(m_sheetSize.width()),
+                                     static_cast<float>(m_sheetSize.height()));
+
+        cb->beginPass(m_sheetTarget[sheetWriting].get(), Qt::transparent, {1.0F, 0});
+
+        cb->setGraphicsPipeline(m_fade.get());
+        cb->setViewport(sheetView);
+        cb->setShaderResources(m_fadeBindings[m_sheetReading].get());
+        cb->setVertexInput(0, 1, &whole);
+        cb->draw(kVerticesPerPiece);
+
+        cb->setGraphicsPipeline(m_laid.get());
+        cb->setViewport(sheetView);
+        cb->setShaderResources(m_laidBindings[writing].get());
+        cb->setVertexInput(0, 1, &strands);
+        cb->draw(static_cast<quint32>(m_count) * static_cast<quint32>(pieces) * kVerticesPerPiece);
+
+        cb->endPass();
+    }
+
     // --- and the strands, drawn through it onto clean paper
     cb->beginPass(renderTarget(), Qt::transparent, {1.0F, 0});
+
+    if (m_veiled) {
+        cb->setGraphicsPipeline(m_veil.get());
+        cb->setViewport(
+            {0.0F, 0.0F, static_cast<float>(wanted.width()), static_cast<float>(wanted.height())});
+        cb->setShaderResources(m_veilBindings[sheetWriting].get());
+        cb->setVertexInput(0, 1, &whole);
+        cb->draw(kVerticesPerPiece);
+    }
+
     cb->setGraphicsPipeline(m_lines.get());
     cb->setViewport(
         {0.0F, 0.0F, static_cast<float>(wanted.width()), static_cast<float>(wanted.height())});
@@ -902,6 +1244,10 @@ void InkRenderer::render(QRhiCommandBuffer* cb) {
     }
 
     m_reading = writing;
+
+    if (m_veiled) {
+        m_sheetReading = sheetWriting;
+    }
 }
 
 void InkRenderer::writeTheTrails() {
@@ -1231,6 +1577,76 @@ void InkItem::setStretch(qreal stretch) {
 
     m_stretch = stretch;
     emit movedChanged();
+    update();
+}
+
+qreal InkItem::secondary() const {
+    return m_secondary;
+}
+
+void InkItem::setSecondary(qreal secondary) {
+    if (qFuzzyCompare(m_secondary, secondary)) {
+        return;
+    }
+
+    m_secondary = secondary;
+    emit movedChanged();
+    update();
+}
+
+qreal InkItem::secondaryCount() const {
+    return m_secondaryCount;
+}
+
+void InkItem::setSecondaryCount(qreal secondaryCount) {
+    if (qFuzzyCompare(m_secondaryCount, secondaryCount)) {
+        return;
+    }
+
+    m_secondaryCount = secondaryCount;
+    emit movedChanged();
+    update();
+}
+
+qreal InkItem::secondaryEpoch() const {
+    return m_secondaryEpoch;
+}
+
+void InkItem::setSecondaryEpoch(qreal secondaryEpoch) {
+    if (qFuzzyCompare(m_secondaryEpoch, secondaryEpoch)) {
+        return;
+    }
+
+    m_secondaryEpoch = secondaryEpoch;
+    emit movedChanged();
+    update();
+}
+
+bool InkItem::heart() const {
+    return m_heart;
+}
+
+void InkItem::setHeart(bool heart) {
+    if (m_heart == heart) {
+        return;
+    }
+
+    m_heart = heart;
+    emit movedChanged();
+    update();
+}
+
+bool InkItem::veiled() const {
+    return m_veiled;
+}
+
+void InkItem::setVeiled(bool veiled) {
+    if (m_veiled == veiled) {
+        return;
+    }
+
+    m_veiled = veiled;
+    emit lookChanged();
     update();
 }
 

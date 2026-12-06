@@ -1,0 +1,78 @@
+{
+    "schemaVersion": 1,
+    "name": "Filaments",
+    "layers": [
+        {
+            "id": "background",
+            "type": "background",
+            "enabled": true,
+            "properties": {
+                "dimOpacity": 0.28,
+                "dimPadPx": 40
+            }
+        },
+        {
+            "id": "ink",
+            "type": "ink",
+            "enabled": true,
+            "name": "Filaments",
+            "properties": {
+                "x": 0.5,
+                "y": 0.5,
+                "width": 1.0,
+                "height": 1.0,
+                "quality": "high",
+                "look": "filaments",
+                "strength": 0.5,
+                "burst": 1.0,
+                "turbulence": 1.1,
+                "coreDrift": 0.0,
+                "paperMode": "light",
+                "colorMode": "single",
+                "color": "#eaf2ff",
+                "colorTo": "#b7c8ff",
+                "cycleColors": false,
+                "depth": 0.0,
+                "life": 13.0,
+                "flowSpeed": 2.6,
+                "emission": 0.5,
+                "coherence": 0.98,
+                "noiseScale": 4.5,
+                "opacity": 1.0,
+                "trailLength": 64.0,
+                "lineWidth": 0.0011,
+                "taper": 0.85,
+                "coreGlow": 1.5,
+                "debugOverlay": false,
+                "coreX": 0.0,
+                "coreY": 0.0,
+                "buildUpSensitivity": 1.0,
+                "dropSensitivity": 1.0,
+                "restShape": "heart",
+                "secondaryBursts": true,
+                "secondaryCount": 4.0,
+                "secondaryStrength": 0.6,
+                "secondaryFrom": 0.45
+            }
+        },
+        {
+            "id": "lyrics",
+            "type": "lyrics",
+            "enabled": true,
+            "properties": {
+                "anchor": "bottom",
+                "offsetY": -0.04,
+                "fontSizePx": 30,
+                "linesAbove": 1,
+                "linesBelow": 1,
+                "widthFraction": 0.6,
+                "textAlignment": "center",
+                "textEffect": "shadow",
+                "lyricStyle": "fade",
+                "showTrackLine": true,
+                "activeColor": "#ffffff",
+                "inactiveColor": "#dfe4ec"
+            }
+        }
+    ]
+}

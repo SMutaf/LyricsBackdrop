@@ -1,6 +1,8 @@
 #pragma once
 
 #include "core/i_rhythm_source.h"
+#include "style/concert_lights.h"
+#include "style/pixel_heart.h"
 #include "style/ink_flow.h"
 #include "style/particle_ring.h"
 #include "style/reaction_engine.h"
@@ -108,6 +110,11 @@ public:
     // True while every string in the scene is straight, which is what says
     // a scene the music has left has finished settling.
     [[nodiscard]] bool areStringsAtRest() const;
+
+    // And true once every drop of ink has finished drawing itself in. The
+    // ink is the one thing here that cannot simply stop where it is, so a
+    // scene holding any has to keep being drawn after the music has gone.
+    [[nodiscard]] bool isInkAtRest() const;
     [[nodiscard]] bool isMoving() const;
 
     // One value, for a caller that wants a single property rather than a
@@ -145,8 +152,13 @@ private:
     void advanceRings(const core::RhythmFrame& frame, bool active, int elapsedMs);
     [[nodiscard]] bool areRingsAtRest() const;
 
+    void advanceLights(const core::RhythmFrame& frame, bool active, int elapsedMs);
+    [[nodiscard]] bool areLightsAtRest() const;
+
+    void advanceHearts(const core::RhythmFrame& frame, bool active, int elapsedMs);
+    [[nodiscard]] bool areHeartsAtRest() const;
+
     void advanceInk(const core::RhythmFrame& frame, bool active, int elapsedMs);
-    [[nodiscard]] bool isInkAtRest() const;
     [[nodiscard]] QVariantList stateOfStrings(const QString& layerId) const;
     void considerTicking();
     void tick();
@@ -185,6 +197,14 @@ private:
     // One flow per drop of ink in the scene, kept between frames because
     // ink still carrying the last beat is a thing with a memory.
     QHash<QString, InkFlow> m_ink;
+
+    // One rig per set of concert lights, kept between frames because a
+    // head on its way to a new aim is a thing with a memory.
+    QHash<QString, ConcertLights> m_lights;
+
+    // One per pixel heart, kept because a pixel thrown out by the last beat
+    // is still on its way home.
+    QHash<QString, PixelHeart> m_hearts;
 
     bool m_playing = false;
 

@@ -24,3 +24,9 @@ lw_add_test(tst_music_state
     SOURCES tst_music_state.cpp
     LIBS lw::audio lw::core
 )
+
+# Undoing the player's volume knob without undoing the music with it.
+lw_add_test(tst_input_gain
+    SOURCES tst_input_gain.cpp
+    LIBS lw::audio
+)

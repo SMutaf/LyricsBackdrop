@@ -268,7 +268,9 @@ bool StyleDocument::followsTheMusic() const {
     const QStringList listeners = {QString::fromUtf8(kStringsType),
                                    QString::fromUtf8(kSpectrumType),
                                    QString::fromUtf8(kParticlesType),
-                                   QString::fromUtf8(kInkType)};
+                                   QString::fromUtf8(kInkType),
+                                   QString::fromUtf8(kLightsType),
+                                   QString::fromUtf8(kPixelHeartType)};
 
     return std::any_of(m_layers.cbegin(), m_layers.cend(), [&listeners](const StyleLayer& layer) {
         return layer.enabled && listeners.contains(layer.type);

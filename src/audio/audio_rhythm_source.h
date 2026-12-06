@@ -39,6 +39,9 @@ public:
     // change to how it is heard.
     void setMusicStateSettings(const MusicStateSettings& settings);
 
+    // And how the volume knob is taken out of what was captured.
+    void setInputGainSettings(const InputGainSettings& settings);
+
     // How long without a sample before this decides nothing is playing.
     static constexpr int kSilenceAfterMs = 400;
 

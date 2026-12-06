@@ -73,6 +73,13 @@ void AudioRhythmSource::setMusicStateSettings(const MusicStateSettings& settings
         Qt::QueuedConnection);
 }
 
+void AudioRhythmSource::setInputGainSettings(const InputGainSettings& settings) {
+    QMetaObject::invokeMethod(
+        m_analyser,
+        [this, settings] { m_analyser->setInputGainSettings(settings); },
+        Qt::QueuedConnection);
+}
+
 AnalysisSettings AudioRhythmSource::settings() const {
     // Read across threads on purpose: the settings are written from here
     // and nowhere else, and the analysis only ever reads them.

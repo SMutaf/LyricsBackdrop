@@ -23,6 +23,12 @@ lw_add_module(view
         quiet_ink_item.cpp
         quiet_ring_item.h
         quiet_ring_item.cpp
+        lights_item.h
+        lights_item.cpp
+        quiet_lights_item.h
+        quiet_lights_item.cpp
+        pixel_heart_item.h
+        pixel_heart_item.cpp
         spectrum_item.h
         spectrum_item.cpp
         qml_types.h
@@ -92,6 +98,9 @@ qt_add_resources(lw_view "lw_view_themes"
         "${PROJECT_SOURCE_DIR}/themes/spectrum.json"
         "${PROJECT_SOURCE_DIR}/themes/halo.json"
         "${PROJECT_SOURCE_DIR}/themes/ink.json"
+        "${PROJECT_SOURCE_DIR}/themes/filaments.json"
+        "${PROJECT_SOURCE_DIR}/themes/concert.json"
+        "${PROJECT_SOURCE_DIR}/themes/pixel_heart.json"
 )
 
 # Shaders of our own, baked to the form the scene graph loads. Only where the
@@ -111,6 +120,7 @@ if(TARGET Qt6::ShaderTools)
             shaders/bar.vert
             shaders/string.vert
             shaders/ring.vert
+            shaders/lights.vert
     )
 
     # The ink's vertex shaders are not a material's, so they are baked
@@ -125,11 +135,15 @@ if(TARGET Qt6::ShaderTools)
             shaders/sheen.frag
             shaders/shadow.frag
             shaders/ring.frag
+            shaders/lights.frag
             shaders/ink_quad.vert
             shaders/ink_line.vert
             shaders/ink_sim.frag
             shaders/ink_history.frag
             shaders/ink_line.frag
+            shaders/ink_fade.frag
+            shaders/ink_veil.frag
+            shaders/ink_contrast.frag
     )
 
     target_compile_definitions(lw_view PUBLIC LW_HAS_SHADERS)

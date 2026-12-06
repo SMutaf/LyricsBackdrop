@@ -1,7 +1,9 @@
 #include "style/property_schema.h"
 
+#include "style/concert_lights.h"
 #include "style/ink_flow.h"
 #include "style/particle_ring.h"
+#include "style/pixel_heart.h"
 #include "style/wave_strings.h"
 
 #include <QColor>
@@ -739,7 +741,18 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
 }
 
 [[nodiscard]] QStringList inkPapers() {
-    return {nameOfInkPaper(InkPaper::Light), nameOfInkPaper(InkPaper::Dark)};
+    return {nameOfInkPaper(InkPaper::Wallpaper),
+            nameOfInkPaper(InkPaper::Paper),
+            nameOfInkPaper(InkPaper::Light),
+            nameOfInkPaper(InkPaper::Dark)};
+}
+
+[[nodiscard]] QStringList inkLooks() {
+    return {nameOfInkLook(InkLook::Drop), nameOfInkLook(InkLook::Filaments)};
+}
+
+[[nodiscard]] QStringList inkShapes() {
+    return {nameOfInkShape(InkShape::Heart), nameOfInkShape(InkShape::Dot)};
 }
 
 [[nodiscard]] LayerSchema inkLayer() {
@@ -755,6 +768,17 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
         // difference between eight thousand and nine is nothing anybody
         // can see.
         choice("quality", "Filaments", kGroupShape, "high", inkQualities()),
+
+        // A drop of ink in water, or the older hair-thin filaments.
+        choice("look", "Look", kGroupShape, "drop", inkLooks()),
+
+        // The shape the ink has: a breathing heart or a breathing dot when
+        // the music stops, and the shape of the core it is thrown out of
+        // while it plays.
+        // Only the filaments rest in a heart; a drop always rests in a dot.
+        onlyFor(choice("restShape", "Shape", kGroupShape, "heart", inkShapes()),
+                "look",
+                {nameOfInkLook(InkLook::Filaments)}),
 
         // How much ink a strand lays down as it goes. It is a line now and
         // not a dab: the old number was what one of tens of thousands of
@@ -773,9 +797,11 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
         real("coreY", "Core down", kGroupAnimation, 0.0, -0.45, 0.45, 0.01),
         real("coreDrift", "Core drift", kGroupAnimation, 0.0, 0.0, 2.0, 0.05),
 
-        // Light strands laid over the wallpaper, or dark ones. Neither
-        // puts anything behind them: the wallpaper is the paper.
-        choice("paperMode", "Strands", kGroupColors, "light", inkPapers()),
+        // Ink that is light where the wallpaper under it is dark and dark
+        // where it is light; dark ink on a sheet of paper of its own; light
+        // strands added to the wallpaper; or dark ones laid over it. Only
+        // the paper hides the wallpaper.
+        choice("paperMode", "Ground", kGroupColors, "auto", inkPapers()),
 
         choice("colorMode", "Colours", kGroupColors, "single", inkColours()),
         color("colorTo", "Second colour", kGroupColors, "#7a6cff"),
@@ -809,6 +835,15 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
         // Off. It is a ruler, not a decoration: it draws the beats it
         // heard and the three band levels over the top so a delay between
         // one and the other can be seen rather than argued about.
+        // A drop lights a few of the filaments already out on the paper
+        // and they throw bundles of their own from where they are, which
+        // is what keeps a big moment from being one thing happening in
+        // one place.
+        boolean("secondaryBursts", "Secondary bursts", kGroupAdvanced, true),
+        real("secondaryCount", "Bursts per drop", kGroupAdvanced, 4.0, 1.0, 12.0, 1.0),
+        real("secondaryStrength", "Burst strength", kGroupAdvanced, 0.6, 0.1, 1.0, 0.05),
+        real("secondaryFrom", "Drop needed for one", kGroupAdvanced, 0.45, 0.1, 1.0, 0.05),
+
         boolean("debugOverlay", "Show the beat meter", kGroupAdvanced, false),
     };
 
@@ -818,6 +853,114 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
     // picture rather than something laid faintly over the wallpaper.
     startsAt(layer, "color", QStringLiteral("#101014"));
     startsAt(layer, "opacity", 1.0);
+
+    return layer;
+}
+
+[[nodiscard]] QStringList lightPalettes() {
+    return {nameOfLightPalette(LightPalette::Auto),
+            nameOfLightPalette(LightPalette::Cool),
+            nameOfLightPalette(LightPalette::Warm),
+            nameOfLightPalette(LightPalette::Mono)};
+}
+
+// A concert rig seen through haze, over the whole desktop.
+//
+// Everything here is about keeping it a desktop: the lights are added over
+// the wallpaper rather than painted on it, so where nothing is lit nothing
+// changes, and the cap on how bright any of it gets is a setting of its own
+// so that the icons stay readable under a chorus.
+[[nodiscard]] LayerSchema lightsLayer() {
+    LayerSchema layer;
+    layer.type = QString::fromUtf8(kLightsType);
+    layer.label = QStringLiteral("Concert lights");
+    layer.properties = {
+        // How many moving heads, and how wide each shaft of light is, in
+        // radians either side of where it is aimed. Narrow by default: a
+        // beam is a beam because it is narrow, and a wide one is a wash.
+        integer("beams", "Moving heads", kGroupShape, 4, 1, ConcertLights::kMostBeams),
+        real("beamWidth", "Beam width", kGroupShape, 0.09, 0.02, 0.25, 0.005),
+
+        // How much smoke the beams are seen through. None of it is beams
+        // that are plain gradients; all of it is a room you could not see
+        // across.
+        real("haze", "Haze", kGroupShape, 0.6, 0.0, 1.0, 0.05),
+
+        // A soft pool of light behind the words. It goes where the words
+        // are; where nothing says where that is, it goes where the
+        // position says.
+        boolean("followSpot", "Follow-spot on the words", kGroupShape, true),
+
+        // How fast the heads sweep when nothing in particular is
+        // happening. The music speeds them up on its own.
+        real("sweepSpeed", "Sweep speed", kGroupAnimation, 1.0, 0.0, 3.0, 0.05),
+
+        // The blinder on a drop. On but gentle by default, never more than
+        // three times a second whatever this says, and never as bright as
+        // white: the engine holds a ceiling of its own under this.
+        boolean("flashes", "Flash on drops", kGroupAnimation, true),
+        onlyFor(real("flashStrength", "Flash strength", kGroupAnimation, 0.45, 0.0, 1.0, 0.05),
+                "flashes",
+                {QStringLiteral("true")}),
+
+        // Where the colours come from: the song's own character, or a
+        // palette somebody chose, or one colour of their own.
+        choice("palette", "Palette", kGroupColors, "auto", lightPalettes()),
+
+        // How much of the coloured glow from below there is.
+        real("wash", "Wash", kGroupColors, 0.5, 0.0, 1.0, 0.05),
+
+        // The brightest anything here may make a pixel, however much light
+        // piles up on it. Modest by default: this is behind the icons.
+        real("brightnessCap", "Brightness cap", kGroupColors, 0.55, 0.1, 1.0, 0.05),
+    };
+
+    appendCommon(layer);
+
+    // The colour is the one colour of the mono palette, and means nothing
+    // to the others. Where the spot goes when nothing says where the words
+    // are is the position every element has.
+    for (PropertySpec& spec : layer.properties) {
+        if (spec.key == QStringLiteral("color")) {
+            spec = onlyFor(spec, "palette", {nameOfLightPalette(LightPalette::Mono)});
+        }
+    }
+
+    startsAt(layer, "color", QStringLiteral("#8fb8ff"));
+    startsAt(layer, "opacity", 0.85);
+    startsAt(layer, "y", 0.78);
+
+    return layer;
+}
+
+// A heart drawn in pixels, beating with the music and giving off pixels.
+//
+// Its own colour is the body; the outline, the shadow and the highlight
+// are worked out from it, so one colour is all anybody has to choose.
+[[nodiscard]] LayerSchema pixelHeartLayer() {
+    LayerSchema layer;
+    layer.type = QString::fromUtf8(kPixelHeartType);
+    layer.label = QStringLiteral("Pixel heart");
+    layer.properties = {
+        // How tall the heart is, as a share of the screen's height, and how
+        // many pixels across it is drawn in.
+        real("size", "Size", kGroupShape, 0.3, 0.05, 0.9, 0.01),
+        integer("cells", "Pixels across", kGroupShape, 19, PixelHeart::kFewestCells,
+                PixelHeart::kMostCells),
+
+        // How hard the beat shakes the heart's own pixels, and how many
+        // fly off it.
+        real("kick", "Beat shake", kGroupAnimation, 0.6, 0.0, 1.0, 0.05),
+        real("sparks", "Flying pixels", kGroupAnimation, 0.6, 0.0, 1.0, 0.05),
+    };
+
+    appendCommon(layer);
+
+    // The glow every element has is a soft light behind it, in its own
+    // colour.
+    startsAt(layer, "color", QStringLiteral("#ffffff"));
+    startsAt(layer, "glow", 0.35);
+    startsAt(layer, "y", 0.42);
 
     return layer;
 }
@@ -850,6 +993,8 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
     schema.addLayer(spectrumLayer());
     schema.addLayer(particlesLayer());
     schema.addLayer(inkLayer());
+    schema.addLayer(lightsLayer());
+    schema.addLayer(pixelHeartLayer());
 
     return schema;
 }
