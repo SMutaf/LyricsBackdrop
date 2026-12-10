@@ -7,6 +7,17 @@
 
 namespace lw::view {
 
+// Lays what a shader draws on the scene as light, added to what is under
+// it, rather than over it as paint, when `additive` is set; leaves the
+// renderer's own blending alone when not. For shaders whose colour is
+// premultiplied, which is every one here. Light added to light gets
+// brighter, where paint over paint only ever covers: that is what lets
+// crossing beams burn where they cross.
+//
+// Called from a shader's updateGraphicsPipelineState, which only runs for a
+// shader that set UpdatesGraphicsPipelineState.
+bool blendAsLight(QSGMaterialShader::GraphicsPipelineState* state, bool additive);
+
 // The shaders the scene draws its own shapes with, and the geometry that
 // feeds them.
 //
@@ -163,6 +174,9 @@ public:
     // is rides with each string instead, because it is not the same for all
     // of them.
     float glowWidth = 0.0F;
+
+    // Added to the scene as light rather than laid over it.
+    bool additive = false;
 };
 
 // A ring of smoke, the same way.

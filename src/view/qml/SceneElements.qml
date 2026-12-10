@@ -280,6 +280,10 @@ Item {
                 thicknessPx: played.here ? piece.it.thicknessPx : 1
                 glowWidthPx: played.here ? piece.it.glowWidthPx : 0
                 glow: piece.glow
+
+                // Light added to the scene rather than paint laid over it,
+                // where the theme asks for it.
+                additive: played.here && piece.it.blendMode === "add"
                 screenHeight: root.height
             }
 
@@ -741,6 +745,39 @@ Item {
                     middle: pixels.middle
                     color: piece.tint
                 }
+            }
+
+            // --- a Shadertoy shader -----------------------------------------
+
+            // Over the whole screen, or, told not to fill it, in a square as
+            // big as its size says and centred where its place says: a
+            // shader drawing one shape. Its clock and the sound come from
+            // the style model.
+            ShadertoyView {
+                id: toy
+
+                objectName: "shadertoy"
+
+                readonly property bool here: piece.it.type === "shadertoy"
+
+                readonly property bool fills: !toy.here || piece.it.fillScreen !== false
+                readonly property real side: toy.here ? piece.it.size * root.height : 0
+
+                visible: toy.here
+                width: !toy.here ? 0 : toy.fills ? root.width : toy.side
+                height: !toy.here ? 0 : toy.fills ? root.height : toy.side
+                x: toy.fills ? 0 : piece.it.x * root.width - toy.side / 2
+                y: toy.fills ? 0 : piece.it.y * root.height - toy.side / 2
+
+                shader: toy.here ? piece.it.shader : ""
+                bufferA: toy.here ? piece.it.bufferA : ""
+                time: toy.here ? piece.it.time : 0
+                timeDelta: toy.here ? piece.it.timeDelta : 0
+                frameCount: toy.here ? piece.it.frameCount : 0
+                audio: toy.here ? piece.it.audio : []
+                additive: toy.here && piece.it.blendMode === "add"
+                seeThrough: toy.here && piece.it.seeThrough === true
+                renderScale: toy.here ? piece.it.renderScale : 1
             }
 
             // --- a ring of smoke --------------------------------------------

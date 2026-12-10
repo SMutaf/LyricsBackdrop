@@ -92,3 +92,7 @@ lw_add_test(tst_drums_everywhere
     LIBS lw::core lw::style
 )
 
+lw_add_test(tst_shadertoy_and_bloom
+    SOURCES tst_shadertoy_and_bloom.cpp
+    LIBS lw::core lw::style
+)

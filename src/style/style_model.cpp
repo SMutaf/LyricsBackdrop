@@ -281,6 +281,20 @@ QVariantMap StyleModel::recordPlace() const {
     return where;
 }
 
+QVariantMap StyleModel::bloom() const {
+    for (const StyleLayer& layer : m_document.layers()) {
+        if (layer.type != QString::fromUtf8(kBloomType) || !layer.enabled) {
+            continue;
+        }
+
+        QVariantMap values = m_engine.resolved(layer.id);
+        values.insert(QStringLiteral("present"), true);
+        return values;
+    }
+
+    return {{QStringLiteral("present"), false}};
+}
+
 bool StyleModel::isReacting() const {
     return m_document.followsTheMusic();
 }
@@ -355,6 +369,7 @@ void StyleModel::step(int elapsedMs) {
     advanceInk(frame, listening, taken);
     advanceLights(frame, listening, taken);
     advanceHearts(frame, listening, taken);
+    advanceShadertoys(frame, listening, taken);
     advanceRecords(taken);
 
     // The scene's own clock, which is what carries a wave along a path. It
@@ -392,10 +407,12 @@ void StyleModel::considerTicking() {
     const bool followsMusic =
         isReacting() && (listening || !m_engine.atRest() || !areStringsAtRest() ||
                          !areSpectraAtRest() || !areRingsAtRest() || !isInkAtRest() ||
-                         !areLightsAtRest() || !areHeartsAtRest());
+                         !areLightsAtRest() || !areHeartsAtRest() || !areShadertoysAtRest());
     const bool turning = m_document.movesWithPlayback() && (m_playing || !areRecordsAtRest());
 
-    const bool wanted = followsMusic || turning;
+    // And what moves whatever the music does: a shader flowing, a ring of
+    // smoke breathing. Stopped with the song, they froze mid-movement.
+    const bool wanted = followsMusic || turning || m_document.movesOnItsOwn();
 
     // The timer is the fallback for a scene nobody is drawing frame by
     // frame. Where something is, this is only the record of whether the
@@ -629,6 +646,42 @@ void StyleModel::advanceHearts(const core::RhythmFrame& frame, bool active, int 
     }
 }
 
+void StyleModel::advanceShadertoys(const core::RhythmFrame& frame, bool active, int elapsedMs) {
+    QStringList wanted;
+
+    for (const StyleLayer& layer : m_document.layers()) {
+        if (layer.type != QString::fromUtf8(kShadertoyType)) {
+            continue;
+        }
+
+        wanted.append(layer.id);
+
+        ShadertoyClock& clock = m_shadertoys[layer.id];
+        const QVariantMap resolved = m_engine.resolved(layer.id);
+        clock.setSpeed(resolved.value(QStringLiteral("speed")).toReal());
+        clock.setFrameRate(resolved.value(QStringLiteral("fps")).toInt());
+        // Its clock runs whether or not a song is playing: paused, a shader
+        // goes on flowing, only without the music.
+        clock.advance(frame, active && layer.enabled, layer.enabled, elapsedMs);
+    }
+
+    for (const QString& id : m_shadertoys.keys()) {
+        if (!wanted.contains(id)) {
+            m_shadertoys.remove(id);
+        }
+    }
+}
+
+bool StyleModel::areShadertoysAtRest() const {
+    for (const ShadertoyClock& clock : m_shadertoys) {
+        if (!clock.isAtRest()) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
 bool StyleModel::areHeartsAtRest() const {
     for (const PixelHeart& heart : m_hearts) {
         if (!heart.isAtRest()) {
@@ -747,8 +800,11 @@ void StyleModel::rebuild() {
             continue;
         }
 
-        // The backdrop is drawn by the view itself, as it always was.
-        if (layer.id == QString::fromUtf8(kBackgroundLayerId)) {
+        // The backdrop is drawn by the view itself, as it always was, and
+        // so is the bloom, which is a pass over the scene rather than a
+        // thing in it.
+        if (layer.id == QString::fromUtf8(kBackgroundLayerId) ||
+            layer.type == QString::fromUtf8(kBloomType)) {
             continue;
         }
 
@@ -965,6 +1021,17 @@ void StyleModel::rebuild() {
             element.insert(QStringLiteral("squares"), QVariant::fromValue(heart.squares()));
             element.insert(QStringLiteral("across"), heart.across());
             element.insert(QStringLiteral("down"), heart.down());
+        }
+
+        if (layer.type == QString::fromUtf8(kShadertoyType)) {
+            const auto found = m_shadertoys.constFind(layer.id);
+            const ShadertoyClock clock =
+                found == m_shadertoys.constEnd() ? ShadertoyClock{} : found.value();
+
+            element.insert(QStringLiteral("time"), clock.time());
+            element.insert(QStringLiteral("timeDelta"), clock.timeDelta());
+            element.insert(QStringLiteral("frameCount"), clock.frameCount());
+            element.insert(QStringLiteral("audio"), QVariant::fromValue(clock.audio()));
         }
 
         if (layer.type == QString::fromUtf8(kRecordType)) {

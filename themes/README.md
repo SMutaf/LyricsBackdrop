@@ -170,3 +170,33 @@ such a file, uses it, and keeps a copy in your own themes directory so that it
 is a card from then on. Both are plain JSON of the shape above, so a theme can
 equally be written by hand or dropped into the directory while the application
 is running: the editor reads them again every time it opens.
+
+## Credits
+
+A theme can say whose work is in it with a `credits` object at the top of
+the file, beside `name`. The application does not read it; it is there so
+that the credit travels with the file.
+
+`tunnel.json` uses it: its shaders, `src/view/shadertoy/tunnel.glsl` and
+`src/view/shadertoy/tunnel_blur.glsl`, were
+created by [metaglsl](https://www.shadertoy.com/user/metaglsl) on
+Shadertoy (2026-12-01) and are under
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/),
+not under this project's own licence. See
+[THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md).
+
+`deep_sea.json` uses it too: its shader, `src/view/shadertoy/deep_sea.glsl`,
+was created by [xbiogg](https://www.shadertoy.com/user/xbiogg) on Shadertoy
+(2026-11-18), from [XBio](https://xbio.gg), and is under
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+
+`orb.json` too: its shader, `src/view/shadertoy/orb.glsl`, was created by
+[hughsk](https://www.shadertoy.com/user/hughsk) on Shadertoy (2015-03-02)
+and is under
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+
+`galaxy.json` as well: its shader, `src/view/shadertoy/galaxy.glsl`, is
+"Audio Reactive Galaxy", created by
+[JelyMe314](https://www.shadertoy.com/user/JelyMe314) on Shadertoy
+(2021-09-09) from CBS's Simplicity Galaxy, under
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).

@@ -270,7 +270,8 @@ bool StyleDocument::followsTheMusic() const {
                                    QString::fromUtf8(kParticlesType),
                                    QString::fromUtf8(kInkType),
                                    QString::fromUtf8(kLightsType),
-                                   QString::fromUtf8(kPixelHeartType)};
+                                   QString::fromUtf8(kPixelHeartType),
+                                   QString::fromUtf8(kShadertoyType)};
 
     return std::any_of(m_layers.cbegin(), m_layers.cend(), [&listeners](const StyleLayer& layer) {
         return layer.enabled && listeners.contains(layer.type);
@@ -278,10 +279,20 @@ bool StyleDocument::followsTheMusic() const {
 }
 
 bool StyleDocument::movesWithPlayback() const {
+    // A record turns with the song.
     const QString record = QString::fromUtf8(kRecordType);
     return std::any_of(m_layers.cbegin(), m_layers.cend(), [&record](const StyleLayer& layer) {
         return layer.enabled && layer.type == record;
     });
+}
+
+bool StyleDocument::movesOnItsOwn() const {
+    const QString shadertoy = QString::fromUtf8(kShadertoyType);
+    const QString ring = QString::fromUtf8(kParticlesType);
+    return std::any_of(
+        m_layers.cbegin(), m_layers.cend(), [&shadertoy, &ring](const StyleLayer& layer) {
+            return layer.enabled && (layer.type == shadertoy || layer.type == ring);
+        });
 }
 
 QList<Reaction> StyleDocument::reactions(const QString& layerId) const {

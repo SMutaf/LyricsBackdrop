@@ -44,6 +44,9 @@ class StringsItem : public QQuickItem {
     Q_PROPERTY(QColor colorTo READ colorTo WRITE setColorTo NOTIFY lookChanged)
     Q_PROPERTY(bool gradient READ gradient WRITE setGradient NOTIFY lookChanged)
 
+    // Added to the scene as light rather than laid over it.
+    Q_PROPERTY(bool additive READ additive WRITE setAdditive NOTIFY lookChanged)
+
     // Between one string and the next, as a fraction of the screen height.
     Q_PROPERTY(qreal gap READ gap WRITE setGap NOTIFY lookChanged)
 
@@ -78,6 +81,18 @@ public:
     [[nodiscard]] bool gradient() const;
     void setGradient(bool gradient);
 
+    [[nodiscard]] bool additive() const {
+        return m_additive;
+    }
+    void setAdditive(bool additive) {
+        if (m_additive == additive) {
+            return;
+        }
+        m_additive = additive;
+        emit lookChanged();
+        update();
+    }
+
     [[nodiscard]] qreal gap() const;
     void setGap(qreal gap);
 
@@ -101,6 +116,7 @@ protected:
     QSGNode* updatePaintNode(QSGNode* old, UpdatePaintNodeData* data) override;
 
 private:
+    bool m_additive = false;
     QVariantList m_strings;
     qreal m_waves = 10.0;
 

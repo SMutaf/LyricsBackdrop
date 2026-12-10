@@ -4,6 +4,7 @@
 #include "view/ink_item.h"
 #include "view/lights_item.h"
 #include "view/pixel_heart_item.h"
+#include "view/shadertoy_item.h"
 #include "view/quiet_ink_item.h"
 #include "view/quiet_lights_item.h"
 #include "view/quiet_ring_item.h"
@@ -36,6 +37,7 @@ void registerQmlTypes() {
     qmlRegisterType<LightsItem>(kModule, 1, 0, "StageLights");
     qmlRegisterType<QuietLightsItem>(kModule, 1, 0, "QuietStageLights");
     qmlRegisterType<PixelHeartItem>(kModule, 1, 0, "PixelHeart");
+    qmlRegisterType<ShadertoyItem>(kModule, 1, 0, "ShadertoyView");
 
     // Not a thing to draw: the one answer QML cannot work out for itself
     // about whether there are shaders of ours to run.

@@ -114,7 +114,7 @@ private slots:
     void showsOneRingAndOnlyOne();
     void drawsTheQuietRingWhereNothingCanRunAShader();
     void movesWhileSomethingIsPlaying();
-    void standsStillWhenNothingIs();
+    void breathesWhenNothingIsPlaying();
     void takesTheColourItWasGiven();
     void runsTheColourRoundTheRingWhenAskedForAGradient();
 
@@ -335,15 +335,17 @@ void TestRingView::movesWhileSomethingIsPlaying() {
     QTRY_VERIFY_WITH_TIMEOUT(item->property("drift").toReal() > travelled, 3000);
 }
 
-void TestRingView::standsStillWhenNothingIs() {
+void TestRingView::breathesWhenNothingIsPlaying() {
     StyleDocument document = StyleDocument::defaults();
     QVERIFY(!document.addElement(QString::fromUtf8(lw::style::kParticlesType)).isEmpty());
 
     show(document);
 
-    // Nothing is listening, so after a moment the scene has stopped being
-    // drawn: a ring breathes while a song is on and not otherwise.
-    QTRY_VERIFY_WITH_TIMEOUT(!m_model->style()->isMoving(), 4000);
+    // Nothing is listening, and the ring still breathes: stopped with the
+    // song, it froze mid-breath, which looked broken rather than quiet.
+    QVERIFY(m_model->style()->isMoving());
+    QTest::qWait(1500);
+    QVERIFY(m_model->style()->isMoving());
 }
 
 void TestRingView::takesTheColourItWasGiven() {

@@ -27,6 +27,8 @@ lw_add_module(style
         concert_lights.cpp
         pixel_heart.h
         pixel_heart.cpp
+        shadertoy_clock.h
+        shadertoy_clock.cpp
         scene_element_model.h
         scene_element_model.cpp
         reaction.h

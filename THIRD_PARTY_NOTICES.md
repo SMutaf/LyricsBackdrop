@@ -1,8 +1,11 @@
 # Third-party notices
 
-This application is its own work, with the exceptions listed here. All of
+This application is its own work, with the exceptions listed here. Most of
 them are distributed under the MIT License, whose full text is reproduced
-below each entry, together with the copyright line the work carries.
+below each entry, together with the copyright line the work carries. Four are
+not: the Tunnel, Deep Sea, Orb and Galaxy shaders, which are under Creative Commons
+Attribution-NonCommercial-ShareAlike and are described in their own entries
+at the end.
 
 Qt itself is used under the LGPL and is linked dynamically; it is not
 redistributed as part of this source tree and is not listed here.
@@ -12,7 +15,9 @@ redistributed as part of this source tree and is not listed here.
 ## Simplex noise for GLSL
 
 **Used in:** `src/view/shaders/ring.vert` and `src/view/shaders/ink_sim.frag`,
-where it sits inline above `main` in each.
+where it sits inline above `main` in each. The four-dimensional version, as
+published, also comes inside the Orb shader (`src/view/shadertoy/orb.glsl`),
+which took it with its own credit comment.
 
 **What was taken:** the three-dimensional simplex noise function and the
 permutation helpers it is built from. The code was adapted rather than
@@ -129,3 +134,121 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+---
+
+## Tunnel (Shadertoy shader)
+
+**Used in:** `src/view/shadertoy/tunnel.glsl` and
+`src/view/shadertoy/tunnel_blur.glsl`, which the Tunnel theme
+(`themes/tunnel.json`) draws through its `shadertoy` layer: the tunnel as
+Buffer A, and the blur over it as the picture.
+
+**What was taken:** both passes of the shader. Their arithmetic is
+unchanged, but the tunnel is laid out differently so that it builds for
+Direct3D and not only in a browser: the work packed into the main loop's
+`for (...)` header is moved into the loop body, one chained assignment is
+split into separate statements, and every local starts at zero. In the blur,
+its counter starts at zero and `o*=i` is written `o=vec4(0.)`. Each file
+lists its changes in its header.
+
+**Upstream:** created by metaglsl on Shadertoy, 2026-12-01 —
+<https://www.shadertoy.com/user/metaglsl>
+
+**Licence:** Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+International (CC BY-NC-SA 4.0) —
+<https://creativecommons.org/licenses/by-nc-sa/4.0/>
+
+This licence is not the MIT License and does not become one by being in this
+repository. It covers that file, and anything made from it:
+
+- **Attribution:** the author and the link above go with it wherever it goes.
+- **NonCommercial:** it may not be used for commercial purposes. A copy of
+  this application sold, or shipped as part of something sold, must leave
+  this shader (and the Tunnel theme) out.
+- **ShareAlike:** a changed version of the shader is shared under the same
+  licence.
+
+---
+
+## Deep Sea (Shadertoy shader)
+
+**Used in:** `src/view/shadertoy/deep_sea.glsl`, which the Deep Sea theme
+(`themes/deep_sea.json`) draws through its `shadertoy` layer.
+
+**What was taken:** the whole shader, with its own header kept as it was,
+changed in how it answers the music. Its flow ran on the song's time
+multiplied by the music's level, so the picture jumped whenever the level
+changed; it now flows at a steady pace and the music changes a little how
+far it swirls. It reads the low end of the spectrum once a pixel, and it
+answers the drums this application hands to a shader: a kick draws it in
+and brings up its accent colour and veins, a snare and a hi-hat light the
+veins. The file lists every change in its header.
+
+**Upstream:** created by xbiogg on Shadertoy, 2026-11-18 —
+<https://www.shadertoy.com/user/xbiogg> — from XBio, <https://xbio.gg>,
+whose bio pages it is one of the backgrounds of.
+
+**Licence:** Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+International (CC BY-NC-SA 4.0), as its Shadertoy page gives it —
+<https://creativecommons.org/licenses/by-nc-sa/4.0/>. The shader's own
+header gives version 3.0 of the same licence. Both ask for the same three
+things, and the notes on the Tunnel shader above apply here word for word:
+credit XBio, use it for nothing commercial, and share a changed version
+under the same licence.
+
+---
+
+## Orb (Shadertoy shader)
+
+**Used in:** `src/view/shadertoy/orb.glsl`, which the Orb theme
+(`themes/orb.json`) draws through its `shadertoy` layer.
+
+**What was taken:** the whole shader, changed. For speed, a ray that cannot
+come near the sphere is sent to the background at once, and the readings
+of the sound are taken once a pixel rather than at every step of the march.
+A ray that runs out of steps before reaching the surface now counts as a
+miss, which takes away the white specks the original left around the rim.
+And it answers the drums this application hands to a shader: a kick swells
+and pushes out the sphere and lights it up, a snare adds to the swell.
+While the music is quiet, a ring of waves runs over its surface every few
+seconds. And it gives how much of each pixel it covers as alpha,
+with a soft edge, so it can sit on the wallpaper with no background of its
+own. The file lists every change in its header. It reads the music's
+spectrum through `iChannel0`, which is where this application puts it: the
+bass swells the sphere and ripples it with noise. The lines crediting the
+author, which came above the code, are the file's header comment. The
+four-dimensional simplex noise inside it is Ian McEwan's (Ashima Arts),
+under the MIT License; see the first entry in this file.
+
+**Upstream:** created by hughsk on Shadertoy, 2015-03-02 —
+<https://www.shadertoy.com/user/hughsk>
+
+**Licence:** Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+International (CC BY-NC-SA 4.0) —
+<https://creativecommons.org/licenses/by-nc-sa/4.0/>. The same three
+conditions as the Tunnel shader above: credit the author, use it for nothing
+commercial, and share a changed version under the same licence.
+
+---
+
+## Audio Reactive Galaxy (Shadertoy shader)
+
+**Used in:** `src/view/shadertoy/galaxy.glsl`, which the Galaxy theme
+(`themes/galaxy.json`) draws through its `shadertoy` layer.
+
+**What was taken:** the whole shader, unchanged, with its own comments. It
+reads four bands of the music's spectrum through `iChannel0`, which is
+where this application puts it, and colours two drifting fractal layers
+with them. It is a version of CBS's Simplicity Galaxy, which was inspired
+by JoshP's Simplicity (<https://www.shadertoy.com/view/lslGWr>); its
+comments also credit a formula from a Fractal Forums thread and star noise
+from a GLSL Sandbox piece.
+
+**Upstream:** "Audio Reactive Galaxy", created by JelyMe314 on Shadertoy,
+2021-09-09 — <https://www.shadertoy.com/user/JelyMe314>
+
+**Licence:** Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+International (CC BY-NC-SA 4.0) —
+<https://creativecommons.org/licenses/by-nc-sa/4.0/>. The same three
+conditions as the shaders above.

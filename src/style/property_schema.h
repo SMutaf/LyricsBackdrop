@@ -169,6 +169,15 @@ inline constexpr const char* kInkType = "ink";
 inline constexpr const char* kLightsType = "lights";
 inline constexpr const char* kPixelHeartType = "pixelHeart";
 
+// A shader written for Shadertoy, run over the whole screen with the sound
+// handed to it the way Shadertoy hands it.
+inline constexpr const char* kShadertoyType = "shadertoy";
+
+// Not a thing in the scene but a pass over all of it: whatever is drawn over
+// the wallpaper, its bright parts spread out as a glow. The view draws it;
+// the first enabled one in a scene is the one that counts.
+inline constexpr const char* kBloomType = "bloom";
+
 // Group ids, named so that a property spec cannot refer to a group that does
 // not exist without the compiler saying so.
 inline constexpr const char* kGroupLyricStyle = "lyricStyle";

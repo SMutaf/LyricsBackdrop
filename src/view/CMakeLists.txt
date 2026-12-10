@@ -29,6 +29,10 @@ lw_add_module(view
         quiet_lights_item.cpp
         pixel_heart_item.h
         pixel_heart_item.cpp
+        shadertoy_source.h
+        shadertoy_source.cpp
+        shadertoy_item.h
+        shadertoy_item.cpp
         spectrum_item.h
         spectrum_item.cpp
         qml_types.h
@@ -81,6 +85,22 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/lyricstyles/FadeStyle.qml
 )
 
+# The Shadertoy shaders that come with the application, named in a layer as
+# builtin:spectrum and so on. Source rather than baked: they are compiled
+# when they are asked for, the same way a user's own file is.
+qt_add_resources(lw_view "lw_view_shadertoy"
+    PREFIX "/lw/shadertoy"
+    BASE "shadertoy"
+    FILES
+        shadertoy/spectrum.glsl
+        shadertoy/pulse.glsl
+        shadertoy/tunnel.glsl
+        shadertoy/tunnel_blur.glsl
+        shadertoy/deep_sea.glsl
+        shadertoy/orb.glsl
+        shadertoy/galaxy.glsl
+)
+
 # The presets are compiled in for the same reason: a card for each of them
 # has to be there on a machine where nothing was installed beside the binary.
 qt_add_resources(lw_view "lw_view_themes"
@@ -96,11 +116,13 @@ qt_add_resources(lw_view "lw_view_themes"
         "${PROJECT_SOURCE_DIR}/themes/three-lines.json"
         "${PROJECT_SOURCE_DIR}/themes/vinyl.json"
         "${PROJECT_SOURCE_DIR}/themes/spectrum.json"
-        "${PROJECT_SOURCE_DIR}/themes/halo.json"
-        "${PROJECT_SOURCE_DIR}/themes/ink.json"
         "${PROJECT_SOURCE_DIR}/themes/filaments.json"
         "${PROJECT_SOURCE_DIR}/themes/concert.json"
         "${PROJECT_SOURCE_DIR}/themes/pixel_heart.json"
+        "${PROJECT_SOURCE_DIR}/themes/tunnel.json"
+        "${PROJECT_SOURCE_DIR}/themes/deep_sea.json"
+        "${PROJECT_SOURCE_DIR}/themes/orb.json"
+        "${PROJECT_SOURCE_DIR}/themes/galaxy.json"
 )
 
 # Shaders of our own, baked to the form the scene graph loads. Only where the
@@ -144,7 +166,17 @@ if(TARGET Qt6::ShaderTools)
             shaders/ink_fade.frag
             shaders/ink_veil.frag
             shaders/ink_contrast.frag
+            shaders/bloom_bright.frag
+            shaders/bloom_blur.frag
+            shaders/bloom_add.frag
+            shaders/shadertoy.vert
     )
+
+    # A Shadertoy shader is the user's own file, so it is compiled when the
+    # scene asks for it rather than here, by the same compiler qsb uses.
+    # Its header is in Qt's private include path, like the RHI's.
+    target_link_libraries(lw_view PRIVATE Qt6::ShaderToolsPrivate)
+    target_compile_definitions(lw_view PRIVATE LW_HAS_SHADER_BAKER)
 
     target_compile_definitions(lw_view PUBLIC LW_HAS_SHADERS)
 endif()

@@ -3,6 +3,7 @@
 #include "core/i_rhythm_source.h"
 #include "style/concert_lights.h"
 #include "style/pixel_heart.h"
+#include "style/shadertoy_clock.h"
 #include "style/ink_flow.h"
 #include "style/particle_ring.h"
 #include "style/reaction_engine.h"
@@ -66,6 +67,11 @@ class StyleModel : public QObject {
     // turning does not move.
     Q_PROPERTY(QVariantMap recordPlace READ recordPlace NOTIFY changed)
 
+    // The bloom over the scene: intensity, threshold and radius, and
+    // `present` saying whether there is one. Re-read with the elements,
+    // so that a reaction can carry its strength with the music.
+    Q_PROPERTY(QVariantMap bloom READ bloom NOTIFY elementsChanged)
+
     // True while anything in this scene follows the music.
     Q_PROPERTY(bool reacting READ isReacting NOTIFY changed)
 
@@ -100,6 +106,7 @@ public:
     [[nodiscard]] QVariantMap background() const;
     [[nodiscard]] QVariantList elements() const;
     [[nodiscard]] QVariantMap recordPlace() const;
+    [[nodiscard]] QVariantMap bloom() const;
     [[nodiscard]] QAbstractItemModel* scene();
 
     [[nodiscard]] bool isReacting() const;
@@ -157,6 +164,8 @@ private:
 
     void advanceHearts(const core::RhythmFrame& frame, bool active, int elapsedMs);
     [[nodiscard]] bool areHeartsAtRest() const;
+    void advanceShadertoys(const core::RhythmFrame& frame, bool active, int elapsedMs);
+    [[nodiscard]] bool areShadertoysAtRest() const;
 
     void advanceInk(const core::RhythmFrame& frame, bool active, int elapsedMs);
     [[nodiscard]] QVariantList stateOfStrings(const QString& layerId) const;
@@ -205,6 +214,7 @@ private:
     // One per pixel heart, kept because a pixel thrown out by the last beat
     // is still on its way home.
     QHash<QString, PixelHeart> m_hearts;
+    QHash<QString, ShadertoyClock> m_shadertoys;
 
     bool m_playing = false;
 

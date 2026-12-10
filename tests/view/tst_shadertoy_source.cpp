@@ -1,0 +1,212 @@
+#include "view/shadertoy_source.h"
+#include "view/theme_loader.h"
+
+#include <QDir>
+#include <QFile>
+#include <QObject>
+#include <QString>
+#include <QTest>
+
+#ifdef Q_OS_WIN
+#include <d3dcompiler.h>
+#endif
+
+namespace shadertoy = lw::view::shadertoy;
+
+namespace {
+
+[[nodiscard]] QByteArray builtin(const char* name) {
+    QFile file(shadertoy::pathOf(QStringLiteral("builtin:%1").arg(QString::fromUtf8(name))));
+    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray{};
+}
+
+// Whether this build can compile a shader at all. Without Qt Shader Tools
+// it cannot, and says so rather than failing.
+[[nodiscard]] bool canBake() {
+    return !shadertoy::baked(shadertoy::wrapped("void mainImage(out vec4 c, in vec2 p) "
+                                                "{ c = vec4(1.0); }"))
+                .error.contains(QStringLiteral("no shader compiler"));
+}
+
+}  // namespace
+
+// Turning a shader written for Shadertoy into one the graphics device runs:
+// where its file is, what is put around it, and what comes of a shader
+// that does not build.
+class TestShadertoySource : public QObject {
+    Q_OBJECT
+
+private slots:
+    void findsTheShaderItIsAskedFor();
+    void putsShadertoysDeclarationsAroundTheShader();
+    void comesWithShadersThatBuild();
+    void buildsAShaderThatUsesWhatShadertoyGives();
+    void saysWhereAShaderWentWrong();
+};
+
+void TestShadertoySource::findsTheShaderItIsAskedFor() {
+    QCOMPARE(shadertoy::pathOf(QStringLiteral("builtin:spectrum")),
+             QStringLiteral(":/lw/shadertoy/spectrum.glsl"));
+    QVERIFY(QFile::exists(shadertoy::pathOf(QStringLiteral("builtin:spectrum"))));
+    QVERIFY(QFile::exists(shadertoy::pathOf(QStringLiteral("builtin:pulse"))));
+    QVERIFY(QFile::exists(shadertoy::pathOf(QStringLiteral("builtin:tunnel"))));
+
+    // A full path is itself.
+    const QString absolute = QDir::temp().filePath(QStringLiteral("mine.glsl"));
+    QCOMPARE(shadertoy::pathOf(absolute), absolute);
+
+    // A bare name is beside the user's own themes.
+    const QString beside = lw::view::ThemeLoader::userDirectory();
+    if (!beside.isEmpty()) {
+        QCOMPARE(shadertoy::pathOf(QStringLiteral("mine.glsl")),
+                 QDir(beside).filePath(QStringLiteral("mine.glsl")));
+    }
+
+    QVERIFY(shadertoy::pathOf(QStringLiteral("  ")).isEmpty());
+}
+
+void TestShadertoySource::putsShadertoysDeclarationsAroundTheShader() {
+    const QByteArray mine = "void mainImage(out vec4 c, in vec2 p) { c = vec4(0.0); }";
+    const QByteArray source = shadertoy::wrapped(mine);
+
+    QVERIFY(source.startsWith("#version 440"));
+    QVERIFY(source.contains(mine));
+    for (const char* name : {"iResolution", "iTime", "iTimeDelta", "iFrame", "iChannel0",
+                             "iChannel3", "iMouse", "iDate", "iChannelResolution"}) {
+        QVERIFY2(source.contains(name), name);
+    }
+
+    // The shader's own text comes before the main that calls it.
+    QVERIFY(source.indexOf(mine) < source.indexOf("void main()"));
+    QVERIFY(source.contains("mainImage(lw_colour, lw_coord)"));
+
+    // A buffer keeps what was drawn as it is: its switch sits where the
+    // item writes it, between the additive switch and the channel times.
+    QVERIFY(source.contains("float lw_buffer;"));
+    QVERIFY(source.indexOf("lw_additive;") < source.indexOf("lw_buffer;"));
+    QVERIFY(source.indexOf("lw_buffer;") < source.indexOf("iChannelTime[4]"));
+    QCOMPARE(shadertoy::kBufferAt, shadertoy::kAdditiveAt + 4);
+    QVERIFY(shadertoy::kBufferAt + 4 <= shadertoy::kChannelTimeAt);
+
+    // The drums after the channel times, on a vec4's boundary.
+    QVERIFY(source.indexOf("iChannelTime[4]") < source.indexOf("vec4 lw_drums;"));
+    QCOMPARE(shadertoy::kDrumsAt, shadertoy::kChannelTimeAt + 4 * 16);
+    QCOMPARE(shadertoy::kDrumsAt % 16, 0);
+    QCOMPARE(shadertoy::kUniformBytes, shadertoy::kDrumsAt + 16);
+}
+
+void TestShadertoySource::comesWithShadersThatBuild() {
+    if (!canBake()) {
+        QSKIP("this build has no shader compiler");
+    }
+
+    for (const char* name : {"spectrum", "pulse", "tunnel", "tunnel_blur", "deep_sea", "orb", "galaxy"}) {
+        const QByteArray code = builtin(name);
+        QVERIFY2(!code.isEmpty(), name);
+
+        const shadertoy::Baked baked = shadertoy::baked(shadertoy::wrapped(code));
+        QVERIFY2(baked.shader.isValid(), qPrintable(baked.error));
+        QVERIFY(baked.error.isEmpty());
+        QCOMPARE(baked.shader.stage(), QShader::FragmentStage);
+
+        // And for every device it may be drawn with on this machine and the
+        // usual others: a shader missing one of these builds and then draws
+        // nothing on the device that wanted it.
+        QStringList have;
+        for (const QShaderKey& key : baked.shader.availableShaders()) {
+            have.append(QStringLiteral("%1/%2").arg(int(key.source())).arg(key.sourceVersion().version()));
+        }
+        QVERIFY2(baked.shader.availableShaders().contains(
+                     QShaderKey(QShader::HlslShader, QShaderVersion(50))),
+                 qPrintable(QString::fromUtf8(name) + QStringLiteral(": ") + have.join(u' ')));
+        QVERIFY2(baked.shader.availableShaders().contains(
+                     QShaderKey(QShader::SpirvShader, QShaderVersion(100))),
+                 qPrintable(QString::fromUtf8(name)));
+
+        // A shader that reads a channel needs Direct3D told which slot each
+        // one is in: without it every texture is bound one slot off.
+        if (code.contains("iChannel")) {
+            const QShaderKey hlslKey(QShader::HlslShader, QShaderVersion(50));
+            QVERIFY2(!baked.shader.nativeResourceBindingMap(hlslKey).isEmpty(), name);
+        }
+
+#ifdef Q_OS_WIN
+        // Direct3D compiles the HLSL again when the pipeline is made, and
+        // is stricter there than the translator: a shader that reads an
+        // `out` before writing it is translated happily and then refused,
+        // and draws nothing. Compiled here the way Qt compiles it.
+        const QShaderCode hlsl =
+            baked.shader.shader(QShaderKey(QShader::HlslShader, QShaderVersion(50)));
+        ID3DBlob* bytecode = nullptr;
+        ID3DBlob* errors = nullptr;
+        const HRESULT result = D3DCompile(hlsl.shader().constData(),
+                                          static_cast<SIZE_T>(hlsl.shader().size()),
+                                          nullptr,
+                                          nullptr,
+                                          nullptr,
+                                          hlsl.entryPoint().constData(),
+                                          "ps_5_0",
+                                          0,
+                                          0,
+                                          &bytecode,
+                                          &errors);
+        const QString said =
+            errors != nullptr
+                ? QString::fromUtf8(static_cast<const char*>(errors->GetBufferPointer()),
+                                    static_cast<qsizetype>(errors->GetBufferSize()))
+                : QString{};
+        if (bytecode != nullptr) {
+            bytecode->Release();
+        }
+        if (errors != nullptr) {
+            errors->Release();
+        }
+        QVERIFY2(SUCCEEDED(result), qPrintable(QString::fromUtf8(name) + QStringLiteral(": ") + said));
+#endif
+    }
+}
+
+void TestShadertoySource::buildsAShaderThatUsesWhatShadertoyGives() {
+    if (!canBake()) {
+        QSKIP("this build has no shader compiler");
+    }
+
+    // Written the way shaders on Shadertoy are: every input it gives,
+    // texelFetch on the sound, and a precision line a browser needs.
+    const QByteArray code = R"(
+precision highp float;
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+    vec2 uv = fragCoord / iResolution.xy;
+    float fft = texelFetch(iChannel0, ivec2(int(uv.x * 512.0), 0), 0).x;
+    float wave = texture(iChannel0, vec2(uv.x, 0.75)).x;
+    float t = iTime + iTimeDelta + float(iFrame) * 0.0 + iDate.w * 0.0;
+    vec3 c = vec3(fft, wave, 0.5 + 0.5 * sin(t)) + texture(iChannel1, uv).rgb;
+    fragColor = vec4(c * step(0.0, iMouse.x + 1.0) * iChannelResolution[0].x / 512.0, 1.0);
+}
+)";
+
+    const shadertoy::Baked baked = shadertoy::baked(shadertoy::wrapped(code));
+    QVERIFY2(baked.shader.isValid(), qPrintable(baked.error));
+}
+
+void TestShadertoySource::saysWhereAShaderWentWrong() {
+    if (!canBake()) {
+        QSKIP("this build has no shader compiler");
+    }
+
+    // Line three of the shader's own text has no such thing in it.
+    const QByteArray broken = "void mainImage(out vec4 c, in vec2 p) {\n"
+                              "    c = vec4(1.0);\n"
+                              "    c.rgb += nothingCalledThis;\n"
+                              "}\n";
+
+    const shadertoy::Baked baked = shadertoy::baked(shadertoy::wrapped(broken));
+    QVERIFY(!baked.shader.isValid());
+    QVERIFY(!baked.error.isEmpty());
+
+    // The line is the line in the file, not in what was wrapped round it.
+    QVERIFY2(baked.error.contains(QStringLiteral(":3:")), qPrintable(baked.error));
+}
+
+QTEST_GUILESS_MAIN(TestShadertoySource)
+#include "tst_shadertoy_source.moc"

@@ -76,3 +76,20 @@ lw_add_test(tst_strings_view
     SOURCES tst_strings_view.cpp
     LIBS Qt6::Quick lw::core lw::state lw::style lw::view
 )
+
+# A Shadertoy shader turned into one the graphics device runs: where its
+# file is, what goes round it, and that it builds or says why not.
+lw_add_test(tst_shadertoy_source
+    SOURCES tst_shadertoy_source.cpp
+    LIBS Qt6::GuiPrivate lw::view
+)
+if(WIN32)
+    # To compile the HLSL the way Direct3D does when it draws.
+    target_link_libraries(tst_shadertoy_source PRIVATE d3dcompiler)
+endif()
+
+# The shader item's sizing: how much of the screen it draws at.
+lw_add_test(tst_shadertoy_item
+    SOURCES tst_shadertoy_item.cpp
+    LIBS Qt6::Quick lw::view
+)

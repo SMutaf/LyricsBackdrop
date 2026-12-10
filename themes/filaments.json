@@ -48,7 +48,7 @@
                 "coreY": 0.0,
                 "buildUpSensitivity": 1.0,
                 "dropSensitivity": 1.0,
-                "restShape": "heart",
+                "restShape": "dot",
                 "secondaryBursts": true,
                 "secondaryCount": 4.0,
                 "secondaryStrength": 0.6,

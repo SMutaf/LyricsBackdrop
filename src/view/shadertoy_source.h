@@ -1,0 +1,74 @@
+#pragma once
+
+#include <QByteArray>
+#include <QString>
+
+#include <rhi/qshader.h>
+
+namespace lw::view::shadertoy {
+
+// Turning a shader written for Shadertoy into one the graphics device runs.
+//
+// What Shadertoy asks of a shader is a mainImage(out vec4, in vec2): given
+// a pixel, its colour. Everything around that -- the clock, the size of
+// the screen, the sound in iChannel0 -- Shadertoy declares itself, ahead of
+// the shader, and calls mainImage from a main of its own after it. That is
+// what is done here, written for the graphics device behind Qt rather than
+// for a browser: Vulkan-style GLSL 4.40, which Qt turns into whatever the
+// machine runs (Direct3D, Vulkan, Metal or OpenGL).
+//
+// Where the uniform block puts each number, which the item writing it and
+// the declaration below have to agree on. std140: a vec3 takes the room of
+// a vec4, and an array's elements are sixteen bytes apart.
+inline constexpr int kResolutionAt = 0;
+inline constexpr int kTimeAt = 12;
+inline constexpr int kMouseAt = 16;
+inline constexpr int kTimeDeltaAt = 32;
+inline constexpr int kFrameAt = 36;
+inline constexpr int kFrameRateAt = 40;
+inline constexpr int kSampleRateAt = 44;
+inline constexpr int kDateAt = 48;
+inline constexpr int kChannelResolutionAt = 64;
+inline constexpr int kFlipAt = 128;
+inline constexpr int kAdditiveAt = 132;
+inline constexpr int kBufferAt = 136;
+// Ours: when set, the shader's own alpha says how much of each pixel it
+// covers, and what it leaves uncovered shows the scene -- the wallpaper --
+// through. Shadertoy ignores alpha, so most shaders leave it anything.
+inline constexpr int kSeeThroughAt = 140;
+inline constexpr int kChannelTimeAt = 144;
+// Ours, after everything Shadertoy has: the drums, as lw_drums -- kick,
+// snare, hi-hat and the beat, each from nothing to one, rising when it
+// lands and falling back after. Shadertoy has nothing like it; a shader
+// written here can answer a kick instead of guessing one from the spectrum.
+inline constexpr int kDrumsAt = 208;
+inline constexpr int kUniformBytes = 224;
+
+// How many channels a shader may read. Alone, a shader has the sound in
+// the first and black in the rest, so one that declares them still builds.
+// After a Buffer A, the picture has Buffer A in the first and the sound in
+// the second; Buffer A itself is handed the sound in the first.
+inline constexpr int kChannels = 4;
+
+// Where the source for a setting is: builtin:name is one of those that
+// come with the application; a full path is itself; anything else is
+// looked for beside the user's own themes.
+[[nodiscard]] QString pathOf(const QString& setting);
+
+// The shader as given, with Shadertoy's declarations ahead of it and a
+// main after it.
+[[nodiscard]] QByteArray wrapped(const QByteArray& mainImageSource);
+
+// How many lines go ahead of the shader's own, so that a line a compiler
+// complains about can be told back as the line in the file.
+[[nodiscard]] int linesAhead();
+
+// The shader turned into what the graphics device runs, or why not.
+struct Baked {
+    QShader shader;
+    QString error;
+};
+
+[[nodiscard]] Baked baked(const QByteArray& wrappedSource);
+
+}  // namespace lw::view::shadertoy

@@ -432,6 +432,7 @@ QSGNode* StringsItem::updatePaintNode(QSGNode* old, UpdatePaintNodeData* data) {
 
     if (shaded) {
         auto* material = static_cast<StringMaterial*>(node->material());
+        material->additive = m_additive;
         material->glowWidth = static_cast<float>(glowing ? glowPx : 0.0);
         node->markDirty(QSGNode::DirtyMaterial);
     }

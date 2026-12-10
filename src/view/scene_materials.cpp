@@ -32,6 +32,30 @@ void writeFloat(char* block, int at, float value) {
     std::memcpy(block + at, &value, sizeof(float));
 }
 
+}  // namespace
+
+bool blendAsLight(QSGMaterialShader::GraphicsPipelineState* state, bool additive) {
+    if (!additive) {
+        return false;
+    }
+
+    using State = QSGMaterialShader::GraphicsPipelineState;
+
+    state->blendEnable = true;
+    state->srcColor = State::One;
+    state->dstColor = State::One;
+
+    // What is left of the alpha is still painted, so that whatever this is
+    // drawn into -- a layer, a texture -- still knows something is there.
+    state->separateBlendFactors = true;
+    state->srcAlpha = State::One;
+    state->dstAlpha = State::OneMinusSrcAlpha;
+
+    return true;
+}
+
+namespace {
+
 // The shaders themselves. Each is built once by the renderer and asked for
 // its numbers every frame it draws.
 class BarShader final : public QSGMaterialShader {
@@ -68,6 +92,16 @@ public:
     StringShader() {
         setShaderFileName(VertexStage, QStringLiteral(":/lw/view/string.vert.qsb"));
         setShaderFileName(FragmentStage, QStringLiteral(":/lw/view/string.frag.qsb"));
+        setFlag(UpdatesGraphicsPipelineState, true);
+    }
+
+    bool updateGraphicsPipelineState(RenderState& state,
+                                     GraphicsPipelineState* pipeline,
+                                     QSGMaterial* newMaterial,
+                                     QSGMaterial* oldMaterial) override {
+        Q_UNUSED(state)
+        Q_UNUSED(oldMaterial)
+        return blendAsLight(pipeline, static_cast<const StringMaterial*>(newMaterial)->additive);
     }
 
     bool updateUniformData(RenderState& state,
@@ -374,6 +408,10 @@ QSGMaterialShader* StringMaterial::createShader(QSGRendererInterface::RenderMode
 
 int StringMaterial::compare(const QSGMaterial* other) const {
     const auto* theirs = static_cast<const StringMaterial*>(other);
+
+    if (additive != theirs->additive) {
+        return additive ? 1 : -1;
+    }
 
     const float ours[] = {glowWidth};
     const float them[] = {theirs->glowWidth};

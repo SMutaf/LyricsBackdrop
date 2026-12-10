@@ -776,7 +776,7 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
         // the music stops, and the shape of the core it is thrown out of
         // while it plays.
         // Only the filaments rest in a heart; a drop always rests in a dot.
-        onlyFor(choice("restShape", "Shape", kGroupShape, "heart", inkShapes()),
+        onlyFor(choice("restShape", "Shape", kGroupShape, "dot", inkShapes()),
                 "look",
                 {nameOfInkLook(InkLook::Filaments)}),
 
@@ -937,6 +937,73 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
 //
 // Its own colour is the body; the outline, the shadow and the highlight
 // are worked out from it, so one colour is all anybody has to choose.
+[[nodiscard]] LayerSchema shadertoyLayer() {
+    LayerSchema layer;
+    layer.type = QString::fromUtf8(kShadertoyType);
+    layer.label = QStringLiteral("Shadertoy");
+    layer.properties = {
+        // Which shader: one that comes with the application, as
+        // builtin:name, or a file with a mainImage in it. A file named
+        // without a folder is looked for beside the user's own themes.
+        text("shader", "Shader", kGroupShape, "builtin:spectrum"),
+
+        // A pass drawn first, into a picture of its own that the shader
+        // above reads as iChannel0, as Shadertoy's Buffer A. Empty: none.
+        // With one, the resolution below is Buffer A's, and the shader
+        // above is drawn at the screen's: the heavy work small, the light
+        // work over it -- a blur, say -- sharp.
+        text("bufferA", "Buffer A", kGroupShape, ""),
+
+        // How fast its clock runs against the song's.
+        real("speed", "Speed", kGroupAnimation, 1.0, 0.0, 4.0, 0.05),
+
+        // How much of the screen's resolution it is drawn at. A shader
+        // pays for every pixel it draws, so half across and half down is a
+        // quarter of the work; the picture is stretched back up smoothly,
+        // which a soft shader hardly shows.
+        real("renderScale", "Resolution", kGroupAdvanced, 1.0, 0.25, 1.0, 0.05),
+
+        // How many new pictures a second at most; nought draws one every
+        // frame the screen does. Between them the last is shown again,
+        // which costs nothing.
+        integer("fps", "Frames a second", kGroupAdvanced, 0, 0, 144, 1),
+
+        // Over the whole screen, or in a square of its own: one shape --
+        // a sphere, a flower -- put where the place rows above say and as
+        // big as this, a share of the screen's height.
+        boolean("fillScreen", "Whole screen", kGroupPosition, true),
+        real("size", "Size", kGroupPosition, 0.6, 0.05, 1.5, 0.01),
+
+        // The shader's own alpha as how much of each pixel it covers, so
+        // what it leaves out shows the wallpaper. Only for a shader written
+        // to say so: Shadertoy itself ignores alpha.
+        boolean("seeThrough", "See-through", kGroupColors, false),
+    };
+
+    appendCommon(layer);
+    return layer;
+}
+
+[[nodiscard]] LayerSchema bloomLayer() {
+    LayerSchema layer;
+    layer.type = QString::fromUtf8(kBloomType);
+    layer.label = QStringLiteral("Bloom");
+
+    // A pass over the whole scene, so none of the common rows: it has no
+    // place, no colour and no opacity of its own.
+    layer.properties = {
+        // How much of the glow is added back, and from how bright a light
+        // starts to glow at all. Low lets the words and every grey glow;
+        // high keeps it to what really burns.
+        real("intensity", "Strength", kGroupColors, 0.6, 0.0, 2.0, 0.05),
+        real("threshold", "Glows from", kGroupColors, 0.6, 0.0, 1.0, 0.01),
+
+        // How far the glow reaches, as a multiple of its own size.
+        real("radius", "Reach", kGroupShape, 1.0, 0.25, 3.0, 0.05),
+    };
+    return layer;
+}
+
 [[nodiscard]] LayerSchema pixelHeartLayer() {
     LayerSchema layer;
     layer.type = QString::fromUtf8(kPixelHeartType);
@@ -995,6 +1062,8 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
     schema.addLayer(inkLayer());
     schema.addLayer(lightsLayer());
     schema.addLayer(pixelHeartLayer());
+    schema.addLayer(shadertoyLayer());
+    schema.addLayer(bloomLayer());
 
     return schema;
 }

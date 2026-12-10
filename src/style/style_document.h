@@ -94,6 +94,12 @@ public:
     // anybody is listening to the speakers.
     [[nodiscard]] bool movesWithPlayback() const;
 
+    // True when anything in this scene moves whatever the music is doing:
+    // a shader goes on flowing and a ring of smoke goes on breathing when
+    // the song is paused or there is none. A scene that froze there looked
+    // broken rather than quiet.
+    [[nodiscard]] bool movesOnItsOwn() const;
+
     [[nodiscard]] QList<Reaction> reactions(const QString& layerId) const;
     bool setReactions(const QString& layerId, const QList<Reaction>& reactions);
     bool addReaction(const QString& layerId, const Reaction& reaction);

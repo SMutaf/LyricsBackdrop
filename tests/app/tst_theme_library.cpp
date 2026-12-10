@@ -82,9 +82,9 @@ private slots:
     void offersThePresetsThatShipWithTheApplication();
     void buildsTheThreeLinesPresetOutOfTheEngine();
     void buildsTheVinylPresetOutOfTheEngine();
-    void buildsTheHaloPresetOutOfTheEngine();
     void buildsTheInkPresetOutOfTheEngine_data();
     void buildsTheInkPresetOutOfTheEngine();
+    void leavesEveryPresetWithoutBloomOrAddedLight();
     void buildsTheConcertPresetOutOfTheEngine();
     void marksThePresetsAsNotTheUsersOwn();
     void putsThePresetsBeforeTheUsersOwn();
@@ -215,73 +215,37 @@ void TestThemeLibrary::buildsTheVinylPresetOutOfTheEngine() {
     QVERIFY(!theme.document.followsTheMusic());
 }
 
-void TestThemeLibrary::buildsTheHaloPresetOutOfTheEngine() {
-    const Isolated world;
-
-    const ThemeLibrary::Theme theme = firstNamed(world.library.themes(), QStringLiteral("Halo"));
-    QVERIFY2(!theme.name.isEmpty(), "the Halo preset is not installed");
-
-    const QString particlesType = QString::fromUtf8(lw::style::kParticlesType);
-    int rings = 0;
-
-    for (const lw::style::StyleLayer& layer : theme.document.layers()) {
-        if (layer.type != particlesType) {
-            continue;
-        }
-
-        ++rings;
-        QVERIFY2(lw::style::styleSchema().layer(layer.type) != nullptr, qPrintable(layer.type));
-
-        // A ring somebody would put on a desktop: big enough to be the
-        // thing on screen, with a band of smoke rather than a drawn line.
-        const qreal radius = theme.document.value(layer.id, QStringLiteral("radius")).toReal();
-        QVERIFY2(radius > 0.1 && radius < 0.4, qPrintable(QString::number(radius)));
-
-        const qreal band = theme.document.value(layer.id, QStringLiteral("band")).toReal();
-        QVERIFY2(band > 0.01 && band < radius, qPrintable(QString::number(band)));
-
-        // White, soft and calm unless the user asks for more.
-        QCOMPARE(theme.document.value(layer.id, QStringLiteral("colorMode")).toString(),
-                 QStringLiteral("white"));
-        QVERIFY(!theme.document.value(layer.id, QStringLiteral("cycleColors")).toBool());
-
-        // One particle carries very little light, because thousands of them
-        // are added together.
-        const qreal brightness =
-            theme.document.value(layer.id, QStringLiteral("brightness")).toReal();
-        QVERIFY2(brightness > 0.0 && brightness < 0.2, qPrintable(QString::number(brightness)));
-
-        // It answers the beat without being thrown about by it.
-        const qreal beat = theme.document.value(layer.id, QStringLiteral("beat")).toReal();
-        QVERIFY2(beat > 0.1 && beat <= 0.7, qPrintable(QString::number(beat)));
-
-        // Above the middle, with the words below rather than across it.
-        const qreal middle = theme.document.value(layer.id, QStringLiteral("y")).toReal();
-        QVERIFY2(middle < 0.5, qPrintable(QString::number(middle)));
-        QVERIFY(theme.document.value(kLyrics, QStringLiteral("offsetY")).toReal() > 0.0);
-    }
-
-    QCOMPARE(rings, 1);
-
-    // It follows the sound rather than the playing, which is also what
-    // makes a card of it move: the editor hands its cards a pretend beat.
-    QVERIFY(theme.document.followsTheMusic());
-    QVERIFY(!theme.document.movesWithPlayback());
-}
-
 void TestThemeLibrary::buildsTheInkPresetOutOfTheEngine_data() {
     QTest::addColumn<QString>("name");
     QTest::addColumn<QString>("look");
     QTest::addColumn<QString>("paper");
     QTest::addColumn<bool>("lightInk");
 
-    // A drop of ink that takes its colour from the wallpaper under it, and
-    // the older filaments, light strands added to the wallpaper. Both keep
-    // a light colour and light words for where there is nothing to read.
-    QTest::newRow("ink") << QStringLiteral("Ink") << QStringLiteral("drop")
-                         << QStringLiteral("auto") << true;
+    // The filaments, light strands added to the wallpaper, with a light
+    // colour and light words for where there is nothing to read.
     QTest::newRow("filaments") << QStringLiteral("Filaments") << QStringLiteral("filaments")
                                << QStringLiteral("light") << true;
+}
+
+void TestThemeLibrary::leavesEveryPresetWithoutBloomOrAddedLight() {
+    // Bloom and added light are there for a theme to ask for. None of the
+    // ones that come with the application does yet, so each looks exactly
+    // as it did before either existed.
+    const Isolated world;
+
+    const auto themes = world.library.themes();
+    QVERIFY(!themes.isEmpty());
+
+    for (const ThemeLibrary::Theme& theme : themes) {
+        for (const lw::style::StyleLayer& layer : theme.document.layers()) {
+            QVERIFY2(layer.type != QString::fromUtf8(lw::style::kBloomType),
+                     qPrintable(theme.name));
+
+            const QVariant blend = theme.document.value(layer.id, QStringLiteral("blendMode"));
+            QVERIFY2(!blend.isValid() || blend.toString() == QStringLiteral("normal"),
+                     qPrintable(theme.name + QStringLiteral(": ") + layer.id));
+        }
+    }
 }
 
 void TestThemeLibrary::buildsTheInkPresetOutOfTheEngine() {

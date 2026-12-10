@@ -603,8 +603,36 @@ directory automatically.
 
 lyrics-wallpaper is released under the GNU GPL, version 3; see [LICENSE](LICENSE).
 
-A few pieces of other people's work are used, all under the MIT License,
-and all credited with their licence text in
-[THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md).
+A few pieces of other people's work are used, all credited with their
+licence text in [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md). All of them
+are under the MIT License except four:
+
+- **Tunnel**, the shader behind the Tunnel theme
+  (`src/view/shadertoy/tunnel.glsl` and its blur pass,
+  `src/view/shadertoy/tunnel_blur.glsl`), created by
+  [metaglsl](https://www.shadertoy.com/user/metaglsl) on Shadertoy
+  (2026-12-01), under
+  [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+  It may not be used commercially: a copy of this application that is sold
+  has to leave that shader and theme out.
+- **Deep Sea**, the shader behind the Deep Sea theme
+  (`src/view/shadertoy/deep_sea.glsl`), created by
+  [xbiogg](https://www.shadertoy.com/user/xbiogg) on Shadertoy (2026-11-18),
+  from [XBio](https://xbio.gg), under
+  [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+  (its own header says 3.0). The same applies: a copy that is sold has to
+  leave it out.
+- **Orb**, the shader behind the Orb theme (`src/view/shadertoy/orb.glsl`),
+  created by [hughsk](https://www.shadertoy.com/user/hughsk) on Shadertoy
+  (2015-03-02), under
+  [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+  The same applies here too.
+- **Audio Reactive Galaxy**, the shader behind the Galaxy theme
+  (`src/view/shadertoy/galaxy.glsl`), created by
+  [JelyMe314](https://www.shadertoy.com/user/JelyMe314) on Shadertoy
+  (2021-09-09), a version of CBS's Simplicity Galaxy, which was inspired
+  by JoshP's [Simplicity](https://www.shadertoy.com/view/lslGWr); under
+  [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+  The same applies here as well.
 
 Qt is used under the LGPL v3 and is linked dynamically.
