@@ -354,9 +354,6 @@ const QStringList& easings() {
         onlyFor(real("cardTint", "Cover colour", kGroupCards, 0.85, 0.0, 1.0, 0.05),
                 "cardStyle",
                 withCards()),
-        onlyFor(boolean("cardRain", "Rain", kGroupCards, true),
-                "cardStyle",
-                {QStringLiteral("glass")}),
 
         // Position: where the box of words sits.
         shownAs(choice("anchor", "Anchor", kGroupPosition, "center", anchors()), "anchorGrid"),

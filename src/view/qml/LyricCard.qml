@@ -25,8 +25,8 @@ import "card_specs.js" as Specs
 //   letter    a letter: no cover, the words on old paper inside a double
 //             border, the song's name at the head and the singer's seal in
 //             red at the foot
-//   glass     wide: the cover at the left running out into its own colour,
-//             the words over that at the right, and rain on the glass
+//   glass     wide: dark clear glass over the wallpaper, the cover set into
+//             it at the left and the words on it at the right
 Item {
     id: card
 
@@ -51,9 +51,6 @@ Item {
 
     // Whether a song is playing, which turns the record.
     property bool spinning: false
-
-    // Whether there is rain on the glass.
-    property bool rain: true
 
     // --- what it says about itself -------------------------------------------
 
@@ -83,6 +80,29 @@ Item {
 
     // The glass' ground: the cover's colour, quietened so white words read
     // on it, more of it the more the tint asks for.
+    // What is behind the card, from the back forward, for the glass to be
+    // seen through. Empty, and the glass stands on the cover's colour.
+    property var behind: []
+
+    // The card is drawn into pictures that are then rounded, shadowed and,
+    // for the note, turned. A card that stands straight is drawn one pixel
+    // of the picture to one of the screen, which is as sharp as it can be:
+    // anything else has to be shrunk again and softens. A turned one is
+    // drawn at twice that and smoothed down, or its edges and letters step
+    // from one row of pixels to the next.
+    readonly property real sharpScale: card.rotation !== 0 ? 2 : 1
+    readonly property real bleed: card.rotation !== 0 ? 4 : 0
+    readonly property size sharpSize: Qt.size(Math.max(1, Math.ceil((card.width + card.bleed * 2) * Screen.devicePixelRatio * card.sharpScale)),
+                                              Math.max(1, Math.ceil((card.height + card.bleed * 2) * Screen.devicePixelRatio * card.sharpScale)))
+    readonly property bool seesThrough: card.look === "glass" && card.behind.length > 0
+
+    // What the glass is tinted with: the cover's colour, deep, so that white
+    // words read whatever is behind.
+    readonly property color glassTint: Qt.tint("#282828", Qt.rgba(card.base.r, card.base.g, card.base.b, 0.18 * card.tint))
+
+    // How far in from the glass' edge the cover sits.
+    readonly property real glassInset: Math.round(card.height * 0.11)
+
     readonly property color glassMiddle: Qt.tint(Qt.darker(card.base, 1.9),
                                                  Qt.rgba(0.35, 0.3, 0.55, 0.35 * (1.0 - card.tint)))
 
@@ -111,6 +131,7 @@ Item {
         colour: "black"
         visible: false
         layer.enabled: true
+        layer.smooth: true
     }
 
     MultiEffect {
@@ -132,395 +153,433 @@ Item {
     Item {
         id: face
 
-        anchors.fill: parent
+        // As large as the card and a margin round it when it is turned, so
+        // that the edge of what is drawn is the card's own soft edge and not
+        // the edge of the square it is drawn on.
+        x: -card.bleed
+        y: -card.bleed
+        width: card.width + card.bleed * 2
+        height: card.height + card.bleed * 2
         visible: false
         layer.enabled: true
-
-        // ---- vinyl
+        layer.smooth: true
+        layer.mipmap: card.sharpScale > 1
+        layer.textureSize: card.sharpSize
 
         Item {
-            anchors.fill: parent
-            visible: card.look === "vinyl"
+            x: card.bleed
+            y: card.bleed
+            width: card.width
+            height: card.height
 
-            Rectangle {
-                anchors.fill: parent
-                // Near black, with a little of the cover's colour in it,
-                // more at the top than at the foot.
-                gradient: Gradient {
-                    GradientStop {
-                        position: 0.0
-                        color: Qt.tint("#141414", Qt.rgba(card.base.r, card.base.g, card.base.b,
-                                                          0.28 * card.tint))
-                    }
-                    GradientStop {
-                        position: 1.0
-                        color: Qt.tint("#0e0e0e", Qt.rgba(card.base.r, card.base.g, card.base.b,
-                                                          0.06 * card.tint))
-                    }
-                }
-            }
+            // ---- vinyl
 
-            // The record, out from behind the sleeve to the right, turning.
             Item {
-                id: record
-
-                width: card.artSide * 0.95
-                height: width
-                x: card.artLeft + card.artSide * 0.45
-                y: card.artTop + (card.artSide - height) / 2
+                anchors.fill: parent
+                visible: card.look === "vinyl"
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: width / 2
-                    color: "#060606"
-                }
-
-                Repeater {
-                    model: 5
-
-                    Rectangle {
-                        required property int index
-
-                        anchors.centerIn: parent
-                        width: record.width * (0.92 - index * 0.09)
-                        height: width
-                        radius: width / 2
-                        color: "transparent"
-                        border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, 0.05)
+                    // Near black, with a little of the cover's colour in it,
+                    // more at the top than at the foot.
+                    gradient: Gradient {
+                        GradientStop {
+                            position: 0.0
+                            color: Qt.tint("#141414", Qt.rgba(card.base.r, card.base.g, card.base.b,
+                                                              0.28 * card.tint))
+                        }
+                        GradientStop {
+                            position: 1.0
+                            color: Qt.tint("#0e0e0e", Qt.rgba(card.base.r, card.base.g, card.base.b,
+                                                              0.06 * card.tint))
+                        }
                     }
                 }
 
-                // The label: the cover again, small and round.
-                CardCover {
-                    anchors.centerIn: parent
-                    width: record.width * 0.34
+                // The record, out from behind the sleeve to the right, turning.
+                Item {
+                    id: record
+
+                    width: card.artSide * 0.95
                     height: width
-                    radius: width / 2
+                    x: card.artLeft + card.artSide * 0.45
+                    y: card.artTop + (card.artSide - height) / 2
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: width / 2
+                        color: "#060606"
+                    }
+
+                    Repeater {
+                        model: 5
+
+                        Rectangle {
+                            required property int index
+
+                            anchors.centerIn: parent
+                            width: record.width * (0.92 - index * 0.09)
+                            height: width
+                            radius: width / 2
+                            color: "transparent"
+                            border.width: 1
+                            border.color: Qt.rgba(1, 1, 1, 0.05)
+                        }
+                    }
+
+                    // The label: the cover again, small and round.
+                    CardCover {
+                        anchors.centerIn: parent
+                        width: record.width * 0.34
+                        height: width
+                        radius: width / 2
+
+                        art: card.artwork
+                        colour: card.base
+                    }
+
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: Math.max(3, record.width * 0.04)
+                        height: width
+                        radius: width / 2
+                        color: "#121212"
+                    }
+
+                    RotationAnimation on rotation {
+                        running: card.visible && card.look === "vinyl" && card.spinning
+                        from: 0
+                        to: 360
+                        duration: 8000
+                        loops: Animation.Infinite
+                    }
+                }
+
+                // A shadow the sleeve throws on the record.
+                Rectangle {
+                    x: card.artLeft + card.artSide - 1
+                    y: card.artTop
+                    width: Math.round(card.artSide * 0.08)
+                    height: card.artSide
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.55) }
+                        GradientStop { position: 1.0; color: "transparent" }
+                    }
+                }
+
+                CardCover {
+                    x: card.artLeft
+                    y: card.artTop
+                    width: card.artSide
+                    height: card.artSide
 
                     art: card.artwork
                     colour: card.base
                 }
 
+                // A faint sheen across the top of the sleeve.
                 Rectangle {
-                    anchors.centerIn: parent
-                    width: Math.max(3, record.width * 0.04)
-                    height: width
-                    radius: width / 2
-                    color: "#121212"
-                }
-
-                RotationAnimation on rotation {
-                    running: card.visible && card.look === "vinyl" && card.spinning
-                    from: 0
-                    to: 360
-                    duration: 8000
-                    loops: Animation.Infinite
+                    x: card.artLeft
+                    y: card.artTop
+                    width: card.artSide
+                    height: card.artSide * 0.45
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.1) }
+                        GradientStop { position: 1.0; color: "transparent" }
+                    }
                 }
             }
 
-            // A shadow the sleeve throws on the record.
-            Rectangle {
-                x: card.artLeft + card.artSide - 1
-                y: card.artTop
-                width: Math.round(card.artSide * 0.08)
-                height: card.artSide
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.55) }
-                    GradientStop { position: 1.0; color: "transparent" }
-                }
-            }
+            // ---- glass
 
-            CardCover {
-                x: card.artLeft
-                y: card.artTop
-                width: card.artSide
-                height: card.artSide
-
-                art: card.artwork
-                colour: card.base
-            }
-
-            // A faint sheen across the top of the sleeve.
-            Rectangle {
-                x: card.artLeft
-                y: card.artTop
-                width: card.artSide
-                height: card.artSide * 0.45
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.1) }
-                    GradientStop { position: 1.0; color: "transparent" }
-                }
-            }
-        }
-
-        // ---- glass
-
-        // Wide: the cover at the left, running out to the right into a
-        // ground of its own colour, the words over that ground, and rain on
-        // the glass in front of all of it.
-        Item {
-            anchors.fill: parent
-            visible: card.look === "glass"
-
-            // The ground: the cover's colour, one colour, so that where the
-            // cover runs out into it there is nothing to show where.
-            Rectangle {
+            // Wide: a slab of dark, clear glass over the wallpaper, the cover
+            // set into it at the left and the words on it at the right.
+            //
+            // Where the card is told what is behind it, that is seen through
+            // the glass: bent in at the bevel, lightly frosted, tinted and lit
+            // along the rim (card_glass.frag). Where it is not, a dark ground
+            // in the cover's colour stands in for it.
+            Item {
                 anchors.fill: parent
-                color: card.glassMiddle
-            }
+                visible: card.look === "glass"
 
-            CardCover {
-                width: card.height
-                height: card.height
-
-                art: card.artwork
-                colour: card.base
-            }
-
-            Rectangle {
-                x: card.height * 0.35
-                width: card.height * 0.66
-                height: card.height
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: "transparent" }
-                    GradientStop { position: 0.45; color: Qt.rgba(card.glassMiddle.r, card.glassMiddle.g, card.glassMiddle.b, 0.6) }
-                    GradientStop { position: 1.0; color: card.glassMiddle }
+                Rectangle {
+                    anchors.fill: parent
+                    visible: !card.seesThrough
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.lighter(card.glassMiddle, 1.25) }
+                        GradientStop { position: 1.0; color: card.glassMiddle }
+                    }
                 }
-            }
 
-            // Light from above, over all of it alike.
-            Rectangle {
-                anchors.fill: parent
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.1) }
-                    GradientStop { position: 0.5; color: "transparent" }
-                    GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.22) }
-                }
-            }
-
-            // The rain: drops scattered over the glass, the same ones every
-            // time, each a little lens -- light at the top, a shadow under.
-            Repeater {
-                model: card.look === "glass" && card.rain ? 90 : 0
-
+                // What is behind the card, copied a margin wider than it so
+                // that the bevel has something to bend in from and the frost
+                // something to spread.
                 Item {
-                    id: drop
+                    id: behindCopy
 
-                    required property int index
+                    readonly property real margin: Math.ceil(card.height * 0.06) + 8
 
-                    // A number from nothing to one for this drop and this
-                    // use of it, the same every time it is asked.
-                    function at(salt) {
-                        const v = Math.sin((drop.index + 1) * 12.9898 + salt * 78.233) * 43758.5453;
-                        return v - Math.floor(v);
-                    }
+                    width: card.width + margin * 2
+                    height: card.height + margin * 2
+                    visible: false
 
-                    readonly property real side: card.height * (0.01 + 0.028 * Math.pow(drop.at(3), 2.0))
+                    Repeater {
+                        model: card.seesThrough ? card.behind : []
 
-                    x: drop.at(1) * card.width
-                    y: drop.at(2) * card.height
-                    width: drop.side
-                    height: drop.side * (1.0 + 0.35 * drop.at(4))
+                        ShaderEffectSource {
+                            required property Item modelData
 
-                    Rectangle {
-                        anchors.fill: parent
-                        anchors.topMargin: parent.height * 0.18
-                        radius: width / 2
-                        color: Qt.rgba(0, 0, 0, 0.16)
-                    }
+                            // Where the card is on what is behind it. Read
+                            // again whenever the card moves or changes size.
+                            readonly property rect place: {
+                                void (card.x + card.y + card.width + card.height);
+                                const at = card.mapToItem(modelData, -behindCopy.margin, -behindCopy.margin);
+                                return Qt.rect(at.x, at.y, behindCopy.width, behindCopy.height);
+                            }
 
-                    Rectangle {
-                        anchors.fill: parent
-                        anchors.bottomMargin: parent.height * 0.1
-                        radius: width / 2
-                        border.width: Math.max(1, width * 0.08)
-                        border.color: Qt.rgba(1, 1, 1, 0.18)
-                        gradient: Gradient {
-                            GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.28) }
-                            GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.05) }
-                            GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.16) }
+                            anchors.fill: parent
+                            sourceItem: modelData
+                            sourceRect: place
+                            hideSource: false
+                            live: true
+                            smooth: true
                         }
                     }
                 }
-            }
-        }
 
-        // ---- polaroid
+                ShaderEffect {
+                    anchors.fill: parent
+                    visible: card.seesThrough
 
-        Item {
-            anchors.fill: parent
-            visible: card.look === "polaroid"
+                    property var backdrop: ShaderEffectSource {
+                        sourceItem: card.seesThrough ? behindCopy : null
+                        hideSource: false
+                        live: true
+                        smooth: true
+                        mipmap: true
+                    }
 
-            Rectangle {
-                anchors.fill: parent
-                color: "#fcfbf8"
-            }
+                    property size size: Qt.size(width, height)
+                    property real radius: card.corner
+                    property real margin: behindCopy.margin
+                    property real bevel: Math.max(10, Math.min(width, height) * 0.16)
+                    property real pull: Math.max(8, Math.min(width, height) * 0.2)
+                    property real frost: Math.max(3, card.height * 0.045)
+                    property color tintColour: card.glassTint
+                    property real tintAmount: 0.46 + 0.16 * card.tint
+                    property real vivid: 1.6
+                    property real sheen: 1.0
+                    property real shade: 0.18
+                    property real rim: 0.85
 
-            Rectangle {
-                x: card.pad - 1
-                y: card.pad - 1
-                width: card.photoSide + 2
-                height: card.photoSide + 2
-                color: "#e6e3dc"
-            }
+                    fragmentShader: "qrc:/lw/view/card_glass.frag.qsb"
+                }
 
-            CardCover {
-                x: card.pad
-                y: card.pad
-                width: card.photoSide
-                height: card.photoSide
+                // The cover, set into the glass: square, rounded a little less
+                // than the card, as sharp as the screen draws.
+                CardCover {
+                    x: card.glassInset
+                    y: card.glassInset
+                    width: card.height - card.glassInset * 2
+                    height: card.height - card.glassInset * 2
 
-                art: card.artwork
-                colour: card.base
-            }
-        }
-
-        // ---- letter
-
-        Item {
-            anchors.fill: parent
-            visible: card.look === "letter"
-
-            Rectangle {
-                anchors.fill: parent
-                color: "#efe8d8"
-            }
-
-            // A little darker at the edges, the way old paper is.
-            Rectangle {
-                anchors.fill: parent
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: Qt.rgba(0.4, 0.3, 0.15, 0.1) }
-                    GradientStop { position: 0.15; color: "transparent" }
-                    GradientStop { position: 0.85; color: "transparent" }
-                    GradientStop { position: 1.0; color: Qt.rgba(0.4, 0.3, 0.15, 0.1) }
+                    radius: Math.max(4, card.corner - card.glassInset * 0.6)
+                    art: card.artwork
+                    colour: card.base
                 }
             }
 
-            // The double border.
-            Rectangle {
+            // ---- polaroid
+
+            Item {
                 anchors.fill: parent
-                anchors.margins: Math.round(card.width * 0.045)
-                color: "transparent"
-                border.width: Math.max(2, Math.round(card.width * 0.006))
-                border.color: "#3a2e28"
+                visible: card.look === "polaroid"
+
+                Rectangle {
+                    anchors.fill: parent
+                    color: "#fcfbf8"
+                }
+
+                Rectangle {
+                    x: card.pad - 1
+                    y: card.pad - 1
+                    width: card.photoSide + 2
+                    height: card.photoSide + 2
+                    color: "#e6e3dc"
+                }
+
+                CardCover {
+                    x: card.pad
+                    y: card.pad
+                    width: card.photoSide
+                    height: card.photoSide
+
+                    art: card.artwork
+                    colour: card.base
+                }
             }
 
-            Rectangle {
+            // ---- letter
+
+            Item {
                 anchors.fill: parent
-                anchors.margins: Math.round(card.width * 0.045) + Math.max(5, Math.round(card.width * 0.014))
-                color: "transparent"
-                border.width: 1
-                border.color: "#3a2e28"
-            }
+                visible: card.look === "letter"
 
-            // The song's name at the head, and a rule under it.
-            Text {
-                id: heading
-
-                x: card.wordsArea.x
-                width: card.wordsArea.width
-                y: card.height * 0.1
-                height: card.height * 0.09
-
-                text: card.title
-                color: "#241b15"
-                elide: Text.ElideRight
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-                font.family: "Georgia"
-                font.pixelSize: Math.round(card.fontPx * 1.3)
-                font.weight: Font.Bold
-            }
-
-            Rectangle {
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: heading.y + heading.height + card.height * 0.015
-                width: card.width * 0.28
-                height: 1
-                color: "#bab1a4"
-            }
-
-            // The singer's seal, in red, and their name beside it.
-            Rectangle {
-                id: seal
-
-                readonly property real side: Math.round(card.width * 0.085)
-
-                x: card.width - card.width * 0.13 - seal.side
-                y: card.height - card.height * 0.1 - seal.side
-                width: seal.side
-                height: seal.side
-                radius: Math.max(2, Math.round(seal.side * 0.08))
-                color: "#8c2218"
-                visible: card.artist !== ""
-
-                Text {
-                    anchors.centerIn: parent
-                    text: card.artist.length > 0 ? card.artist.charAt(0).toUpperCase() : ""
+                Rectangle {
+                    anchors.fill: parent
                     color: "#efe8d8"
+                }
+
+                // A little darker at the edges, the way old paper is.
+                Rectangle {
+                    anchors.fill: parent
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: Qt.rgba(0.4, 0.3, 0.15, 0.1) }
+                        GradientStop { position: 0.15; color: "transparent" }
+                        GradientStop { position: 0.85; color: "transparent" }
+                        GradientStop { position: 1.0; color: Qt.rgba(0.4, 0.3, 0.15, 0.1) }
+                    }
+                }
+
+                // The double border.
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: Math.round(card.width * 0.045)
+                    color: "transparent"
+                    border.width: Math.max(2, Math.round(card.width * 0.006))
+                    border.color: "#3a2e28"
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: Math.round(card.width * 0.045) + Math.max(5, Math.round(card.width * 0.014))
+                    color: "transparent"
+                    border.width: 1
+                    border.color: "#3a2e28"
+                }
+
+                // The song's name at the head, and a rule under it.
+                Text {
+                    id: heading
+
+                    x: card.wordsArea.x
+                    width: card.wordsArea.width
+                    y: card.height * 0.1
+                    height: card.height * 0.09
+
+                    text: card.title
+                    color: "#241b15"
+                    elide: Text.ElideRight
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
                     font.family: "Georgia"
-                    font.pixelSize: Math.round(seal.side * 0.6)
+                    font.pixelSize: Math.round(card.fontPx * 1.3)
                     font.weight: Font.Bold
                 }
+
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: heading.y + heading.height + card.height * 0.015
+                    width: card.width * 0.28
+                    height: 1
+                    color: "#bab1a4"
+                }
+
+                // The singer's seal, in red, and their name beside it.
+                Rectangle {
+                    id: seal
+
+                    readonly property real side: Math.round(card.width * 0.085)
+
+                    x: card.width - card.width * 0.13 - seal.side
+                    y: card.height - card.height * 0.1 - seal.side
+                    width: seal.side
+                    height: seal.side
+                    radius: Math.max(2, Math.round(seal.side * 0.08))
+                    color: "#8c2218"
+                    visible: card.artist !== ""
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: card.artist.length > 0 ? card.artist.charAt(0).toUpperCase() : ""
+                        color: "#efe8d8"
+                        font.family: "Georgia"
+                        font.pixelSize: Math.round(seal.side * 0.6)
+                        font.weight: Font.Bold
+                    }
+                }
+
+                Text {
+                    anchors.right: seal.left
+                    anchors.rightMargin: Math.round(card.width * 0.03)
+                    anchors.verticalCenter: seal.verticalCenter
+                    width: card.width * 0.55
+
+                    text: card.artist
+                    color: "#5a4e46"
+                    elide: Text.ElideLeft
+                    horizontalAlignment: Text.AlignRight
+                    font.family: "Georgia"
+                    font.italic: true
+                    font.pixelSize: Math.round(card.fontPx * 0.75)
+                }
             }
 
-            Text {
-                anchors.right: seal.left
-                anchors.rightMargin: Math.round(card.width * 0.03)
-                anchors.verticalCenter: seal.verticalCenter
-                width: card.width * 0.55
+            // ---- the looks drawn in files of their own
 
-                text: card.artist
-                color: "#5a4e46"
-                elide: Text.ElideLeft
-                horizontalAlignment: Text.AlignRight
-                font.family: "Georgia"
-                font.italic: true
-                font.pixelSize: Math.round(card.fontPx * 0.75)
+            Loader {
+                anchors.fill: parent
+
+                readonly property var files: ({
+                    minimal: "CardMinimal.qml",
+                    cd: "CardCd.qml",
+                    ticket: "CardTicket.qml",
+                    cinema: "CardCinema.qml",
+                    cyber: "CardCyber.qml",
+                    note: "CardNote.qml"
+                })
+
+                active: files[card.look] !== undefined
+                source: active ? files[card.look] : ""
+                onLoaded: item.card = card
             }
-        }
-
-        // ---- the looks drawn in files of their own
-
-        Loader {
-            anchors.fill: parent
-
-            readonly property var files: ({
-                minimal: "CardMinimal.qml",
-                cd: "CardCd.qml",
-                ticket: "CardTicket.qml",
-                cinema: "CardCinema.qml",
-                cyber: "CardCyber.qml",
-                note: "CardNote.qml"
-            })
-
-            active: files[card.look] !== undefined
-            source: active ? files[card.look] : ""
-            onLoaded: item.card = card
         }
     }
 
-    CardShape {
+    Item {
         id: rounded
 
-        anchors.fill: parent
-        look: card.look
-        radius: card.corner
-        tear: card.parts.tear
-        notch: card.parts.notch
-        cut: card.parts.cut
+        x: -card.bleed
+        y: -card.bleed
+        width: card.width + card.bleed * 2
+        height: card.height + card.bleed * 2
         visible: false
         layer.enabled: true
         layer.smooth: true
+        layer.mipmap: card.sharpScale > 1
+        layer.textureSize: card.sharpSize
+
+        CardShape {
+            x: card.bleed
+            y: card.bleed
+            width: card.width
+            height: card.height
+            look: card.look
+            radius: card.corner
+            tear: card.parts.tear
+            notch: card.parts.notch
+            cut: card.parts.cut
+        }
     }
 
     MultiEffect {
-        anchors.fill: parent
+        x: -card.bleed
+        y: -card.bleed
+        width: card.width + card.bleed * 2
+        height: card.height + card.bleed * 2
 
         source: face
         maskEnabled: true

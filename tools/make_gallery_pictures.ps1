@@ -18,7 +18,10 @@ if (-not (Test-Path $tool)) {
 }
 
 function Draw([string]$theme, [string]$file, [string[]]$extra, [int]$seconds = 3) {
-    $arguments = @("--theme", $theme, "--seconds", "$seconds", "--every", "1000",
+    # The picture is the last frame kept: kept late, so that a theme that
+    # builds up over time (a trail, a history) has built up.
+    $last = $seconds * 60 - 1
+    $arguments = @("--theme", $theme, "--seconds", "$seconds", "--every", "$last",
                    "--width", "1920", "--height", "1080", "--out", $work,
                    "--still", (Join-Path $out $file)) + $extra
     & $tool @arguments | Out-Null
@@ -43,7 +46,9 @@ Draw "default" "themes\none.jpg" @("--no-words")
 Write-Host "cards"
 foreach ($card in "none", "vinyl", "glass", "polaroid", "letter", "minimal", "cd", "ticket",
                   "cinema", "cyber", "note") {
-    Draw "default" ("cardStyle\" + $card + ".jpg") @("--set", "lyrics.cardStyle=$card",
+    # Glass is seen through, so it is drawn over a theme with something to see.
+    $under = if ($card -eq "glass") { "galaxy" } else { "default" }
+    Draw $under ("cardStyle\" + $card + ".jpg") @("--set", "lyrics.cardStyle=$card",
                                                     "--set", "lyrics.cardSize=0.85",
                                                     "--set", "lyrics.anchor=center") 5
 }

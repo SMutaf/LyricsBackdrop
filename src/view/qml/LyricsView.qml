@@ -326,6 +326,8 @@ Item {
     // rather than with the record: a record may be in front of the words,
     // and a backdrop in front of the words is a backdrop over the words.
     AlbumBackdrop {
+        id: albumBackdrop
+
         anchors.fill: parent
 
         visible: root.recordPlace !== undefined && root.recordPlace.present === true
@@ -356,7 +358,10 @@ Item {
         height: root.boxHeight + pad * 2
 
         // A card is its own ground for the words.
+        // Not under a card: the card is what the words read against, and the
+        // dim would only show as a box round it -- through it, for glass.
         visible: root.backdrop.enabled && root.backdrop.dimOpacity > 0 && root.presence > 0
+                 && !root.carded
                  && !root.carded
         opacity: root.backdrop.dimOpacity * root.presence
 
@@ -407,6 +412,8 @@ Item {
 
         // Whatever the scene holds that goes behind the words.
         SceneElements {
+            id: behindScene
+
             anchors.fill: parent
 
             scene: root.style.scene
@@ -441,10 +448,15 @@ Item {
 
                 objectName: "lyricCard"
 
-                x: root.outerX
-                y: root.outerY
-                width: root.cardWidth
-                height: root.cardHeight
+                // What a glass card is seen through, from the back forward.
+                behind: [ground, albumBackdrop, behindScene]
+
+                // On whole pixels: between two, everything on the card is
+                // drawn half in each and blurs.
+                x: Math.round(root.outerX)
+                y: Math.round(root.outerY)
+                width: Math.round(root.cardWidth)
+                height: Math.round(root.cardHeight)
 
                 opacity: root.presence
 
@@ -454,7 +466,6 @@ Item {
                 radius: root.words.cardRadiusPx
                 shadow: root.words.cardShadow
                 tint: root.words.cardTint
-                rain: root.words.cardRain !== false
                 spinning: root.lyrics.playing && root.animationsEnabled
 
                 title: root.lyrics.trackTitle

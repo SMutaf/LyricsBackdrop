@@ -187,6 +187,7 @@ if(TARGET Qt6::ShaderTools)
             shaders/bloom_bright.frag
             shaders/bloom_blur.frag
             shaders/bloom_add.frag
+            shaders/card_glass.frag
             shaders/shadertoy.vert
     )
     # The particles' points read which point they are and fetch it from a

@@ -25,6 +25,7 @@ Item {
         anchors.fill: parent
         visible: cover.radius <= 0
         layer.enabled: cover.radius > 0
+        layer.smooth: true
 
         Rectangle {
             anchors.fill: parent
@@ -51,9 +52,12 @@ Item {
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             smooth: true
-            mipmap: true
-            sourceSize.width: Math.max(1, Math.round(cover.width * 2))
-            sourceSize.height: Math.max(1, Math.round(cover.height * 2))
+            // Decoded at exactly the size it is drawn at on this screen, one
+            // pixel of the picture to one of the screen. Any larger and it
+            // has to be shrunk again as it is drawn, which softens it; the
+            // album art in a card is small, and every pixel of it shows.
+            sourceSize.width: Math.max(1, Math.round(cover.width * Screen.devicePixelRatio))
+            sourceSize.height: Math.max(1, Math.round(cover.height * Screen.devicePixelRatio))
         }
     }
 
