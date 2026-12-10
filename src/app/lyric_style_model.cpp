@@ -104,7 +104,19 @@ void LyricStyleModel::refreshLooks() {
 
     for (int row = 0; row < m_ids.size() && row < m_looks.size(); ++row) {
         style::StyleDocument shown = m_current;
-        shown.setValue(lyrics, kLyricStyleKey, m_ids.at(row));
+        shown.setValue(lyrics, m_key, m_ids.at(row));
+
+        // Only the words: the theme's scene is chosen apart and is not what
+        // this card is showing. And a lyric style is shown as words on the
+        // wallpaper, not inside whatever card is chosen.
+        for (const style::StyleLayer& layer : m_current.layers()) {
+            if (layer.type != lyrics && layer.type != QStringLiteral("background")) {
+                shown.setLayerEnabled(layer.id, false);
+            }
+        }
+        if (m_key != QStringLiteral("cardStyle")) {
+            shown.setValue(lyrics, QStringLiteral("cardStyle"), QStringLiteral("none"));
+        }
 
         m_looks.at(row)->setDocument(shown);
         m_looks.at(row)->setRhythmSource(m_rhythm);

@@ -52,6 +52,25 @@ struct Isolated {
     return model.data(model.index(row, 0), role);
 }
 
+// Whether a document has anything besides the words and the ground.
+[[nodiscard]] bool sceneOf(const StyleDocument& document) {
+    for (const lw::style::StyleLayer& layer : document.layers()) {
+        if (layer.type != kLyrics && layer.type != QStringLiteral("background")) {
+            return true;
+        }
+    }
+    return false;
+}
+
+[[nodiscard]] StyleDocument themeCalled(const ThemeLibrary& library, const QString& name) {
+    for (const ThemeLibrary::Theme& theme : library.themes()) {
+        if (theme.name == name) {
+            return theme.document;
+        }
+    }
+    return {};
+}
+
 [[nodiscard]] int rowCalled(const ThemeModel& model, const QString& name) {
     for (int row = 0; row < model.rowCount(); ++row) {
         if (roleOf(model, row, ThemeModel::NameRole).toString() == name) {
@@ -108,8 +127,19 @@ void TestThemeModel::initTestCase() {
 void TestThemeModel::offersACardForEveryTheme() {
     const Isolated world;
 
-    QCOMPARE(world.model.rowCount(), static_cast<int>(world.library.themes().size()));
-    QVERIFY(world.model.rowCount() > 0);
+    // A theme is what moves to the music, so the themes of words alone are
+    // not among them; the words are chosen apart. First comes having none.
+    int withScene = 0;
+    for (const ThemeLibrary::Theme& theme : world.library.themes()) {
+        if (sceneOf(theme.document)) {
+            ++withScene;
+        }
+    }
+
+    QCOMPARE(world.model.rowCount(), withScene + 1);
+    QCOMPARE(roleOf(world.model, 0, ThemeModel::NameRole).toString(), QStringLiteral("None"));
+    QVERIFY(rowCalled(world.model, QStringLiteral("Orb")) > 0);
+    QCOMPARE(rowCalled(world.model, QStringLiteral("Sidebar")), -1);
 }
 
 void TestThemeModel::saysEnoughAboutEachCardToDrawIt() {
@@ -140,29 +170,36 @@ void TestThemeModel::groupsThePresetsApartFromTheUsersOwn() {
 
 void TestThemeModel::givesEachCardTheLookItDraws() {
     const Isolated world;
-    const QList<ThemeLibrary::Theme> themes = world.library.themes();
 
-    for (int row = 0; row < world.model.rowCount(); ++row) {
+    for (const ThemeLibrary::Theme& theme : world.library.themes()) {
+        const int row = rowCalled(world.model, theme.name);
+        if (row < 0) {
+            continue;
+        }
+
         auto* look = qobject_cast<StyleModel*>(
             roleOf(world.model, row, ThemeModel::LookRole).value<QObject*>());
 
-        // A card is the real view drawing this document, so the document it
-        // is handed has to be this theme and no other.
+        // A card is the real view drawing this theme's scene, and only its
+        // scene: the words are not what choosing it changes.
+        StyleDocument expected = theme.document;
+        expected.setLayerEnabled(kLyrics, false);
+
         QVERIFY(look != nullptr);
-        QCOMPARE(look->document(), themes.at(row).document);
+        QCOMPARE(look->document(), expected);
     }
 }
 
 void TestThemeModel::marksTheCardTheLookCameFrom() {
     Isolated world;
-    const int row = rowCalled(world.model, QStringLiteral("Cinema"));
+    const int row = rowCalled(world.model, QStringLiteral("Orb"));
     QVERIFY(row >= 0);
 
-    auto* look =
-        qobject_cast<StyleModel*>(roleOf(world.model, row, ThemeModel::LookRole).value<QObject*>());
-    QVERIFY(look != nullptr);
-
-    world.model.setCurrentDocument(look->document());
+    // The words are the user's own, whatever they are: the mark is about
+    // the scene.
+    StyleDocument current = themeCalled(world.library, QStringLiteral("Orb"));
+    QVERIFY(current.setValue(kLyrics, kFontSize, 61));
+    world.model.setCurrentDocument(current);
 
     for (int each = 0; each < world.model.rowCount(); ++each) {
         QCOMPARE(roleOf(world.model, each, ThemeModel::IsCurrentRole).toBool(), each == row);
@@ -171,15 +208,16 @@ void TestThemeModel::marksTheCardTheLookCameFrom() {
 
 void TestThemeModel::marksNothingOnceTheLookHasBeenChanged() {
     Isolated world;
-    const int row = rowCalled(world.model, QStringLiteral("Cinema"));
-    QVERIFY(row >= 0);
+    QVERIFY(rowCalled(world.model, QStringLiteral("Orb")) >= 0);
 
-    auto* look =
-        qobject_cast<StyleModel*>(roleOf(world.model, row, ThemeModel::LookRole).value<QObject*>());
-    QVERIFY(look != nullptr);
-
-    StyleDocument edited = look->document();
-    QVERIFY(edited.setValue(kLyrics, kFontSize, 61));
+    StyleDocument edited = themeCalled(world.library, QStringLiteral("Orb"));
+    bool changed = false;
+    for (const lw::style::StyleLayer& layer : edited.layers()) {
+        if (layer.type == QStringLiteral("shadertoy")) {
+            changed = edited.setLayerEnabled(layer.id, false);
+        }
+    }
+    QVERIFY(changed);
     world.model.setCurrentDocument(edited);
 
     // The mark says the look is that theme, not that it started as it.
@@ -193,13 +231,27 @@ void TestThemeModel::handsOverTheWholeThemeWhenACardIsChosen() {
     QSignalSpy spy(&world.model, &ThemeModel::chosen);
     QVERIFY(spy.isValid());
 
-    const int row = rowCalled(world.model, QStringLiteral("Sidebar"));
+    const int row = rowCalled(world.model, QStringLiteral("Orb"));
     QVERIFY(row >= 0);
+
+    // The words as the user has them, which a theme must leave alone.
+    StyleDocument current = StyleDocument::defaults();
+    QVERIFY(current.setValue(kLyrics, kFontSize, 61));
+    world.model.setCurrentDocument(current);
 
     world.model.choose(row);
 
     QCOMPARE(spy.count(), 1);
-    QCOMPARE(spy.at(0).at(0).value<StyleDocument>(), world.library.themes().at(row).document);
+    const StyleDocument handed = spy.at(0).at(0).value<StyleDocument>();
+
+    StyleDocument expected = themeCalled(world.library, QStringLiteral("Orb"));
+    for (const lw::style::StyleLayer& layer : current.layers()) {
+        if (layer.id == kLyrics) {
+            QVERIFY(expected.replaceLayer(layer));
+        }
+    }
+    QCOMPARE(handed, expected);
+    QCOMPARE(handed.value(kLyrics, kFontSize).toInt(), 61);
 }
 
 void TestThemeModel::ignoresACardThatIsNotThere() {

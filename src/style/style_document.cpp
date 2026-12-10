@@ -495,6 +495,16 @@ bool StyleDocument::setLayerEnabled(const QString& layerId, bool enabled) {
     return true;
 }
 
+bool StyleDocument::replaceLayer(const StyleLayer& layer) {
+    StyleLayer* mine = findLayer(layer.id);
+    if (mine == nullptr || mine->type != layer.type) {
+        return false;
+    }
+
+    *mine = layer;
+    return true;
+}
+
 QJsonObject StyleDocument::toJson() const {
     QJsonArray layers;
 

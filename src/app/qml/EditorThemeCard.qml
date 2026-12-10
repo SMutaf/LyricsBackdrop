@@ -2,10 +2,12 @@ import QtQuick
 
 // One theme, as a card.
 //
-// The picture on it is not a picture: it is the real view, drawing this
-// theme's document over the same placeholder song as the big preview, at the
-// shape of the real screen. A card is therefore never out of date with what
-// choosing it would do, and it moves when the words move.
+// The picture on it is the real view, drawing this theme's document over the
+// same placeholder song as the big preview, at the shape of the real screen.
+// But only one at a time is ever live: a view per card, all moving at once,
+// is what made the window stall. Each card draws itself once, a moment after
+// the one before it, keeps that frame as a picture and lets the view go; the
+// card under the mouse is the one that moves.
 Item {
     id: root
 
@@ -55,11 +57,25 @@ Item {
         color: "#000000"
         clip: true
 
+        // The frame kept, under the live view while there is one.
+        Image {
+            anchors.fill: parent
+            source: root.snapshot
+            smooth: true
+            mipmap: true
+        }
+
         Loader {
+            id: view
+
             objectName: "cardView"
 
             width: root.screenWidth
             height: root.screenHeight
+
+            // Live while the mouse is over it, and while a frame is being
+            // taken of it.
+            active: root.hovered || root.capturing
 
             transform: Scale {
                 xScale: thumbnail.width / root.screenWidth
@@ -71,6 +87,79 @@ Item {
             Component.onCompleted: setSource("qrc:/lw/view/LyricsView.qml",
                                              {"lyrics": preview.lyrics,
                                               "styleOverride": root.look})
+        }
+    }
+
+    // --- the frame kept --------------------------------------------------------
+
+    readonly property bool hovered: area.containsMouse
+    property bool capturing: false
+    property url snapshot
+    property var kept: null
+
+    // Taken a moment after the view is made, so that whatever moves has
+    // started to.
+    function capture() {
+        root.capturing = true;
+        settle.restart();
+    }
+
+    Timer {
+        id: settle
+
+        interval: 900
+        onTriggered: {
+            if (view.item === null) {
+                root.capturing = false;
+                return;
+            }
+
+            view.item.grabToImage(function(result) {
+                root.kept = result;
+                root.snapshot = result.url;
+                root.capturing = false;
+            }, Qt.size(Math.max(1, Math.round(thumbnail.width * 2)),
+                       Math.max(1, Math.round(thumbnail.height * 2))));
+        }
+    }
+
+    // One card after another, not all at once.
+    Timer {
+        id: first
+
+        interval: 250 + root.index * 220
+        running: true
+        onTriggered: root.capture()
+    }
+
+    // When what the card shows changes, a new frame -- unless it is live,
+    // when the change is already on it.
+    Connections {
+        target: root.look
+        ignoreUnknownSignals: true
+
+        function onChanged() {
+            again.restart();
+        }
+    }
+
+    Timer {
+        id: again
+
+        // Staggered like the first time: an edit changes every card at once.
+        interval: 500 + root.index * 220
+        onTriggered: {
+            if (root.hovered) {
+                return;
+            }
+            root.capture();
+        }
+    }
+
+    // Leaving it keeps the last frame it showed.
+    onHoveredChanged: {
+        if (!root.hovered && root.snapshot.toString() !== "") {
+            root.capture();
         }
     }
 

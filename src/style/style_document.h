@@ -136,6 +136,11 @@ public:
     [[nodiscard]] bool isLayerEnabled(const QString& layerId) const;
     bool setLayerEnabled(const QString& layerId, bool enabled);
 
+    // Puts this layer, whole -- its values, reactions, name and whether it
+    // is on -- in place of the layer with the same id. False when there is
+    // no layer with that id, or it is a layer of another kind.
+    bool replaceLayer(const StyleLayer& layer);
+
     [[nodiscard]] QJsonObject toJson() const;
 
     // Reads a document on top of the defaults, so a file may mention one

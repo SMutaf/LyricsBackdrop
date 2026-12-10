@@ -1,6 +1,8 @@
 #include "app/theme_model.h"
 
 #include "core/i_rhythm_source.h"
+#include "style/property_schema.h"
+#include "style/style_document.h"
 #include "style/style_model.h"
 
 #include <QFileInfo>
@@ -15,6 +17,35 @@ Q_LOGGING_CATEGORY(logThemes, "lw.app.themes")
 // QML because the list has to be grouped by something the model offers.
 const QString kPresets = QStringLiteral("Presets");
 const QString kYours = QStringLiteral("Your themes");
+
+// The layers a theme is made of: everything but the words. The words are
+// chosen apart, under the lyric styles and the cards, so a theme picked or
+// shown neither brings its own words nor takes the user's away.
+[[nodiscard]] bool isScene(const style::StyleLayer& layer) {
+    return layer.type != QString::fromUtf8(style::kLyricsLayerId)
+           && layer.type != QStringLiteral("background");
+}
+
+[[nodiscard]] bool hasScene(const style::StyleDocument& document) {
+    for (const style::StyleLayer& layer : document.layers()) {
+        if (isScene(layer)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// A theme as it would be on the screen: its own scene, with the words the
+// user has now.
+[[nodiscard]] style::StyleDocument withWordsOf(style::StyleDocument theme,
+                                               const style::StyleDocument& current) {
+    for (const style::StyleLayer& layer : current.layers()) {
+        if (layer.type == QString::fromUtf8(style::kLyricsLayerId)) {
+            theme.replaceLayer(layer);
+        }
+    }
+    return theme;
+}
 
 // A file dialog hands over a URL; a file dialog on a desktop hands over a
 // local one.
@@ -67,7 +98,31 @@ QHash<int, QByteArray> ThemeModel::roleNames() const {
 void ThemeModel::refresh() {
     beginResetModel();
 
-    m_themes = m_library.themes();
+    // Only themes with something that moves to the music: a theme of words
+    // alone would be no different from no theme now that the words are
+    // chosen apart. The user's own are kept whatever is in them. And first,
+    // a way to have no scene at all, for words or a card on the wallpaper.
+    m_themes.clear();
+
+    style::StyleDocument plain = style::StyleDocument::defaults();
+    const QList<ThemeLibrary::Theme> all = m_library.themes();
+    for (const ThemeLibrary::Theme& theme : all) {
+        if (theme.fileName == QStringLiteral("default")) {
+            plain = theme.document;
+        }
+    }
+
+    ThemeLibrary::Theme none;
+    none.name = tr("None");
+    none.fileName = QStringLiteral("none");
+    none.document = plain;
+    m_themes.append(none);
+
+    for (const ThemeLibrary::Theme& theme : all) {
+        if (theme.yours || hasScene(theme.document)) {
+            m_themes.append(theme);
+        }
+    }
 
     // Enough style objects for the rows, made once and kept. They are
     // children of this model, so nothing here owns a pointer it has to
@@ -77,8 +132,12 @@ void ThemeModel::refresh() {
         look->setRhythmSource(m_rhythm);
         m_looks.append(look);
     }
+    // What a card shows: the scene alone, the words off, since the words
+    // are not what choosing it changes.
     for (int row = 0; row < m_themes.size(); ++row) {
-        m_looks.at(row)->setDocument(m_themes.at(row).document);
+        style::StyleDocument shown = m_themes.at(row).document;
+        shown.setLayerEnabled(QString::fromUtf8(style::kLyricsLayerId), false);
+        m_looks.at(row)->setDocument(shown);
     }
 
     m_currentRow = -1;
@@ -113,7 +172,7 @@ void ThemeModel::setCurrentDocument(const style::StyleDocument& document) {
 void ThemeModel::markCurrent() {
     int found = -1;
     for (int row = 0; row < m_themes.size(); ++row) {
-        if (m_themes.at(row).document == m_current) {
+        if (withWordsOf(m_themes.at(row).document, m_current) == m_current) {
             found = row;
             break;
         }
@@ -144,7 +203,7 @@ void ThemeModel::choose(int row) {
     // Nothing to say: the preview is already showing what happened.
     setMessage({});
 
-    emit chosen(m_themes.at(row).document);
+    emit chosen(withWordsOf(m_themes.at(row).document, m_current));
 }
 
 void ThemeModel::saveCurrentAs(const QString& name) {

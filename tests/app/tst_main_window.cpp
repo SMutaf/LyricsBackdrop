@@ -325,12 +325,13 @@ void TestMainWindow::drawsTheRealViewOnEveryCard() {
 
     QVERIFY(!cards().isEmpty());
 
-    for (QQuickItem* card : cards()) {
-        // The real view, not a picture of one: the box the words live in is
-        // part of the view and nothing else would have it.
-        QVERIFY2(itemNamed(card, QStringLiteral("lyricsBox")) != nullptr,
-                 qPrintable(card->property("name").toString()));
-    }
+    // Each card draws the real view -- the box the words live in is part of
+    // it and nothing else would have it -- long enough to keep a picture of
+    // it, and then lets it go: only the card under the mouse stays live.
+    QQuickItem* card = cards().first();
+    QTRY_VERIFY_WITH_TIMEOUT(itemNamed(card, QStringLiteral("lyricsBox")) != nullptr, 5000);
+    QTRY_VERIFY_WITH_TIMEOUT(!card->property("snapshot").toUrl().isEmpty(), 5000);
+    QTRY_VERIFY_WITH_TIMEOUT(itemNamed(card, QStringLiteral("lyricsBox")) == nullptr, 5000);
 }
 
 void TestMainWindow::drawsEachCardWithItsOwnTheme() {
@@ -341,23 +342,23 @@ void TestMainWindow::drawsEachCardWithItsOwnTheme() {
 
     bool seen = false;
     for (QQuickItem* card : cards()) {
-        if (card->property("name").toString() != QStringLiteral("Cinema")) {
+        if (card->property("name").toString() != QStringLiteral("Concert")) {
             continue;
         }
 
         QQuickItem* loader = itemNamed(card, QStringLiteral("cardView"));
         QVERIFY(loader != nullptr);
 
+        QTRY_VERIFY_WITH_TIMEOUT(loader->property("item").value<QQuickItem*>() != nullptr, 5000);
         auto* drawn = loader->property("item").value<QQuickItem*>();
-        QVERIFY(drawn != nullptr);
 
         // Each card draws the theme it stands for rather than the look being
-        // edited, which is the whole reason a card is worth looking at.
-        QCOMPARE(drawn->property("words").toMap().value(QStringLiteral("fontSizePx")).toInt(), 44);
+        // edited, and only its scene: the words are chosen apart.
+        QVERIFY(!drawn->property("words").toMap().value(QStringLiteral("enabled")).toBool());
         seen = true;
     }
 
-    QVERIFY2(seen, "no card for the Cinema preset");
+    QVERIFY2(seen, "no card for the Concert preset");
 }
 
 void TestMainWindow::saysWhichSectionIsOpenInTheList() {
