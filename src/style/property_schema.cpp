@@ -270,7 +270,10 @@ const QStringList& easings() {
 // Each one is a component of its own in the view, found by the id here, so
 // adding one is adding an entry here and a file beside the others.
 [[nodiscard]] QStringList lyricStyles() {
-    return {QStringLiteral("list"),
+    // None first: a theme with no words at all, only what moves to the
+    // music, is a choice like any other.
+    return {QStringLiteral("none"),
+            QStringLiteral("list"),
             QStringLiteral("karaoke"),
             QStringLiteral("typewriter"),
             QStringLiteral("single"),
@@ -1124,6 +1127,7 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
 
 QString lyricStyleLabel(const QString& id) {
     static const QHash<QString, QString> names = {
+        {QStringLiteral("none"), QStringLiteral("No lyrics")},
         {QStringLiteral("list"), QStringLiteral("List")},
         {QStringLiteral("karaoke"), QStringLiteral("Karaoke")},
         {QStringLiteral("typewriter"), QStringLiteral("Typewriter")},

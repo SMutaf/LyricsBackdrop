@@ -48,7 +48,10 @@ const QString kStyleKey = QStringLiteral("lyricStyle");
     }
 
     const lw::style::PropertySpec* spec = layer->property(kStyleKey);
-    return spec == nullptr ? QStringList{} : spec->options;
+    QStringList styles = spec == nullptr ? QStringList{} : spec->options;
+    // No words is a style too, and draws none: it has a test of its own.
+    styles.removeAll(QStringLiteral("none"));
+    return styles;
 }
 
 }  // namespace
@@ -72,6 +75,8 @@ private slots:
 
     void fallsBackToTheListForLyricsWithNoTiming_data();
     void fallsBackToTheListForLyricsWithNoTiming();
+
+    void drawsNoWordsForNoLyrics();
 
     void keepsTheWordsInsideTheBox_data();
     void keepsTheWordsInsideTheBox();
@@ -215,6 +220,19 @@ void TestLyricStyles::everyStyleTheSchemaOffersDrawsTheWords() {
     }
 
     QVERIFY2(sawTheLine, qPrintable(style + QLatin1String(": ") + drawn.join(QLatin1Char('|'))));
+}
+
+void TestLyricStyles::drawsNoWordsForNoLyrics() {
+    // Offered, first, and drawing nothing: the theme alone on screen.
+    const lw::style::LayerSchema* layer =
+        lw::style::styleSchema().layer(QString::fromUtf8(lw::style::kLyricsLayerId));
+    QVERIFY(layer != nullptr);
+    const lw::style::PropertySpec* spec = layer->property(kStyleKey);
+    QVERIFY(spec != nullptr);
+    QCOMPARE(spec->options.value(0), QStringLiteral("none"));
+
+    show(QStringLiteral("none"));
+    QVERIFY2(drawnText().isEmpty(), qPrintable(drawnText().join(QLatin1Char('|'))));
 }
 
 void TestLyricStyles::fallsBackToTheListForLyricsWithNoTiming_data() {

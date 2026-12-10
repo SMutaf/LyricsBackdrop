@@ -58,9 +58,15 @@ Item {
                                          ? lyrics.accentColor
                                          : words.activeColor
 
-    // How present the lyrics are: gone when nothing is playing, a little
-    // stepped back when paused, full when playing.
-    property real presence: !showLyrics ? 0.0 : (lyrics.paused ? words.pausedOpacity : 1.0)
+    // No words at all: the theme alone. Everything that is there for the
+    // words -- the words, the dim behind them, the line naming the song,
+    // the card they sit in -- goes with them.
+    readonly property bool wordless: words.lyricStyle === "none"
+
+    // How present the lyrics are: gone when nothing is playing or there are
+    // to be none, a little stepped back when paused, full when playing.
+    property real presence: !showLyrics || wordless ? 0.0
+                            : (lyrics.paused ? words.pausedOpacity : 1.0)
 
     // --- The transition, as the document describes it ----------------------
 
