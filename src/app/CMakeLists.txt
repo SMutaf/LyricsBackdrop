@@ -112,6 +112,7 @@ target_compile_definitions(lyrics-wallpaper PRIVATE
 
 target_link_libraries(lyrics-wallpaper PRIVATE
     Qt6::Widgets
+    Qt6::QuickControls2
     lw::app
     lw::warnings
     lw::sanitizers
