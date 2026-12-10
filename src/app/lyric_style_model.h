@@ -49,6 +49,13 @@ public:
         // Always false. The cards are the same cards the themes use, and a
         // style is nobody's own.
         YoursRole,
+        // A name for what the card shows, the same every run for the same
+        // look, for the picture of it kept on disk.
+        PreviewKeyRole,
+
+        // The picture the application ships for it, made ahead of time by
+        // tools/make_gallery_pictures.ps1, or nothing when there is none.
+        ShippedPictureRole,
     };
 
     explicit LyricStyleModel(QObject* parent = nullptr);

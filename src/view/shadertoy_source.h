@@ -69,6 +69,20 @@ struct Baked {
     QString error;
 };
 
-[[nodiscard]] Baked baked(const QByteArray& wrappedSource);
+// Which graphics device the shader is for. Baking for every one of them
+// takes six times as long as baking for the one in use, and a shader is
+// baked while a frame waits for it.
+enum class Device {
+    Any,
+    Direct3D,
+    Vulkan,
+    OpenGL,
+    Metal,
+};
+
+// Baked once for each source and device, and kept for as long as the
+// application runs: the same shader asked for again -- another card in the
+// gallery, the same card drawn again -- is handed the one already made.
+[[nodiscard]] Baked baked(const QByteArray& wrappedSource, Device device = Device::Any);
 
 }  // namespace lw::view::shadertoy

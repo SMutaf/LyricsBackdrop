@@ -2,6 +2,9 @@
 
 #include "view/theme_loader.h"
 
+#include <QMutex>
+#include <QHash>
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFileInfo>
 #include <QList>
@@ -117,25 +120,70 @@ int linesAhead() {
     return 0;
 }
 
-Baked baked(const QByteArray& wrappedSource) {
+namespace {
+
+#ifdef LW_HAS_SHADER_BAKER
+// What a device draws with, in the order worth trying.
+QList<QShaderBaker::GeneratedShader> targetsFor(Device device) {
+    const QShaderBaker::GeneratedShader spirv{QShader::SpirvShader, QShaderVersion(100)};
+    const QShaderBaker::GeneratedShader hlsl{QShader::HlslShader, QShaderVersion(50)};
+    const QShaderBaker::GeneratedShader msl{QShader::MslShader, QShaderVersion(12)};
+    const QList<QShaderBaker::GeneratedShader> glsl = {
+        {QShader::GlslShader, QShaderVersion(150)},
+        {QShader::GlslShader, QShaderVersion(120)},
+        {QShader::GlslShader, QShaderVersion(100, QShaderVersion::GlslEs)},
+    };
+
+    switch (device) {
+    case Device::Direct3D:
+        return {hlsl};
+    case Device::Vulkan:
+        return {spirv};
+    case Device::OpenGL:
+        return glsl;
+    case Device::Metal:
+        return {msl};
+    case Device::Any:
+        break;
+    }
+
+    // Everything Qt might be drawing with on any machine this runs on.
+    QList<QShaderBaker::GeneratedShader> all{spirv, hlsl};
+    all.append(glsl);
+    all.append(msl);
+    return all;
+}
+#endif
+
+}  // namespace
+
+Baked baked(const QByteArray& wrappedSource, Device device) {
+    // Baking is the slow part of a shader: a fifth of a second or more for
+    // the bigger ones. Kept, so it is paid once a run rather than every
+    // time a card or the preview is drawn. The render threads of several
+    // windows can ask at once, hence the lock.
+    static QMutex lock;
+    static QHash<QByteArray, Baked> kept;
+
+    const QByteArray key = QCryptographicHash::hash(wrappedSource, QCryptographicHash::Sha1)
+                           + QByteArray::number(static_cast<int>(device));
+    {
+        const QMutexLocker locked(&lock);
+        const auto found = kept.constFind(key);
+        if (found != kept.constEnd()) {
+            return found.value();
+        }
+    }
+
     Baked result;
 
 #ifdef LW_HAS_SHADER_BAKER
-    // Everything Qt might be drawing with on any machine this runs on.
-    //
-    // Each is baked on its own and the ones that came out are put
+    // Each target is baked on its own and the ones that came out are put
     // together. Asked for all at once, one that cannot be made -- the
     // oldest GLSL cannot loop the way many of these shaders do -- took the
     // rest down with it, and a shader came out with nothing in it but the
     // SPIR-V, which no device draws: built, and blank.
-    const QList<QShaderBaker::GeneratedShader> targets = {
-        {QShader::SpirvShader, QShaderVersion(100)},
-        {QShader::HlslShader, QShaderVersion(50)},
-        {QShader::GlslShader, QShaderVersion(150)},
-        {QShader::GlslShader, QShaderVersion(120)},
-        {QShader::GlslShader, QShaderVersion(100, QShaderVersion::GlslEs)},
-        {QShader::MslShader, QShaderVersion(12)},
-    };
+    const QList<QShaderBaker::GeneratedShader> targets = targetsFor(device);
 
     QStringList problems;
     for (const QShaderBaker::GeneratedShader& target : targets) {
@@ -145,8 +193,8 @@ Baked baked(const QByteArray& wrappedSource) {
         baker.setGeneratedShaderVariants({QShader::StandardShader});
 
         const QShader one = baker.bake();
-        const QShaderKey key(target.first, target.second);
-        if (!one.isValid() || !one.availableShaders().contains(key)) {
+        const QShaderKey shaderKey(target.first, target.second);
+        if (!one.isValid() || !one.availableShaders().contains(shaderKey)) {
             problems.append(baker.errorMessage().trimmed());
 
             // Not even SPIR-V: the shader itself is wrong, and every other
@@ -164,19 +212,24 @@ Baked baked(const QByteArray& wrappedSource) {
             // Direct3D and Metal number their slots their own way, and
             // without the map every texture is bound one slot off and
             // reads black.
-            result.shader.setShader(key, one.shader(key));
-            result.shader.setResourceBindingMap(key, one.nativeResourceBindingMap(key));
+            result.shader.setShader(shaderKey, one.shader(shaderKey));
+            result.shader.setResourceBindingMap(shaderKey, one.nativeResourceBindingMap(shaderKey));
             result.shader.setSeparateToCombinedImageSamplerMappingList(
-                key, one.separateToCombinedImageSamplerMappingList(key));
-            result.shader.setNativeShaderInfo(key, one.nativeShaderInfo(key));
+                shaderKey, one.separateToCombinedImageSamplerMappingList(shaderKey));
+            result.shader.setNativeShaderInfo(shaderKey, one.nativeShaderInfo(shaderKey));
         }
     }
 
-    // Only the SPIR-V is no shader at all: it is what the others are made
-    // from, not something a device draws.
-    const bool drawable =
-        result.shader.isValid() &&
-        result.shader.availableShaders().size() > 1;
+    // Something a device draws. SPIR-V alone counts only for Vulkan: for
+    // the rest it is what the others are made from, not something to draw.
+    bool drawable = false;
+    if (result.shader.isValid()) {
+        for (const QShaderKey& made : result.shader.availableShaders()) {
+            if (made.source() != QShader::SpirvShader || device == Device::Vulkan) {
+                drawable = true;
+            }
+        }
+    }
     if (!drawable) {
         result.shader = QShader();
         problems.removeAll(QString{});
@@ -185,9 +238,14 @@ Baked baked(const QByteArray& wrappedSource) {
     }
 #else
     Q_UNUSED(wrappedSource)
+    Q_UNUSED(device)
     result.error = QStringLiteral("this build has no shader compiler (Qt Shader Tools)");
 #endif
 
+    {
+        const QMutexLocker locked(&lock);
+        kept.insert(key, result);
+    }
     return result;
 }
 

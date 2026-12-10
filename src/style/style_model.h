@@ -79,6 +79,12 @@ class StyleModel : public QObject {
     // music and the music is playing.
     Q_PROPERTY(bool moving READ isMoving NOTIFY movingChanged)
 
+    // True while nothing is drawing this scene: a card in a gallery that is
+    // showing a picture of it. A resting scene does not step at all, however
+    // the music goes -- thirty of them stepping sixty times a second for
+    // nobody was what made the settings window crawl.
+    Q_PROPERTY(bool resting READ isResting WRITE setResting NOTIFY restingChanged)
+
     // Whether a song is playing, which is a different question from whether
     // anybody is listening to the speakers: a record turns while a song
     // plays, whatever is coming out of them.
@@ -108,6 +114,9 @@ public:
     [[nodiscard]] QVariantMap recordPlace() const;
     [[nodiscard]] QVariantMap bloom() const;
     [[nodiscard]] QAbstractItemModel* scene();
+
+    [[nodiscard]] bool isResting() const;
+    void setResting(bool resting);
 
     [[nodiscard]] bool isReacting() const;
 
@@ -143,6 +152,7 @@ signals:
     void elementsChanged();
     void movingChanged();
     void playingChanged();
+    void restingChanged();
 
 private:
     void step(int elapsedMs);
@@ -217,6 +227,7 @@ private:
     QHash<QString, ShadertoyClock> m_shadertoys;
 
     bool m_playing = false;
+    bool m_resting = false;
 
     // Only used while nothing else is advancing the scene. Something that
     // draws frames does it better, so the timer gives way to it.

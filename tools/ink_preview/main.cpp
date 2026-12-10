@@ -15,6 +15,7 @@
 #include "state/in_process_state_source.h"
 #include "state/lyrics_state_publisher.h"
 #include "style/album_accent.h"
+#include "style/property_schema.h"
 #include "style/style_document.h"
 #include "test_track.h"
 #include "view/lyrics_view_model.h"
@@ -213,6 +214,16 @@ int main(int argc, char* argv[]) {
         QStringLiteral("Hand this picture over as the playing song's album art."),
         QStringLiteral("file"));
 
+    const QCommandLineOption noWordsOption(
+        QStringLiteral("no-words"),
+        QStringLiteral("Leave the words out, as a theme's card in the gallery does."));
+    const QCommandLineOption stillOption(
+        QStringLiteral("still"),
+        QStringLiteral("Also write the last frame, made small, as this JPEG: the picture a "
+                       "gallery card ships with."),
+        QStringLiteral("file"));
+    parser.addOption(noWordsOption);
+    parser.addOption(stillOption);
     parser.addOption(wallpaperOption);
     parser.addOption(artworkOption);
     parser.addOption(setOption);
@@ -318,6 +329,10 @@ int main(int argc, char* argv[]) {
             out() << "  (asked for " << value << "; the schema would not go that far)";
         }
         out() << "\n";
+    }
+
+    if (parser.isSet(noWordsOption)) {
+        document.setLayerEnabled(QString::fromUtf8(lw::style::kLyricsLayerId), false);
     }
 
     lw::state::LyricsStatePublisher publisher;
@@ -510,6 +525,7 @@ int main(int argc, char* argv[]) {
     // The frame the scene stopped moving on, if it did.
     int stoppedAt = -1;
 
+    QImage lastKept;
     int written = 0;
     for (int frame = 0; frame < frames; ++frame) {
         const qreal atMs = frame * kStepMs;
@@ -729,6 +745,8 @@ int main(int argc, char* argv[]) {
             continue;
         }
 
+        lastKept = picture;
+
         const QString at =
             where.filePath(QStringLiteral("frame-%1.png").arg(written, 4, 10, QLatin1Char('0')));
 
@@ -741,6 +759,20 @@ int main(int argc, char* argv[]) {
     }
 
     out() << "wrote " << written << " frames to " << where.absolutePath() << "\n";
+
+    // The gallery's picture: wide enough for a card twice over, which is
+    // what a screen at double density draws one at.
+    if (parser.isSet(stillOption) && !lastKept.isNull()) {
+        const QImage small = lastKept.scaledToWidth(480, Qt::SmoothTransformation)
+                                 .convertToFormat(QImage::Format_RGB32);
+        const QString file = parser.value(stillOption);
+        QDir().mkpath(QFileInfo(file).absolutePath());
+        if (!small.save(file, "JPG", 88)) {
+            out() << "could not write " << file << "\n";
+            return 1;
+        }
+        out() << "wrote the still to " << file << "\n";
+    }
 
     if (playingTrack) {
         QFile file(where.filePath(QStringLiteral("track.csv")));

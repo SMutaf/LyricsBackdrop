@@ -388,8 +388,32 @@ void StyleModel::step(int elapsedMs) {
     }
 }
 
+bool StyleModel::isResting() const {
+    return m_resting;
+}
+
+void StyleModel::setResting(bool resting) {
+    if (m_resting == resting) {
+        return;
+    }
+
+    m_resting = resting;
+    emit restingChanged();
+    considerTicking();
+}
+
 void StyleModel::considerTicking() {
     const bool listening = m_rhythm != nullptr && m_rhythm->isActive();
+
+    // Nobody drawing it: nothing to step, whatever the music is doing.
+    if (m_resting) {
+        m_tick.stop();
+        if (m_moving) {
+            m_moving = false;
+            emit movingChanged();
+        }
+        return;
+    }
 
     // Kept running while something is still letting go, so a scene settles
     // instead of freezing where the music left it.

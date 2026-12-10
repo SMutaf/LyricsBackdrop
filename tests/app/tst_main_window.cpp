@@ -10,6 +10,7 @@
 #include "style/style_document.h"
 #include "view/theme_loader.h"
 
+#include <QStandardPaths>
 #include <QDir>
 #include <QGuiApplication>
 #include <QImage>
@@ -147,6 +148,13 @@ private:
 
 void TestMainWindow::init() {
     g_complaints.clear();
+
+    // The gallery keeps its pictures between runs; a test starts with none,
+    // so every card has to draw itself to get one.
+    QStandardPaths::setTestModeEnabled(true);
+    QDir(QStandardPaths::writableLocation(QStandardPaths::CacheLocation)
+         + QStringLiteral("/previews"))
+        .removeRecursively();
 
     m_directory = std::make_unique<QTemporaryDir>();
     QVERIFY(m_directory->isValid());
@@ -321,17 +329,41 @@ void TestMainWindow::showsTheThemesAsCards() {
 
 void TestMainWindow::drawsTheRealViewOnEveryCard() {
     show();
-    openSection(QStringLiteral("themes"));
 
+    // The themes ship with pictures: every card shows one at once, and none
+    // of them starts its theme to make one.
+    openSection(QStringLiteral("themes"));
     QVERIFY(!cards().isEmpty());
 
-    // Each card draws the real view -- the box the words live in is part of
-    // it and nothing else would have it -- long enough to keep a picture of
-    // it, and then lets it go: only the card under the mouse stays live.
-    QQuickItem* card = cards().first();
+    for (QQuickItem* card : cards()) {
+        QVERIFY2(card->property("snapshot").toUrl().scheme() == QStringLiteral("qrc"),
+                 qPrintable(card->property("name").toString()));
+    }
+    QTest::qWait(1500);
+    for (QQuickItem* card : cards()) {
+        QVERIFY2(itemNamed(card, QStringLiteral("lyricsBox")) == nullptr,
+                 qPrintable(card->property("name").toString()));
+    }
+
+    // A lyric style is the user's own words in their own look, so it has no
+    // picture shipped: its card draws the real view -- the box the words
+    // live in is part of it and nothing else would have it -- long enough
+    // to keep a picture of it, and then lets it go.
+    openSection(QStringLiteral("lyricStyle"));
+    const QList<QQuickItem*> styles = itemsNamed(root(), QStringLiteral("lyricStyleCard"));
+    QVERIFY(!styles.isEmpty());
+
+    QQuickItem* card = styles.first();
     QTRY_VERIFY_WITH_TIMEOUT(itemNamed(card, QStringLiteral("lyricsBox")) != nullptr, 5000);
     QTRY_VERIFY_WITH_TIMEOUT(!card->property("snapshot").toUrl().isEmpty(), 5000);
     QTRY_VERIFY_WITH_TIMEOUT(itemNamed(card, QStringLiteral("lyricsBox")) == nullptr, 5000);
+
+    // And the picture is kept on disk, so the next time the gallery opens
+    // it is shown without the look being started at all.
+    const QDir kept(QStandardPaths::writableLocation(QStandardPaths::CacheLocation)
+                    + QStringLiteral("/previews"));
+    QTRY_VERIFY_WITH_TIMEOUT(!kept.entryList({QStringLiteral("*.png")}, QDir::Files).isEmpty(),
+                             5000);
 }
 
 void TestMainWindow::drawsEachCardWithItsOwnTheme() {
@@ -349,7 +381,9 @@ void TestMainWindow::drawsEachCardWithItsOwnTheme() {
         QQuickItem* loader = itemNamed(card, QStringLiteral("cardView"));
         QVERIFY(loader != nullptr);
 
-        QTRY_VERIFY_WITH_TIMEOUT(loader->property("item").value<QQuickItem*>() != nullptr, 5000);
+        // Drawn live only when asked to be, as the mouse over it does.
+        card->setProperty("capturing", true);
+        QTRY_VERIFY_WITH_TIMEOUT(loader->property("item").value<QQuickItem*>() != nullptr, 10000);
         auto* drawn = loader->property("item").value<QQuickItem*>();
 
         // Each card draws the theme it stands for rather than the look being

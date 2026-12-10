@@ -89,6 +89,7 @@ private:
     void forgetEverything();
     [[nodiscard]] bool buildShared();
     void bake();
+    [[nodiscard]] shadertoy::Device device() const;
     [[nodiscard]] bool sizeBuffer(Pass& pass, const QSize& size);
     [[nodiscard]] bool buildPass(Pass& pass, QRhiRenderPassDescriptor* target, const Channels& channels);
     void writeNumbers(QRhiResourceUpdateBatch* updates,
@@ -226,8 +227,27 @@ bool ShadertoyRenderer::buildShared() {
     return true;
 }
 
+// The one graphics device this window draws with: the shader is baked for
+// it alone.
+shadertoy::Device ShadertoyRenderer::device() const {
+    switch (m_rhi == nullptr ? QRhi::Null : m_rhi->backend()) {
+    case QRhi::D3D11:
+    case QRhi::D3D12:
+        return shadertoy::Device::Direct3D;
+    case QRhi::Vulkan:
+        return shadertoy::Device::Vulkan;
+    case QRhi::OpenGLES2:
+        return shadertoy::Device::OpenGL;
+    case QRhi::Metal:
+        return shadertoy::Device::Metal;
+    default:
+        return shadertoy::Device::Any;
+    }
+}
+
 void ShadertoyRenderer::bake() {
     m_bakedVersion = m_codeVersion;
+    forgetPoints();
     m_passes.clear();
 
     if (m_code.isEmpty()) {
@@ -238,7 +258,7 @@ void ShadertoyRenderer::bake() {
     std::vector<Pass> passes;
 
     if (!m_bufferCode.isEmpty()) {
-        const shadertoy::Baked baked = shadertoy::baked(shadertoy::wrapped(m_bufferCode));
+        const shadertoy::Baked baked = shadertoy::baked(shadertoy::wrapped(m_bufferCode), device());
         if (!baked.shader.isValid()) {
             tell(QStringLiteral("Buffer A: %1").arg(baked.error));
             return;
@@ -250,7 +270,7 @@ void ShadertoyRenderer::bake() {
         passes.push_back(std::move(buffer));
     }
 
-    const shadertoy::Baked baked = shadertoy::baked(shadertoy::wrapped(m_code));
+    const shadertoy::Baked baked = shadertoy::baked(shadertoy::wrapped(m_code), device());
     if (!baked.shader.isValid()) {
         tell(baked.error);
         return;

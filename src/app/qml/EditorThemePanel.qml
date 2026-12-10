@@ -15,7 +15,9 @@ Item {
 
     EditorPalette { id: ui }
 
-    ListView {
+    // A rack of them, as many across as fit. The user's own carry the tag
+    // that says so, so they need no heading of their own.
+    GridView {
         id: list
 
         anchors.left: parent.left
@@ -23,51 +25,47 @@ Item {
         anchors.top: parent.top
         anchors.bottom: footer.top
         anchors.leftMargin: ui.pad
-        anchors.rightMargin: ui.pad
-        anchors.topMargin: 4
+        anchors.rightMargin: ui.pad - 10
+        anchors.topMargin: 6
         anchors.bottomMargin: ui.gap
 
+        readonly property int across: Math.max(1, Math.floor(width / 230))
+
+        cellWidth: Math.floor(width / across)
+        cellHeight: (cellWidth - 12) * Math.max(1, preview.screenSize.height) / Math.max(1, preview.screenSize.width) + 48
+
         clip: true
-        spacing: 12
         boundsBehavior: Flickable.StopAtBounds
 
         model: themes
 
-        section.property: "section"
-        section.criteria: ViewSection.FullString
-        section.delegate: Item {
-            id: heading
+        delegate: Item {
+            id: cell
 
-            required property string section
+            required property int index
+            required property string name
+            required property bool yours
+            required property bool isCurrent
+            required property var look
+            required property string previewKey
+            required property string shippedPicture
 
-            width: list.width
-            height: 34
+            width: list.cellWidth
+            height: list.cellHeight
 
-            Text {
-                anchors.left: parent.left
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: 8
+            EditorThemeCard {
+                width: parent.width - 10
 
-                text: heading.section
-                color: ui.textDim
-                font.pixelSize: ui.smallFontSize
-                font.capitalization: Font.AllUppercase
-                font.letterSpacing: 1
+                index: cell.index
+                name: cell.name
+                yours: cell.yours
+                isCurrent: cell.isCurrent
+                look: cell.look
+                previewKey: cell.previewKey
+                shippedPicture: cell.shippedPicture
+
+                onClicked: themes.choose(cell.index)
             }
-
-            Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: 2
-                height: 1
-                color: ui.line
-            }
-        }
-
-        delegate: EditorThemeCard {
-            width: list.width
-            onClicked: themes.choose(index)
         }
     }
 
@@ -91,30 +89,20 @@ Item {
             color: ui.line
         }
 
-        Item {
-            width: parent.width
-            height: 6
-        }
-
-        Text {
-            text: qsTr("Keep this look as a theme")
-            color: ui.textDim
-            font.pixelSize: ui.smallFontSize
-            font.capitalization: Font.AllUppercase
-            font.letterSpacing: 1
-        }
-
+        // Keeping this look as a theme, and moving one between machines, on
+        // one row so the rack above keeps the room.
         Row {
             width: parent.width
-            spacing: 8
+            spacing: 6
 
             EditorTextField {
                 id: nameField
 
-                width: parent.width - saveButton.width - parent.spacing
+                width: parent.width - saveButton.width - importButton.width
+                       - exportButton.width - parent.spacing * 3
 
                 value: themes.suggestedName
-                placeholder: qsTr("Name it")
+                placeholder: qsTr("Name this look to keep it")
 
                 // Enter does what the button does, and leaving the box does
                 // nothing: saving is something somebody asks for.
@@ -124,21 +112,20 @@ Item {
             EditorButton {
                 id: saveButton
 
-                label: qsTr("Save")
+                label: qsTr("Save as theme")
                 onClicked: themes.saveCurrentAs(nameField.typed)
             }
-        }
-
-        Row {
-            width: parent.width
-            spacing: 8
 
             EditorButton {
+                id: importButton
+
                 label: qsTr("Import…")
                 onClicked: importDialog.open()
             }
 
             EditorButton {
+                id: exportButton
+
                 label: qsTr("Export…")
                 onClicked: exportDialog.open()
             }

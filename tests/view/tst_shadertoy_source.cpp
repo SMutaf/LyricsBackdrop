@@ -2,6 +2,7 @@
 #include "view/theme_loader.h"
 
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QObject>
 #include <QString>
@@ -42,6 +43,7 @@ private slots:
     void comesWithShadersThatBuild();
     void buildsAShaderThatUsesWhatShadertoyGives();
     void saysWhereAShaderWentWrong();
+    void bakesForTheDeviceInUseAndKeepsIt();
 };
 
 void TestShadertoySource::findsTheShaderItIsAskedFor() {
@@ -206,6 +208,31 @@ void TestShadertoySource::saysWhereAShaderWentWrong() {
 
     // The line is the line in the file, not in what was wrapped round it.
     QVERIFY2(baked.error.contains(QStringLiteral(":3:")), qPrintable(baked.error));
+}
+
+void TestShadertoySource::bakesForTheDeviceInUseAndKeepsIt() {
+    if (!canBake()) {
+        QSKIP("this build has no shader compiler");
+    }
+
+    const QByteArray source = shadertoy::wrapped(
+        "void mainImage(out vec4 fragColor, in vec2 fragCoord) {\n"
+        "    fragColor = vec4(fragCoord.x / iResolution.x, 0.3, 0.6, 1.0);\n"
+        "}\n");
+
+    // Direct3D's alone: the other five would only be thrown away.
+    const shadertoy::Baked forDirect3D = shadertoy::baked(source, shadertoy::Device::Direct3D);
+    QVERIFY2(forDirect3D.shader.isValid(), qPrintable(forDirect3D.error));
+    const QList<QShaderKey> made = forDirect3D.shader.availableShaders();
+    QCOMPARE(made.size(), 1);
+    QCOMPARE(made.first().source(), QShader::HlslShader);
+
+    // And the same again is the one already made, not another bake.
+    QElapsedTimer clock;
+    clock.start();
+    const shadertoy::Baked again = shadertoy::baked(source, shadertoy::Device::Direct3D);
+    QVERIFY(clock.elapsed() < 20);
+    QCOMPARE(again.shader, forDirect3D.shader);
 }
 
 QTEST_GUILESS_MAIN(TestShadertoySource)

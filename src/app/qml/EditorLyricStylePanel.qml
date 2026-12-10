@@ -1,7 +1,7 @@
 import QtQuick
 
 // How the words themselves are shown, or which card they sit in: a card for
-// each way, and whatever the chosen one has to be set.
+// each way. What the chosen one has to be set is on the mixer beside it.
 //
 // The cards are the same cards the themes use, because they are the same kind
 // of thing: the real view drawing the look being edited, here in each style
@@ -20,98 +20,51 @@ Item {
 
     EditorPalette { id: ui }
 
-    ListView {
+    GridView {
         id: list
 
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.bottom: settings.top
+        anchors.fill: parent
         anchors.leftMargin: ui.pad
-        anchors.rightMargin: ui.pad
-        anchors.topMargin: 4
-        anchors.bottomMargin: ui.gap
+        anchors.rightMargin: ui.pad - 10
+        anchors.topMargin: 6
+        anchors.bottomMargin: ui.pad
+
+        readonly property int across: Math.max(1, Math.floor(width / 230))
+
+        cellWidth: Math.floor(width / across)
+        cellHeight: (cellWidth - 12) * Math.max(1, preview.screenSize.height) / Math.max(1, preview.screenSize.width) + 48
 
         clip: true
-        spacing: 12
         boundsBehavior: Flickable.StopAtBounds
 
         model: root.styles
 
-        header: Item {
-            width: list.width
-            height: 34
+        delegate: Item {
+            id: cell
 
-            Text {
-                anchors.left: parent.left
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: 8
+            required property int index
+            required property string name
+            required property bool yours
+            required property bool isCurrent
+            required property var look
+            required property string previewKey
+            required property string shippedPicture
 
-                text: root.heading
-                color: ui.textDim
-                font.pixelSize: ui.smallFontSize
-                font.capitalization: Font.AllUppercase
-                font.letterSpacing: 1
-            }
+            width: list.cellWidth
+            height: list.cellHeight
 
-            Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: 2
-                height: 1
-                color: ui.line
-            }
-        }
+            EditorLyricStyleCard {
+                width: parent.width - 10
 
-        delegate: EditorLyricStyleCard {
-            width: list.width
+                index: cell.index
+                name: cell.name
+                yours: cell.yours
+                isCurrent: cell.isCurrent
+                look: cell.look
+                previewKey: cell.previewKey
+                shippedPicture: cell.shippedPicture
 
-            onClicked: editor.setValue("lyrics", root.key, root.styles.idAt(index))
-        }
-    }
-
-    // What the chosen style adds, if anything. The rows come from the schema
-    // like every other control in this window, and a setting that belongs to
-    // another style is not among them.
-    Item {
-        id: settings
-
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-
-        height: Math.min(parent.height / 2, rows.contentHeight + ui.pad * 2)
-        visible: rows.count > 0
-
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.leftMargin: ui.pad
-            anchors.rightMargin: ui.pad
-
-            height: 1
-            color: ui.line
-        }
-
-        ListView {
-            id: rows
-
-            anchors.fill: parent
-            anchors.leftMargin: ui.pad
-            anchors.rightMargin: ui.pad
-            anchors.topMargin: ui.pad
-            anchors.bottomMargin: ui.pad
-
-            clip: true
-            spacing: 0
-            boundsBehavior: Flickable.StopAtBounds
-
-            model: editor.properties
-
-            delegate: EditorPropertyRow {
-                width: rows.width
+                onClicked: editor.setValue("lyrics", root.key, root.styles.idAt(cell.index))
             }
         }
     }

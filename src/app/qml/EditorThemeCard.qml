@@ -8,6 +8,10 @@ import QtQuick
 // is what made the window stall. Each card draws itself once, a moment after
 // the one before it, keeps that frame as a picture and lets the view go; the
 // card under the mouse is the one that moves.
+//
+// And the picture is kept on disk, named after what the card shows, so the
+// next time the gallery opens it is a picture from the start: no theme is
+// started -- no shader compiled -- just to be looked at.
 Item {
     id: root
 
@@ -20,6 +24,13 @@ Item {
 
     // The theme's document, as the view reads one.
     required property var look
+
+    // A name for what the card shows, the same every run for the same look.
+    required property string previewKey
+
+    // The picture shipped inside the application for this look, if there is
+    // one: shown at once, with nothing drawn or read from disk for it.
+    property string shippedPicture: ""
 
     signal clicked()
 
@@ -59,10 +70,18 @@ Item {
 
         // The frame kept, under the live view while there is one.
         Image {
+            id: picture
+
             anchors.fill: parent
             source: root.snapshot
             smooth: true
             mipmap: true
+            asynchronous: true
+            cache: false
+
+            // Decoded at the size it is drawn at, not the size it was made at.
+            sourceSize.width: Math.max(1, Math.round(thumbnail.width * 2))
+
         }
 
         Loader {
@@ -92,10 +111,53 @@ Item {
 
     // --- the frame kept --------------------------------------------------------
 
+    // The look steps only while it is drawn live here; the rest of the time
+    // the card is a picture and the look rests.
+    Binding {
+        target: root.look
+        property: "resting"
+        value: !view.active
+        when: root.look !== null && root.look !== undefined
+    }
+
     readonly property bool hovered: area.containsMouse
     property bool capturing: false
-    property url snapshot
     property var kept: null
+
+    // Where the picture of this look is kept on disk, at the size of this
+    // screen, or nothing when there is nowhere to keep it.
+    readonly property string storedFile: {
+        const folder = preview.previewFolder.toString();
+        if (folder === "" || root.previewKey === "") {
+            return "";
+        }
+        return folder + "/" + root.previewKey + "-" + root.screenWidth + "x"
+               + root.screenHeight + ".png";
+    }
+    readonly property string storedUrl: root.storedFile
+
+    // Whether a picture of this look is on disk already.
+    readonly property bool stored: root.storedUrl !== "" && preview.isKept(root.storedUrl)
+
+    // What the card shows: the shipped picture or the one on disk to begin
+    // with, and the frame just taken once there is one.
+    property url snapshot: root.shippedPicture !== "" ? root.shippedPicture
+                           : root.stored              ? root.storedUrl
+                                                      : ""
+
+    // A look changed -- an edit, for the styles -- is another picture: the
+    // shipped one or the one on disk if there is one, or one taken in turn.
+    onStoredUrlChanged: {
+        root.kept = null;
+        if (root.shippedPicture !== "") {
+            root.snapshot = root.shippedPicture;
+        } else if (root.stored) {
+            root.snapshot = root.storedUrl;
+        } else {
+            root.snapshot = "";
+            again.restart();
+        }
+    }
 
     // Taken a moment after the view is made, so that whatever moves has
     // started to.
@@ -114,10 +176,15 @@ Item {
                 return;
             }
 
+            const keepAs = root.storedFile;
             view.item.grabToImage(function(result) {
                 root.kept = result;
                 root.snapshot = result.url;
                 root.capturing = false;
+
+                if (keepAs !== "" && keepAs === root.storedFile) {
+                    result.saveToFile(decodeURIComponent(keepAs.replace(/^file:\/\/\//, "")));
+                }
             }, Qt.size(Math.max(1, Math.round(thumbnail.width * 2)),
                        Math.max(1, Math.round(thumbnail.height * 2))));
         }
@@ -128,19 +195,10 @@ Item {
         id: first
 
         interval: 250 + root.index * 220
-        running: true
+
+        // Only when there is nothing shipped or on disk to show.
+        running: root.shippedPicture === "" && !root.stored
         onTriggered: root.capture()
-    }
-
-    // When what the card shows changes, a new frame -- unless it is live,
-    // when the change is already on it.
-    Connections {
-        target: root.look
-        ignoreUnknownSignals: true
-
-        function onChanged() {
-            again.restart();
-        }
     }
 
     Timer {
@@ -156,9 +214,10 @@ Item {
         }
     }
 
-    // Leaving it keeps the last frame it showed.
+    // Leaving it keeps the last frame it showed -- except where a picture
+    // ships with it, which is the one to go back to.
     onHoveredChanged: {
-        if (!root.hovered && root.snapshot.toString() !== "") {
+        if (!root.hovered && root.shippedPicture === "" && root.snapshot.toString() !== "") {
             root.capture();
         }
     }

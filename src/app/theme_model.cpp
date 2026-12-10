@@ -5,6 +5,9 @@
 #include "style/style_document.h"
 #include "style/style_model.h"
 
+#include <QCryptographicHash>
+#include <QFile>
+#include <QJsonDocument>
 #include <QFileInfo>
 #include <QLoggingCategory>
 
@@ -47,6 +50,14 @@ const QString kYours = QStringLiteral("Your themes");
     return theme;
 }
 
+// A name for what a card shows, the same every run for the same look: the
+// picture kept of it on disk is found again by it.
+[[nodiscard]] QString previewKeyOf(const style::StyleDocument& document) {
+    const QByteArray written = QJsonDocument(document.toJson()).toJson(QJsonDocument::Compact);
+    return QString::fromLatin1(
+        QCryptographicHash::hash(written, QCryptographicHash::Sha1).toHex().left(24));
+}
+
 // A file dialog hands over a URL; a file dialog on a desktop hands over a
 // local one.
 [[nodiscard]] QString pathOf(const QUrl& file) {
@@ -80,6 +91,15 @@ QVariant ThemeModel::data(const QModelIndex& index, int role) const {
         return index.row() == m_currentRow;
     case LookRole:
         return QVariant::fromValue(static_cast<QObject*>(m_looks.at(index.row())));
+    case PreviewKeyRole:
+        return previewKeyOf(m_looks.at(index.row())->document());
+    case ShippedPictureRole: {
+        if (theme.yours) {
+            return QString();
+        }
+        const QString file = QStringLiteral(":/lw/app/previews/themes/%1.jpg").arg(theme.fileName);
+        return QFile::exists(file) ? QStringLiteral("qrc") + file : QString();
+    }
     default:
         return {};
     }
@@ -92,6 +112,8 @@ QHash<int, QByteArray> ThemeModel::roleNames() const {
         {YoursRole, QByteArrayLiteral("yours")},
         {IsCurrentRole, QByteArrayLiteral("isCurrent")},
         {LookRole, QByteArrayLiteral("look")},
+        {PreviewKeyRole, QByteArrayLiteral("previewKey")},
+        {ShippedPictureRole, QByteArrayLiteral("shippedPicture")},
     };
 }
 
@@ -129,6 +151,9 @@ void ThemeModel::refresh() {
     // remember to free.
     while (m_looks.size() < m_themes.size()) {
         auto* look = new style::StyleModel(this);
+        // Resting until a card draws it live: a card shows a picture of it
+        // the rest of the time, and nothing has to step for a picture.
+        look->setResting(true);
         look->setRhythmSource(m_rhythm);
         m_looks.append(look);
     }

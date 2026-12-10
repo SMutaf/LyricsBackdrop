@@ -4,8 +4,21 @@
 #include "style/property_schema.h"
 #include "style/style_model.h"
 
+#include <QCryptographicHash>
+#include <QFile>
+#include <QJsonDocument>
+
 namespace lw::app {
 namespace {
+
+// A name for what a card shows, the same every run for the same look: the
+// picture kept of it on disk is found again by it.
+[[nodiscard]] QString previewKeyOf(const style::StyleDocument& document) {
+    const QByteArray written = QJsonDocument(document.toJson()).toJson(QJsonDocument::Compact);
+    return QString::fromLatin1(
+        QCryptographicHash::hash(written, QCryptographicHash::Sha1).toHex().left(24));
+}
+
 
 const QString kLyricStyleKey = QStringLiteral("lyricStyle");
 
@@ -31,7 +44,11 @@ LyricStyleModel::LyricStyleModel(const QString& key, QObject* parent)
     for (int row = 0; row < m_ids.size(); ++row) {
         // Children of this model, so nothing here owns a pointer it has to
         // remember to free.
-        m_looks.append(new style::StyleModel(this));
+        // Resting until a card draws it live: a card shows a picture of it
+        // the rest of the time, and nothing has to step for a picture.
+        auto* look = new style::StyleModel(this);
+        look->setResting(true);
+        m_looks.append(look);
     }
 
     refreshLooks();
@@ -69,6 +86,14 @@ QVariant LyricStyleModel::data(const QModelIndex& index, int role) const {
         return m_current.value(QString::fromUtf8(style::kLyricsLayerId), m_key).toString() == id;
     case LookRole:
         return QVariant::fromValue(m_looks.at(index.row()));
+    case PreviewKeyRole:
+        return previewKeyOf(m_looks.at(index.row())->document());
+    case ShippedPictureRole: {
+        // Only the cards have pictures made ahead of time. A lyric style is
+        // the user's own words in their own look, and is drawn here.
+        const QString file = QStringLiteral(":/lw/app/previews/%1/%2.jpg").arg(m_key, id);
+        return QFile::exists(file) ? QStringLiteral("qrc") + file : QString();
+    }
     case YoursRole:
         return false;
     default:
@@ -82,6 +107,8 @@ QHash<int, QByteArray> LyricStyleModel::roleNames() const {
         {NameRole, QByteArrayLiteral("name")},
         {IsCurrentRole, QByteArrayLiteral("isCurrent")},
         {LookRole, QByteArrayLiteral("look")},
+        {PreviewKeyRole, QByteArrayLiteral("previewKey")},
+        {ShippedPictureRole, QByteArrayLiteral("shippedPicture")},
         {YoursRole, QByteArrayLiteral("yours")},
     };
 }

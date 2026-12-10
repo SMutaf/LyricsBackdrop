@@ -104,6 +104,16 @@ qt_add_resources(lw_app "lw_app_qml"
         qml/PreviewRecordHandles.qml
 )
 
+# The gallery's pictures, made ahead of time by tools/make_gallery_pictures.ps1
+# so that opening the themes or the cards draws nothing: each card shows its
+# picture at once, and only the one under the mouse is drawn live.
+file(GLOB_RECURSE lw_gallery_pictures RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}"
+    CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/previews/*.jpg")
+qt_add_resources(lw_app "lw_app_gallery_pictures"
+    PREFIX "/lw/app"
+    FILES ${lw_gallery_pictures}
+)
+
 # WIN32 so that starting it does not flash a console window: everything it
 # has to say goes to the log file and the tray.
 qt_add_executable(lyrics-wallpaper WIN32
