@@ -114,12 +114,17 @@ private:
         qreal age = 0.0;
         qreal life = 1.0;
         int shade = kBody;
+
+        // A glint: half a pixel from the start, and gone quickly.
+        bool small = false;
     };
 
     void build();
     void strike(qreal strength, bool dropped);
     void step(qreal seconds);
-    void launch(int count, qreal speed);
+    void launch(int count, qreal speed, bool takesThePixel = true);
+    void shake(qreal strength);
+    void glint(qreal strength);
     [[nodiscard]] qreal random();
 
     PixelHeartSettings m_settings;
@@ -134,6 +139,10 @@ private:
     qreal m_presence = 0.0;
     qreal m_intensity = 0.0;
     qreal m_lastBeat = 0.0;
+    qreal m_lastKick = 0.0;
+    qreal m_lastSnare = 0.0;
+    qreal m_lastHat = 0.0;
+    qreal m_drumsHeardFor = 0.0;
     qreal m_lastDrop = 0.0;
     qreal m_trickle = 0.0;
 

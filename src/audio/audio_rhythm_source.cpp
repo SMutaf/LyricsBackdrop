@@ -42,6 +42,9 @@ AudioRhythmSource::AudioRhythmSource(QObject* parent) : IRhythmSource(parent) {
         emit beat(strength);
     });
 
+    // After the frame it came with, which was queued first.
+    connect(m_analyser, &AudioAnalyser::struck, this, [this] { emit hit(); });
+
     m_silence.setSingleShot(true);
     m_silence.setInterval(kSilenceAfterMs);
     connect(&m_silence, &QTimer::timeout, this, [this] {
@@ -118,13 +121,24 @@ void AudioRhythmSource::fade() {
     fading.mid = quieter(fading.mid);
     fading.treble = quieter(fading.treble);
     fading.beatStrength = quieter(fading.beatStrength);
+    fading.kick = quieter(fading.kick);
+    fading.snare = quieter(fading.snare);
+    fading.hat = quieter(fading.hat);
 
     for (qreal& bin : fading.bins) {
         bin = quieter(bin);
     }
 
+    // What a shader reads of it goes quiet with the rest: the spectrum
+    // fades towards nothing and the waveform lies flat at once.
+    for (float& level : fading.shadertoyFft) {
+        level = static_cast<float>(quieter(level));
+    }
+    fading.shadertoyWave.fill(0.5F);
+
     const bool gone = fading.bass == 0.0 && fading.mid == 0.0 && fading.treble == 0.0 &&
-                      fading.beatStrength == 0.0;
+                      fading.beatStrength == 0.0 && fading.kick == 0.0 &&
+                      fading.snare == 0.0 && fading.hat == 0.0;
     if (gone) {
         fading.tempoBpm = 0.0;
         fading.tempoPhase = 0.0;

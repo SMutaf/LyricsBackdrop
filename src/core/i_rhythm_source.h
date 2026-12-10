@@ -25,6 +25,15 @@ struct RhythmFrame {
     // beats, so a binding on it is a curve rather than a switch.
     qreal beatStrength = 0.0;
 
+    // And the drums apart: a kick, a snare and a hi-hat, each heard as a
+    // sudden rise in its own part of the spectrum and each falling back
+    // towards zero the same way the beat does. A visual that answers the
+    // kick with one thing and the hi-hat with another is one the eye can
+    // follow the rhythm in; a single beat for everything is a pulse.
+    qreal kick = 0.0;
+    qreal snare = 0.0;
+    qreal hat = 0.0;
+
     // Beats per minute, or zero when nothing knows yet.
     qreal tempoBpm = 0.0;
 
@@ -41,6 +50,14 @@ struct RhythmFrame {
     // rather than a band needs to know what a band is.
     qreal binLowHz = 0.0;
     qreal binHighHz = 0.0;
+
+    // The sound the way Shadertoy hands it to a shader: 512 values of
+    // spectrum, from nothing up to half the sample rate, each the level in
+    // decibels between -100 and -30 put on nothing to one and smoothed the
+    // way a browser smooths it; and 512 of the waveform itself, the latest
+    // samples, with a half for silence. Empty until something is listening.
+    QList<float> shadertoyFft;
+    QList<float> shadertoyWave;
 
     // And what the music has been doing over the last several seconds,
     // which is a different question from any of the above. It rides along
@@ -119,6 +136,11 @@ signals:
     // A beat landed. Carries its strength so that one handler can serve a
     // gentle beat and a hard one.
     void beat(qreal strength);
+
+    // Something just landed -- a beat or any of the drums -- in the frame
+    // that is about to be handed over. For whoever draws to draw now rather
+    // than at its next tick: a hit waited on is a hit seen late.
+    void hit();
 
     // The frame changed. One signal for all of it, because all of it was
     // measured together.

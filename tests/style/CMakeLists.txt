@@ -86,3 +86,9 @@ lw_add_test(tst_pixel_heart
     SOURCES tst_pixel_heart.cpp
     LIBS lw::core lw::style
 )
+
+lw_add_test(tst_drums_everywhere
+    SOURCES tst_drums_everywhere.cpp
+    LIBS lw::core lw::style
+)
+

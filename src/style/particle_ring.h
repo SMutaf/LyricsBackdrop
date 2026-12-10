@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/i_rhythm_source.h"
+#include "style/drum_hits.h"
 
 #include <QString>
 #include <QtGlobal>
@@ -131,6 +132,10 @@ private:
     qreal m_low = 0.0;
     qreal m_middle = 0.0;
     qreal m_high = 0.0;
+
+    // The drums, told apart: the kick pushes the ring out, the snare spreads
+    // the smoke, the hi-hat is the top of the sound flaring.
+    DrumHits m_drums;
 
     qreal m_breath = 0.0;
     qreal m_drift = 0.0;

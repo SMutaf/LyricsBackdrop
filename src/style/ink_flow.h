@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/i_rhythm_source.h"
+#include "style/drum_hits.h"
 
 #include <QPointF>
 #include <QString>
@@ -147,6 +148,9 @@ public:
     // core is the thing the eye is on, so its answer is the quickest part
     // of the whole effect.
     static constexpr int kPulseMs = 260;
+
+    // How quickly a hi-hat's brightening is gone again.
+    static constexpr int kHatMs = 120;
 
     // How fast the flow runs with a song playing quietly. Never nothing:
     // ink that stopped moving would be a picture of ink.
@@ -299,6 +303,11 @@ private:
     qreal m_low = 0.0;
     qreal m_middle = 0.0;
     qreal m_high = 0.0;
+
+    // The drums, told apart: the kick beats the core, the snare throws the
+    // rays, the hi-hat brightens the strands for a moment.
+    DrumHits m_drums;
+    qreal m_hat = 0.0;
 
     qreal m_travelled = 0.0;
     qreal m_coreAngle = 0.0;

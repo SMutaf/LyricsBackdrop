@@ -173,6 +173,8 @@ void InkFlow::reset() {
     m_high = 0.0;
 
     m_settledMs = 0.0;
+    m_drums = DrumHits();
+    m_hat = 0.0;
 }
 
 void InkFlow::advance(const core::RhythmFrame& frame, bool active, int elapsedMs) {
@@ -196,10 +198,22 @@ void InkFlow::advance(const core::RhythmFrame& frame, bool active, int elapsedMs
     const qreal beat = active ? std::clamp<qreal>(frame.beatStrength, 0.0, 1.0) : 0.0;
     const qreal thrown = std::max(beat, heardLow * 0.45);
 
-    m_burst = followed(m_burst, thrown, kDisperseMs, elapsedMs);
+    // Where the drums are told apart they share the work: the snare is what
+    // throws, the kick is what the core beats to. Each keeps a little of
+    // the other, so that a song with only one of them still moves both.
+    m_drums.hear(frame, active, seconds);
+    const qreal throwsWith =
+        m_drums.apart ? std::max({m_drums.snare, m_drums.kick * 0.6, heardLow * 0.45}) : thrown;
+    const qreal beatsWith =
+        m_drums.apart ? std::max({m_drums.kick, m_drums.snare * 0.4, beat * 0.5, heardLow * 0.45})
+                      : thrown;
 
-    // The core answers the same beat, harder and for less long.
-    m_pulse = followed(m_pulse, thrown, kPulseMs, elapsedMs);
+    m_burst = followed(m_burst, throwsWith, kDisperseMs, elapsedMs);
+
+    // The core answers its beat harder and for less long.
+    m_pulse = followed(m_pulse, beatsWith, kPulseMs, elapsedMs);
+
+    m_hat = followed(m_hat, m_drums.hat, kHatMs, elapsedMs);
 
     // --- and what the music has been doing over the last several seconds ---
 
@@ -288,7 +302,7 @@ qreal InkFlow::pulse() const {
 qreal InkFlow::brightness() const {
     // Lit by the top of the sound as well, so a bright passage is a bright
     // drawing rather than a bigger one.
-    return 0.65 + 0.35 * std::clamp(m_high, 0.0, 1.0);
+    return 0.65 + 0.35 * std::clamp(std::max(m_high, m_hat), 0.0, 1.0);
 }
 
 qreal InkFlow::settle() const {

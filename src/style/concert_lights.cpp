@@ -192,8 +192,17 @@ void ConcertLights::advance(const core::RhythmFrame& frame, bool active, int ela
     m_drop = followed(m_drop, heardDrop, kDropFallsMs, elapsedMs);
 
     // A beat is the moment it lands, not the level it decays from.
-    const bool struck = heardBeat >= kBeatFrom && heardBeat > m_lastBeatHeard + kBeatRise;
+    const bool beatStruck = heardBeat >= kBeatFrom && heardBeat > m_lastBeatHeard + kBeatRise;
     m_lastBeatHeard = heardBeat;
+
+    // Where the drums are told apart, each has its own part in the rig;
+    // where they are not, the beat does everything, as it always did.
+    m_drums.hear(frame, active, seconds);
+    const bool struck =
+        m_drums.apart ? (m_drums.kickLanded || m_drums.snareLanded) : beatStruck;
+
+    m_snare = followed(m_snare, m_drums.snare, kKickFallsMs, elapsedMs);
+    m_hat = followed(m_hat, m_drums.hat, kHatFallsMs, elapsedMs);
 
     // --- the palette ------------------------------------------------------
 
@@ -215,8 +224,8 @@ void ConcertLights::advance(const core::RhythmFrame& frame, bool active, int ela
     // however long the desktop has been up.
     m_sweep = std::fmod(m_sweep, 4096.0);
 
-    if (struck && playing) {
-        throwHeads(heardBeat);
+    if (playing && (m_drums.apart ? m_drums.kickLanded : beatStruck)) {
+        throwHeads(m_drums.apart ? m_drums.kick : heardBeat);
     }
 
     const int count = m_settings.beams;
@@ -426,7 +435,7 @@ qreal ConcertLights::level(int beam) const {
     // it, and the beat on top of that: the heads it moved hardest, the rest
     // a little. A drop is brightest of all.
     const qreal music = 0.45 + 0.3 * m_intensity + 0.15 * m_low + 0.2 * m_beat + 0.45 * m_drop +
-                        0.55 * head.kick;
+                        0.55 * head.kick + 0.18 * m_hat;
 
     qreal lit = m_presence * music;
 
@@ -475,7 +484,7 @@ qreal ConcertLights::gather() const {
 qreal ConcertLights::wash() const {
     // A little left at idle, so that a paused song is a dim stage rather
     // than a black screen; the bass on top of that while one plays.
-    const qreal playing = 0.3 + 0.7 * m_low + 0.3 * m_drop;
+    const qreal playing = 0.3 + 0.7 * m_low + 0.3 * m_drop + 0.45 * m_snare;
     return std::clamp(mixed(0.1, playing, m_presence), 0.0, 1.3);
 }
 
@@ -560,6 +569,7 @@ QColor ConcertLights::colourAt(qreal slot, qreal saturation) const {
 
 bool ConcertLights::isAtRest() const {
     if (m_fed || m_presence > 0.0 || m_low > 0.0 || m_middle > 0.0 || m_beat > 0.0 ||
+        m_snare > 0.0 || m_hat > 0.0 ||
         m_drop > 0.0 || m_flash > 0.0 || m_sinceDropMs >= 0.0 || m_gather != 0.0 ||
         m_gatherSpeed != 0.0 || m_warmth > 0.0 || m_intensity > 0.0 || m_buildUp > 0.0 ||
         m_character > 0.0) {

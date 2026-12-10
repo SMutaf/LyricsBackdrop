@@ -203,16 +203,40 @@ void PixelHeart::advance(const core::RhythmFrame& frame, bool active, int elapse
     m_intensity =
         towards(m_intensity, std::clamp<qreal>(heard.intensity, 0.0, 1.0), 0.5, seconds);
 
-    // The swell follows what is heard directly, a beat and a little of the
-    // bass, like the ink's core: up in the very frame, down after.
-    const qreal heardLow = active ? std::clamp<qreal>(frame.bass, 0.0, 1.0) : 0.0;
-    m_pulse = followed(m_pulse,
-                       playing ? std::max(heardBeat, heardLow * 0.45) : 0.0,
-                       kPulseFallsSeconds,
-                       seconds);
+    const qreal heardKick = active ? std::clamp<qreal>(frame.kick, 0.0, 1.0) : 0.0;
+    const qreal heardSnare = active ? std::clamp<qreal>(frame.snare, 0.0, 1.0) : 0.0;
+    const qreal heardHat = active ? std::clamp<qreal>(frame.hat, 0.0, 1.0) : 0.0;
 
-    const bool struck = heardBeat >= kBeatFrom && heardBeat > m_lastBeat + kBeatRise;
+    // Whether the drums are being told apart at all. A source that only
+    // knows the beat -- the invented one, or an older one -- still moves
+    // the heart through the beat alone.
+    if (heardKick > 0.0 || heardSnare > 0.0 || heardHat > 0.0) {
+        m_drumsHeardFor = 2.0;
+    } else {
+        m_drumsHeardFor = std::max(0.0, m_drumsHeardFor - seconds);
+    }
+    const bool drums = m_drumsHeardFor > 0.0;
+
+    // The swell follows what is heard directly -- the kick above all, and a
+    // little of the bass under it -- like the ink's core: up in the very
+    // frame, down after. The kick is what a heartbeat sounds like.
+    const qreal heardLow = active ? std::clamp<qreal>(frame.bass, 0.0, 1.0) : 0.0;
+    const qreal swellWith = drums ? std::max({heardKick, heardBeat * 0.6, heardLow * 0.4})
+                                  : std::max(heardBeat, heardLow * 0.45);
+    m_pulse = followed(m_pulse, playing ? swellWith : 0.0, kPulseFallsSeconds, seconds);
+
+    const auto landed = [](qreal now, qreal before) {
+        return now >= kBeatFrom && now > before + kBeatRise;
+    };
+
+    const bool beatLanded = landed(heardBeat, m_lastBeat);
+    const bool kickLanded = landed(heardKick, m_lastKick);
+    const bool snareLanded = landed(heardSnare, m_lastSnare);
+    const bool hatLanded = landed(heardHat, m_lastHat);
     m_lastBeat = heardBeat;
+    m_lastKick = heardKick;
+    m_lastSnare = heardSnare;
+    m_lastHat = heardHat;
 
     const qreal heardDrop = std::clamp<qreal>(heard.drop, 0.0, 1.0);
     const bool dropped = heardDrop > kDropFrom && m_lastDrop <= kDropFrom;
@@ -220,7 +244,19 @@ void PixelHeart::advance(const core::RhythmFrame& frame, bool active, int elapse
 
     if (playing && dropped) {
         strike(1.0, true);
-    } else if (playing && struck) {
+    } else if (playing && drums) {
+        // Each drum its own thing, so the eye can follow the pattern: the
+        // kick shakes the edge, the snare throws pixels off it, the hi-hat
+        // strikes small glints.
+        if (snareLanded) {
+            strike(heardSnare, false);
+        } else if (kickLanded) {
+            shake(heardKick * 0.7);
+        }
+        if (hatLanded) {
+            glint(heardHat);
+        }
+    } else if (playing && beatLanded) {
         strike(heardBeat, false);
     }
 
@@ -260,6 +296,42 @@ void PixelHeart::advance(const core::RhythmFrame& frame, bool active, int elapse
         const qreal slice = std::min(left, kLongestStep);
         step(slice);
         left -= slice;
+    }
+}
+
+void PixelHeart::glint(qreal strength) {
+    // A few small bright pixels off the edge, quick and short-lived: the
+    // hi-hat is the finest thing in the rhythm and should look it.
+    const int count = static_cast<int>(std::lround(m_settings.sparks * (1.0 + 3.0 * strength)));
+    const std::size_t before = m_sparks.size();
+    launch(count, 6.0 + 4.0 * strength, false);
+    for (std::size_t index = before; index < m_sparks.size(); ++index) {
+        Spark& spark = m_sparks[index];
+        spark.small = true;
+        spark.shade = kHighlight;
+        spark.life = 0.25 + 0.3 * random();
+    }
+}
+
+void PixelHeart::shake(qreal strength) {
+    const qreal kick = m_settings.kick * strength;
+    if (kick <= 0.0) {
+        return;
+    }
+
+    for (Pixel& pixel : m_pixels) {
+        if (!pixel.edge) {
+            continue;
+        }
+        const qreal fromMiddleX = pixel.homeX;
+        const qreal fromMiddleY = pixel.homeY + 0.08 * m_down;
+        const qreal far = std::max(std::hypot(fromMiddleX, fromMiddleY), 0.5);
+        const qreal how = kick * (2.0 + 4.0 * random());
+
+        pixel.x += fromMiddleX / far * how * 0.06;
+        pixel.y += fromMiddleY / far * how * 0.06;
+        pixel.vx += fromMiddleX / far * how * 0.6;
+        pixel.vy += fromMiddleY / far * how * 0.6;
     }
 }
 
@@ -307,7 +379,7 @@ void PixelHeart::strike(qreal strength, bool dropped) {
     launch(count, dropped ? 14.0 : 7.0 + 5.0 * strength);
 }
 
-void PixelHeart::launch(int count, qreal speed) {
+void PixelHeart::launch(int count, qreal speed, bool takesThePixel) {
     if (count <= 0 || m_pixels.empty()) {
         return;
     }
@@ -358,7 +430,7 @@ void PixelHeart::launch(int count, qreal speed) {
 
         // The pixel itself has gone with it, while there is heart enough
         // left; past that the spark is only given off.
-        if (away < mostAway) {
+        if (takesThePixel && away < mostAway) {
             from->away = kAwayAtLeast + (kAwayAtMost - kAwayAtLeast) * random() + kRegrows;
             ++away;
         }
@@ -462,7 +534,7 @@ QList<qreal> PixelHeart::squares() const {
 
         // Pixel art does not fade smoothly or shrink smoothly: a spark is a
         // whole pixel, then half of one, and blinks out at the end.
-        const qreal side = t < 0.45 ? 1.0 : 0.5;
+        const qreal side = spark.small ? 0.5 : (t < 0.45 ? 1.0 : 0.5);
         const qreal there = t < 0.75 ? 1.0 : (t < 0.88 ? 0.6 : 0.3);
 
         // On the heart's own grid, in steps of the spark's own size, so it

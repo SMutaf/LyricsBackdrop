@@ -18,6 +18,11 @@ enum class WaveSource {
     Bass,
     Treble,
     Beat,
+
+    // One drum each, where the source tells them apart; nothing where not.
+    Kick,
+    Snare,
+    HiHat,
 };
 
 struct SourceRange {

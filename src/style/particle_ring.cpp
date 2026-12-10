@@ -88,6 +88,7 @@ void ParticleRing::reset() {
     m_low = 0.0;
     m_middle = 0.0;
     m_high = 0.0;
+    m_drums = DrumHits();
 
     m_fed = false;
 }
@@ -113,14 +114,28 @@ void ParticleRing::advance(const core::RhythmFrame& frame, bool active, int elap
     // bottom of the sound under it so that a bass line without a drum still
     // moves it.
     const qreal beat = active ? std::clamp<qreal>(frame.beatStrength, 0.0, 1.0) : 0.0;
-    const qreal pushed = std::max(beat, heardLow * 0.6) * m_settings.beat;
+    m_drums.hear(frame, active, seconds);
+    const qreal pushed =
+        (m_drums.apart ? std::max({m_drums.kick, beat * 0.5, heardLow * 0.6})
+                       : std::max(beat, heardLow * 0.6)) *
+        m_settings.beat;
 
     m_swell = followed(m_swell, pushed, kSwellMs, kSettleMs, elapsedMs);
+
+    // A kick is on the ring in the frame it is heard, not over the swell's
+    // rise: that rise is what keeps a bass line smooth, and a drum is not one.
+    if (m_drums.kickLanded) {
+        m_swell = std::max(m_swell, pushed);
+    }
+
+    // The hi-hat flares the top of the sound at once.
+    m_high = std::max(m_high, m_drums.hat * 0.8);
 
     // And what spreads the smoke: the same push, taken more slowly both
     // ways, so a beat opens the ring out and it draws itself back in over
     // the bar rather than over the beat.
-    const qreal opened = std::max(pushed, heardHigh * 0.5 * m_settings.beat);
+    const qreal opened =
+        std::max({pushed, m_drums.snare * m_settings.beat, heardHigh * 0.5 * m_settings.beat});
     m_spread = followed(m_spread, opened, kSpreadMs, kGatherMs, elapsedMs);
 
     // The breath, which never stops: a ring with nothing playing is still

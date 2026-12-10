@@ -37,9 +37,10 @@ public:
     [[nodiscard]] QString describe() const override;
 
     // How much sound is read before it is handed over. Small enough that a
-    // beat is not heard late, large enough that the handing over is not the
-    // expensive part.
-    static constexpr int kChunkMs = 20;
+    // beat is not heard late -- every millisecond here is a millisecond the
+    // picture is behind the sound -- and large enough that the handing over
+    // is not the expensive part.
+    static constexpr int kChunkMs = 10;
 
 private:
     class Reader;

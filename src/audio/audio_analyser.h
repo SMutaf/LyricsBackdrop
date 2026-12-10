@@ -8,6 +8,7 @@
 #include <QObject>
 #include <QtGlobal>
 
+#include <array>
 #include <deque>
 #include <vector>
 
@@ -23,10 +24,14 @@ struct AnalysisSettings {
     // apart; smaller answers sooner.
     int blockSize = 2048;
 
-    // How far the block moves each time. A quarter of the block means an
-    // answer about ninety times a second at the usual sample rate, which is
-    // more often than any screen is redrawn.
-    int hopSize = 512;
+    // How far the block moves each time. An eighth of the block means an
+    // answer every five milliseconds or so at the usual sample rate. That
+    // is far more often than any screen is redrawn, and it is not for the
+    // screen: it is how late a hit can be heard after it is played. At a
+    // quarter of the block it was up to eleven milliseconds, out of a
+    // budget of about forty-five before anybody can see a picture lagging
+    // the sound it answers.
+    int hopSize = 256;
 
     // How many log-spaced bands the spectrum is reported as. Up to a
     // hundred and twenty-eight, which is more bars than any screen needs.
@@ -43,8 +48,10 @@ struct AnalysisSettings {
     double trebleToHz = 16000.0;
 
     // How much of the previous answer each level keeps, from nothing to
-    // almost everything. A level with no smoothing at all flickers on music
-    // that is perfectly steady.
+    // almost everything, over a step of the old length (512 samples at
+    // 48 kHz). Measured in time rather than in steps, so a shorter step
+    // does not make the levels fall faster. A level with no smoothing at
+    // all flickers on music that is perfectly steady.
     double levelSmoothing = 0.4;
 
     // How far above its recent average the spectrum has to jump for a beat
@@ -110,6 +117,9 @@ signals:
     // is for whoever wants the moment rather than the value.
     void dropDetected(qreal strength);
 
+    // The beat, or any of the drums, landed in the frame just sent.
+    void struck();
+
 private:
     void analyseBlock(const std::vector<float>& block);
     [[nodiscard]] qreal levelBetween(const std::vector<float>& magnitudes,
@@ -118,6 +128,37 @@ private:
     [[nodiscard]] QList<qreal> binsOf(const std::vector<float>& magnitudes) const;
     [[nodiscard]] double flux(const std::vector<float>& magnitudes);
     [[nodiscard]] qreal tempoFromBeats() const;
+
+    // One drum: a part of the spectrum, listened to for sudden rises.
+    struct Drum {
+        double fromHz = 0.0;
+        double toHz = 0.0;
+
+        // The shortest gap between two hits of it, and how quickly what
+        // is left of a hit falls away.
+        double gapMs = 100.0;
+        double halfLifeMs = 150.0;
+
+        std::deque<double> recent;
+        qint64 lastMs = -1;
+    };
+
+    // How hard a drum is sounding now: what is left of its last hit, or a
+    // new one if one just landed.
+    // The spectrum and the waveform the way Shadertoy hands them over.
+    void forShadertoy(const std::vector<float>& magnitudes,
+                      const std::vector<float>& block,
+                      double hopMs,
+                      core::RhythmFrame& measured);
+
+    [[nodiscard]] qreal heardDrum(Drum& drum,
+                                  const std::vector<float>& rises,
+                                  const std::vector<float>& plainRises,
+                                  float highest,
+                                  qint64 nowMs,
+                                  double hopMs,
+                                  qreal before,
+                                  bool& landed);
 
     AnalysisSettings m_settings;
 
@@ -137,6 +178,15 @@ private:
     // When the recent beats landed, in milliseconds of music.
     std::deque<qint64> m_beats;
     qint64 m_lastBeatMs = -1;
+
+    // The kick, the snare and the hi-hat, and the compressed spectrum of
+    // the step before, which is what they rise from.
+    std::array<Drum, 3> m_drums;
+    std::vector<float> m_previousCompressed;
+
+    // The Shadertoy spectrum before it is put in decibels: smoothed on the
+    // plain magnitudes, the way a browser's analyser does.
+    std::vector<double> m_shadertoySmoothed;
 
     core::RhythmFrame m_frame;
 

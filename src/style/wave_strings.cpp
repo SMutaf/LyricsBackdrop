@@ -50,6 +50,9 @@ const QList<SourceRange>& sourceRanges() {
         {WaveSource::Bass, 30.0, 250.0},
         {WaveSource::Treble, 4000.0, 12000.0},
         {WaveSource::Beat, 0.0, 0.0},
+        {WaveSource::Kick, 0.0, 0.0},
+        {WaveSource::Snare, 0.0, 0.0},
+        {WaveSource::HiHat, 0.0, 0.0},
     };
 
     return ranges;
@@ -63,6 +66,12 @@ QString nameOfWaveSource(WaveSource source) {
         return QStringLiteral("treble");
     case WaveSource::Beat:
         return QStringLiteral("beat");
+    case WaveSource::Kick:
+        return QStringLiteral("kick");
+    case WaveSource::Snare:
+        return QStringLiteral("snare");
+    case WaveSource::HiHat:
+        return QStringLiteral("hihat");
     case WaveSource::Guitar:
         break;
     }
@@ -81,8 +90,17 @@ WaveSource waveSourceFromName(const QString& name) {
 }
 
 qreal levelOf(const core::RhythmFrame& frame, WaveSource source) {
-    if (source == WaveSource::Beat) {
+    switch (source) {
+    case WaveSource::Beat:
         return std::clamp<qreal>(frame.beatStrength, 0.0, 1.0);
+    case WaveSource::Kick:
+        return std::clamp<qreal>(frame.kick, 0.0, 1.0);
+    case WaveSource::Snare:
+        return std::clamp<qreal>(frame.snare, 0.0, 1.0);
+    case WaveSource::HiHat:
+        return std::clamp<qreal>(frame.hat, 0.0, 1.0);
+    default:
+        break;
     }
 
     SourceRange wanted;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/i_rhythm_source.h"
+#include "style/drum_hits.h"
 
 #include <QColor>
 #include <QList>
@@ -127,6 +128,9 @@ public:
 
     // How a beat lights the heads it moved, and how quickly that goes.
     static constexpr int kKickFallsMs = 380;
+
+    // A hi-hat's shimmer is gone almost as soon as it is seen.
+    static constexpr int kHatFallsMs = 110;
 
     // How quickly the rig answers the bottom of the sound, which is what
     // the wash breathes with. Up in the frame it is heard.
@@ -261,6 +265,12 @@ private:
     qreal m_low = 0.0;
     qreal m_middle = 0.0;
     qreal m_beat = 0.0;
+
+    // The drums, told apart: the kick throws the heads, the snare punches
+    // the wash from below, the hi-hat is a shimmer across every head.
+    DrumHits m_drums;
+    qreal m_snare = 0.0;
+    qreal m_hat = 0.0;
     qreal m_lastBeatHeard = 0.0;
 
     qreal m_intensity = 0.0;

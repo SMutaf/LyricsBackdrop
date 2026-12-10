@@ -6,7 +6,9 @@
 #include <QSignalSpy>
 #include <QTest>
 
+#include <algorithm>
 #include <cmath>
+#include <functional>
 #include <numbers>
 
 using lw::audio::AnalysisSettings;
@@ -59,6 +61,46 @@ constexpr int kSampleRate = 48000;
     return samples;
 }
 
+
+// A hit: a sine that starts at full strength and dies away over its length,
+// which is what a drum is to anything listening for sudden rises.
+[[nodiscard]] QList<float> hit(double frequency, int milliseconds, double amplitude = 0.8) {
+    QList<float> samples = sine(frequency, milliseconds, amplitude);
+    for (int index = 0; index < samples.size(); ++index) {
+        const double left = 1.0 - static_cast<double>(index) / samples.size();
+        samples[index] = static_cast<float>(samples[index] * left * left);
+    }
+    return samples;
+}
+
+// Several of a hit, so far apart, after a little quiet to listen against.
+[[nodiscard]] QList<float> hits(double frequency, int count, int apartMs = 400) {
+    QList<float> samples = silence(300);
+    for (int index = 0; index < count; ++index) {
+        samples.append(hit(frequency, 80));
+        samples.append(silence(apartMs - 80));
+    }
+    return samples;
+}
+
+// Feeds a hit in small steps and says how much of it had been played by the
+// time the analyser heard it, in milliseconds; -1 if it never did.
+[[nodiscard]] double heardAfterMs(AudioAnalyser& analyser,
+                                  double frequency,
+                                  const std::function<qreal(const RhythmFrame&)>& of) {
+    analyser.takeSamples(silence(500), kSampleRate);
+
+    const QList<float> sound = hit(frequency, 200, 0.9);
+    constexpr int kStep = 48;  // a millisecond at a time
+    for (int at = 0; at < sound.size(); at += kStep) {
+        analyser.takeSamples(sound.mid(at, kStep), kSampleRate);
+        if (of(analyser.frame()) > 0.0) {
+            return (at + kStep) * 1000.0 / kSampleRate;
+        }
+    }
+    return -1.0;
+}
+
 }  // namespace
 
 // The analysis, driven by signals whose answer is known in advance.
@@ -71,6 +113,9 @@ class TestAudioAnalyser : public QObject {
 
 private slots:
     void initTestCase();
+
+    void handsShadertoyTwoRowsOf512();
+    void putsAToneInTheShadertoyColumnItBelongsIn();
 
     void hearsABassNoteAsBass();
     void hearsACymbalAsTreble();
@@ -92,6 +137,12 @@ private slots:
     void movesThroughTheBeatAsTheMusicDoes();
 
     void forgetsEverythingWhenAskedTo();
+
+    void hearsAKickAsAKickAndNothingElse();
+    void hearsASnareAsASnare();
+    void hearsAHiHatAsAHiHat();
+    void callsNoDrumOnASteadyTone();
+    void hearsAHitSoonAfterItIsPlayed();
 };
 
 void TestAudioAnalyser::initTestCase() {
@@ -135,6 +186,51 @@ void TestAudioAnalyser::hearsSilenceAsNothing() {
     QCOMPARE(frame.mid, 0.0);
     QCOMPARE(frame.treble, 0.0);
     QCOMPARE(frame.beatStrength, 0.0);
+}
+
+void TestAudioAnalyser::handsShadertoyTwoRowsOf512() {
+    AudioAnalyser analyser;
+    analyser.takeSamples(silence(200), kSampleRate);
+
+    const RhythmFrame quiet = analyser.frame();
+    QCOMPARE(quiet.shadertoyFft.size(), 512);
+    QCOMPARE(quiet.shadertoyWave.size(), 512);
+
+    // Silence is nothing in the spectrum and a flat half in the waveform,
+    // which is what a shader written for Shadertoy expects of it.
+    for (int index = 0; index < 512; ++index) {
+        QCOMPARE(quiet.shadertoyFft.at(index), 0.0F);
+        QCOMPARE(quiet.shadertoyWave.at(index), 0.5F);
+    }
+
+    // A tone swings the waveform both ways about the half, as far one way
+    // as the other. How far is the level after the input gain, which
+    // evens out how loud the player was set.
+    analyser.takeSamples(sine(440.0, 200), kSampleRate);
+    const RhythmFrame playing = analyser.frame();
+    const auto [lowest, highest] =
+        std::minmax_element(playing.shadertoyWave.cbegin(), playing.shadertoyWave.cend());
+    QVERIFY2(*lowest < 0.45F, qPrintable(QString::number(*lowest)));
+    QVERIFY2(*highest > 0.55F, qPrintable(QString::number(*highest)));
+    QVERIFY(std::abs((0.5F - *lowest) - (*highest - 0.5F)) < 0.05F);
+}
+
+void TestAudioAnalyser::putsAToneInTheShadertoyColumnItBelongsIn() {
+    AudioAnalyser analyser;
+    analyser.takeSamples(sine(3000.0, 600), kSampleRate);
+
+    const QList<float> spectrum = analyser.frame().shadertoyFft;
+    QCOMPARE(spectrum.size(), 512);
+
+    // 512 columns from nothing to 24 kHz: 3 kHz is column 64.
+    const auto loudest = std::max_element(spectrum.cbegin(), spectrum.cend());
+    const auto column = static_cast<int>(std::distance(spectrum.cbegin(), loudest));
+    QVERIFY2(std::abs(column - 64) <= 1, qPrintable(QString::number(column)));
+
+    // Loud, as a browser would show a tone this loud, and far from the
+    // tone nearly nothing.
+    QVERIFY2(*loudest > 0.7F, qPrintable(QString::number(*loudest)));
+    QVERIFY2(spectrum.at(300) < 0.3F, qPrintable(QString::number(spectrum.at(300))));
 }
 
 void TestAudioAnalyser::answersAsOftenAsItWasAsked() {
@@ -318,6 +414,102 @@ void TestAudioAnalyser::forgetsEverythingWhenAskedTo() {
     QCOMPARE(frame.tempoBpm, 0.0);
     QCOMPARE(frame.bass, 0.0);
     QVERIFY(frame.bins.isEmpty());
+}
+
+void TestAudioAnalyser::hearsAKickAsAKickAndNothingElse() {
+    AudioAnalyser analyser;
+
+    qreal kick = 0.0;
+    qreal hat = 0.0;
+    const QList<float> sound = hits(60.0, 4);
+    for (int at = 0; at < sound.size(); at += 256) {
+        analyser.takeSamples(sound.mid(at, 256), kSampleRate);
+        kick = std::max(kick, analyser.frame().kick);
+        hat = std::max(hat, analyser.frame().hat);
+    }
+
+    QVERIFY2(kick >= 0.45, qPrintable(QString::number(kick)));
+    QCOMPARE(hat, 0.0);
+}
+
+void TestAudioAnalyser::hearsASnareAsASnare() {
+    AudioAnalyser analyser;
+
+    qreal snare = 0.0;
+    qreal kick = 0.0;
+    const QList<float> sound = hits(3000.0, 4);
+    for (int at = 0; at < sound.size(); at += 256) {
+        analyser.takeSamples(sound.mid(at, 256), kSampleRate);
+        snare = std::max(snare, analyser.frame().snare);
+        kick = std::max(kick, analyser.frame().kick);
+    }
+
+    QVERIFY2(snare >= 0.45, qPrintable(QString::number(snare)));
+    QCOMPARE(kick, 0.0);
+}
+
+void TestAudioAnalyser::hearsAHiHatAsAHiHat() {
+    AudioAnalyser analyser;
+
+    qreal hat = 0.0;
+    qreal kick = 0.0;
+    const QList<float> sound = hits(10000.0, 4, 250);
+    for (int at = 0; at < sound.size(); at += 256) {
+        analyser.takeSamples(sound.mid(at, 256), kSampleRate);
+        hat = std::max(hat, analyser.frame().hat);
+        kick = std::max(kick, analyser.frame().kick);
+    }
+
+    QVERIFY2(hat >= 0.45, qPrintable(QString::number(hat)));
+    QCOMPARE(kick, 0.0);
+}
+
+void TestAudioAnalyser::callsNoDrumOnASteadyTone() {
+    AudioAnalyser analyser;
+
+    // Past the moment it starts, a held note is no drum.
+    analyser.takeSamples(sine(100.0, 500), kSampleRate);
+    qreal most = 0.0;
+    const QList<float> held = sine(100.0, 2000);
+    for (int at = 0; at < held.size(); at += 256) {
+        analyser.takeSamples(held.mid(at, 256), kSampleRate);
+        const RhythmFrame frame = analyser.frame();
+        most = std::max({most, frame.kick, frame.snare, frame.hat});
+    }
+
+    // What was left of the start has long fallen away and nothing new came.
+    QCOMPARE(most, 0.0);
+}
+
+void TestAudioAnalyser::hearsAHitSoonAfterItIsPlayed() {
+    // How much of a kick has been played before the analysis says so. This
+    // is the part of the picture's lateness that is ours alone, before the
+    // sound card's and the screen's; the whole of it should stay under the
+    // forty-five milliseconds after which people see a picture lag.
+    AudioAnalyser now;
+    const double kick = heardAfterMs(now, 60.0, [](const RhythmFrame& f) { return f.kick; });
+
+    AudioAnalyser hat;
+    const double hatAfter = heardAfterMs(hat, 10000.0, [](const RhythmFrame& f) { return f.hat; });
+
+    // And the same kick with the step this used to have, for comparison.
+    AudioAnalyser before;
+    AnalysisSettings settings;
+    settings.hopSize = 512;
+    before.setSettings(settings);
+    const double kickBefore =
+        heardAfterMs(before, 60.0, [](const RhythmFrame& f) { return f.kick; });
+
+    qInfo().noquote() << QStringLiteral("kick heard after %1 ms (at the old step: %2 ms), "
+                                        "hi-hat after %3 ms")
+                             .arg(kick)
+                             .arg(kickBefore)
+                             .arg(hatAfter);
+
+    QVERIFY(kick > 0.0);
+    QVERIFY(hatAfter > 0.0);
+    QVERIFY2(kick <= 20.0, qPrintable(QString::number(kick)));
+    QVERIFY2(hatAfter <= 20.0, qPrintable(QString::number(hatAfter)));
 }
 
 QTEST_APPLESS_MAIN(TestAudioAnalyser)

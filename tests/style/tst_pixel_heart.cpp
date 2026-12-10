@@ -45,6 +45,7 @@ private slots:
     void aBeatShakesItAndItComesHome();
     void answersABeatInTheFrameItIsHeard();
     void aDropThrowsPixelsOffIt();
+    void eachDrumDoesItsOwnThing();
     void neverLosesMuchOfItself();
     void sparksGoAway();
     void beatsOnItsOwnWhenNothingPlays();
@@ -124,6 +125,59 @@ void TestPixelHeart::answersABeatInTheFrameItIsHeard() {
 
     QVERIFY(heart.swell() > before + 0.05);
     QVERIFY(heart.furthestOut() > stillBefore + 0.05);
+}
+
+void TestPixelHeart::eachDrumDoesItsOwnThing() {
+    RhythmFrame quiet = playing();
+    quiet.bass = 0.0;
+    quiet.music.intensity = 0.0;  // no trickle of sparks between hits
+
+    // The kick: the heart swells in the frame it is heard, and nothing
+    // flies off it.
+    {
+        PixelHeart heart;
+        run(heart, quiet, 500);
+        const qreal before = heart.swell();
+        const int sparks = heart.sparkCount();
+
+        RhythmFrame kick = quiet;
+        kick.kick = 0.9;
+        heart.advance(kick, true, 16);
+
+        QVERIFY(heart.swell() > before + 0.05);
+        QCOMPARE(heart.sparkCount(), sparks);
+    }
+
+    // The snare: pixels are thrown off the heart.
+    {
+        PixelHeart heart;
+        run(heart, quiet, 500);
+        const int sparks = heart.sparkCount();
+
+        RhythmFrame snare = quiet;
+        snare.snare = 0.9;
+        heart.advance(snare, true, 16);
+
+        QVERIFY(heart.sparkCount() > sparks + 3);
+    }
+
+    // The hi-hat: a few glints, which leave the heart whole.
+    {
+        PixelHeart heart;
+        run(heart, quiet, 500);
+        const int sparks = heart.sparkCount();
+        const int drawn = static_cast<int>(heart.squares().size()) -
+                          sparks * PixelHeart::kNumbersPerSquare;
+
+        RhythmFrame hat = quiet;
+        hat.hat = 0.9;
+        heart.advance(hat, true, 16);
+
+        QVERIFY(heart.sparkCount() > sparks);
+        const QList<qreal> all = heart.squares();
+        QCOMPARE(static_cast<int>(all.size()) - heart.sparkCount() * PixelHeart::kNumbersPerSquare,
+                 drawn);
+    }
 }
 
 void TestPixelHeart::aDropThrowsPixelsOffIt() {

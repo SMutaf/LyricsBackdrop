@@ -11,6 +11,9 @@ const QStringList& sourceNames() {
         QStringLiteral("beat"),
         QStringLiteral("tempoPhase"),
         QStringLiteral("bin"),
+        QStringLiteral("kick"),
+        QStringLiteral("snare"),
+        QStringLiteral("hihat"),
     };
     return names;
 }

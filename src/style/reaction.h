@@ -19,6 +19,11 @@ enum class ReactionSource {
     Beat,
     TempoPhase,
     Bin,
+
+    // One drum each, where the source tells them apart; nothing where not.
+    Kick,
+    Snare,
+    HiHat,
 };
 
 // How the reaction is shaped on its way to the property.

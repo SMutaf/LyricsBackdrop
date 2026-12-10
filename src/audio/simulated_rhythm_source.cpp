@@ -97,6 +97,9 @@ void SimulatedRhythmSource::advance(qint64 elapsedMs) {
     const double accent = (beatNumber % 4 == 0) ? 1.0 : 0.72;
     invented.beatStrength = std::clamp(decay * accent, 0.0, 1.0);
 
+    // An invented beat is a kick: there is nothing else to hear.
+    invented.kick = invented.beatStrength;
+
     // The bass follows the beat; the rest rolls underneath at its own pace,
     // so that three things bound to three bands do not move as one.
     invented.bass = std::clamp(0.25 + 0.7 * invented.beatStrength, 0.0, 1.0);
@@ -126,6 +129,34 @@ void SimulatedRhythmSource::advance(qint64 elapsedMs) {
     invented.binLowHz = 30.0;
     invented.binHighHz = 16000.0;
 
+    // And what a Shadertoy shader reads, made from the same bands: each of
+    // its 512 values, which are spread evenly up to half of 48 kHz, takes
+    // the band its frequency falls in. The waveform is a low note and a
+    // higher one over it, as loud as the bass and the treble.
+    constexpr int kShadertoyWidth = 512;
+    constexpr double kNyquistHz = 24000.0;
+    const double lowLog = std::log10(invented.binLowHz);
+    const double highLog = std::log10(invented.binHighHz);
+
+    invented.shadertoyFft.resize(kShadertoyWidth);
+    invented.shadertoyWave.resize(kShadertoyWidth);
+    for (int index = 0; index < kShadertoyWidth; ++index) {
+        const double hertz = (index + 0.5) * kNyquistHz / kShadertoyWidth;
+        const double along =
+            (std::log10(std::clamp(hertz, invented.binLowHz, invented.binHighHz)) - lowLog) /
+            (highLog - lowLog);
+        const int band = std::clamp(static_cast<int>(along * bins.size()), 0,
+                                    static_cast<int>(bins.size()) - 1);
+        const double fade = hertz > invented.binHighHz ? 0.3 : 1.0;
+        invented.shadertoyFft[index] = static_cast<float>(bins.at(band) * fade);
+
+        const double seconds = static_cast<double>(m_elapsedMs) / 1000.0 + index / 48000.0;
+        const double sample =
+            0.6 * invented.bass * std::sin(2.0 * std::numbers::pi * 110.0 * seconds) +
+            0.25 * invented.treble * std::sin(2.0 * std::numbers::pi * 1760.0 * seconds);
+        invented.shadertoyWave[index] = static_cast<float>(std::clamp(0.5 + 0.5 * sample, 0.0, 1.0));
+    }
+
     // And through the same music-state analyser the real sound goes
     // through, so the editor's preview is driven by the thing being
     // shipped rather than by a second guess at it. What stands in for how
@@ -143,6 +174,7 @@ void SimulatedRhythmSource::advance(qint64 elapsedMs) {
 
     if (landed) {
         emit beat(invented.beatStrength);
+        emit hit();
     }
 }
 

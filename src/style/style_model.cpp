@@ -22,6 +22,10 @@ constexpr int kTickMs = 16;
 // scene catches up rather than leaping.
 constexpr int kLongestStepMs = 100;
 
+// The soonest a hit may step the scene after its last step. Two steps a
+// millisecond apart are the same picture twice.
+constexpr int kEarliestStepMs = 4;
+
 // How long a row of bars takes to turn once through the wheel when it was
 // asked to. Minutes rather than seconds: this is a wallpaper.
 constexpr qreal kColourTurnSeconds = 120.0;
@@ -127,6 +131,10 @@ void StyleModel::configureSpectra() {
 
 StyleModel::StyleModel(QObject* parent) : QObject(parent), m_document(StyleDocument::defaults()) {
     m_tick.setInterval(kTickMs);
+
+    // To the millisecond. A coarse timer on Windows may fire anywhere in a
+    // window several milliseconds wide, and that wobble lands on every beat.
+    m_tick.setTimerType(Qt::PreciseTimer);
     connect(&m_tick, &QTimer::timeout, this, &StyleModel::tick);
 
     m_engine.setDocument(m_document);
@@ -188,6 +196,16 @@ void StyleModel::setRhythmSource(core::IRhythmSource* source) {
         // frame on its own clock so that it moves at the rate a screen is
         // drawn at rather than the rate audio arrives at.
         connect(m_rhythm, &core::IRhythmSource::activeChanged, this, [this] { considerTicking(); });
+
+        // Except when something has just landed: then the scene steps at
+        // once rather than waiting up to a whole tick for its clock. A hit
+        // is the one moment where being late shows.
+        connect(m_rhythm, &core::IRhythmSource::hit, this, [this] {
+            if (m_tick.isActive() && m_since.isValid() && m_since.elapsed() >= kEarliestStepMs) {
+                tick();
+                m_tick.start();
+            }
+        });
     }
 
     considerTicking();

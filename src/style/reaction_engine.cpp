@@ -64,6 +64,12 @@ qreal ReactionEngine::valueOf(const core::RhythmFrame& frame, const Reaction& re
         return frame.beatStrength;
     case ReactionSource::TempoPhase:
         return frame.tempoPhase;
+    case ReactionSource::Kick:
+        return frame.kick;
+    case ReactionSource::Snare:
+        return frame.snare;
+    case ReactionSource::HiHat:
+        return frame.hat;
     case ReactionSource::Bin:
         // A band nobody is measuring reads as nothing, which is what a
         // scene made for sixty-four bands does on a machine analysing

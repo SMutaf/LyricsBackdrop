@@ -23,6 +23,7 @@ lw_add_module(style
         ink_flow.h
         ink_flow.cpp
         concert_lights.h
+        drum_hits.h
         concert_lights.cpp
         pixel_heart.h
         pixel_heart.cpp
