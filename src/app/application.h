@@ -34,6 +34,7 @@ class SyncEngine;
 }  // namespace lw::core
 
 namespace lw::lyrics {
+class ArtworkLookup;
 class CachingLyricsProvider;
 class LrclibClient;
 class NeteaseClient;
@@ -133,6 +134,9 @@ private:
     void onLookupFailed(quint64 requestId, const core::StatusEvent& status);
     void onClassified(quint64 requestId, classifier::ContentClass result);
     void onArtworkChanged(const QByteArray& imageData);
+
+    // A picture of the album, from wherever it came, made the one shown.
+    void showArtwork(const QByteArray& imageData);
     void onSystemResumed();
 
     core::MonotonicClock m_clock;
@@ -198,6 +202,13 @@ private:
     // Where the album art is written so that a view in another process can
     // open it. Made when the first picture arrives.
     std::unique_ptr<ArtworkFile> m_artwork;
+
+    // The same album art bigger than the player gives it, and the song it
+    // was found for: while that song plays, the player's smaller picture
+    // does not replace it.
+    std::unique_ptr<lyrics::ArtworkLookup> m_coverLookup;
+    QString m_bigCoverFor;
+    QString m_playingKey;
 };
 
 }  // namespace lw::app

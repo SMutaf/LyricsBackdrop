@@ -21,6 +21,7 @@
 #include "core/manual_offset_provider.h"
 #include "core/playback_clock.h"
 #include "core/sync_engine.h"
+#include "lyrics/artwork_lookup.h"
 #include "lyrics/caching_lyrics_provider.h"
 #include "lyrics/lrclib_client.h"
 #include "lyrics/netease_client.h"
@@ -190,6 +191,22 @@ void Application::buildLyrics() {
     // wrapper can both answer a lookup before it is made and record what
     // came back.
     m_lyrics = std::make_unique<lyrics::CachingLyricsProvider>(*m_aggregator, cachePath());
+
+    // A bigger picture of the album than the player's, for the song that
+    // is playing. Whichever arrives later, the bigger one stays.
+    m_coverLookup = std::make_unique<lyrics::ArtworkLookup>();
+    connect(m_coverLookup.get(),
+            &lyrics::ArtworkLookup::found,
+            this,
+            [this](const core::TrackInfo& track, const QByteArray& image) {
+                const QString key = track.artist + QLatin1Char('|') + track.title;
+                if (key != m_playingKey) {
+                    return;
+                }
+                qCInfo(logApp) << "bigger album art found:" << image.size() << "bytes";
+                m_bigCoverFor = key;
+                showArtwork(image);
+            });
 
     connect(m_lyrics.get(), &core::ILyricsProvider::resultReady, this, &Application::onLyricsReady);
     connect(
@@ -496,6 +513,10 @@ void Application::onTrackChanged(const core::TrackInfo& track) {
     m_publisher.beginTrack(track);
     m_traySink.trackChanged(track);
 
+    m_playingKey = track.artist + QLatin1Char('|') + track.title;
+    m_bigCoverFor.clear();
+    m_coverLookup->find(track);
+
     if (track.isEmpty()) {
         m_currentRequestId = 0;
         m_engine->clearLyrics();
@@ -540,6 +561,16 @@ void Application::onClassified(quint64 requestId, classifier::ContentClass resul
 }
 
 void Application::onArtworkChanged(const QByteArray& imageData) {
+    // The player's own picture, unless a bigger one of the same album has
+    // already been found for this song.
+    if (!m_bigCoverFor.isEmpty() && m_bigCoverFor == m_playingKey) {
+        return;
+    }
+
+    showArtwork(imageData);
+}
+
+void Application::showArtwork(const QByteArray& imageData) {
     // The picture itself, where a view can open it. The view may be in
     // another process, so what travels is the path.
     if (!m_artwork) {
