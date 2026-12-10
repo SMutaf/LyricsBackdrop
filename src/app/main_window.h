@@ -41,6 +41,7 @@ public:
                StylePreview& preview,
                ThemeModel& themes,
                LyricStyleModel& lyricStyles,
+               LyricStyleModel& cardStyles,
                Settings& settings,
                SettingsPage& page,
                DesktopIconModel& icons,
@@ -58,6 +59,7 @@ private:
     StylePreview& m_preview;
     ThemeModel& m_themes;
     LyricStyleModel& m_lyricStyles;
+    LyricStyleModel& m_cardStyles;
     Settings& m_settings;
     SettingsPage& m_page;
     DesktopIconModel& m_icons;

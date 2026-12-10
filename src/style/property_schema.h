@@ -146,6 +146,9 @@ private:
 // would hold.
 [[nodiscard]] QString lyricStyleLabel(const QString& id);
 
+// What to call a card the words can sit in, by the id the document holds.
+[[nodiscard]] QString cardStyleLabel(const QString& id);
+
 // The schema this build knows. A constant table, built once and never
 // changed, so there is nothing here for anybody to own.
 [[nodiscard]] const StyleSchema& styleSchema();
@@ -181,6 +184,7 @@ inline constexpr const char* kBloomType = "bloom";
 // Group ids, named so that a property spec cannot refer to a group that does
 // not exist without the compiler saying so.
 inline constexpr const char* kGroupLyricStyle = "lyricStyle";
+inline constexpr const char* kGroupCards = "cards";
 inline constexpr const char* kGroupPosition = "position";
 inline constexpr const char* kGroupText = "text";
 inline constexpr const char* kGroupColors = "colors";

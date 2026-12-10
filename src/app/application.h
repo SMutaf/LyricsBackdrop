@@ -185,6 +185,7 @@ private:
     std::unique_ptr<ThemeLibrary> m_themeLibrary;
     std::unique_ptr<ThemeModel> m_themes;
     std::unique_ptr<LyricStyleModel> m_lyricStyles;
+    std::unique_ptr<LyricStyleModel> m_cardStyles;
     std::unique_ptr<SettingsPage> m_settingsPage;
     std::unique_ptr<platform::IDesktopIcons> m_desktopIcons;
     std::unique_ptr<DesktopIconModel> m_iconModel;

@@ -197,6 +197,12 @@ Item {
                     return lyricStylePanel;
                 }
 
+                // So are the cards the words sit in, the album art beside
+                // them: what a card looks like is seen, not named.
+                if (root.section === "cards") {
+                    return cardPanel;
+                }
+
                 return propertyPanel;
             }
         }
@@ -217,6 +223,18 @@ Item {
             id: lyricStylePanel
 
             EditorLyricStylePanel {}
+        }
+
+        Component {
+            id: cardPanel
+
+            EditorLyricStylePanel {
+                objectName: "cardPanel"
+
+                key: "cardStyle"
+                styles: cardStyles
+                heading: qsTr("Card")
+            }
         }
 
         Rectangle {

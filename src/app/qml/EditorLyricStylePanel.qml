@@ -1,7 +1,7 @@
 import QtQuick
 
-// How the words themselves are shown: a card for each way, and whatever the
-// chosen one has to be set.
+// How the words themselves are shown, or which card they sit in: a card for
+// each way, and whatever the chosen one has to be set.
 //
 // The cards are the same cards the themes use, because they are the same kind
 // of thing: the real view drawing the look being edited, here in each style
@@ -11,6 +11,12 @@ Item {
     id: root
 
     objectName: "lyricStylePanel"
+
+    // Which of the words' choices the cards are of, what lists them, and
+    // what the list is headed.
+    property string key: "lyricStyle"
+    property var styles: lyricStyles
+    property string heading: qsTr("Style")
 
     EditorPalette { id: ui }
 
@@ -30,7 +36,7 @@ Item {
         spacing: 12
         boundsBehavior: Flickable.StopAtBounds
 
-        model: lyricStyles
+        model: root.styles
 
         header: Item {
             width: list.width
@@ -41,7 +47,7 @@ Item {
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 8
 
-                text: qsTr("Style")
+                text: root.heading
                 color: ui.textDim
                 font.pixelSize: ui.smallFontSize
                 font.capitalization: Font.AllUppercase
@@ -61,7 +67,7 @@ Item {
         delegate: EditorLyricStyleCard {
             width: list.width
 
-            onClicked: editor.setValue("lyrics", "lyricStyle", lyricStyles.idAt(index))
+            onClicked: editor.setValue("lyrics", root.key, root.styles.idAt(index))
         }
     }
 

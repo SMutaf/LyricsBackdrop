@@ -34,12 +34,13 @@ MainWindow::MainWindow(StyleEditor& editor,
                        StylePreview& preview,
                        ThemeModel& themes,
                        LyricStyleModel& lyricStyles,
+                       LyricStyleModel& cardStyles,
                        Settings& settings,
                        SettingsPage& page,
                        DesktopIconModel& icons,
                        QObject* parent)
     : QObject(parent), m_editor(editor), m_preview(preview), m_themes(themes),
-      m_lyricStyles(lyricStyles), m_settings(settings), m_page(page), m_icons(icons) {}
+      m_lyricStyles(lyricStyles), m_cardStyles(cardStyles), m_settings(settings), m_page(page), m_icons(icons) {}
 
 MainWindow::~MainWindow() = default;
 
@@ -55,6 +56,7 @@ void MainWindow::show(const QString& section) {
         m_window->rootContext()->setContextProperty(QStringLiteral("preview"), &m_preview);
         m_window->rootContext()->setContextProperty(QStringLiteral("themes"), &m_themes);
         m_window->rootContext()->setContextProperty(QStringLiteral("lyricStyles"), &m_lyricStyles);
+        m_window->rootContext()->setContextProperty(QStringLiteral("cardStyles"), &m_cardStyles);
         m_window->rootContext()->setContextProperty(QStringLiteral("settings"), &m_settings);
         m_window->rootContext()->setContextProperty(QStringLiteral("machine"), &m_page);
         m_window->rootContext()->setContextProperty(QStringLiteral("desktopIcons"), &m_icons);

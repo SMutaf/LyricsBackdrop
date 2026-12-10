@@ -10,21 +10,23 @@ namespace {
 const QString kLyricStyleKey = QStringLiteral("lyricStyle");
 
 // The ids the schema offers, which is the only place that knows them.
-[[nodiscard]] QStringList idsFromSchema() {
+[[nodiscard]] QStringList idsFromSchema(const QString& key) {
     const style::LayerSchema* layer =
         style::styleSchema().layer(QString::fromUtf8(style::kLyricsLayerId));
     if (layer == nullptr) {
         return {};
     }
 
-    const style::PropertySpec* spec = layer->property(kLyricStyleKey);
+    const style::PropertySpec* spec = layer->property(key);
     return spec == nullptr ? QStringList{} : spec->options;
 }
 
 }  // namespace
 
-LyricStyleModel::LyricStyleModel(QObject* parent)
-    : QAbstractListModel(parent), m_ids(idsFromSchema()),
+LyricStyleModel::LyricStyleModel(QObject* parent) : LyricStyleModel(kLyricStyleKey, parent) {}
+
+LyricStyleModel::LyricStyleModel(const QString& key, QObject* parent)
+    : QAbstractListModel(parent), m_key(key), m_ids(idsFromSchema(key)),
       m_current(style::StyleDocument::defaults()) {
     for (int row = 0; row < m_ids.size(); ++row) {
         // Children of this model, so nothing here owns a pointer it has to
@@ -62,10 +64,9 @@ QVariant LyricStyleModel::data(const QModelIndex& index, int role) const {
     case IdRole:
         return id;
     case NameRole:
-        return style::lyricStyleLabel(id);
+        return m_key == kLyricStyleKey ? style::lyricStyleLabel(id) : style::cardStyleLabel(id);
     case IsCurrentRole:
-        return m_current.value(QString::fromUtf8(style::kLyricsLayerId), kLyricStyleKey)
-                   .toString() == id;
+        return m_current.value(QString::fromUtf8(style::kLyricsLayerId), m_key).toString() == id;
     case LookRole:
         return QVariant::fromValue(m_looks.at(index.row()));
     case YoursRole:

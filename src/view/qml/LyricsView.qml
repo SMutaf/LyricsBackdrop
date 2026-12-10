@@ -2,6 +2,8 @@ import QtQuick
 
 import lw.view
 
+import "card_specs.js" as CardSpecs
+
 // The lyrics as they appear on the wallpaper.
 //
 // It reads one object and nothing else, and every number it draws with comes
@@ -95,11 +97,74 @@ Item {
     readonly property real lineHeight: Math.max(1, metrics.height)
     readonly property real rowHeight: lineHeight + words.lineSpacingPx
 
-    readonly property int visibleLines: Math.max(1, words.linesAbove + 1 + words.linesBelow)
+    readonly property int visibleLines: Math.max(1, shownWords.linesAbove + 1 + shownWords.linesBelow)
 
-    readonly property real boxWidth: Math.min(width, width * words.widthFraction)
-    readonly property real boxHeight: Math.min(
+    readonly property real boxWidth: carded ? cardWords.width
+                                            : Math.min(width, width * words.widthFraction)
+    readonly property real boxHeight: carded ? cardWords.height : Math.min(
         height, Math.max(lineHeight, visibleLines * rowHeight - words.lineSpacingPx))
+
+    // --- the card the words may sit in -------------------------------------
+
+    // With one, the words are inside it, under the album art, and it is the
+    // card that the anchors and the nudge place: the words go where it goes.
+    // The card decides its own shape and where in it the words go; this
+    // only says how big it is.
+    // The card on the screen, while there is one.
+    property Item card: null
+
+    // One card, of the look chosen, while it is on the screen. Through a
+    // flag of its own so that the list is made anew only when one of the
+    // two changes and not on every step of a fade.
+    readonly property bool cardShown: carded && words.enabled && presence > 0
+    readonly property var cardModel: cardShown ? [cardLook] : []
+
+    readonly property bool carded: words.cardStyle !== undefined && words.cardStyle !== "none"
+                                   && words.cardStyle !== ""
+
+    // The card's look: one there is, or the first for one there is not -- a
+    // theme saved with a card that has since gone still gets one.
+    readonly property string cardLook: CardSpecs.looks.indexOf(words.cardStyle) >= 0
+                                       ? words.cardStyle : "vinyl"
+
+    // What the card is, from the table it draws itself to: known before it
+    // is made, so placing it and the words never waits on it.
+    readonly property var cardStyle: CardSpecs.style(cardLook)
+
+    readonly property real cardHeight: carded
+                                       ? Math.round(height * clamped(words.cardSize, 0.15, 0.98)
+                                                    * cardStyle.share)
+                                       : 0
+    readonly property real cardWidth: carded ? Math.round(cardHeight * cardStyle.aspect) : 0
+    readonly property rect cardWords: CardSpecs.wordsArea(cardLook, cardWidth, cardHeight)
+    readonly property int cardFontPx: CardSpecs.fontPx(cardLook, cardWidth, cardHeight)
+
+    // What the anchors place: the card, or the words alone.
+    readonly property real outerWidth: carded ? cardWidth : boxWidth
+    readonly property real outerHeight: carded ? cardHeight : boxHeight
+
+    // In a card the words are the card's: its size of type, its ink and
+    // its paper's colours, how many lines, which way they line up and what
+    // edge the letters have. What the look says about them is for words on
+    // a wallpaper.
+    readonly property var shownWords: carded
+                                      ? Object.assign({}, words, {
+                                          fontSizePx: cardFontPx,
+                                          fontFamily: cardStyle.family,
+                                          fontWeight: cardStyle.weight,
+                                          lineSpacingPx: Math.round(cardFontPx * 0.7),
+                                          inactiveColor: cardStyle.quiet,
+                                          linesAbove: cardStyle.around,
+                                          linesBelow: cardStyle.around,
+                                          maxWrappedRows: 2,
+                                          textAlignment: cardStyle.align,
+                                          textEffect: cardStyle.effect,
+                                          shadowColor: "#000000",
+                                          shadowOpacity: 0.9,
+                                          activeScale: 1.0,
+                                          inactiveScale: 0.92
+                                      })
+                                      : words
 
     readonly property real anchorX: {
         const where = words.anchor;
@@ -139,7 +204,8 @@ Item {
 
     // Where the record is, if there is one, in this screen's pixels.
     readonly property var recordPlace: root.style.recordPlace
-    readonly property bool underARecord: words.followsRecord === true
+    // A card is on its own on the screen, so there is no record to follow.
+    readonly property bool underARecord: words.followsRecord === true && !carded
                                          && recordPlace !== undefined
                                          && recordPlace.present === true
 
@@ -165,36 +231,39 @@ Item {
     // Under a record the words follow the record instead: it is the thing
     // on screen, and words that stayed where the anchor put them while it
     // was dragged away would be two scenes rather than one.
-    readonly property real boxX: {
+    readonly property real outerX: {
         if (root.underARecord) {
-            return clamped(root.recordMiddleX - boxWidth / 2, 0, Math.max(0, width - boxWidth));
+            return clamped(root.recordMiddleX - outerWidth / 2, 0, Math.max(0, width - outerWidth));
         }
 
-        return clamped(areaX + (areaWidth - boxWidth) * anchorX + words.offsetX * areaWidth,
-                       0, Math.max(0, width - boxWidth));
+        return clamped(areaX + (areaWidth - outerWidth) * anchorX + words.offsetX * areaWidth,
+                       0, Math.max(0, width - outerWidth));
     }
 
-    readonly property real boxY: {
+    readonly property real outerY: {
         if (root.underARecord) {
             const under = root.recordBottom + root.recordGap
                           + (root.showTrackLine ? trackLine.height + root.recordGap : 0);
-            return clamped(under, 0, Math.max(0, height - boxHeight));
+            return clamped(under, 0, Math.max(0, height - outerHeight));
         }
 
-        return clamped(areaY + (areaHeight - boxHeight) * anchorY + words.offsetY * areaHeight,
-                       0, Math.max(0, height - boxHeight));
+        return clamped(areaY + (areaHeight - outerHeight) * anchorY + words.offsetY * areaHeight,
+                       0, Math.max(0, height - outerHeight));
     }
+
+    readonly property real boxX: carded ? outerX + cardWords.x : outerX
+    readonly property real boxY: carded ? outerY + cardWords.y : outerY
 
     TextMetrics {
         id: metrics
 
         // The tallest thing a line can be, which is what a row has to fit.
         text: "Ag"
-        font.family: root.words.fontFamily === ""
+        font.family: root.shownWords.fontFamily === ""
                      ? Qt.application.font.family
-                     : root.words.fontFamily
-        font.pixelSize: root.words.fontSizePx
-        font.weight: root.words.fontWeight
+                     : root.shownWords.fontFamily
+        font.pixelSize: root.shownWords.fontSizePx
+        font.weight: root.shownWords.fontWeight
     }
 
     Behavior on presence {
@@ -280,7 +349,9 @@ Item {
         width: root.boxWidth + pad * 2
         height: root.boxHeight + pad * 2
 
+        // A card is its own ground for the words.
         visible: root.backdrop.enabled && root.backdrop.dimOpacity > 0 && root.presence > 0
+                 && !root.carded
         opacity: root.backdrop.dimOpacity * root.presence
 
         gradient: Gradient {
@@ -319,104 +390,257 @@ Item {
         onTriggered: root.style.advance(frameTime * 1000)
     }
 
-    // Whatever the scene holds that goes behind the words.
-    SceneElements {
+    // Everything drawn over the wallpaper, gathered so that the bloom can
+    // read it: the scene behind the words, the words, and the scene in
+    // front of them. The wallpaper is left out on purpose. Bloomed, a
+    // bright sky or a white wall would glow everywhere.
+    Item {
+        id: lit
+
         anchors.fill: parent
 
-        scene: root.style.scene
-        artwork: root.lyrics.artworkUrl
-        accent: root.lyrics.accentColor
-        wallpaperColor: root.lyrics.wallpaperColor
-        ground: ground
-        floorY: root.floorY
-        wordsBox: Qt.rect(root.boxX, root.boxY, root.boxWidth, root.boxHeight)
-        behindTheWords: true
-    }
-
-    // The song's name, between whatever is above and the words.
-    Text {
-        id: trackLine
-
-        objectName: "trackLine"
-
-        x: root.boxX
-        width: root.boxWidth
-        y: root.boxY - height - root.recordGap
-
-        visible: root.showTrackLine && root.presence > 0
-        opacity: root.presence * 0.85
-
-        text: root.lyrics.trackArtist === ""
-              ? root.lyrics.trackTitle
-              : root.lyrics.trackTitle + " · " + root.lyrics.trackArtist
-
-        color: root.words.inactiveColor
-        elide: Text.ElideRight
-
-        font.family: root.words.fontFamily === ""
-                     ? Qt.application.font.family
-                     : root.words.fontFamily
-        font.pixelSize: Math.max(10, Math.round(root.words.fontSizePx * 0.5))
-        font.weight: root.words.fontWeight
-
-        horizontalAlignment: root.words.textAlignment === "left"
-                             ? Text.AlignLeft
-                             : (root.words.textAlignment === "right"
-                                ? Text.AlignRight : Text.AlignHCenter)
-    }
-
-    // The box itself. Everything that leaves it is clipped, and the fade at
-    // the edges is what keeps the clip from being a cut.
-    Item {
-        id: box
-
-        objectName: "lyricsBox"
-
-        x: root.boxX
-        y: root.boxY
-        width: root.boxWidth
-        height: root.boxHeight
-
-        clip: true
-        visible: root.words.enabled && root.presence > 0
-        opacity: root.presence
-
-        // Which way the words are shown is a choice of its own, made apart
-        // from the theme: the host picks the style and hands it everything
-        // it needs.
-        LyricStyleHost {
+        // Whatever the scene holds that goes behind the words.
+        SceneElements {
             anchors.fill: parent
 
-            lyrics: root.lyrics
-            words: root.words
-            activeColor: root.activeColor
+            scene: root.style.scene
+            artwork: root.lyrics.artworkUrl
+            accent: root.lyrics.accentColor
+            wallpaperColor: root.lyrics.wallpaperColor
+            ground: ground
+            floorY: root.floorY
+            wordsBox: Qt.rect(root.boxX, root.boxY, root.boxWidth, root.boxHeight)
+            behindTheWords: true
+        }
 
-            synced: root.synced
-            animationsEnabled: root.animationsEnabled
-            easingType: root.easingType
+        // The card, under the words and over whatever is behind them.
+        //
+        // Made afresh whenever it appears or its look changes, rather than
+        // kept and shown: what it draws is drawn into layers, and layers
+        // under an item that was hidden when they were made are not made
+        // again when it is shown -- the card came back as its black shadow
+        // alone.
+        Repeater {
+            model: root.cardModel
 
-            fadesWords: root.fadesWords
-            movesColumn: root.movesColumn
-            scalesLines: root.scalesLines
+            onItemAdded: (index, item) => root.card = item
+            onItemRemoved: (index, item) => {
+                if (root.card === item) {
+                    root.card = null;
+                }
+            }
 
-            lineHeight: root.lineHeight
-            rowHeight: root.rowHeight
-            visibleLines: root.visibleLines
+            delegate: LyricCard {
+                required property string modelData
+
+                objectName: "lyricCard"
+
+                x: root.outerX
+                y: root.outerY
+                width: root.cardWidth
+                height: root.cardHeight
+
+                opacity: root.presence
+
+                look: modelData
+                artwork: root.lyrics.artworkUrl
+                accent: root.lyrics.accentColor
+                radius: root.words.cardRadiusPx
+                shadow: root.words.cardShadow
+                tint: root.words.cardTint
+                rain: root.words.cardRain !== false
+                spinning: root.lyrics.playing && root.animationsEnabled
+
+                title: root.lyrics.trackTitle
+                artist: root.lyrics.trackArtist
+
+                // How far through the song, as far as the words tell: the
+                // player does not say how long a song is, and the words do.
+                progress: root.lyrics.lines.length > 1 && root.lyrics.activeLineIndex >= 0
+                          ? (root.lyrics.activeLineIndex + 1) / root.lyrics.lines.length
+                          : 0
+            }
+        }
+
+        // The song's name, between whatever is above and the words.
+        Text {
+            id: trackLine
+
+            objectName: "trackLine"
+
+            x: root.boxX
+            width: root.boxWidth
+            y: root.boxY - height - root.recordGap
+
+            // A card says what is playing itself.
+            visible: root.showTrackLine && root.presence > 0 && !root.carded
+            opacity: root.presence * 0.85
+
+            text: root.lyrics.trackArtist === ""
+                  ? root.lyrics.trackTitle
+                  : root.lyrics.trackTitle + " · " + root.lyrics.trackArtist
+
+            color: root.shownWords.inactiveColor
+            elide: Text.ElideRight
+
+            font.family: root.words.fontFamily === ""
+                         ? Qt.application.font.family
+                         : root.words.fontFamily
+            font.pixelSize: Math.max(10, Math.round(root.words.fontSizePx * 0.5))
+            font.weight: root.words.fontWeight
+
+            horizontalAlignment: root.words.textAlignment === "left"
+                                 ? Text.AlignLeft
+                                 : (root.words.textAlignment === "right"
+                                    ? Text.AlignRight : Text.AlignHCenter)
+        }
+
+        // The box itself. Everything that leaves it is clipped, and the fade at
+        // the edges is what keeps the clip from being a cut.
+        Item {
+            id: box
+
+            objectName: "lyricsBox"
+
+            x: root.boxX
+            y: root.boxY
+            width: root.boxWidth
+            height: root.boxHeight
+
+            clip: true
+            visible: root.words.enabled && root.presence > 0
+            opacity: root.presence
+
+            // Which way the words are shown is a choice of its own, made apart
+            // from the theme: the host picks the style and hands it everything
+            // it needs.
+            LyricStyleHost {
+                anchors.fill: parent
+
+                lyrics: root.lyrics
+                words: root.shownWords
+                activeColor: root.carded ? root.cardStyle.ink : root.activeColor
+
+                synced: root.synced
+                animationsEnabled: root.animationsEnabled
+                easingType: root.easingType
+
+                fadesWords: root.fadesWords
+                movesColumn: root.movesColumn
+                scalesLines: root.scalesLines
+
+                lineHeight: root.lineHeight
+                rowHeight: root.rowHeight
+                visibleLines: root.visibleLines
+            }
+        }
+
+        // And whatever goes in front of them.
+        SceneElements {
+            anchors.fill: parent
+
+            scene: root.style.scene
+            artwork: root.lyrics.artworkUrl
+            accent: root.lyrics.accentColor
+            wallpaperColor: root.lyrics.wallpaperColor
+            ground: ground
+            floorY: root.floorY
+            wordsBox: Qt.rect(root.boxX, root.boxY, root.boxWidth, root.boxHeight)
+            behindTheWords: false
         }
     }
 
-    // And whatever goes in front of them.
-    SceneElements {
+    // The glow of whatever is bright in that, over all of it.
+    //
+    // Done on a quarter-sized copy, which is what keeps it cheap: the
+    // bright parts picked out, blurred across and then down, and added back
+    // on top as light. Off, and nothing here is drawn or rendered at all.
+    Item {
+        id: bloom
+
         anchors.fill: parent
 
-        scene: root.style.scene
-        artwork: root.lyrics.artworkUrl
-        accent: root.lyrics.accentColor
-        wallpaperColor: root.lyrics.wallpaperColor
-        ground: ground
-        floorY: root.floorY
-        wordsBox: Qt.rect(root.boxX, root.boxY, root.boxWidth, root.boxHeight)
-        behindTheWords: false
+        readonly property var settings: root.style.bloom
+        readonly property bool on: settings !== undefined && settings.present === true
+                                   && settings.intensity > 0.001
+                                   && width > 0 && height > 0
+
+        readonly property int smallWidth: Math.max(1, Math.round(width / 4))
+        readonly property int smallHeight: Math.max(1, Math.round(height / 4))
+
+        // How far one tap of the blur steps, in pixels of the small copy.
+        readonly property real reach: on ? Math.max(0.25, settings.radius) * 1.5 : 1.0
+
+        visible: on
+
+        ShaderEffect {
+            id: bright
+
+            width: bloom.smallWidth
+            height: bloom.smallHeight
+
+            property var source: ShaderEffectSource {
+                sourceItem: bloom.on ? lit : null
+                textureSize: Qt.size(bloom.smallWidth, bloom.smallHeight)
+                smooth: true
+                hideSource: false
+            }
+
+            property real threshold: bloom.on ? bloom.settings.threshold : 1.0
+            property real knee: 0.15
+
+            fragmentShader: "qrc:/lw/view/bloom_bright.frag.qsb"
+        }
+
+        ShaderEffect {
+            id: across
+
+            width: bloom.smallWidth
+            height: bloom.smallHeight
+
+            property var source: ShaderEffectSource {
+                sourceItem: bright
+                smooth: true
+                hideSource: true
+            }
+
+            property vector2d step: Qt.vector2d(bloom.reach / bloom.smallWidth, 0)
+
+            fragmentShader: "qrc:/lw/view/bloom_blur.frag.qsb"
+        }
+
+        ShaderEffect {
+            id: down
+
+            width: bloom.smallWidth
+            height: bloom.smallHeight
+
+            property var source: ShaderEffectSource {
+                sourceItem: across
+                smooth: true
+                hideSource: true
+            }
+
+            property vector2d step: Qt.vector2d(0, bloom.reach / bloom.smallHeight)
+
+            fragmentShader: "qrc:/lw/view/bloom_blur.frag.qsb"
+        }
+
+        ShaderEffect {
+            objectName: "bloom"
+
+            anchors.fill: parent
+
+            property var source: ShaderEffectSource {
+                sourceItem: down
+                smooth: true
+                hideSource: true
+            }
+
+            property real intensity: bloom.on ? bloom.settings.intensity : 0.0
+
+            fragmentShader: "qrc:/lw/view/bloom_add.frag.qsb"
+        }
     }
 
     StatusOverlay {

@@ -28,6 +28,9 @@ namespace lw::app {
 //
 // Which styles there are comes from the schema, so a style added there has a
 // card without anything here being touched.
+//
+// The same model shows the cards the words can sit in, which are chosen the
+// same way: it is told which of the words' choices it lists.
 class LyricStyleModel : public QAbstractListModel {
     Q_OBJECT
 
@@ -50,6 +53,9 @@ public:
 
     explicit LyricStyleModel(QObject* parent = nullptr);
 
+    // Listing another of the words' choices: "cardStyle" for the cards.
+    explicit LyricStyleModel(const QString& key, QObject* parent = nullptr);
+
     // Whose beat the cards follow, for a look that moves with the music.
     // The source must outlive this model.
     void setRhythmSource(core::IRhythmSource* source);
@@ -69,6 +75,7 @@ public:
 private:
     void refreshLooks();
 
+    QString m_key;
     QStringList m_ids;
     QList<style::StyleModel*> m_looks;
 

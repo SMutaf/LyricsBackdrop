@@ -279,6 +279,30 @@ const QStringList& easings() {
             QStringLiteral("fade")};
 }
 
+// The cards the words can sit in, with the album art beside them: none, or
+// one of a few looks. Every one of them is drawn live -- the art of the song
+// that is playing and its words as they are sung -- and nothing of either
+// is kept or saved anywhere.
+[[nodiscard]] QStringList cardStyles() {
+    return {QStringLiteral("none"),
+            QStringLiteral("vinyl"),
+            QStringLiteral("glass"),
+            QStringLiteral("polaroid"),
+            QStringLiteral("letter"),
+            QStringLiteral("minimal"),
+            QStringLiteral("cd"),
+            QStringLiteral("ticket"),
+            QStringLiteral("cinema"),
+            QStringLiteral("cyber"),
+            QStringLiteral("note")};
+}
+
+[[nodiscard]] QStringList withCards() {
+    QStringList styles = cardStyles();
+    styles.removeAll(QStringLiteral("none"));
+    return styles;
+}
+
 // How much the words that pop in move as they arrive.
 [[nodiscard]] QStringList bounces() {
     return {QStringLiteral("none"), QStringLiteral("subtle"), QStringLiteral("playful")};
@@ -308,6 +332,28 @@ const QStringList& easings() {
         onlyFor(choice("bounce", "Bounce", kGroupLyricStyle, "subtle", bounces()),
                 "lyricStyle",
                 {QStringLiteral("pop")}),
+
+        // The card the words sit in, under the album art, chosen from cards
+        // of its own; and, with one, how tall it is against the screen, how
+        // round, how much of a shadow it throws and how much of the cover's
+        // colour is in it. Where it goes is where the words go: the position
+        // rows move it.
+        shownAs(choice("cardStyle", "Card", kGroupCards, "none", cardStyles()), "cards"),
+        onlyFor(real("cardSize", "Size", kGroupCards, 0.5, 0.2, 0.95, 0.01),
+                "cardStyle",
+                withCards()),
+        onlyFor(integer("cardRadiusPx", "Corners", kGroupCards, 14, 0, 64, 1, "px"),
+                "cardStyle",
+                withCards()),
+        onlyFor(real("cardShadow", "Shadow", kGroupCards, 0.6, 0.0, 1.0, 0.05),
+                "cardStyle",
+                withCards()),
+        onlyFor(real("cardTint", "Cover colour", kGroupCards, 0.85, 0.0, 1.0, 0.05),
+                "cardStyle",
+                withCards()),
+        onlyFor(boolean("cardRain", "Rain", kGroupCards, true),
+                "cardStyle",
+                {QStringLiteral("glass")}),
 
         // Position: where the box of words sits.
         shownAs(choice("anchor", "Anchor", kGroupPosition, "center", anchors()), "anchorGrid"),
@@ -1036,6 +1082,7 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
     StyleSchema schema;
 
     schema.addGroup({QString::fromUtf8(kGroupLyricStyle), QStringLiteral("Lyric style")});
+    schema.addGroup({QString::fromUtf8(kGroupCards), QStringLiteral("Cards")});
     schema.addGroup({QString::fromUtf8(kGroupPosition), QStringLiteral("Position")});
     schema.addGroup({QString::fromUtf8(kGroupShape), QStringLiteral("Shape")});
     schema.addGroup({QString::fromUtf8(kGroupText), QStringLiteral("Text")});
@@ -1079,6 +1126,24 @@ QString lyricStyleLabel(const QString& id) {
         {QStringLiteral("pop"), QStringLiteral("Word pop")},
         {QStringLiteral("composition"), QStringLiteral("Composition")},
         {QStringLiteral("fade"), QStringLiteral("Fade")},
+    };
+
+    return names.value(id, id);
+}
+
+QString cardStyleLabel(const QString& id) {
+    static const QHash<QString, QString> names = {
+        {QStringLiteral("none"), QStringLiteral("No card")},
+        {QStringLiteral("glass"), QStringLiteral("Glass")},
+        {QStringLiteral("vinyl"), QStringLiteral("Vinyl")},
+        {QStringLiteral("polaroid"), QStringLiteral("Polaroid")},
+        {QStringLiteral("letter"), QStringLiteral("Letter")},
+        {QStringLiteral("minimal"), QStringLiteral("Minimal")},
+        {QStringLiteral("cd"), QStringLiteral("CD")},
+        {QStringLiteral("ticket"), QStringLiteral("Ticket")},
+        {QStringLiteral("cinema"), QStringLiteral("Cinema")},
+        {QStringLiteral("cyber"), QStringLiteral("Cyberpunk")},
+        {QStringLiteral("note"), QStringLiteral("Sticky note")},
     };
 
     return names.value(id, id);

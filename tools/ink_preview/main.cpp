@@ -14,6 +14,7 @@
 #include "audio/simulated_rhythm_source.h"
 #include "state/in_process_state_source.h"
 #include "state/lyrics_state_publisher.h"
+#include "style/album_accent.h"
 #include "style/style_document.h"
 #include "test_track.h"
 #include "view/lyrics_view_model.h"
@@ -25,6 +26,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QImage>
 #include <QJsonDocument>
@@ -204,7 +206,15 @@ int main(int argc, char* argv[]) {
         QStringLiteral("Draw this picture as the wallpaper under the scene."),
         QStringLiteral("file"));
 
+    // Album art for the song, which is what a card or a record shows; and
+    // the song's name and singer to go with it.
+    const QCommandLineOption artworkOption(
+        QStringLiteral("artwork"),
+        QStringLiteral("Hand this picture over as the playing song's album art."),
+        QStringLiteral("file"));
+
     parser.addOption(wallpaperOption);
+    parser.addOption(artworkOption);
     parser.addOption(setOption);
     parser.addOption(dumpOption);
     parser.addOption(clickOption);
@@ -358,9 +368,22 @@ int main(int argc, char* argv[]) {
     }
 
     publisher.setPlaybackState(lw::core::PlaybackState::Playing);
+    publisher.setTrack({QStringLiteral("Placeholder Song"), QStringLiteral("The Placeholders"), {}, 0, {}});
     publisher.setLyrics(lw::core::LyricsDocument::synced(
         {{0, QStringLiteral("First line of the placeholder song")},
-         {4000, QStringLiteral("Second line, a little longer than the one before it")}}));
+         {4000, QStringLiteral("Second line, a little longer than the one before it")},
+         {8000, QStringLiteral("And a third to come after them")}}));
+
+    if (parser.isSet(artworkOption)) {
+        QFile art(parser.value(artworkOption));
+        if (art.open(QIODevice::ReadOnly)) {
+            const QColor accent = lw::style::accentFromArtwork(art.readAll());
+            publisher.setArtworkPath(QFileInfo(art).absoluteFilePath());
+            if (accent.isValid()) {
+                publisher.setAccentColor(accent.name());
+            }
+        }
+    }
     publisher.setStyle(document.toJson());
 
     // A window that is never shown, drawn through a render control so that

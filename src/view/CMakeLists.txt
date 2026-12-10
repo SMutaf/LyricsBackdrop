@@ -68,6 +68,16 @@ qt_add_resources(lw_view "lw_view_qml"
     BASE "qml"
     FILES
         qml/LyricsView.qml
+        qml/CardCover.qml
+        qml/CardShape.qml
+        qml/CardMinimal.qml
+        qml/CardCd.qml
+        qml/CardTicket.qml
+        qml/CardCinema.qml
+        qml/CardCyber.qml
+        qml/CardNote.qml
+        qml/card_specs.js
+        qml/LyricCard.qml
         qml/LyricsLine.qml
         qml/SceneElements.qml
         qml/InkBeatMeter.qml

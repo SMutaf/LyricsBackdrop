@@ -630,6 +630,10 @@ void Application::showWindow(const QString& section) {
         m_lyricStyles = std::make_unique<LyricStyleModel>();
         m_lyricStyles->setRhythmSource(m_stylePreview->rhythm());
 
+        // And the cards the words can sit in, which are chosen the same way.
+        m_cardStyles = std::make_unique<LyricStyleModel>(QStringLiteral("cardStyle"));
+        m_cardStyles->setRhythmSource(m_stylePreview->rhythm());
+
         // A card is the real view drawing that theme, so a theme that moves
         // with the music moves on its card too: the same invented beat the
         // big preview runs on.
@@ -658,6 +662,7 @@ void Application::showWindow(const QString& section) {
             // Every style card draws the look being edited, so an edit
             // anywhere shows up on all of them.
             m_lyricStyles->setCurrentDocument(m_styleEditor->document());
+            m_cardStyles->setCurrentDocument(m_styleEditor->document());
         });
 
         // The icons of the real desktop, so that somebody placing their
@@ -692,6 +697,7 @@ void Application::showWindow(const QString& section) {
                                                 *m_stylePreview,
                                                 *m_themes,
                                                 *m_lyricStyles,
+                                                *m_cardStyles,
                                                 m_settings,
                                                 *m_settingsPage,
                                                 *m_iconModel,
