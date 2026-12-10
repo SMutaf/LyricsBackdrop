@@ -114,6 +114,12 @@ qt_add_resources(lw_view "lw_view_shadertoy"
         shadertoy/field_sim.glsl
         shadertoy/field.glsl
         shadertoy/equalizer.glsl
+        shadertoy/flow_sim.glsl
+        shadertoy/flow.glsl
+        shadertoy/synthwave.glsl
+        shadertoy/ridge_sim.glsl
+        shadertoy/ridge.glsl
+        shadertoy/retro_tv.glsl
 )
 
 # The presets are compiled in for the same reason: a card for each of them
@@ -141,6 +147,10 @@ qt_add_resources(lw_view "lw_view_themes"
         "${PROJECT_SOURCE_DIR}/themes/cymatic_sand.json"
         "${PROJECT_SOURCE_DIR}/themes/particle_field.json"
         "${PROJECT_SOURCE_DIR}/themes/circular_equalizer.json"
+        "${PROJECT_SOURCE_DIR}/themes/milkdrop_flow.json"
+        "${PROJECT_SOURCE_DIR}/themes/synthwave_horizon.json"
+        "${PROJECT_SOURCE_DIR}/themes/ridgelines.json"
+        "${PROJECT_SOURCE_DIR}/themes/retro_tv.json"
 )
 
 # Shaders of our own, baked to the form the scene graph loads. Only where the

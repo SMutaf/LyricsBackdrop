@@ -102,7 +102,7 @@ void TestShadertoySource::comesWithShadersThatBuild() {
         QSKIP("this build has no shader compiler");
     }
 
-    for (const char* name : {"spectrum", "pulse", "tunnel", "tunnel_blur", "deep_sea", "orb", "galaxy", "sand_sim", "sand", "field_sim", "field", "equalizer"}) {
+    for (const char* name : {"spectrum", "pulse", "tunnel", "tunnel_blur", "deep_sea", "orb", "galaxy", "sand_sim", "sand", "field_sim", "field", "equalizer", "flow_sim", "flow", "synthwave", "ridge_sim", "ridge", "retro_tv"}) {
         const QByteArray code = builtin(name);
         QVERIFY2(!code.isEmpty(), name);
 

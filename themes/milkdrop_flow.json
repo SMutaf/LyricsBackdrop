@@ -1,0 +1,53 @@
+{
+    "schemaVersion": 1,
+    "name": "Milkdrop Flow",
+    "credits": {
+        "shader": "src/view/shadertoy/flow_sim.glsl (Buffer A) and src/view/shadertoy/flow.glsl (the picture)",
+        "written": "For this application; GPL-3.0, as the rest of it.",
+        "inspired by": "The feedback method of Ryan Geiss's MilkDrop as Jordan Berg's Butterchurn (https://github.com/jberg/butterchurn, MIT) carries it on: last frame read back zoomed, turned and warped, with the sound drawn over it. No code or preset from either."
+    },
+    "layers": [
+        {
+            "id": "background",
+            "type": "background",
+            "enabled": true,
+            "properties": {
+                "dimColor": "#000000",
+                "dimOpacity": 0.35,
+                "dimPadPx": 48,
+                "dimFeather": 0.35
+            }
+        },
+        {
+            "id": "scene",
+            "type": "shadertoy",
+            "enabled": true,
+            "name": "Flow",
+            "properties": {
+                "shader": "builtin:flow",
+                "bufferA": "builtin:flow_sim",
+                "speed": 1.0,
+                "renderScale": 0.5,
+                "fps": 60,
+                "opacity": 1.0
+            }
+        },
+        {
+            "id": "lyrics",
+            "type": "lyrics",
+            "enabled": true,
+            "properties": {
+                "anchor": "bottom",
+                "offsetY": -0.05,
+                "fontSizePx": 32,
+                "linesAbove": 1,
+                "linesBelow": 1,
+                "widthFraction": 0.56,
+                "textAlignment": "center",
+                "textEffect": "shadow",
+                "lyricStyle": "fade",
+                "showTrackLine": true
+            }
+        }
+    ]
+}

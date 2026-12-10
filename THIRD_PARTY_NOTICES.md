@@ -367,3 +367,146 @@ from a GLSL Sandbox piece.
 International (CC BY-NC-SA 4.0) —
 <https://creativecommons.org/licenses/by-nc-sa/4.0/>. The same three
 conditions as the shaders above.
+
+---
+
+## liquid-glass
+
+**Used in:** `src/view/shaders/card_glass.frag`, the glass card.
+
+**What was taken:** a look and its numbers. How its glass card is built up -- what is behind pulled in towards the middle near the rim, steeply at the edge and hardly at all a little way in, then lightly frosted, made half as vivid again and tinted a dark grey; light on the upper face; a shaded band and a ring inside the rim; a thin light on the rim, and a white line just inside the edge with a faint black one on it -- and the strengths it uses for them. Its glass is drawn by its own WebGL engine; this is a Qt shader of our own. No code.
+
+**Upstream:** liquid-glass by Bilal Abdullah Gürşen, https://github.com/bilalgursen/liquid-glass.
+
+```
+Copyright (c) 2026 Bilal Abdullah Gürşen
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+---
+
+## Butterchurn
+
+**Used in:** `src/view/shadertoy/flow_sim.glsl` and `src/view/shadertoy/flow.glsl`, the Milkdrop Flow theme.
+
+**What was taken:** a method. MilkDrop's, which Butterchurn carries on in WebGL: every frame, the last frame read back a little zoomed, turned and warped, a little darker, and the sound drawn over it fresh. The warp, the colours and the shapes here are our own, and no MilkDrop preset is used. No code.
+
+**Upstream:** Butterchurn by Jordan Berg, https://github.com/jberg/butterchurn.
+
+```
+Copyright (c) 2013-2018 Jordan Berg
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+---
+
+## joy-divisions-cover-generation
+
+**Used in:** `src/view/shadertoy/ridge_sim.glsl` and `src/view/shadertoy/ridge.glsl`, the Ridgelines theme.
+
+**What was taken:** an idea. Drawing a song's spectrum over time as stacked ridgelines, each hiding the ones behind it, in the style of the well-known plot of a pulsar's signal. Theirs draws a still picture from a recording; this keeps the last few seconds in a Shadertoy buffer and draws them live. No code, and no album's name or art.
+
+**Upstream:** joy-divisions-cover-generation by Zeke Medley, https://github.com/0xekez/joy-divisions-cover-generation.
+
+```
+Copyright (c) 2018 Zeke Medley
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+---
+
+## Lively Wallpaper's music wallpapers
+
+**Used in:** `src/view/shadertoy/retro_tv.glsl`, the Retro TV theme.
+
+**What was taken:** an idea. A television in a room showing what is playing, as the Music TV sample does. Theirs is a 3D model ("Old TV" by visualdiscette, CC BY 4.0) in a three.js scene; none of it is used here -- the set, the room and the screen are drawn by the shader itself. No code, no model, no texture.
+
+**Upstream:** audio-visualizer-wallpaper by Rocksdanister, https://github.com/rocksdanister/audio-visualizer-wallpaper.
+
+```
+Copyright (c) 2023 Rocksdanister
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+---
+
+## sunsetgrid
+
+**Used in:** `src/view/shadertoy/synthwave.glsl`, the Synthwave Horizon
+theme.
+
+**What was taken:** an idea only. An outrun scene -- grid, striped sun,
+mountains -- whose mountains the music raises. The repository has no
+licence, so nothing of it is used but that idea, and the look itself is
+the common outrun style. No code.
+
+**Upstream:** sunsetgrid by johnstoecker on GitHub,
+https://github.com/johnstoecker/sunsetgrid.

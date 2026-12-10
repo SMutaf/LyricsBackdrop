@@ -229,3 +229,24 @@ wallpaper in Lively Wallpaper's catalogue, whose code was not seen, and of
 the radial modes of
 [webprofusion's web-audio-viz](https://github.com/webprofusion/web-audio-viz)
 (MIT); see [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md).
+
+`milkdrop_flow.json`, `synthwave_horizon.json`, `ridgelines.json` and
+`retro_tv.json` are written for this application, under its own licence,
+with shaders of their own in `src/view/shadertoy/`:
+
+- Milkdrop Flow (`flow_sim.glsl`, `flow.glsl`) uses the feedback method of
+  MilkDrop as [Butterchurn](https://github.com/jberg/butterchurn) (MIT)
+  carries it on, and none of its code or presets.
+- Synthwave Horizon (`synthwave.glsl`) takes the idea of mountains the
+  music raises from [sunsetgrid](https://github.com/johnstoecker/sunsetgrid),
+  which has no licence: the idea only.
+- Ridgelines (`ridge_sim.glsl`, `ridge.glsl`) takes the idea of a song's
+  spectrum as stacked ridgelines from
+  [joy-divisions-cover-generation](https://github.com/0xekez/joy-divisions-cover-generation)
+  (MIT), and no code.
+- Retro TV (`retro_tv.glsl`) takes the idea of a television showing what is
+  playing from the Music TV sample in
+  [Lively's music wallpapers](https://github.com/rocksdanister/audio-visualizer-wallpaper)
+  (MIT), and none of its code, model or textures.
+
+See [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md).

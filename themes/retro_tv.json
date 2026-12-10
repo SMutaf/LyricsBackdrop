@@ -1,0 +1,52 @@
+{
+    "schemaVersion": 1,
+    "name": "Retro TV",
+    "credits": {
+        "shader": "src/view/shadertoy/retro_tv.glsl",
+        "written": "For this application; GPL-3.0, as the rest of it.",
+        "inspired by": "The Music TV wallpaper among Lively Wallpaper's samples (https://github.com/rocksdanister/audio-visualizer-wallpaper, MIT): a television showing what is playing. No code from it."
+    },
+    "layers": [
+        {
+            "id": "background",
+            "type": "background",
+            "enabled": true,
+            "properties": {
+                "dimColor": "#000000",
+                "dimOpacity": 0.35,
+                "dimPadPx": 48,
+                "dimFeather": 0.35
+            }
+        },
+        {
+            "id": "scene",
+            "type": "shadertoy",
+            "enabled": true,
+            "name": "Television",
+            "properties": {
+                "shader": "builtin:retro_tv",
+                "speed": 1.0,
+                "renderScale": 1.0,
+                "fps": 60,
+                "opacity": 1.0
+            }
+        },
+        {
+            "id": "lyrics",
+            "type": "lyrics",
+            "enabled": true,
+            "properties": {
+                "anchor": "bottom",
+                "offsetY": -0.04,
+                "fontSizePx": 32,
+                "linesAbove": 1,
+                "linesBelow": 1,
+                "widthFraction": 0.56,
+                "textAlignment": "center",
+                "textEffect": "shadow",
+                "lyricStyle": "fade",
+                "showTrackLine": true
+            }
+        }
+    ]
+}
