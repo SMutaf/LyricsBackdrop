@@ -200,3 +200,32 @@ and is under
 [JelyMe314](https://www.shadertoy.com/user/JelyMe314) on Shadertoy
 (2021-09-09) from CBS's Simplicity Galaxy, under
 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+
+`cymatic_sand.json` is written for this application, under its own licence:
+its shaders, `src/view/shadertoy/sand_sim.glsl` and
+`src/view/shadertoy/sand.glsl`, take their method from the Chladni demo in
+[Alexandru Dan's GPU particle gallery](https://github.com/danlex/particles)
+and an idea from [Niko Dellic's Wavefield](https://github.com/niko-dellic/wavefield),
+both MIT, and none of their code. See
+[THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md).
+
+`particle_field.json` is written for this application too, under its own
+licence: its shaders, `src/view/shadertoy/field_sim.glsl` and
+`src/view/shadertoy/field.glsl`, keep a million particles in a Shadertoy
+buffer (the layer's `particles` setting) and draw each as a point of light.
+The idea -- particles on a slow current, and a force left in the field that
+fades slowly -- is that of the
+[Particle Field](https://livelywallpaper.net/wallpapers/particle-field/)
+wallpaper in Lively Wallpaper's catalogue, whose code was not seen; the
+current is curl noise, as in the curl-noise particles credited in
+[THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md).
+
+`circular_equalizer.json` is written for this application as well, under
+its own licence: its shader, `src/view/shadertoy/equalizer.glsl`, reads the
+song's cover, which a Shadertoy layer is given as `iChannel3`. The look is
+that of the
+[Circular Equalizer](https://livelywallpaper.net/wallpapers/circular-equalizer/)
+wallpaper in Lively Wallpaper's catalogue, whose code was not seen, and of
+the radial modes of
+[webprofusion's web-audio-viz](https://github.com/webprofusion/web-audio-viz)
+(MIT); see [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md).

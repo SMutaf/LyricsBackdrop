@@ -109,6 +109,11 @@ qt_add_resources(lw_view "lw_view_shadertoy"
         shadertoy/deep_sea.glsl
         shadertoy/orb.glsl
         shadertoy/galaxy.glsl
+        shadertoy/sand_sim.glsl
+        shadertoy/sand.glsl
+        shadertoy/field_sim.glsl
+        shadertoy/field.glsl
+        shadertoy/equalizer.glsl
 )
 
 # The presets are compiled in for the same reason: a card for each of them
@@ -133,6 +138,9 @@ qt_add_resources(lw_view "lw_view_themes"
         "${PROJECT_SOURCE_DIR}/themes/deep_sea.json"
         "${PROJECT_SOURCE_DIR}/themes/orb.json"
         "${PROJECT_SOURCE_DIR}/themes/galaxy.json"
+        "${PROJECT_SOURCE_DIR}/themes/cymatic_sand.json"
+        "${PROJECT_SOURCE_DIR}/themes/particle_field.json"
+        "${PROJECT_SOURCE_DIR}/themes/circular_equalizer.json"
 )
 
 # Shaders of our own, baked to the form the scene graph loads. Only where the

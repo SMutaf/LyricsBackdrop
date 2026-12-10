@@ -1,0 +1,54 @@
+{
+    "schemaVersion": 1,
+    "name": "Particle Field",
+    "credits": {
+        "shader": "src/view/shadertoy/field_sim.glsl (Buffer A, the particles) and src/view/shadertoy/field.glsl (the picture)",
+        "written": "For this application; GPL-3.0, as the rest of it.",
+        "inspired by": "The Particle Field wallpaper in Lively Wallpaper's catalogue (https://livelywallpaper.net/wallpapers/particle-field/) for the idea of particles on a slow current with a force left in the field that fades slowly, and the curl-noise particles credited in THIRD_PARTY_NOTICES.md for the current. No code from either."
+    },
+    "layers": [
+        {
+            "id": "background",
+            "type": "background",
+            "enabled": true,
+            "properties": {
+                "dimColor": "#000000",
+                "dimOpacity": 0.35,
+                "dimPadPx": 48,
+                "dimFeather": 0.35
+            }
+        },
+        {
+            "id": "field",
+            "type": "shadertoy",
+            "enabled": true,
+            "name": "Particles",
+            "properties": {
+                "shader": "builtin:field",
+                "bufferA": "builtin:field_sim",
+                "particles": 1024,
+                "speed": 1.0,
+                "renderScale": 1.0,
+                "fps": 60,
+                "opacity": 1.0
+            }
+        },
+        {
+            "id": "lyrics",
+            "type": "lyrics",
+            "enabled": true,
+            "properties": {
+                "anchor": "bottom",
+                "offsetY": -0.06,
+                "fontSizePx": 32,
+                "linesAbove": 1,
+                "linesBelow": 1,
+                "widthFraction": 0.56,
+                "textAlignment": "center",
+                "textEffect": "shadow",
+                "lyricStyle": "fade",
+                "showTrackLine": true
+            }
+        }
+    ]
+}

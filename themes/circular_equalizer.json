@@ -1,0 +1,52 @@
+{
+    "schemaVersion": 1,
+    "name": "Circular Equalizer",
+    "credits": {
+        "shader": "src/view/shadertoy/equalizer.glsl",
+        "written": "For this application; GPL-3.0, as the rest of it.",
+        "inspired by": "The Circular Equalizer wallpaper in Lively Wallpaper's catalogue (https://livelywallpaper.net/wallpapers/circular-equalizer/) for the look, and the Circular and Radial Bars modes of webprofusion's web-audio-viz (https://github.com/webprofusion/web-audio-viz, MIT). No code from either."
+    },
+    "layers": [
+        {
+            "id": "background",
+            "type": "background",
+            "enabled": true,
+            "properties": {
+                "dimColor": "#000000",
+                "dimOpacity": 0.35,
+                "dimPadPx": 48,
+                "dimFeather": 0.35
+            }
+        },
+        {
+            "id": "equalizer",
+            "type": "shadertoy",
+            "enabled": true,
+            "name": "Equalizer",
+            "properties": {
+                "shader": "builtin:equalizer",
+                "speed": 1.0,
+                "renderScale": 1.0,
+                "fps": 60,
+                "opacity": 1.0
+            }
+        },
+        {
+            "id": "lyrics",
+            "type": "lyrics",
+            "enabled": true,
+            "properties": {
+                "anchor": "bottom",
+                "offsetY": -0.05,
+                "fontSizePx": 32,
+                "linesAbove": 1,
+                "linesBelow": 1,
+                "widthFraction": 0.56,
+                "textAlignment": "center",
+                "textEffect": "shadow",
+                "lyricStyle": "fade",
+                "showTrackLine": true
+            }
+        }
+    ]
+}

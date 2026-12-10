@@ -70,6 +70,10 @@ the upstream code is in this tree — it is three.js and this is Qt, so there
 was nothing to copy even had it been wanted — but the shape of the thing is
 theirs and is credited as such.
 
+The Particle Field theme's `src/view/shadertoy/field_sim.glsl` uses the
+same idea, curl noise as the current particles drift on, in a shader of its
+own.
+
 **Upstream:** a curl-noise particle system by John Iacoviello.
 
 ```
@@ -115,6 +119,117 @@ reason.
 
 ```
 Copyright (c) 2009-2022 Codrops
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+---
+
+## Chladni sand (GPU particle gallery)
+
+**Used in:** `src/view/shadertoy/sand_sim.glsl`, which is what the Cymatic
+Sand theme moves its sand with.
+
+**What was taken:** the method. That sand on a Chladni plate is moved down
+the slope of the plate's shape towards its nodal lines, with a random jolt
+that keeps it from sticking anywhere else, and that the figure changes by
+changing the plate's two mode numbers. The code here is not theirs: theirs
+moves a list of particles in three.js, and this moves an amount of sand per
+texel in a Shadertoy buffer, gathering what lands on each texel so that sand
+is neither made nor lost.
+
+**Upstream:** the Chladni demo in Alexandru Dan's GPU particle gallery,
+https://github.com/danlex/particles.
+
+```
+Copyright (c) 2026 Alexandru DAN
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+---
+
+## Wavefield
+
+**Used in:** `src/view/shadertoy/sand_sim.glsl`.
+
+**What was taken:** an idea. That the plate's figure is chosen from how
+bright the sound is -- where in the spectrum its weight sits -- so that a
+brighter sound draws a finer figure. No code.
+
+**Upstream:** Wavefield by Niko Dellic, https://github.com/niko-dellic/wavefield.
+
+```
+Copyright (c) 2026 Niko Dellic
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+---
+
+## web-audio-viz
+
+**Used in:** `src/view/shadertoy/equalizer.glsl`, the Circular Equalizer
+theme.
+
+**What was taken:** an idea. Bars standing outwards round a circle, with
+something in the middle of it, as in its Circular and Radial Bars modes.
+Theirs are drawn on a 2D canvas; this is a shader of its own, with the
+song's cover in the circle. No code.
+
+**Upstream:** web-audio-viz by Webprofusion,
+https://github.com/webprofusion/web-audio-viz.
+
+```
+Copyright (c) 2025 Webprofusion
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
