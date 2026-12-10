@@ -11,6 +11,14 @@ namespace {
 // frames. A shader that loops sooner than this never sees the seam.
 constexpr qreal kWrapSeconds = 3600.0;
 
+// How long the sound takes to die away once the music stops: about this
+// long to fall to a third, the way the needle of a meter falls rather
+// than the way a light goes out.
+constexpr qreal kReleaseMs = 260.0;
+
+// Below this a value is nothing, and the sound has settled.
+constexpr float kSettled = 0.004F;
+
 }  // namespace
 
 void ShadertoyClock::setSpeed(qreal speed) {
@@ -42,6 +50,7 @@ void ShadertoyClock::advance(const core::RhythmFrame& frame,
     // sixty a second screen is every other step only if 16 and 17 add up
     // to a thirtieth of a second, which they just fail to.
     m_sinceShownMs += elapsedMs;
+    m_sinceAudioMs += elapsedMs;
     if (m_frameRate > 0) {
         const qreal interval = 1000.0 / m_frameRate;
         if (m_sinceShownMs + elapsedMs * 0.5 < interval) {
@@ -64,22 +73,63 @@ void ShadertoyClock::advance(const core::RhythmFrame& frame,
     }
     m_playedSinceShown = false;
 
-    m_audio.resize(kAudioSize);
-
     const bool heard = active && frame.shadertoyFft.size() == kWidth &&
                        frame.shadertoyWave.size() == kWidth;
-    for (int index = 0; index < kWidth; ++index) {
-        m_audio[index] = heard ? frame.shadertoyFft.at(index) : 0.0F;
-        m_audio[kWidth + index] = heard ? frame.shadertoyWave.at(index) : 0.5F;
+
+    if (m_audio.size() != kAudioSize) {
+        m_audio = audio();
     }
 
-    const auto drum = [active](qreal value) {
-        return active ? static_cast<float>(std::clamp<qreal>(value, 0.0, 1.0)) : 0.0F;
-    };
-    m_audio[2 * kWidth] = drum(frame.kick);
-    m_audio[2 * kWidth + 1] = drum(frame.snare);
-    m_audio[2 * kWidth + 2] = drum(frame.hat);
-    m_audio[2 * kWidth + 3] = drum(frame.beatStrength);
+    const qreal elapsed = m_sinceAudioMs;
+    m_sinceAudioMs = 0.0;
+
+    if (heard) {
+        for (int index = 0; index < kWidth; ++index) {
+            m_audio[index] = frame.shadertoyFft.at(index);
+            m_audio[kWidth + index] = frame.shadertoyWave.at(index);
+        }
+        const auto drum = [](qreal value) {
+            return static_cast<float>(std::clamp<qreal>(value, 0.0, 1.0));
+        };
+        m_audio[2 * kWidth] = drum(frame.kick);
+        m_audio[2 * kWidth + 1] = drum(frame.snare);
+        m_audio[2 * kWidth + 2] = drum(frame.hat);
+        m_audio[2 * kWidth + 3] = drum(frame.beatStrength);
+        m_fading = false;
+        return;
+    }
+
+    // The music has stopped, or there is none to hear. Rather than every
+    // bar and every swell dropping to nothing between one frame and the
+    // next -- which a shader drawing the spectrum shows as the whole of it
+    // snapping shut -- what was heard dies away, and the scene keeps being
+    // drawn until it has.
+    const auto keep = static_cast<float>(std::exp(-elapsed / kReleaseMs));
+    bool still = false;
+    for (int index = 0; index < kWidth; ++index) {
+        float& level = m_audio[index];
+        level = level * keep;
+        if (level < kSettled) {
+            level = 0.0F;
+        }
+        still = still || level > 0.0F;
+
+        float& wave = m_audio[kWidth + index];
+        wave = 0.5F + (wave - 0.5F) * keep;
+        if (std::abs(wave - 0.5F) < kSettled) {
+            wave = 0.5F;
+        }
+        still = still || wave != 0.5F;
+    }
+    for (int drum = 0; drum < kDrums; ++drum) {
+        float& hit = m_audio[2 * kWidth + drum];
+        hit = hit * keep;
+        if (hit < kSettled) {
+            hit = 0.0F;
+        }
+        still = still || hit > 0.0F;
+    }
+    m_fading = still;
 }
 
 qreal ShadertoyClock::time() const {
@@ -106,7 +156,7 @@ QList<float> ShadertoyClock::audio() const {
 }
 
 bool ShadertoyClock::isAtRest() const {
-    return !m_moving;
+    return !m_moving && !m_fading;
 }
 
 }  // namespace lw::style

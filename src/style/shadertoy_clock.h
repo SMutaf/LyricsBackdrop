@@ -65,6 +65,11 @@ private:
     qreal m_timeDelta = 0.0;
     int m_frame = 0;
     bool m_moving = false;
+
+    // Whether the sound is still dying away after the music stopped, and
+    // how long it has been since it was last worked out.
+    bool m_fading = false;
+    qreal m_sinceAudioMs = 0.0;
     QList<float> m_audio;
 };
 
