@@ -53,26 +53,35 @@ Item {
         id: header
 
         width: parent.width
-        height: 20
+        height: 22
 
+        // Silk-screened, as the name over a knob is.
         Text {
             anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
-
-            text: root.label
-            color: ui.text
-            font.pixelSize: ui.fontSize
-        }
-
-        Text {
-            anchors.right: revert.left
+            anchors.right: readout.left
             anchors.rightMargin: 8
             anchors.verticalCenter: parent.verticalCenter
 
-            visible: root.type === "int" || root.type === "real"
-            text: root.readable(root.value) + (root.unit === "" ? "" : " " + root.unit)
-            color: ui.textDim
+            text: root.label
+            elide: Text.ElideRight
+            color: root.isDefault ? ui.textDim : ui.text
             font.pixelSize: ui.smallFontSize
+            font.capitalization: Font.AllUppercase
+            font.letterSpacing: 1
+            font.weight: Font.DemiBold
+        }
+
+        // The value, read from a little display.
+        EditorLcd {
+            id: readout
+
+            anchors.right: revert.left
+            anchors.rightMargin: 6
+            anchors.verticalCenter: parent.verticalCenter
+
+            visible: root.type === "int" || root.type === "real"
+            width: visible ? implicitWidth : 0
+            text: root.readable(root.value) + (root.unit === "" ? "" : " " + root.unit)
         }
 
         // Offered only once there is something to put back, so a panel of

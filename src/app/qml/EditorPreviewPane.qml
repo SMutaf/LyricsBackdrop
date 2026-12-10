@@ -190,7 +190,7 @@ Item {
         spacing: 8
 
         EditorToggle {
-            width: 40
+            width: 54
             anchors.verticalCenter: parent.verticalCenter
 
             checked: preview.showIcons

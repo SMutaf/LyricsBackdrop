@@ -22,11 +22,11 @@ Q_LOGGING_CATEGORY(logWindow, "lw.app.window")
 
 // Wide enough for the preview to be the size of the window rather than a
 // thumbnail beside the controls, which is the whole point of the layout.
-constexpr int kWidth = 1180;
-constexpr int kHeight = 740;
+constexpr int kWidth = 1340;
+constexpr int kHeight = 840;
 
-constexpr int kMinimumWidth = 900;
-constexpr int kMinimumHeight = 600;
+constexpr int kMinimumWidth = 1080;
+constexpr int kMinimumHeight = 660;
 
 }  // namespace
 

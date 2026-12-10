@@ -1,16 +1,16 @@
 import QtQuick
 
-// What there is to change, down the left.
+// The strip down the left, like the row of section keys on a desk.
 //
-// Two groups, because there are two kinds of thing: how the lyrics look, and
-// every other setting. The look comes first and the themes come first within
-// it, since starting from one of them is quicker than setting twenty
-// properties and is what most people want from a window they have just
-// opened. The categories under it come from the schema: a group added there
-// appears here, named, without this file being opened.
+// Three big keys for the three things that go on the wallpaper -- the words,
+// a theme that moves with the music, a card -- each usable on its own or
+// with the others. Under them, the settings that have nothing to do with how
+// anything looks, one key each.
 Item {
     id: root
 
+    // Which of the three is open, or "" while a setting is.
+    property string main: ""
     property string section: ""
     property var settingsSections: []
 
@@ -18,11 +18,14 @@ Item {
 
     EditorPalette { id: ui }
 
-    // It scrolls, because a short window and a schema that grows are both
-    // allowed to happen.
+    Rectangle {
+        anchors.fill: parent
+        color: ui.strip
+    }
+
     Flickable {
         anchors.fill: parent
-        anchors.margins: ui.pad
+        anchors.margins: 12
 
         contentWidth: width
         contentHeight: column.height
@@ -37,31 +40,39 @@ Item {
 
             EditorSidebarHeading {
                 width: parent.width
-                label: qsTr("Look")
+                label: qsTr("On the wallpaper")
+            }
+
+            EditorCategoryRow {
+                width: parent.width
+
+                label: qsTr("Lyrics")
+                note: qsTr("How the words are shown")
+                current: root.main === "lyrics"
+                onClicked: root.chosen("lyricStyle")
             }
 
             EditorCategoryRow {
                 width: parent.width
 
                 label: qsTr("Themes")
-                current: root.section === "themes"
+                note: qsTr("What moves with the music")
+                current: root.main === "themes"
                 onClicked: root.chosen("themes")
             }
 
-            Repeater {
-                model: editor.categories
+            EditorCategoryRow {
+                width: parent.width
 
-                delegate: EditorCategoryRow {
-                    id: category
+                label: qsTr("Cards")
+                note: qsTr("The words in a card")
+                current: root.main === "cards"
+                onClicked: root.chosen("cards")
+            }
 
-                    required property var modelData
-
-                    width: parent.width
-
-                    label: category.modelData.label
-                    current: root.section === category.modelData.id
-                    onClicked: root.chosen(category.modelData.id)
-                }
+            Item {
+                width: parent.width
+                height: 10
             }
 
             EditorSidebarHeading {

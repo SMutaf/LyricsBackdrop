@@ -1,7 +1,8 @@
 import QtQuick
 
 // A line of text, for the properties that are one: the font family, and
-// whatever else the schema grows that is a name rather than a number.
+// whatever else the schema grows that is a name rather than a number. Shown
+// in a display, like the name strip above a channel.
 Item {
     id: root
 
@@ -32,11 +33,11 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: 6
+        radius: 4
 
-        color: ui.panel
+        color: ui.lcd
         border.width: 1
-        border.color: field.activeFocus ? ui.accent : ui.line
+        border.color: field.activeFocus ? ui.accent : "#000000"
 
         TextInput {
             id: field
@@ -47,10 +48,11 @@ Item {
             verticalAlignment: TextInput.AlignVCenter
 
             text: root.value
-            color: ui.text
-            font.pixelSize: ui.fontSize
+            color: ui.lcdText
+            font.family: ui.lcdFont
+            font.pixelSize: 13
             selectByMouse: true
-            selectionColor: ui.accentDim
+            selectionColor: "#1f5a35"
 
             onEditingFinished: {
                 if (field.text !== root.value) {
@@ -68,8 +70,9 @@ Item {
 
             visible: field.text === ""
             text: root.placeholder
-            color: ui.textDim
-            font.pixelSize: ui.fontSize
+            color: "#3f6b4d"
+            font.family: ui.lcdFont
+            font.pixelSize: 13
         }
     }
 }

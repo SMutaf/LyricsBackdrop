@@ -9,7 +9,12 @@
 #include "view/lyrics_view_model.h"
 #include "view/qml_types.h"
 
+#include <QDateTime>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QGuiApplication>
+#include <QStandardPaths>
 #include <QList>
 #include <QScreen>
 #include <QStringList>
@@ -73,6 +78,22 @@ StylePreview::StylePreview(QObject* parent)
     // desktop with nothing playing.
     m_model->setRhythmSource(&m_rhythm);
 
+    // The gallery's pictures, kept between runs. Ones not looked at for a
+    // month are of looks nobody has any more, and go.
+    const QString folder =
+        QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/previews");
+    if (QDir().mkpath(folder)) {
+        m_previewFolder = QUrl::fromLocalFile(folder);
+
+        const QDateTime stale = QDateTime::currentDateTime().addDays(-30);
+        const QFileInfoList kept = QDir(folder).entryInfoList({QStringLiteral("*.png")}, QDir::Files);
+        for (const QFileInfo& file : kept) {
+            if (file.lastModified() < stale) {
+                QFile::remove(file.absoluteFilePath());
+            }
+        }
+    }
+
     m_publisher->beginTrack(placeholderTrack());
     m_publisher->setLyrics(placeholderSong());
     m_publisher->setPlaybackState(core::PlaybackState::Playing);
@@ -93,6 +114,14 @@ StylePreview::~StylePreview() = default;
 
 view::LyricsViewModel* StylePreview::lyrics() {
     return m_model.get();
+}
+
+bool StylePreview::isKept(const QUrl& file) const {
+    return file.isLocalFile() && QFileInfo::exists(file.toLocalFile());
+}
+
+QUrl StylePreview::previewFolder() const {
+    return m_previewFolder;
 }
 
 core::IRhythmSource* StylePreview::rhythm() {

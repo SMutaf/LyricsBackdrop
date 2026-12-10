@@ -13,19 +13,35 @@ import QtQuick
 // a property of that name already, so inside a delegate the item's own would
 // win and every colour would come out as nothing at all.
 QtObject {
-    readonly property color window: "#12141a"
-    readonly property color panel: "#191c24"
-    readonly property color raised: "#222734"
-    readonly property color hover: "#2a3140"
-    readonly property color line: "#2b3240"
+    // A mixing desk at night: dark blue-grey metal, silk-screened labels,
+    // amber caps and LEDs. The editor is where the look of the music is
+    // mixed, so it is drawn like the thing that mixes it.
+    readonly property color window: "#10141a"
+    readonly property color panel: "#161b23"
+    readonly property color strip: "#1b212b"
+    readonly property color raised: "#222a36"
+    readonly property color hover: "#2b3544"
+    readonly property color line: "#2d3644"
+    readonly property color groove: "#07090c"
 
-    readonly property color text: "#e9ecf3"
-    readonly property color textDim: "#98a1b3"
+    readonly property color text: "#e7ecf3"
+    readonly property color textDim: "#8f9aab"
 
-    readonly property color accent: "#6f9bff"
-    readonly property color accentDim: "#2b3a5c"
+    // The fader caps and the knobs.
+    readonly property color accent: "#ffc23d"
+    readonly property color accentDim: "#3b3018"
 
-    readonly property int radius: 10
+    // The lamps.
+    readonly property color ledGreen: "#3dff7a"
+    readonly property color ledRed: "#ff4d4d"
+    readonly property color ledOff: "#28313e"
+
+    // The little displays the values are read from.
+    readonly property color lcd: "#06100a"
+    readonly property color lcdText: "#79ffa1"
+    readonly property string lcdFont: "Consolas"
+
+    readonly property int radius: 6
     readonly property int gap: 14
     readonly property int pad: 16
 

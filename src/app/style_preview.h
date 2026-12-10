@@ -47,6 +47,15 @@ class StylePreview : public QObject {
     // preview rather than about how the lyrics look.
     Q_PROPERTY(bool showIcons READ showsIcons WRITE setShowIcons NOTIFY showIconsChanged)
 
+    // The placeholder song's invented rhythm, for whatever in the window
+    // wants to move with the preview: the level meters across the top.
+    Q_PROPERTY(lw::core::IRhythmSource* rhythm READ rhythm CONSTANT)
+
+    // Where the pictures of the gallery's cards are kept between runs, so
+    // that opening the themes shows pictures rather than starting every
+    // theme to take one.
+    Q_PROPERTY(QUrl previewFolder READ previewFolder CONSTANT)
+
 public:
     // Long enough to watch a line arrive and settle, short enough that a
     // change to the timing can be judged without waiting for a song.
@@ -61,6 +70,10 @@ public:
     // placeholder song: a card showing a theme follows it rather than
     // inventing a beat of its own.
     [[nodiscard]] core::IRhythmSource* rhythm();
+    [[nodiscard]] QUrl previewFolder() const;
+
+    // Whether a picture of a card is already kept at this address.
+    Q_INVOKABLE [[nodiscard]] bool isKept(const QUrl& file) const;
 
     [[nodiscard]] QSize screenSize() const;
     void setScreenSize(const QSize& size);
@@ -109,6 +122,7 @@ private:
     audio::SimulatedRhythmSource m_rhythm;
 
     QSize m_screenSize;
+    QUrl m_previewFolder;
     bool m_showIcons = true;
     int m_line = -1;
 };

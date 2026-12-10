@@ -3,21 +3,24 @@ import QtQuick.Window
 
 // The window. There is one.
 //
-// Down the left is everything there is to change, in two groups: how the
-// lyrics look, and every other setting. The look sections put a large live
-// preview in the middle with their controls beside it, because nothing about
-// a look is a number anybody can picture without seeing it. The settings
-// sections are a page of their own: there is nothing to preview about which
-// player to follow.
+// Laid out like a desk. Down the left, the three things that go on the
+// wallpaper -- the words, a theme, a card -- and under them the settings.
+// In the middle, the monitor: a large live preview, and under it a rack of
+// whatever can be picked for the section open. On the right, the mixer: the
+// controls for it, a group at a time, with what few people need last.
 //
 // Nothing is applied on closing. Every change is in effect before the mouse
 // is let go, which is why there is no save button to look for.
 Item {
     id: root
 
-    // Which section is open: the themes, one of the schema's property
-    // groups, or one of the settings pages below.
+    // Which section is open: "lyricStyle", "themes" or "cards" for the three
+    // things on the wallpaper, one of the schema's groups for a set of
+    // controls on the mixer, or one of the settings pages.
     property string section: "themes"
+
+    // Which of the three is on the monitor, whatever group the mixer shows.
+    property string main: "themes"
 
     readonly property var settingsSections: [
         { "id": "sync", "label": qsTr("Sync") },
@@ -27,6 +30,14 @@ Item {
         { "id": "screen", "label": qsTr("Screen") },
         { "id": "general", "label": qsTr("General") }
     ]
+
+    // The groups each of the three puts on the mixer, in order. Advanced is
+    // always last: it is there for the few who want it.
+    readonly property var mixerGroups: ({
+        "lyrics": ["lyricStyle", "text", "colors", "animation", "layout", "position"],
+        "themes": ["shape", "colors", "animation", "advanced"],
+        "cards": ["cards", "position", "text", "colors"]
+    })
 
     function isCategory(id) {
         const groups = editor.categories;
@@ -38,17 +49,71 @@ Item {
         return false;
     }
 
+    // The groups on the mixer just now: the ones the open section puts there
+    // that this document has anything in.
+    readonly property var tabs: {
+        const wanted = root.mixerGroups[root.main] || [];
+        const groups = editor.categories;
+        const shown = [];
+        for (let w = 0; w < wanted.length; ++w) {
+            for (let g = 0; g < groups.length; ++g) {
+                if (groups[g].id === wanted[w]) {
+                    shown.push(groups[g]);
+                }
+            }
+        }
+        return shown;
+    }
+
     // True while the section being shown is one about the look, which is
     // what decides whether there is a preview and an undo history.
-    readonly property bool looking: root.section === "themes" || root.isCategory(root.section)
+    readonly property bool looking: root.section === "themes" || root.section === "cards"
+                                    || root.isCategory(root.section)
 
     // Whether anybody can actually see this. Nothing in the window moves
     // when nobody can.
     readonly property bool onScreen: Window.window !== null && Window.window.visible
 
+    function firstTab() {
+        return root.tabs.length > 0 ? root.tabs[0].id : "";
+    }
+
     onSectionChanged: {
-        if (root.isCategory(root.section)) {
+        if (root.section === "themes") {
+            root.main = "themes";
+        } else if (root.section === "cards") {
+            root.main = "cards";
+        } else if (root.section === "lyricStyle") {
+            root.main = "lyrics";
+        } else if (root.isCategory(root.section)) {
+            // A group: on the mixer of whichever of the three has it,
+            // the one open if it does.
+            const here = root.mixerGroups[root.main] || [];
+            if (here.indexOf(root.section) < 0) {
+                for (const each of ["lyrics", "themes", "cards"]) {
+                    if (root.mixerGroups[each].indexOf(root.section) >= 0) {
+                        root.main = each;
+                        break;
+                    }
+                }
+            }
             editor.category = root.section;
+            return;
+        } else {
+            return;
+        }
+
+        // One of the three: its first group on the mixer.
+        const first = root.firstTab();
+        if (first !== "") {
+            editor.category = first;
+        }
+    }
+
+    Component.onCompleted: {
+        const first = root.firstTab();
+        if (first !== "") {
+            editor.category = first;
         }
     }
 
@@ -69,30 +134,80 @@ Item {
 
     // --- The bar across the top ---------------------------------------------
 
-    Item {
+    Rectangle {
         id: header
 
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        height: 56
+        height: 58
 
-        Text {
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: "#1d2430" }
+            GradientStop { position: 1.0; color: "#141920" }
+        }
+
+        Row {
             anchors.left: parent.left
             anchors.leftMargin: ui.pad
             anchors.verticalCenter: parent.verticalCenter
+            spacing: 14
 
-            text: root.looking ? qsTr("How the lyrics look") : qsTr("Settings")
-            color: ui.text
-            font.pixelSize: ui.titleFontSize
-            font.weight: Font.DemiBold
+            Column {
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 1
+
+                Text {
+                    text: "LYRICS  ·  WALLPAPER"
+                    color: ui.text
+                    font.pixelSize: 14
+                    font.weight: Font.Bold
+                    font.letterSpacing: 2
+                }
+
+                Text {
+                    text: root.looking ? editor.styleName : qsTr("Settings")
+                    color: ui.accent
+                    font.pixelSize: ui.smallFontSize
+                    font.letterSpacing: 1
+                }
+            }
+
+            Rectangle {
+                width: 1
+                height: 30
+                anchors.verticalCenter: parent.verticalCenter
+                color: ui.line
+                visible: root.looking
+            }
+
+            // The output meters, moving with the placeholder song while
+            // the preview plays it.
+            EditorMeter {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: root.looking
+                segments: 16
+
+                levelLeft: root.looking && preview.rhythm.active ? Math.min(1, preview.rhythm.bass * 1.1) : 0
+                levelRight: root.looking && preview.rhythm.active
+                       ? Math.min(1, (preview.rhythm.mid + preview.rhythm.treble) * 0.7) : 0
+            }
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: root.looking
+                text: "L\nR"
+                color: ui.textDim
+                font.pixelSize: 8
+                lineHeight: 0.95
+            }
         }
 
         Row {
             anchors.right: parent.right
             anchors.rightMargin: ui.pad
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 8
+            spacing: 6
 
             // Only the look has a history. A setting takes effect as it is
             // made and is its own undo.
@@ -117,6 +232,11 @@ Item {
                 onClicked: editor.resetAll()
             }
 
+            Item {
+                width: 6
+                height: 1
+            }
+
             EditorButton {
                 label: qsTr("Done")
                 primary: true
@@ -129,11 +249,11 @@ Item {
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             height: 1
-            color: ui.line
+            color: "#000000"
         }
     }
 
-    // --- What there is to change, down the left -----------------------------
+    // --- What there is, down the left ---------------------------------------
 
     EditorSidebar {
         id: sidebar
@@ -141,8 +261,9 @@ Item {
         anchors.left: parent.left
         anchors.top: header.bottom
         anchors.bottom: parent.bottom
-        width: 180
+        width: 210
 
+        main: root.looking ? root.main : ""
         section: root.section
         settingsSections: root.settingsSections
 
@@ -154,10 +275,10 @@ Item {
         anchors.top: header.bottom
         anchors.bottom: parent.bottom
         width: 1
-        color: ui.line
+        color: "#000000"
     }
 
-    // --- The look: a preview, and the controls for it ----------------------
+    // --- The look: the monitor and its rack, and the mixer -----------------
 
     Item {
         id: lookArea
@@ -172,38 +293,165 @@ Item {
 
         visible: root.looking
 
-        // The themes are not a category of properties, so they are not a
-        // list of controls either. A loader rather than two panels side by
-        // side: the cards are live views, and the ones nobody is looking at
-        // should not exist.
-        Loader {
-            id: panel
+        // --- the mixer, on the right ---
+
+        Rectangle {
+            id: mixer
 
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.bottom: parent.bottom
-            width: 320
+            width: 350
 
-            active: root.looking
-            sourceComponent: {
-                if (root.section === "themes") {
-                    return themePanel;
+            color: ui.strip
+
+            EditorSidebarHeading {
+                id: mixerHeading
+
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.leftMargin: ui.pad
+                anchors.rightMargin: ui.pad
+
+                label: qsTr("Mixer")
+            }
+
+            Flow {
+                id: tabRow
+
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: mixerHeading.bottom
+                anchors.leftMargin: ui.pad
+                anchors.rightMargin: ui.pad
+                anchors.topMargin: 4
+
+                spacing: 5
+
+                Repeater {
+                    model: root.tabs
+
+                    delegate: EditorMixerTab {
+                        required property var modelData
+
+                        label: modelData.id === "lyricStyle" ? qsTr("Style")
+                                                             : (modelData.id === "cards" ? qsTr("Card")
+                                                                                         : modelData.label)
+                        current: root.looking && editor.category === modelData.id
+                        onClicked: root.section = modelData.id
+                    }
+                }
+            }
+
+            Rectangle {
+                id: tabRule
+
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: tabRow.bottom
+                anchors.topMargin: 12
+                height: 1
+                color: ui.line
+            }
+
+            Loader {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: tabRule.bottom
+                anchors.bottom: parent.bottom
+                anchors.topMargin: 4
+
+                active: root.looking
+                sourceComponent: propertyPanel
+            }
+        }
+
+        Rectangle {
+            anchors.right: mixer.left
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            width: 1
+            color: "#000000"
+        }
+
+        // --- the monitor, and the rack under it ---
+
+        Item {
+            id: centre
+
+            anchors.left: parent.left
+            anchors.right: mixer.left
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.rightMargin: 1
+
+            Rectangle {
+                id: monitor
+
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                height: Math.round(parent.height * 0.52)
+
+                color: ui.panel
+
+                EditorPreviewPane {
+                    anchors.fill: parent
                 }
 
-                // The lyric styles are a category of properties, but the one
-                // that matters is chosen from cards rather than from a row
-                // of names: what a style does cannot be read off its name.
-                if (root.section === "lyricStyle") {
-                    return lyricStylePanel;
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    height: 1
+                    color: "#000000"
+                }
+            }
+
+            Item {
+                id: rack
+
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: monitor.bottom
+                anchors.bottom: parent.bottom
+
+                EditorSidebarHeading {
+                    id: rackHeading
+
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.leftMargin: ui.pad
+                    anchors.rightMargin: ui.pad
+
+                    label: root.main === "themes" ? qsTr("Themes")
+                                                  : (root.main === "cards" ? qsTr("Cards")
+                                                                           : qsTr("Lyric styles"))
                 }
 
-                // So are the cards the words sit in, the album art beside
-                // them: what a card looks like is seen, not named.
-                if (root.section === "cards") {
-                    return cardPanel;
-                }
+                // The cards are live views, and the ones nobody is looking
+                // at should not exist, so one rack at a time.
+                Loader {
+                    id: panel
 
-                return propertyPanel;
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: rackHeading.bottom
+                    anchors.bottom: parent.bottom
+
+                    active: root.looking
+                    sourceComponent: {
+                        if (root.main === "themes") {
+                            return themePanel;
+                        }
+                        if (root.main === "cards") {
+                            return cardPanel;
+                        }
+                        return lyricStylePanel;
+                    }
+                }
             }
         }
 
@@ -234,28 +482,6 @@ Item {
                 key: "cardStyle"
                 styles: cardStyles
                 heading: qsTr("Card")
-            }
-        }
-
-        Rectangle {
-            anchors.right: panel.left
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            width: 1
-            color: ui.line
-        }
-
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: panel.left
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            anchors.rightMargin: 1
-
-            color: ui.panel
-
-            EditorPreviewPane {
-                anchors.fill: parent
             }
         }
     }
