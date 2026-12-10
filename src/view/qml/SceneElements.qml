@@ -771,6 +771,8 @@ Item {
 
                 shader: toy.here ? piece.it.shader : ""
                 bufferA: toy.here ? piece.it.bufferA : ""
+                artwork: toy.here ? root.artwork : ""
+                particles: toy.here && piece.it.particles !== undefined ? piece.it.particles : 0
                 time: toy.here ? piece.it.time : 0
                 timeDelta: toy.here ? piece.it.timeDelta : 0
                 frameCount: toy.here ? piece.it.frameCount : 0

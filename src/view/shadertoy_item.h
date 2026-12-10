@@ -1,6 +1,8 @@
 #pragma once
 
 #include <QByteArray>
+#include <QImage>
+#include <QUrl>
 #include <QList>
 #include <QQuickRhiItem>
 #include <QString>
@@ -32,8 +34,26 @@ class ShadertoyItem : public QQuickRhiItem {
     Q_PROPERTY(QString shader READ shader WRITE setShader NOTIFY shaderChanged)
 
     // A pass drawn before it into a picture of its own, which it reads as
-    // iChannel0: Shadertoy's Buffer A. Empty for none.
+    // iChannel0: Shadertoy's Buffer A. Empty for none. A Buffer A that
+    // reads iChannel1 reads what it drew itself the frame before -- black
+    // the first time -- which is how a buffer keeps state from frame to
+    // frame.
     Q_PROPERTY(QString bufferA READ bufferA WRITE setBufferA NOTIFY shaderChanged)
+
+    // Particles kept in Buffer A rather than a picture: this many across it
+    // and as many down, one a texel, each where it is in .xy as a share of
+    // the screen and how it is moving in .zw. Every one is drawn as a point
+    // of light, added up into a picture the shader reads as iChannel0 --
+    // .r how many landed on a pixel, .g how fast they were going -- with
+    // the sound in iChannel1 and the particles themselves in iChannel2.
+    // Buffer A reads the points of the frame before as iChannel2, whose
+    // size is the screen's. Nought for none.
+    Q_PROPERTY(int particles READ particles WRITE setParticles NOTIFY shaderChanged)
+
+    // The cover of the song that is playing, which every pass reads as
+    // iChannel3, the right way up as Shadertoy has a picture: (0, 0) its
+    // bottom left. Black where there is none.
+    Q_PROPERTY(QUrl artwork READ artwork WRITE setArtwork NOTIFY artworkChanged)
 
     // The shader's clock, and how many frames it has drawn.
     Q_PROPERTY(qreal time READ time WRITE setTime NOTIFY movedChanged)
@@ -64,6 +84,7 @@ class ShadertoyItem : public QQuickRhiItem {
 
 public:
     static constexpr int kAudioWidth = 512;
+    static constexpr int kMostParticles = 2048;
 
     explicit ShadertoyItem(QQuickItem* parent = nullptr);
     ~ShadertoyItem() override;
@@ -73,6 +94,17 @@ public:
 
     [[nodiscard]] QString bufferA() const;
     void setBufferA(const QString& bufferA);
+
+    [[nodiscard]] QUrl artwork() const;
+    void setArtwork(const QUrl& artwork);
+
+    // What the renderer reads: the cover as a picture, and a number that
+    // changes whenever it does.
+    [[nodiscard]] QImage artworkImage() const;
+    [[nodiscard]] int artworkVersion() const;
+
+    [[nodiscard]] int particles() const;
+    void setParticles(int particles);
 
     [[nodiscard]] qreal time() const;
     void setTime(qreal time);
@@ -111,6 +143,7 @@ signals:
     void movedChanged();
     void errorChanged();
     void renderScaleChanged();
+    void artworkChanged();
 
 protected:
     QQuickRhiItemRenderer* createRenderer() override;
@@ -137,6 +170,10 @@ private:
     bool m_additive = false;
     bool m_seeThrough = false;
     qreal m_renderScale = 1.0;
+    int m_particles = 0;
+    QUrl m_artwork;
+    QImage m_artworkImage;
+    int m_artworkVersion = 0;
 
     QString m_error;
 };

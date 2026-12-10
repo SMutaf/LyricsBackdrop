@@ -71,6 +71,13 @@ struct Pass {
     std::unique_ptr<QRhiTextureRenderTarget> target;
     std::unique_ptr<QRhiRenderPassDescriptor> descriptor;
 
+    // What the buffer drew last frame, for a buffer that reads itself as
+    // iChannel1 -- the way a Shadertoy buffer keeps state from one frame to
+    // the next: sand that has gathered, a fluid that has moved. Made only
+    // for a buffer that asks for it, and copied into before each frame.
+    std::unique_ptr<QRhiTexture> previous;
+    bool previousCleared = false;
+
     // The device turned this shader down once. It will again, so it is not
     // asked every frame, and the log is not filled with it; a new shader
     // makes a new pass.
@@ -99,6 +106,16 @@ private:
     void draw(QRhiCommandBuffer* cb, Pass& pass, const QSize& size);
     void tell(const QString& error);
 
+    // The particles' points: a picture the size of the screen's that every
+    // particle in Buffer A adds one point of light to, each frame, for the
+    // picture pass to read as iChannel0.
+    void forgetPoints();
+    [[nodiscard]] QRhiTexture::Format bufferFormat() const {
+        return m_particles > 0 ? m_particleFormat : m_bufferFormat;
+    }
+    [[nodiscard]] bool sizePoints(const QSize& size);
+    [[nodiscard]] bool buildPoints(QRhiTexture* particles);
+
     QRhi* m_rhi = nullptr;
     QPointer<ShadertoyItem> m_item;
 
@@ -109,6 +126,7 @@ private:
     std::unique_ptr<QRhiSampler> m_sampler;
     QRhiTexture::Format m_soundFormat = QRhiTexture::RGBA8;
     QRhiTexture::Format m_bufferFormat = QRhiTexture::RGBA8;
+    QRhiTexture::Format m_particleFormat = QRhiTexture::RGBA8;
     bool m_sharedBuilt = false;
     bool m_sharedFailed = false;
     bool m_coveringUploaded = false;
@@ -118,6 +136,7 @@ private:
 
     QByteArray m_code;
     QByteArray m_bufferCode;
+    bool m_bufferReadsItself = false;
     int m_codeVersion = -1;
     int m_bakedVersion = -1;
 
@@ -128,7 +147,30 @@ private:
     bool m_seeThrough = false;
     qreal m_renderScale = 1.0;
     QList<float> m_audio;
+
+    // How many particles across Buffer A, and down it; none, for a Buffer A
+    // that is a picture.
+    int m_particles = 0;
+    QShader m_pointsVertex;
+    QShader m_pointsFragment;
+    std::unique_ptr<QRhiTexture> m_points;
+    std::unique_ptr<QRhiTextureRenderTarget> m_pointsTarget;
+    std::unique_ptr<QRhiRenderPassDescriptor> m_pointsDescriptor;
+    std::unique_ptr<QRhiBuffer> m_pointsUniforms;
+    std::unique_ptr<QRhiShaderResourceBindings> m_pointsBindings;
+    std::unique_ptr<QRhiGraphicsPipeline> m_pointsPipeline;
+    QRhiTexture* m_pointsReadFrom = nullptr;
+    bool m_pointsRefused = false;
+
+    // The cover, for iChannel3.
+    QImage m_artworkImage;
+    int m_artworkVersion = -1;
+    bool m_artworkUploaded = false;
+    std::unique_ptr<QRhiTexture> m_artwork;
+
+    [[nodiscard]] QRhiTexture* artworkTexture();
 };
+
 
 void ShadertoyRenderer::initialize(QRhiCommandBuffer* cb) {
     Q_UNUSED(cb)
@@ -140,6 +182,9 @@ void ShadertoyRenderer::initialize(QRhiCommandBuffer* cb) {
 }
 
 void ShadertoyRenderer::forgetEverything() {
+    forgetPoints();
+    m_artwork.reset();
+    m_artworkUploaded = false;
     m_passes.clear();
     m_covering.reset();
     m_sound.reset();
@@ -160,6 +205,16 @@ void ShadertoyRenderer::synchronize(QQuickRhiItem* item) {
         m_codeVersion = toy->codeVersion();
         m_code = toy->code();
         m_bufferCode = toy->bufferCode();
+        // A buffer that reads iChannel1 reads itself, as it would on
+        // Shadertoy with its own buffer put in that channel.
+        m_bufferReadsItself = m_bufferCode.contains("iChannel1");
+        m_particles = toy->particles();
+    }
+
+    if (toy->artworkVersion() != m_artworkVersion) {
+        m_artworkVersion = toy->artworkVersion();
+        m_artworkImage = toy->artworkImage();
+        m_artworkUploaded = false;
     }
 
     m_time = static_cast<float>(toy->time());
@@ -207,6 +262,14 @@ bool ShadertoyRenderer::buildShared() {
     // brighter than white, needs them. Eight bits where that cannot be had.
     m_bufferFormat = m_rhi->isTextureFormatSupported(QRhiTexture::RGBA16F) ? QRhiTexture::RGBA16F
                                                                             : QRhiTexture::RGBA8;
+
+    // A particle's place needs every bit of a full float: in half of one, a
+    // place near the right of the screen moves in steps of a pixel or so,
+    // and a particle going slower than that does not move at all.
+    m_particleFormat = m_rhi->isTextureFormatSupported(QRhiTexture::RGBA32F) ? QRhiTexture::RGBA32F
+                                                                              : m_bufferFormat;
+    m_pointsVertex = loaded(QStringLiteral("shadertoy_points.vert"));
+    m_pointsFragment = loaded(QStringLiteral("shadertoy_points.frag"));
 
     // Read smoothly and never wrapped, as Shadertoy reads its sound and,
     // by default, its buffers.
@@ -305,10 +368,19 @@ bool ShadertoyRenderer::sizeBuffer(Pass& pass, const QSize& size) {
         any.bindings.reset();
         any.builtFor = nullptr;
     }
+    m_pointsPipeline.reset();
+    m_pointsBindings.reset();
+    m_pointsReadFrom = nullptr;
     pass.target.reset();
     pass.descriptor.reset();
+    pass.previous.reset();
+    pass.previousCleared = false;
 
-    pass.texture.reset(m_rhi->newTexture(m_bufferFormat, size, 1, QRhiTexture::RenderTarget));
+    // Copied from, too, where the buffer reads what it drew last.
+    const QRhiTexture::Flags flags =
+        m_bufferReadsItself ? QRhiTexture::RenderTarget | QRhiTexture::UsedAsTransferSource
+                            : QRhiTexture::Flags(QRhiTexture::RenderTarget);
+    pass.texture.reset(m_rhi->newTexture(bufferFormat(), size, 1, flags));
     if (!pass.texture->create()) {
         pass.texture.reset();
         tell(QStringLiteral("Buffer A: the graphics device would not give a picture to draw into"));
@@ -321,6 +393,15 @@ bool ShadertoyRenderer::sizeBuffer(Pass& pass, const QSize& size) {
     if (!pass.target->create()) {
         tell(QStringLiteral("Buffer A: the graphics device would not draw into a picture"));
         return false;
+    }
+
+    if (m_bufferReadsItself) {
+        pass.previous.reset(m_rhi->newTexture(bufferFormat(), size));
+        if (!pass.previous->create()) {
+            pass.previous.reset();
+            tell(QStringLiteral("Buffer A: the graphics device would not keep its last picture"));
+            return false;
+        }
     }
 
     return true;
@@ -434,6 +515,154 @@ void ShadertoyRenderer::writeNumbers(QRhiResourceUpdateBatch* updates,
     updates->updateDynamicBuffer(pass.uniforms.get(), 0, shadertoy::kUniformBytes, data);
 }
 
+QRhiTexture* ShadertoyRenderer::artworkTexture() {
+    if (m_artworkImage.isNull()) {
+        // The cover has gone: whatever was bound to the last one is bound
+        // to black again.
+        if (m_artwork) {
+            for (Pass& any : m_passes) {
+                any.pipeline.reset();
+                any.bindings.reset();
+                any.builtFor = nullptr;
+            }
+            m_artwork.reset();
+        }
+        return m_black.get();
+    }
+
+    const QSize size = m_artworkImage.size();
+    if (!m_artwork || m_artwork->pixelSize() != size) {
+        // Whatever reads it has to be bound to the new one.
+        for (Pass& any : m_passes) {
+            any.pipeline.reset();
+            any.bindings.reset();
+            any.builtFor = nullptr;
+        }
+        m_artwork.reset(m_rhi->newTexture(QRhiTexture::RGBA8, size));
+        if (!m_artwork->create()) {
+            m_artwork.reset();
+            return m_black.get();
+        }
+        m_artworkUploaded = false;
+    }
+
+    return m_artwork.get();
+}
+
+void ShadertoyRenderer::forgetPoints() {
+    m_pointsPipeline.reset();
+    m_pointsBindings.reset();
+    m_pointsTarget.reset();
+    m_pointsDescriptor.reset();
+    m_points.reset();
+    m_pointsUniforms.reset();
+    m_pointsReadFrom = nullptr;
+    m_pointsRefused = false;
+}
+
+bool ShadertoyRenderer::sizePoints(const QSize& size) {
+    if (m_points && m_points->pixelSize() == size) {
+        return true;
+    }
+
+    // A new picture: every pass that reads it has to be bound to it again.
+    for (Pass& any : m_passes) {
+        any.pipeline.reset();
+        any.bindings.reset();
+        any.builtFor = nullptr;
+    }
+    m_pointsPipeline.reset();
+    m_pointsBindings.reset();
+    m_pointsTarget.reset();
+    m_pointsDescriptor.reset();
+
+    m_points.reset(m_rhi->newTexture(m_bufferFormat, size, 1, QRhiTexture::RenderTarget));
+    if (!m_points->create()) {
+        m_points.reset();
+        tell(QStringLiteral("particles: the graphics device would not give a picture to draw into"));
+        return false;
+    }
+
+    m_pointsTarget.reset(m_rhi->newTextureRenderTarget({m_points.get()}));
+    m_pointsDescriptor.reset(m_pointsTarget->newCompatibleRenderPassDescriptor());
+    m_pointsTarget->setRenderPassDescriptor(m_pointsDescriptor.get());
+    if (!m_pointsTarget->create()) {
+        tell(QStringLiteral("particles: the graphics device would not draw into a picture"));
+        return false;
+    }
+
+    return true;
+}
+
+bool ShadertoyRenderer::buildPoints(QRhiTexture* particles) {
+    if (m_pointsRefused) {
+        return false;
+    }
+    if (m_pointsPipeline && m_pointsReadFrom == particles) {
+        return true;
+    }
+
+    if (!m_pointsVertex.isValid() || !m_pointsFragment.isValid()) {
+        m_pointsRefused = true;
+        tell(QStringLiteral("particles: this build has no shaders to draw them with"));
+        return false;
+    }
+
+    if (!m_pointsUniforms) {
+        m_pointsUniforms.reset(
+            m_rhi->newBuffer(QRhiBuffer::Dynamic, QRhiBuffer::UniformBuffer, 4 * sizeof(float)));
+        if (!m_pointsUniforms->create()) {
+            m_pointsUniforms.reset();
+            tell(QStringLiteral("particles: the graphics device would not give what they need"));
+            return false;
+        }
+    }
+
+    m_pointsPipeline.reset();
+    m_pointsBindings.reset(m_rhi->newShaderResourceBindings());
+    const auto vertex = QRhiShaderResourceBinding::VertexStage;
+    m_pointsBindings->setBindings({
+        QRhiShaderResourceBinding::uniformBuffer(0, vertex, m_pointsUniforms.get()),
+        QRhiShaderResourceBinding::sampledTexture(1, vertex, particles, m_sampler.get()),
+    });
+    if (!m_pointsBindings->create()) {
+        tell(QStringLiteral("particles: their inputs could not be bound"));
+        return false;
+    }
+
+    // Added up: where many particles land on one pixel, it is that many
+    // times as bright, which is what draws the currents.
+    QRhiGraphicsPipeline::TargetBlend add;
+    add.enable = true;
+    add.srcColor = QRhiGraphicsPipeline::One;
+    add.dstColor = QRhiGraphicsPipeline::One;
+    add.srcAlpha = QRhiGraphicsPipeline::One;
+    add.dstAlpha = QRhiGraphicsPipeline::One;
+
+    auto* pipeline = m_rhi->newGraphicsPipeline();
+    pipeline->setShaderStages({{QRhiShaderStage::Vertex, m_pointsVertex},
+                               {QRhiShaderStage::Fragment, m_pointsFragment}});
+    pipeline->setVertexInputLayout(QRhiVertexInputLayout{});
+    pipeline->setShaderResourceBindings(m_pointsBindings.get());
+    pipeline->setRenderPassDescriptor(m_pointsDescriptor.get());
+    pipeline->setTopology(QRhiGraphicsPipeline::Points);
+    pipeline->setTargetBlends({add});
+    pipeline->setCullMode(QRhiGraphicsPipeline::None);
+    pipeline->setDepthTest(false);
+    pipeline->setDepthWrite(false);
+
+    if (!pipeline->create()) {
+        delete pipeline;
+        m_pointsRefused = true;
+        tell(QStringLiteral("particles: the graphics device would not draw them"));
+        return false;
+    }
+
+    m_pointsPipeline.reset(pipeline);
+    m_pointsReadFrom = particles;
+    return true;
+}
+
 void ShadertoyRenderer::draw(QRhiCommandBuffer* cb, Pass& pass, const QSize& size) {
     cb->setGraphicsPipeline(pass.pipeline.get());
     cb->setViewport(
@@ -459,11 +688,19 @@ void ShadertoyRenderer::render(QRhiCommandBuffer* cb) {
 
     // Buffer A is the small one: the scale is its, and the picture reading
     // it is drawn at the item's full size.
+    //
+    // Unless it keeps particles: then it is a square of them, one a texel,
+    // and the scale is the points' picture's instead.
+    const bool particles = buffer != nullptr && m_particles > 0;
+    const auto scaled = [&](int length) {
+        return std::max(1, static_cast<int>(std::lround(length * m_renderScale)));
+    };
     QSize small;
-    if (buffer != nullptr) {
-        const auto scaled = [&](int length) {
-            return std::max(1, static_cast<int>(std::lround(length * m_renderScale)));
-        };
+    QSize pointsSize;
+    if (particles) {
+        small = QSize(m_particles, m_particles);
+        pointsSize = QSize(scaled(full.width()), scaled(full.height()));
+    } else if (buffer != nullptr) {
         small = QSize(scaled(full.width()), scaled(full.height()));
     }
 
@@ -471,12 +708,30 @@ void ShadertoyRenderer::render(QRhiCommandBuffer* cb) {
     if (drawable && buffer != nullptr) {
         drawable = sizeBuffer(*buffer, small);
     }
+    if (drawable && particles) {
+        drawable = sizePoints(pointsSize);
+    }
 
-    Channels forBuffer{m_sound.get(), m_black.get(), m_black.get(), m_black.get()};
-    Channels forImage{m_sound.get(), m_black.get(), m_black.get(), m_black.get()};
+    QRhiTexture* cover = ready ? artworkTexture() : nullptr;
+    Channels forBuffer{m_sound.get(), m_black.get(), m_black.get(), cover};
+    if (drawable && buffer != nullptr && buffer->previous) {
+        forBuffer[1] = buffer->previous.get();
+    }
+    if (drawable && particles) {
+        // The points as they were drawn last frame, for particles that
+        // answer to how crowded it is round them; and, by its size, the
+        // screen's shape, which a square of particles cannot tell them.
+        forBuffer[2] = m_points.get();
+    }
+    Channels forImage{m_sound.get(), m_black.get(), m_black.get(), cover};
     if (drawable && buffer != nullptr) {
-        forImage = {buffer->texture.get(), m_sound.get(), m_black.get(), m_black.get()};
+        forImage = particles
+                       ? Channels{m_points.get(), m_sound.get(), buffer->texture.get(), cover}
+                       : Channels{buffer->texture.get(), m_sound.get(), m_black.get(), cover};
         drawable = buildPass(*buffer, buffer->descriptor.get(), forBuffer);
+    }
+    if (drawable && particles) {
+        drawable = buildPoints(buffer->texture.get());
     }
     drawable = drawable && buildPass(*image, target->renderPassDescriptor(), forImage);
 
@@ -484,6 +739,11 @@ void ShadertoyRenderer::render(QRhiCommandBuffer* cb) {
         if (!m_coveringUploaded) {
             updates->uploadStaticBuffer(m_covering.get(), kCovering);
             m_coveringUploaded = true;
+        }
+
+        if (m_artwork && !m_artworkUploaded && !m_artworkImage.isNull()) {
+            updates->uploadTexture(m_artwork.get(), m_artworkImage);
+            m_artworkUploaded = true;
         }
 
         if (!m_blackUploaded) {
@@ -515,6 +775,37 @@ void ShadertoyRenderer::render(QRhiCommandBuffer* cb) {
 
         if (buffer != nullptr) {
             writeNumbers(updates, *buffer, small, forBuffer);
+
+            if (particles) {
+                std::array<float, 4> numbers{static_cast<float>(m_particles),
+                                             static_cast<float>(m_particles),
+                                             m_rhi->isYUpInNDC() != m_rhi->isYUpInFramebuffer()
+                                                 ? 1.0F
+                                                 : 0.0F,
+                                             0.0F};
+                updates->updateDynamicBuffer(
+                    m_pointsUniforms.get(), 0, sizeof(numbers), numbers.data());
+            }
+
+            // What it drew last frame, for it to read: nothing at all the
+            // first time, so that a shader can tell it is starting.
+            if (buffer->previous) {
+                if (!buffer->previousCleared) {
+                    const QRhiTexture::Format format = bufferFormat();
+                    const int perTexel = format == QRhiTexture::RGBA32F   ? 16
+                                         : format == QRhiTexture::RGBA16F ? 8
+                                                                          : 4;
+                    const qsizetype size =
+                        static_cast<qsizetype>(small.width()) * small.height() * perTexel;
+                    QRhiTextureSubresourceUploadDescription nothing(QByteArray(size, '\0'));
+                    nothing.setSourceSize(small);
+                    updates->uploadTexture(buffer->previous.get(),
+                                           QRhiTextureUploadDescription({0, 0, nothing}));
+                    buffer->previousCleared = true;
+                } else {
+                    updates->copyTexture(buffer->previous.get(), buffer->texture.get());
+                }
+            }
         }
         writeNumbers(updates, *image, full, forImage);
     }
@@ -526,6 +817,19 @@ void ShadertoyRenderer::render(QRhiCommandBuffer* cb) {
         draw(cb, *buffer, small);
         cb->endPass();
         updates = nullptr;
+    }
+
+    // Then every particle, a point each, added up into the points' picture.
+    if (drawable && particles) {
+        cb->beginPass(m_pointsTarget.get(), Qt::transparent, {1.0F, 0});
+        cb->setGraphicsPipeline(m_pointsPipeline.get());
+        cb->setViewport(QRhiViewport(0,
+                                     0,
+                                     static_cast<float>(pointsSize.width()),
+                                     static_cast<float>(pointsSize.height())));
+        cb->setShaderResources(m_pointsBindings.get());
+        cb->draw(static_cast<quint32>(m_particles) * static_cast<quint32>(m_particles));
+        cb->endPass();
     }
 
     cb->beginPass(target, Qt::transparent, {1.0F, 0}, updates);
@@ -704,6 +1008,61 @@ void ShadertoyItem::setSeeThrough(bool seeThrough) {
     }
     m_seeThrough = seeThrough;
     emit movedChanged();
+    update();
+}
+
+QUrl ShadertoyItem::artwork() const {
+    return m_artwork;
+}
+
+void ShadertoyItem::setArtwork(const QUrl& artwork) {
+    if (m_artwork == artwork) {
+        return;
+    }
+    m_artwork = artwork;
+
+    // Read here, once, rather than by the renderer every time it asks. A
+    // thousand pixels square is as much as a cover is ever fetched at, and
+    // more than a shader needs: it is made smaller still.
+    QImage image;
+    if (artwork.isLocalFile()) {
+        image.load(artwork.toLocalFile());
+    }
+    if (!image.isNull()) {
+        if (image.width() > 512 || image.height() > 512) {
+            image = image.scaled(512, 512, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+        }
+        // Turned over: Shadertoy has a picture's bottom row at v = 0.
+        image = image.convertToFormat(QImage::Format_RGBA8888).mirrored(false, true);
+    }
+    m_artworkImage = image;
+    ++m_artworkVersion;
+
+    emit artworkChanged();
+    update();
+}
+
+QImage ShadertoyItem::artworkImage() const {
+    return m_artworkImage;
+}
+
+int ShadertoyItem::artworkVersion() const {
+    return m_artworkVersion;
+}
+
+int ShadertoyItem::particles() const {
+    return m_particles;
+}
+
+void ShadertoyItem::setParticles(int particles) {
+    const int clamped = std::clamp(particles, 0, kMostParticles);
+    if (m_particles == clamped) {
+        return;
+    }
+    m_particles = clamped;
+    // Buffer A is another shape altogether, so it is made again.
+    ++m_codeVersion;
+    emit shaderChanged();
     update();
 }
 

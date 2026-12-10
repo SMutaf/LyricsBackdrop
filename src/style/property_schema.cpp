@@ -1000,6 +1000,11 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
         // work over it -- a blur, say -- sharp.
         text("bufferA", "Buffer A", kGroupShape, ""),
 
+        // Particles kept in Buffer A instead of a picture, this many across
+        // it and as many down, each drawn as a point of light; nought for
+        // none. See ShadertoyItem.
+        integer("particles", "Particles", kGroupAdvanced, 0, 0, 2048, 64),
+
         // How fast its clock runs against the song's.
         real("speed", "Speed", kGroupAnimation, 1.0, 0.0, 4.0, 0.05),
 

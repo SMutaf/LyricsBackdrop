@@ -181,6 +181,21 @@ if(TARGET Qt6::ShaderTools)
             shaders/bloom_add.frag
             shaders/shadertoy.vert
     )
+    # The particles' points read which point they are and fetch it from a
+    # texture, neither of which the oldest OpenGL ES has: those two are
+    # baked for the OpenGL that does instead. Where only that oldest one is
+    # to be had, the particles are said not to draw and nothing else is
+    # lost.
+    qt_add_shaders(lw_view "lw_view_points_shaders"
+        PREFIX "/lw/view"
+        BASE "shaders"
+        GLSL "300es,330"
+        HLSL 50
+        MSL 12
+        FILES
+            shaders/shadertoy_points.vert
+            shaders/shadertoy_points.frag
+    )
 
     # A Shadertoy shader is the user's own file, so it is compiled when the
     # scene asks for it rather than here, by the same compiler qsb uses.
