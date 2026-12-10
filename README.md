@@ -412,6 +412,29 @@ already cached is kept if the second look finds nothing better.
 
 `--verbose` logs everything, including each request made.
 
+### Lyrics and copyright
+
+Song lyrics are copyrighted works, owned by their writers and publishers.
+This application holds none of them and gives none away:
+
+- **None ship with it.** Not in the source, not in the themes, not in the
+  installer. The screenshots and previews show placeholder lines.
+- **They are fetched when you play a song.** The title and the artist of
+  what is playing go to the sources above, and their answer is shown.
+- **What is fetched stays on your computer.** It is kept in the lyrics cache
+  so that the same song is not asked for again, and nothing in the
+  application uploads, shares or exports it. Emptying the cache removes it.
+- **The sources are not this project's.** What they hold, and the right to
+  hold it, is theirs; this project has no licence from them or from any
+  publisher. NetEase Cloud Music is reached unofficially, as described
+  above, and can be turned off.
+
+It is meant for showing you the words of what you are listening to, on your
+own desktop. Anything beyond that -- showing them to an audience, putting
+them in a recording, or using the application in something sold -- needs a
+licence from the rights holders, typically through a licensed lyrics
+provider, and is not something this project grants.
+
 ### Listening to the music
 
 Effects that move with the music need to hear it, so the application can read
