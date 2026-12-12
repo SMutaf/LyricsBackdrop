@@ -279,7 +279,11 @@ changed; it now flows at a steady pace and the music changes a little how
 far it swirls. It reads the low end of the spectrum once a pixel, and it
 answers the drums this application hands to a shader: a kick draws it in
 and brings up its accent colour and veins, a snare and a hi-hat light the
-veins. The file lists every change in its header.
+veins. Since then it also reads what the music has been doing from a
+buffer of this application's own (`beat_state.glsl`, GPL): its flow runs
+faster on every kick, each kick sends a ring out from the middle, and its
+veins are as bright as the song is far into its own loud part. The file
+lists every change in its header.
 
 **Upstream:** created by xbiogg on Shadertoy, 2026-11-18 —
 <https://www.shadertoy.com/user/xbiogg> — from XBio, <https://xbio.gg>,
@@ -341,10 +345,13 @@ commercial, and share a changed version under the same licence.
 **Used in:** `src/view/shadertoy/galaxy.glsl`, which the Galaxy theme
 (`themes/galaxy.json`) draws through its `shadertoy` layer.
 
-**What was taken:** the whole shader, unchanged, with its own comments. It
-reads four bands of the music's spectrum through `iChannel0`, which is
-where this application puts it, and colours two drifting fractal layers
-with them. It is a version of CBS's Simplicity Galaxy, which was inspired
+**What was taken:** the whole shader, with its own comments, changed only
+in how it answers the music. It reads four bands of the music's spectrum
+and colours two drifting fractal layers with them. Changed: it also reads
+what the music has been doing from a buffer of this application's own
+(`beat_state.glsl`, GPL), so it is as bright as the song is far into its
+own loud part and flares on a kick, its drift surges on the beat, and its
+stars twinkle with the hi-hat. The file lists the changes in its header. It is a version of CBS's Simplicity Galaxy, which was inspired
 by JoshP's Simplicity (<https://www.shadertoy.com/view/lslGWr>); its
 comments also credit a formula from a Fractal Forums thread and star noise
 from a GLSL Sandbox piece.
@@ -356,6 +363,21 @@ from a GLSL Sandbox piece.
 International (CC BY-NC-SA 4.0) —
 <https://creativecommons.org/licenses/by-nc-sa/4.0/>. The same three
 conditions as the shaders above.
+
+---
+
+## The beat state shared by Deep Sea and Galaxy
+
+**Used in:** `src/view/shadertoy/beat_state.glsl`, written for this
+application under its own licence.
+
+**What was taken:** ideas, no code. That a level means loud or quiet only
+against the song's own recent range, kept as a slow average and a slowly
+decaying peak, as MilkDrop presets do with `bass_att`
+(for example "Krash - cardiac rhythm", shipped with projectM) and as
+FastLED's drop detector (https://fastled.io/docs/d9/d17/classfl_1_1audio_1_1detector_1_1_drop_detector.html)
+measures against moving baselines; and that an envelope which rises at
+once and falls over a beat reads as on the beat.
 
 ---
 

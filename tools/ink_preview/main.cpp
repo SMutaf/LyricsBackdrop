@@ -236,6 +236,11 @@ int main(int argc, char* argv[]) {
                        "plays the test track, and render the whole of it."),
         QStringLiteral("file"));
     parser.addOption(soundOption);
+    const QCommandLineOption listOption(
+        QStringLiteral("list-settings"),
+        QStringLiteral("Write out every setting the editor offers for this theme, a line each "
+                       "(layer, key, type, lowest, highest, value, choices), and stop."));
+    parser.addOption(listOption);
     parser.addOption(volumeOption);
     parser.process(app);
 
@@ -335,6 +340,28 @@ int main(int argc, char* argv[]) {
             out() << "  (asked for " << value << "; the schema would not go that far)";
         }
         out() << "\n";
+    }
+
+    if (parser.isSet(listOption)) {
+        for (const lw::style::StyleLayer& layer : document.layers()) {
+            const lw::style::LayerSchema* schema = lw::style::styleSchema().layer(layer.type);
+            if (schema == nullptr) {
+                continue;
+            }
+            const QVariantMap values = document.resolved(layer.id);
+            for (const lw::style::PropertySpec& spec : schema->properties) {
+                if (lw::style::styleSchema().groupLabel(spec.group).isEmpty() ||
+                    !spec.appliesTo(values)) {
+                    continue;
+                }
+                out() << layer.id << '\t' << layer.type << '\t' << spec.key << '\t'
+                      << static_cast<int>(spec.type) << '\t' << spec.minimum << '\t'
+                      << spec.maximum << '\t' << values.value(spec.key).toString() << '\t'
+                      << spec.options.join(QLatin1Char('|')) << '\t' << spec.group << "\n";
+            }
+        }
+        out().flush();
+        return 0;
     }
 
     if (parser.isSet(noWordsOption)) {

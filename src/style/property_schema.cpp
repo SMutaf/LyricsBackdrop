@@ -210,8 +210,6 @@ const QStringList& blendModes() {
     static const QStringList values = {
         QStringLiteral("normal"),
         QStringLiteral("add"),
-        QStringLiteral("screen"),
-        QStringLiteral("multiply"),
     };
     return values;
 }
@@ -313,6 +311,28 @@ const QStringList& easings() {
 }
 
 // How much the words that pop in move as they arrive.
+// The styles that draw words at all.
+[[nodiscard]] QStringList withWords() {
+    QStringList styles = lyricStyles();
+    styles.removeAll(QStringLiteral("none"));
+    return styles;
+}
+
+// The styles that show other lines beside the one being sung -- the rest
+// show it alone -- and so answer how the others look.
+[[nodiscard]] QStringList withOtherLines() {
+    return {QStringLiteral("list"), QStringLiteral("karaoke"), QStringLiteral("typewriter"),
+            QStringLiteral("composition")};
+}
+
+// The styles that animate a line arriving, over a duration and an easing.
+// Karaoke does not: its words light as they are sung.
+[[nodiscard]] QStringList animated() {
+    QStringList styles = withWords();
+    styles.removeAll(QStringLiteral("karaoke"));
+    return styles;
+}
+
 [[nodiscard]] QStringList bounces() {
     return {QStringLiteral("none"), QStringLiteral("subtle"), QStringLiteral("playful")};
 }
@@ -385,9 +405,12 @@ const QStringList& easings() {
         integer("fontWeight", "Weight", kGroupText, 500, 100, 900, 100),
         shownAs(choice("textAlignment", "Alignment", kGroupText, "center", alignments()),
                 "alignment"),
-        real("activeScale", "Active line size", kGroupText, 1.0, 0.5, 2.0),
-        real("inactiveScale", "Other lines size", kGroupText, 0.84, 0.2, 2.0),
-        integer("lineSpacingPx", "Line spacing", kGroupText, 14, 0, 200, 1, "px"),
+        onlyFor(real("activeScale", "Active line size", kGroupText, 1.0, 0.5, 2.0), "lyricStyle",
+                withWords()),
+        onlyFor(real("inactiveScale", "Other lines size", kGroupText, 0.84, 0.2, 2.0), "lyricStyle",
+                withOtherLines()),
+        onlyFor(integer("lineSpacingPx", "Line spacing", kGroupText, 14, 0, 200, 1, "px"),
+                "lyricStyle", withOtherLines()),
         integer("maxWrappedRows", "Rows per line", kGroupText, 3, 1, 6),
 
         // The song's name above the words, which is worth having when the
@@ -396,7 +419,8 @@ const QStringList& easings() {
 
         // Colours.
         color("activeColor", "Active line", kGroupColors, "#ffffff"),
-        color("inactiveColor", "Other lines", kGroupColors, "#e6e6e6"),
+        onlyFor(color("inactiveColor", "Other lines", kGroupColors, "#e6e6e6"), "lyricStyle",
+                withOtherLines()),
         color("statusColor", "Status text", kGroupColors, "#f0f0f0"),
         // Taking the colour from the album art is a choice about colour, so
         // it sits with the colours rather than off on its own.
@@ -408,16 +432,23 @@ const QStringList& easings() {
         integer("shadowOffsetPx", "Shadow offset", kGroupColors, 2, 0, 40, 1, "px"),
 
         // Animation.
-        choice("transition", "Transition", kGroupAnimation, "scale", transitions()),
-        integer("durationMs", "Duration", kGroupAnimation, 400, 0, 5000, 50, "ms"),
-        choice("easing", "Easing", kGroupAnimation, "OutCubic", easings()),
+        onlyFor(choice("transition", "Transition", kGroupAnimation, "scale", transitions()),
+                "lyricStyle", {QStringLiteral("list")}),
+        onlyFor(integer("durationMs", "Duration", kGroupAnimation, 400, 0, 5000, 50, "ms"),
+                "lyricStyle", animated()),
+        onlyFor(choice("easing", "Easing", kGroupAnimation, "OutCubic", easings()), "lyricStyle",
+                animated()),
         integer("fadeDurationMs", "Fade in and out", kGroupAnimation, 700, 0, 5000, 50, "ms"),
 
         // Layout: how tall the box is and how it ends.
-        integer("linesAbove", "Lines above", kGroupLayout, 3, 0, 12),
-        integer("linesBelow", "Lines below", kGroupLayout, 4, 0, 12),
-        integer("edgeFadePx", "Edge fade", kGroupLayout, 48, 0, 400, 4, "px"),
-        real("inactiveOpacity", "Other lines fade", kGroupLayout, 0.45, 0.0, 1.0),
+        onlyFor(integer("linesAbove", "Lines above", kGroupLayout, 3, 0, 12), "lyricStyle",
+                {QStringLiteral("list")}),
+        onlyFor(integer("linesBelow", "Lines below", kGroupLayout, 4, 0, 12), "lyricStyle",
+                {QStringLiteral("list")}),
+        onlyFor(integer("edgeFadePx", "Edge fade", kGroupLayout, 48, 0, 400, 4, "px"),
+                "lyricStyle", {QStringLiteral("list")}),
+        onlyFor(real("inactiveOpacity", "Other lines fade", kGroupLayout, 0.45, 0.0, 1.0),
+                "lyricStyle", withOtherLines()),
         real("pausedOpacity", "When paused", kGroupLayout, 0.55, 0.0, 1.0),
     };
     return layer;

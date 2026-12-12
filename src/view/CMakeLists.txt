@@ -118,6 +118,7 @@ qt_add_resources(lw_view "lw_view_shadertoy"
         shadertoy/ridge_sim.glsl
         shadertoy/ridge.glsl
         shadertoy/retro_tv.glsl
+        shadertoy/beat_state.glsl
 )
 
 # The presets are compiled in for the same reason: a card for each of them
