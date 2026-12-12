@@ -54,6 +54,10 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
 
     vec3 paper = vec3(0.012, 0.012, 0.016);
     vec3 col = paper;
+    // How much of the pixel is the range, for a range drawn see-through
+    // over the wallpaper: the paper under the lines hides the lines behind
+    // it, as it should, and there is nothing round the range at all.
+    float covered = 0.0;
 
     // The cover's colour, made bright, for the front line.
     vec3 cover = texture(iChannel3, vec2(0.5, 0.5)).rgb + texture(iChannel3, vec2(0.3, 0.7)).rgb;
@@ -87,6 +91,12 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
                 vec3 lineColour = k == 0 ? accent * (1.0 + 0.8 * kick) : vec3(0.92 + 0.08 * near);
                 lineColour *= 0.55 + 0.45 * near;
                 col = mix(paper, lineColour, line);
+                // Below the front line the paper thins away to nothing,
+                // so the range stands on the wallpaper.
+                covered = k == 0 ? 1.0 - smoothstep(0.0, 0.035, curve - 1.5 * pixel - p.y) : 1.0;
+                // And its ends, where every line is flat, fade out too.
+                covered *= smoothstep(0.0, 0.14, across) * smoothstep(0.0, 0.14, 1.0 - across);
+                covered = max(covered, line);
                 break;
             }
         }
@@ -94,5 +104,5 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
 
     vec2 v = fragCoord / res - 0.5;
     col *= 1.0 - 0.5 * dot(v, v);
-    fragColor = vec4(col, 1.0);
+    fragColor = vec4(col, covered);
 }

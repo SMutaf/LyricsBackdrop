@@ -56,6 +56,7 @@ private slots:
     void changingCategoryRebuildsTheControls();
 
     void showsAnEditAtOnce();
+    void bringsTheWordsBackWithACard();
     void keepsAnEditThatIsNotPartOfADrag();
     void refusesAValueTheSchemaWouldNotTake();
     void leavesTheControlsInPlaceWhileAValueChanges();
@@ -331,6 +332,31 @@ void TestStyleEditor::changingCategoryRebuildsTheControls() {
     QCOMPARE(spy.count(), 1);
     QVERIFY(keysOnOffer(*editor.properties()).contains(QStringLiteral("activeColor")));
     QVERIFY(!keysOnOffer(*editor.properties()).contains(QStringLiteral("fontSizePx")));
+}
+
+void TestStyleEditor::bringsTheWordsBackWithACard() {
+    StyleEditor editor;
+    const QString lyrics = QStringLiteral("lyrics");
+    const auto value = [&editor, &lyrics](const char* key) {
+        return editor.document().resolved(lyrics).value(QString::fromLatin1(key)).toString();
+    };
+
+    // No words, then a card: the card would be empty, so the words come
+    // back in the plain list.
+    editor.setValue(lyrics, QStringLiteral("lyricStyle"), QStringLiteral("none"));
+    editor.setValue(lyrics, QStringLiteral("cardStyle"), QStringLiteral("polaroid"));
+    QCOMPARE(value("cardStyle"), QStringLiteral("polaroid"));
+    QCOMPARE(value("lyricStyle"), QStringLiteral("list"));
+
+    // As one step: one undo takes both back.
+    editor.undo();
+    QCOMPARE(value("cardStyle"), QStringLiteral("none"));
+    QCOMPARE(value("lyricStyle"), QStringLiteral("none"));
+
+    // A style of words already chosen is left as it is.
+    editor.setValue(lyrics, QStringLiteral("lyricStyle"), QStringLiteral("karaoke"));
+    editor.setValue(lyrics, QStringLiteral("cardStyle"), QStringLiteral("glass"));
+    QCOMPARE(value("lyricStyle"), QStringLiteral("karaoke"));
 }
 
 void TestStyleEditor::showsAnEditAtOnce() {

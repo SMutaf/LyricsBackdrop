@@ -99,6 +99,11 @@ private:
                 emit m_owner.wallpaperChanged();
                 return true;
             }
+            // The Settings app changes the wallpaper without saying so in
+            // as many words, and says only that something about the
+            // desktop changed. Looking costs little: the file is only read
+            // again if it was written.
+            emit m_owner.wallpaperChanged();
             return false;
 
         case WM_DISPLAYCHANGE:

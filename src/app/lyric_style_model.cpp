@@ -143,6 +143,12 @@ void LyricStyleModel::refreshLooks() {
         }
         if (m_key != QStringLiteral("cardStyle")) {
             shown.setValue(lyrics, QStringLiteral("cardStyle"), QStringLiteral("none"));
+        } else if (m_ids.at(row) != QStringLiteral("none") &&
+                   shown.resolved(lyrics).value(QStringLiteral("lyricStyle")).toString() ==
+                       QStringLiteral("none")) {
+            // A card shown with words in it, as choosing it would: a look
+            // with no words has nothing to put in a card.
+            shown.setValue(lyrics, QStringLiteral("lyricStyle"), QStringLiteral("list"));
         }
 
         m_looks.at(row)->setDocument(shown);

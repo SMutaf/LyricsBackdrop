@@ -166,6 +166,17 @@ void StyleEditor::setValue(const QString& layerId, const QString& key, const QVa
         return;
     }
 
+    // A card is a frame for the words. Chosen while there are no words to
+    // put in it, it would be nothing at all, so the words come back with
+    // it, in the plain list, as one step that one undo takes back.
+    const QString lyrics = QString::fromUtf8(style::kLyricsLayerId);
+    if (layerId == lyrics && key == QStringLiteral("cardStyle") &&
+        value.toString() != QStringLiteral("none") &&
+        m_document.resolved(lyrics).value(QStringLiteral("lyricStyle")).toString() ==
+            QStringLiteral("none")) {
+        m_document.setValue(lyrics, QStringLiteral("lyricStyle"), QStringLiteral("list"));
+    }
+
     apply();
 
     if (m_gestureDepth == 0) {

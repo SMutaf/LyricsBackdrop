@@ -25,7 +25,8 @@
             "name": "Ridges",
             "properties": {
                 "shader": "builtin:ridge",
-                "features": "speed",
+                "features": "speed,seeThrough",
+                "seeThrough": false,
                 "bufferA": "builtin:ridge_sim",
                 "speed": 1.0,
                 "renderScale": 1.0,

@@ -4,6 +4,8 @@
 #include "platform/windows/desktop_hierarchy.h"
 
 #include <QColor>
+#include <QDateTime>
+#include <QFileSystemWatcher>
 #include <QObject>
 #include <QPointer>
 #include <QRect>
@@ -36,6 +38,16 @@ public:
     // there is anything to attach to.
     static constexpr int kReattachDelayMs = 1200;
 
+    // How long the wallpaper's file has to have been left alone before it
+    // is read: Windows writes a new picture over the old one in place.
+    static constexpr int kWallpaperSettleMs = 700;
+    // How often to try again to read a picture that was still being
+    // written, and how many times before giving up until the next change.
+    static constexpr int kWallpaperRetries = 12;
+    // And how often to look whether it changed with nothing said, which a
+    // slideshow and the Settings app both do.
+    static constexpr int kWallpaperCheckMs = 15000;
+
     explicit WindowsWallpaperHost(QObject* parent = nullptr);
     ~WindowsWallpaperHost() override;
 
@@ -58,6 +70,8 @@ public:
 
 private:
     void readWallpaper();
+    void watchWallpaper(const QString& path);
+    [[nodiscard]] QString snapshotOf(const QString& path, const QDateTime& stamp, qint64 size) const;
     void applyGeometry();
     void onExplorerRestarted();
     void reattach();
@@ -70,6 +84,17 @@ private:
     std::unique_ptr<FullscreenWatcher> m_fullscreenWatcher;
 
     QTimer m_reattachTimer;
+
+    // The wallpaper's file, watched, and the picture shown, which is a copy
+    // of it taken once it was whole, so that a picture half written over
+    // is never what is drawn.
+    QFileSystemWatcher m_wallpaperWatcher;
+    QTimer m_wallpaperSettle;
+    QTimer m_wallpaperCheck;
+    QString m_wallpaperSource;
+    QDateTime m_wallpaperStamp;
+    qint64 m_wallpaperSize = -1;
+    int m_wallpaperRetries = 0;
 
     DesktopLayout m_layout = DesktopLayout::Unknown;
     QUrl m_wallpaperUrl;

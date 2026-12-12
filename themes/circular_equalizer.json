@@ -26,6 +26,7 @@
             "properties": {
                 "shader": "builtin:equalizer",
                 "features": "colour,glow,cover,seeThrough,place",
+                "seeThrough": true,
                 "fillScreen": false,
                 "x": 0.5,
                 "y": 0.5,
