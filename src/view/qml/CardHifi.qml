@@ -1,18 +1,25 @@
 import QtQuick
 import QtQuick.Shapes
+import QtQuick.Effects
 
 import "card_specs.js" as Specs
 
 // The front of a 1970s stereo receiver: brushed aluminium between walnut
 // cheeks.
 //
-// Most of its top is the tuning dial, a long window of dark glass lit from
-// behind, and the words glow in it as the station would. Along its foot runs
-// the frequency scale, and the red pointer travels along it as the song
-// goes. At the dial's right end two VU meters, backlit warm, swing to the
-// music with a meter's own slow, damped swing. Below: the song's name set
-// like the model's name, the singer, a power lamp, four small knobs and the
-// big tuning knob, which has turned as far as the pointer has travelled.
+// Everything on it is lit by one lamp, high and to the left, so the metal,
+// the wood, the glass and the knobs all agree about where the light comes
+// from: the top edges catch it, the feet fall into shade, and whatever
+// stands proud of the faceplate throws its shadow down and to the right.
+//
+// Most of its top is the tuning dial, a window of dark glass set into the
+// plate and lit warm from behind, and the words glow in it as a station
+// would. Along its foot runs the frequency scale, and the red pointer
+// travels along it as the song goes. At the dial's right end two VU meters
+// swing to the music with a meter's own slow, damped swing. Below: the
+// song's name engraved like the model's name, the singer, a power lamp,
+// four small knobs and the big tuning knob, which has turned as far as the
+// pointer has travelled.
 Item {
     id: look
 
@@ -20,475 +27,825 @@ Item {
     readonly property var p: look.card !== null ? look.card.parts : Specs.parts("hifi", look.width, look.height)
     readonly property real w: look.width
     readonly property real h: look.height
+    // One unit: the receiver is drawn on a plate 384 units high.
+    readonly property real u: look.h / 384
     readonly property bool playing: look.card !== null && look.card.spinning
     readonly property var rhythm: look.card !== null ? look.card.rhythm : null
     readonly property bool hearing: look.rhythm !== null && look.rhythm.active && look.playing
     readonly property real progress: look.card !== null ? Math.max(0, Math.min(1, look.card.progress)) : 0
     readonly property rect words: Specs.wordsArea("hifi", look.w, look.h)
 
-    // --- the faceplate -----------------------------------------------------
-
-    Rectangle {
-        anchors.fill: parent
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: "#e2e2de" }
-            GradientStop { position: 0.55; color: "#c9c9c5" }
-            GradientStop { position: 1.0; color: "#adada9" }
-        }
+    // The same scratches and grain every time it is drawn.
+    function seeded(seed) {
+        let s = seed;
+        return function () {
+            s = (s * 16807) % 2147483647;
+            return (s - 1) / 2147483646;
+        };
     }
 
-    // The brushing: fine horizontal lines, light and dark by turns.
-    Column {
-        anchors.fill: parent
+    // --- the walnut cheeks -------------------------------------------------
 
-        Repeater {
-            model: Math.ceil(look.h / 2)
+    component Cheek: Item {
+        id: cheek
 
-            Rectangle {
-                required property int index
+        property bool far: false
 
-                width: look.w
-                height: 2
-                color: index % 3 === 0 ? Qt.rgba(1, 1, 1, 0.07)
-                                       : (index % 3 === 1 ? Qt.rgba(0, 0, 0, 0.035) : "transparent")
-            }
-        }
-    }
-
-    // The walnut cheeks.
-    Repeater {
-        model: 2
+        width: look.p.cheek
+        height: look.h
 
         Rectangle {
-            required property int index
+            anchors.fill: parent
+            radius: 6 * look.u
+            color: "#4a2c19"
+        }
 
-            x: index === 0 ? 0 : look.w - look.p.cheek
-            width: look.p.cheek
-            height: look.h
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: index === 0 ? "#3a2112" : "#5c3820" }
-                GradientStop { position: 1.0; color: index === 0 ? "#5c3820" : "#3a2112" }
-            }
-
-            Repeater {
-                model: 7
-
-                Rectangle {
-                    required property int index
-
-                    x: look.p.cheek * (0.12 + index * 0.12)
-                    width: Math.max(1, look.p.cheek * 0.03)
-                    height: look.h
-                    color: Qt.rgba(0.1, 0.05, 0.02, 0.25)
+        // The grain, wandering down the board.
+        Canvas {
+            anchors.fill: parent
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
+            onPaint: {
+                const c = getContext("2d");
+                c.reset();
+                const rnd = look.seeded(cheek.far ? 911 : 577);
+                for (let i = 0; i < 70; ++i) {
+                    const x0 = rnd() * width;
+                    c.strokeStyle = rnd() < 0.5 ? "rgba(20,8,2,0.35)" : "rgba(150,95,55,0.25)";
+                    c.lineWidth = (0.6 + rnd() * 1.4) * look.u;
+                    c.beginPath();
+                    c.moveTo(x0, 0);
+                    for (let y = 0; y <= height; y += 12 * look.u) {
+                        c.lineTo(x0 + Math.sin(y / ((30 + i % 7 * 6) * look.u) + i) * (1.5 + i % 3) * look.u, y);
+                    }
+                    c.stroke();
                 }
             }
+        }
+
+        // Rounded: lit on the side towards the lamp, dark round the back.
+        Rectangle {
+            anchors.fill: parent
+            radius: 6 * look.u
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: cheek.far ? Qt.rgba(0, 0, 0, 0.45) : Qt.rgba(1, 0.85, 0.7, 0.22) }
+                GradientStop { position: 0.35; color: Qt.rgba(1, 0.9, 0.8, 0.08) }
+                GradientStop { position: 1.0; color: cheek.far ? Qt.rgba(1, 0.85, 0.7, 0.1) : Qt.rgba(0, 0, 0, 0.5) }
+            }
+        }
+
+        // Oiled: a soft gloss near the top.
+        Rectangle {
+            anchors.fill: parent
+            radius: 6 * look.u
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.18) }
+                GradientStop { position: 0.25; color: "transparent" }
+                GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.25) }
+            }
+        }
+    }
+
+    Cheek { x: 0 }
+    Cheek { x: look.w - look.p.cheek; far: true }
+
+    // --- the faceplate -----------------------------------------------------
+
+    Item {
+        id: plate
+
+        x: look.p.cheek
+        width: look.w - look.p.cheek * 2
+        height: look.h
+
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "#dfe1e4" }
+                GradientStop { position: 0.55; color: "#c4c7cc" }
+                GradientStop { position: 1.0; color: "#a9adb3" }
+            }
+        }
+
+        // The brushing: a great many fine scratches, all one way.
+        Canvas {
+            anchors.fill: parent
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
+            onPaint: {
+                const c = getContext("2d");
+                c.reset();
+                const rnd = look.seeded(4242);
+                c.lineWidth = 0.5;
+                const n = Math.round(2600 * width * height / (892 * 384));
+                for (let i = 0; i < n; ++i) {
+                    const y = Math.floor(rnd() * height) + 0.5;
+                    const x = rnd() * width;
+                    const len = (40 + rnd() * 260) * look.u;
+                    c.strokeStyle = rnd() < 0.5 ? "rgba(255,255,255," + (0.05 + rnd() * 0.12) + ")"
+                                                : "rgba(0,0,0," + (0.03 + rnd() * 0.07) + ")";
+                    c.beginPath();
+                    c.moveTo(x, y);
+                    c.lineTo(x + len, y);
+                    c.stroke();
+                }
+            }
+        }
+
+        // Brushed metal throws its light in a band across the grain.
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: "transparent" }
+                GradientStop { position: 0.22; color: Qt.rgba(1, 1, 1, 0.32) }
+                GradientStop { position: 0.36; color: "transparent" }
+                GradientStop { position: 0.72; color: Qt.rgba(1, 1, 1, 0.1) }
+                GradientStop { position: 0.8; color: "transparent" }
+            }
+        }
+
+        // The top edge catches the light; the foot falls into shade.
+        Rectangle { width: parent.width; height: Math.max(1, 2 * look.u); color: Qt.rgba(1, 1, 1, 0.85) }
+        Rectangle {
+            y: parent.height - height
+            width: parent.width
+            height: Math.max(1, 3 * look.u)
+            color: Qt.rgba(0, 0, 0, 0.35)
         }
     }
 
     // --- the dial ----------------------------------------------------------
 
+    // The chrome bezel round it, bright where it faces up and down.
     Rectangle {
-        x: look.p.dialX - look.h * 0.012
-        y: look.p.dialY - look.h * 0.012
-        width: look.p.dialW + look.h * 0.024
-        height: look.p.dialH + look.h * 0.024
-        radius: look.h * 0.02
+        x: look.p.dialX - 5 * look.u
+        y: look.p.dialY - 5 * look.u
+        width: look.p.dialW + 10 * look.u
+        height: look.p.dialH + 10 * look.u
+        radius: 7 * look.u
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#7c7c78" }
-            GradientStop { position: 1.0; color: "#f0f0ec" }
+            GradientStop { position: 0.0; color: "#7c8188" }
+            GradientStop { position: 0.06; color: "#f4f6f8" }
+            GradientStop { position: 0.5; color: "#a6abb2" }
+            GradientStop { position: 0.94; color: "#e6e9ec" }
+            GradientStop { position: 1.0; color: "#6a6f76" }
         }
     }
 
-    Rectangle {
+    Item {
+        id: dial
+
         x: look.p.dialX
         y: look.p.dialY
         width: look.p.dialW
         height: look.p.dialH
-        radius: look.h * 0.012
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: "#08110f" }
-            GradientStop { position: 0.6; color: "#0d2026" }
-            GradientStop { position: 1.0; color: "#0a1519" }
-        }
-    }
-
-    // The lamp behind the glass, strongest in the middle of the scale.
-    Rectangle {
-        x: look.p.dialX
-        y: look.p.dialY
-        width: look.words.x + look.words.width - look.p.dialX + look.h * 0.04
-        height: look.p.dialH
-        opacity: look.playing ? 1.0 : 0.6
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0.0; color: "transparent" }
-            GradientStop { position: 0.5; color: Qt.rgba(0.25, 0.6, 0.75, 0.16) }
-            GradientStop { position: 1.0; color: "transparent" }
-        }
-    }
-
-    // The frequency scale along its foot.
-    Item {
-        id: scale
-
-        x: look.words.x
-        width: look.words.width
-        y: look.p.dialY + look.p.dialH - look.h * 0.11
-        height: look.h * 0.08
-
-        Rectangle {
-            width: parent.width
-            height: 1
-            color: Qt.rgba(0.6, 0.85, 1, 0.45)
-        }
-
-        Repeater {
-            model: 41
-
-            Rectangle {
-                required property int index
-
-                x: scale.width * index / 40
-                width: 1
-                height: index % 4 === 0 ? look.h * 0.025 : look.h * 0.012
-                color: Qt.rgba(0.6, 0.85, 1, 0.45)
-            }
-        }
-
-        Repeater {
-            model: ["88", "92", "96", "100", "104", "108"]
-
-            Text {
-                required property string modelData
-                required property int index
-
-                x: scale.width * index / 5 - width / 2
-                y: look.h * 0.03
-                text: modelData
-                color: Qt.rgba(0.6, 0.85, 1, 0.6)
-                font.family: "Bahnschrift"
-                font.pixelSize: Math.round(look.h * 0.032)
-            }
-        }
-
-        // The pointer.
-        Rectangle {
-            x: scale.width * look.progress - width / 2
-            y: -look.h * 0.04
-            width: Math.max(2, Math.round(look.h * 0.008))
-            height: look.h * 0.1
-            color: "#ff4a36"
-
-            Behavior on x {
-                NumberAnimation { duration: 900; easing.type: Easing.InOutQuad }
-            }
-
-            Rectangle {
-                anchors.centerIn: parent
-                width: parent.width * 5
-                height: parent.height
-                color: Qt.rgba(1, 0.3, 0.2, 0.15)
-            }
-        }
-    }
-
-    Text {
-        x: look.words.x
-        y: look.p.dialY + look.h * 0.02
-        text: "STEREO"
-        color: look.playing ? "#ffb64a" : Qt.rgba(1, 0.75, 0.3, 0.18)
-        font.family: "Bahnschrift"
-        font.pixelSize: Math.round(look.h * 0.028)
-        font.letterSpacing: look.h * 0.006
-    }
-
-    // --- the meters ----------------------------------------------------------
-
-    component Meter: Item {
-        id: meter
-
-        // From nothing to full, before the needle's swing.
-        property real level: 0
-
-        // The needle's angle: rest at the left pin, full at the right.
-        readonly property real angle: -52 + 100 * Math.max(0, Math.min(1.04, meter.level))
-
-        readonly property real pivotX: width / 2
-        readonly property real pivotY: height * 1.02
-        readonly property real reach: height * 0.78
-
-        clip: true
 
         Rectangle {
             anchors.fill: parent
-            radius: look.h * 0.008
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: look.playing ? "#f9e7ad" : "#d9cfb3" }
-                GradientStop { position: 1.0; color: look.playing ? "#e5c062" : "#b8ad8f" }
-            }
+            radius: 4 * look.u
+            color: "#07121c"
         }
 
-        // The scale: a black arc, red past nought.
+        // The lamp behind the glass, falling off towards the corners.
         Shape {
             anchors.fill: parent
-            preferredRendererType: Shape.CurveRenderer
+            opacity: look.playing ? 1.0 : 0.45
 
-            ShapePath {
-                strokeColor: "#2a1f10"
-                strokeWidth: Math.max(1, look.h * 0.005)
-                fillColor: "transparent"
-
-                PathAngleArc {
-                    centerX: meter.pivotX
-                    centerY: meter.pivotY
-                    radiusX: meter.reach * 0.92
-                    radiusY: meter.reach * 0.92
-                    startAngle: -90 - 50
-                    sweepAngle: 68
-                }
+            Behavior on opacity {
+                NumberAnimation { duration: 600 }
             }
 
             ShapePath {
-                strokeColor: "#c4281c"
-                strokeWidth: Math.max(2, look.h * 0.012)
-                fillColor: "transparent"
-
-                PathAngleArc {
-                    centerX: meter.pivotX
-                    centerY: meter.pivotY
-                    radiusX: meter.reach * 0.92
-                    radiusY: meter.reach * 0.92
-                    startAngle: -90 + 18
-                    sweepAngle: 32
-                }
-            }
-        }
-
-        Repeater {
-            // Where a VU meter's marks fall, from -20 to +3.
-            model: [
-                { a: -50, t: "20" }, { a: -30, t: "10" }, { a: -20, t: "7" }, { a: -12, t: "5" },
-                { a: -2, t: "3" }, { a: 8, t: "" }, { a: 18, t: "0" }, { a: 34, t: "" }, { a: 50, t: "3" }
-            ]
-
-            Item {
-                required property var modelData
-
-                x: meter.pivotX
-                y: meter.pivotY
-                rotation: modelData.a
-
-                Rectangle {
-                    x: -width / 2
-                    y: -meter.reach * 0.98
-                    width: Math.max(1, look.h * 0.004)
-                    height: meter.reach * 0.09
-                    color: modelData.a > 15 ? "#c4281c" : "#2a1f10"
+                strokeWidth: -1
+                fillGradient: RadialGradient {
+                    centerX: dial.width * 0.38
+                    centerY: dial.height * 0.55
+                    centerRadius: dial.width * 0.42
+                    focalX: centerX
+                    focalY: centerY
+                    GradientStop { position: 0.0; color: "#3a6f86" }
+                    GradientStop { position: 0.55; color: "#123245" }
+                    GradientStop { position: 1.0; color: "#07121c" }
                 }
 
-                Text {
-                    x: -width / 2
-                    y: -meter.reach * 1.12
-                    text: modelData.t
-                    color: modelData.a > 15 ? "#c4281c" : "#2a1f10"
-                    font.family: "Bahnschrift"
-                    font.pixelSize: Math.round(look.h * 0.026)
-                }
+                PathRectangle { width: dial.width; height: dial.height; radius: 4 * look.u }
             }
         }
 
         Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: meter.height * 0.5
-            text: "VU"
-            color: "#2a1f10"
+            x: look.words.x - dial.x
+            y: 14 * look.u
+            text: "STEREO"
+            color: look.playing ? "#ffb347" : Qt.rgba(1, 0.75, 0.3, 0.2)
             font.family: "Bahnschrift"
-            font.weight: Font.DemiBold
-            font.pixelSize: Math.round(look.h * 0.04)
+            font.pixelSize: Math.round(12 * look.u)
+            font.letterSpacing: 2 * look.u
         }
 
-        // The needle, with a meter's ballistics: it takes a moment to get
-        // where the sound is, and the same to fall back.
+        // The frequency scale, glowing a little.
         Item {
-            x: meter.pivotX
-            y: meter.pivotY
-            rotation: meter.angle
+            id: tuner
 
-            Behavior on rotation {
-                NumberAnimation { duration: 300; easing.type: Easing.OutQuad }
+            x: look.words.x - dial.x
+            y: dial.height - 54 * look.u
+            width: look.words.width
+            height: 40 * look.u
+            visible: false
+
+            Repeater {
+                model: 41
+
+                Rectangle {
+                    required property int index
+
+                    x: index * tuner.width / 40
+                    y: index % 5 === 0 ? 0 : 6 * look.u
+                    width: Math.max(1, 1.5 * look.u)
+                    height: (index % 5 === 0 ? 14 : 8) * look.u
+                    color: "#bfefff"
+                }
+            }
+
+            Repeater {
+                model: [88, 92, 96, 100, 104, 108]
+
+                Text {
+                    required property int index
+                    required property int modelData
+
+                    x: index * 8 * tuner.width / 40 - width / 2
+                    y: 18 * look.u
+                    text: modelData
+                    color: "#bfefff"
+                    font.family: "Bahnschrift"
+                    font.pixelSize: Math.round(13 * look.u)
+                }
+            }
+        }
+
+        MultiEffect {
+            anchors.fill: tuner
+            source: tuner
+            opacity: look.playing ? 1.0 : 0.55
+            shadowEnabled: true
+            shadowColor: "#59d6ff"
+            shadowBlur: 0.5
+            shadowOpacity: 0.9
+            shadowHorizontalOffset: 0
+            shadowVerticalOffset: 0
+            autoPaddingEnabled: true
+        }
+
+        // The pointer, red and lit, travelling as the song goes.
+        Item {
+            id: needle
+
+            visible: false
+            width: 3 * look.u
+            height: 58 * look.u
+
+            Rectangle {
+                anchors.fill: parent
+                radius: width / 2
+                color: "#ff3b2a"
+            }
+        }
+
+        MultiEffect {
+            x: tuner.x + tuner.width * look.progress - needle.width / 2
+            y: tuner.y - 14 * look.u
+            width: needle.width
+            height: needle.height
+            source: needle
+            shadowEnabled: true
+            shadowColor: "#ff2a10"
+            shadowBlur: 0.6
+            shadowOpacity: 1
+            shadowHorizontalOffset: 0
+            shadowVerticalOffset: 0
+            autoPaddingEnabled: true
+
+            Behavior on x {
+                NumberAnimation { duration: 900; easing.type: Easing.InOutQuad }
+            }
+        }
+
+        // --- the meters ----------------------------------------------------
+
+        component Meter: Item {
+            id: meter
+
+            // From nothing to full, before the needle's swing.
+            property real level: 0
+            readonly property real angle: -45 + 90 * Math.max(0, Math.min(1.04, meter.level))
+
+            width: 112 * look.u
+            height: 120 * look.u
+
+            // Set into the glass: a dark rim round it.
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: -3 * look.u
+                radius: 4 * look.u
+                color: "#02070b"
             }
 
             Rectangle {
-                x: -width / 2
-                y: -meter.reach
-                width: Math.max(1.5, look.h * 0.006)
-                height: meter.reach
-                antialiasing: true
-                color: "#161210"
+                anchors.fill: parent
+                radius: 2 * look.u
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: look.playing ? "#fff3d2" : "#d9cfb3" }
+                    GradientStop { position: 1.0; color: look.playing ? "#e2c88c" : "#b8ad8f" }
+                }
+            }
+
+            // Lit from behind, warmest in the middle.
+            Shape {
+                anchors.fill: parent
+
+                ShapePath {
+                    strokeWidth: -1
+                    fillGradient: RadialGradient {
+                        centerX: 56 * look.u
+                        centerY: 70 * look.u
+                        centerRadius: 80 * look.u
+                        focalX: centerX
+                        focalY: centerY
+                        GradientStop { position: 0.0; color: Qt.rgba(1, 0.85, 0.45, 0.0) }
+                        GradientStop { position: 1.0; color: Qt.rgba(0.35, 0.2, 0.02, 0.45) }
+                    }
+
+                    PathRectangle { width: meter.width; height: meter.height; radius: 2 * look.u }
+                }
+            }
+
+            // The scale: a black arc, red past nought.
+            Shape {
+                anchors.fill: parent
+                preferredRendererType: Shape.CurveRenderer
+
+                ShapePath {
+                    strokeColor: "#2a1f12"
+                    strokeWidth: Math.max(1, 1.5 * look.u)
+                    fillColor: "transparent"
+
+                    PathAngleArc {
+                        centerX: 56 * look.u
+                        centerY: 112 * look.u
+                        radiusX: 78 * look.u
+                        radiusY: 78 * look.u
+                        startAngle: -140
+                        sweepAngle: 70
+                    }
+                }
+
+                ShapePath {
+                    strokeColor: "#c8281c"
+                    strokeWidth: Math.max(2, 4 * look.u)
+                    fillColor: "transparent"
+
+                    PathAngleArc {
+                        centerX: 56 * look.u
+                        centerY: 112 * look.u
+                        radiusX: 76 * look.u
+                        radiusY: 76 * look.u
+                        startAngle: -70
+                        sweepAngle: 30
+                    }
+                }
+            }
+
+            Repeater {
+                model: 11
+
+                Rectangle {
+                    required property int index
+
+                    x: 56 * look.u - width / 2
+                    y: (112 - 82) * look.u
+                    width: Math.max(1, 1.5 * look.u)
+                    height: (index % 2 === 0 ? 9 : 5) * look.u
+                    antialiasing: true
+                    color: index > 7 ? "#c8281c" : "#2a1f12"
+                    transform: Rotation {
+                        origin.x: width / 2
+                        origin.y: 82 * look.u
+                        angle: -50 + index * 10
+                    }
+                }
+            }
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 60 * look.u
+                text: "VU"
+                color: "#2a1f12"
+                font.family: "Georgia"
+                font.bold: true
+                font.pixelSize: Math.round(14 * look.u)
+            }
+
+            // The needle, and its shadow on the dial behind it, with a
+            // meter's ballistics: it takes a moment to get where the sound
+            // is, and the same to fall back.
+            Repeater {
+                model: 2
+
+                Rectangle {
+                    required property int index
+
+                    x: (56 + (index === 0 ? 3 : 0)) * look.u - width / 2
+                    y: (112 - 86 + (index === 0 ? 4 : 0)) * look.u
+                    width: Math.max(1, 1.6 * look.u)
+                    height: 86 * look.u
+                    antialiasing: true
+                    color: index === 0 ? Qt.rgba(0, 0, 0, 0.25) : "#16110a"
+                    transform: Rotation {
+                        id: swing
+
+                        origin.x: width / 2
+                        origin.y: 86 * look.u
+                        angle: meter.angle
+
+                        Behavior on angle {
+                            NumberAnimation { duration: 300; easing.type: Easing.OutQuad }
+                        }
+                    }
+                }
+            }
+
+            // The cover over the needle's pivot.
+            Rectangle {
+                x: 40 * look.u
+                y: 106 * look.u
+                width: 32 * look.u
+                height: 14 * look.u
+                radius: 3 * look.u
+                color: "#1b1712"
+            }
+
+            // The glass over it.
+            Shape {
+                anchors.fill: parent
+
+                ShapePath {
+                    strokeWidth: -1
+                    fillGradient: LinearGradient {
+                        x1: 0
+                        y1: 0
+                        x2: meter.width
+                        y2: meter.height
+                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.35) }
+                        GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.06) }
+                        GradientStop { position: 0.46; color: "transparent" }
+                    }
+
+                    startX: 0
+                    startY: 0
+                    PathLine { x: meter.width; y: 0 }
+                    PathLine { x: 0; y: meter.height * 0.75 }
+                    PathLine { x: 0; y: 0 }
+                }
             }
         }
-
-        // The glass over it.
-        Rectangle {
-            anchors.fill: parent
-            radius: look.h * 0.008
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.22) }
-                GradientStop { position: 0.35; color: "transparent" }
-                GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.18) }
-            }
-        }
-    }
-
-    Row {
-        x: look.p.dialX + look.p.dialW - width - look.h * 0.04
-        y: look.p.dialY + (look.p.dialH - height) / 2
-        spacing: look.h * 0.04
 
         Meter {
-            width: look.h * 0.29
-            height: look.h * 0.3
+            x: dial.width - 250 * look.u
+            y: (dial.height - height) / 2
             level: look.hearing ? 0.85 * look.rhythm.bass + 0.35 * look.rhythm.mid : 0
         }
 
         Meter {
-            width: look.h * 0.29
-            height: look.h * 0.3
+            x: dial.width - 128 * look.u
+            y: (dial.height - height) / 2
             level: look.hearing ? 0.6 * look.rhythm.mid + 0.55 * look.rhythm.treble + 0.2 * look.rhythm.bass : 0
+        }
+
+        // Set into the plate, so its top edge is in shade.
+        Rectangle {
+            anchors.fill: parent
+            radius: 4 * look.u
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.7) }
+                GradientStop { position: 0.09; color: "transparent" }
+                GradientStop { position: 0.95; color: "transparent" }
+                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.08) }
+            }
+        }
+
+        // The glass itself: one broad, soft reflection.
+        Shape {
+            anchors.fill: parent
+
+            ShapePath {
+                strokeWidth: -1
+                fillGradient: LinearGradient {
+                    x1: 0
+                    y1: 0
+                    x2: 0
+                    y2: dial.height * 0.5
+                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.13) }
+                    GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }
+                }
+
+                startX: 0
+                startY: 0
+                PathLine { x: dial.width * 0.55; y: 0 }
+                PathLine { x: dial.width * 0.35; y: dial.height }
+                PathLine { x: 0; y: dial.height }
+                PathLine { x: 0; y: 0 }
+            }
         }
     }
 
     // --- the lower half ------------------------------------------------------
 
-    readonly property real lowerY: look.p.dialY + look.p.dialH + look.h * 0.1
+    // Engraved: dark letters with a lit lip below them, cut into the metal.
+    component Engraved: Item {
+        id: engraved
 
-    Column {
-        x: look.p.dialX
-        y: look.lowerY
-        width: look.w * 0.36
-        spacing: look.h * 0.02
+        property string text: ""
+        property real size: 14
+        property real spacing: 3
+        property bool bold: false
+
+        height: face.implicitHeight
 
         Text {
+            y: Math.max(1, look.u)
             width: parent.width
-            text: look.card !== null ? look.card.title.toUpperCase() : ""
+            text: engraved.text
             elide: Text.ElideRight
-            color: "#262624"
-            font.family: "Bahnschrift"
-            font.weight: Font.DemiBold
-            font.pixelSize: Math.round(look.h * 0.07)
-            font.letterSpacing: look.h * 0.012
+            color: Qt.rgba(1, 1, 1, 0.75)
+            font: face.font
         }
 
         Text {
+            id: face
+
             width: parent.width
-            text: (look.card !== null && look.card.artist !== "" ? look.card.artist.toUpperCase() + "   ·   " : "")
-                  + "STEREO RECEIVER"
+            text: engraved.text
             elide: Text.ElideRight
-            color: "#55554f"
+            color: "#2c2f34"
             font.family: "Bahnschrift"
-            font.pixelSize: Math.round(look.h * 0.032)
-            font.letterSpacing: look.h * 0.008
+            font.pixelSize: Math.round(engraved.size * look.u)
+            font.letterSpacing: engraved.spacing * look.u
+            font.weight: engraved.bold ? Font.DemiBold : Font.Normal
+        }
+    }
+
+    readonly property real lowerX: look.p.dialX
+
+    Engraved {
+        x: look.lowerX
+        y: 228 * look.u
+        width: 340 * look.u
+        text: look.card !== null ? look.card.title.toUpperCase() : ""
+        size: 24
+        spacing: 5
+        bold: true
+    }
+
+    Engraved {
+        x: look.lowerX
+        y: 262 * look.u
+        width: 340 * look.u
+        text: (look.card !== null && look.card.artist !== "" ? look.card.artist.toUpperCase() + "  ·  " : "")
+              + "STEREO RECEIVER"
+        size: 11
+        spacing: 3
+    }
+
+    // The power lamp: a red lens, glowing while the music plays.
+    Shape {
+        x: look.lowerX + 1 * look.u - 12 * look.u
+        y: 290 * look.u - 12 * look.u
+        width: 36 * look.u
+        height: 36 * look.u
+        opacity: look.playing ? 1 : 0
+
+        Behavior on opacity {
+            NumberAnimation { duration: 600 }
         }
 
-        Row {
-            spacing: look.h * 0.02
-
-            Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                width: look.h * 0.03
-                height: width
-                radius: width / 2
-                color: look.playing ? "#ff3b2a" : "#5a1d18"
-                border.width: 1
-                border.color: Qt.rgba(0, 0, 0, 0.4)
+        ShapePath {
+            strokeWidth: -1
+            fillGradient: RadialGradient {
+                centerX: 18 * look.u
+                centerY: 18 * look.u
+                centerRadius: 18 * look.u
+                focalX: centerX
+                focalY: centerY
+                GradientStop { position: 0.0; color: Qt.rgba(1, 0.25, 0.1, 0.7) }
+                GradientStop { position: 1.0; color: Qt.rgba(1, 0.25, 0.1, 0) }
             }
 
-            Text {
-                text: "POWER"
-                color: "#55554f"
-                font.family: "Bahnschrift"
-                font.pixelSize: Math.round(look.h * 0.028)
-                font.letterSpacing: look.h * 0.006
+            PathAngleArc {
+                centerX: 18 * look.u
+                centerY: 18 * look.u
+                radiusX: 18 * look.u
+                radiusY: 18 * look.u
+                startAngle: 0
+                sweepAngle: 360
             }
         }
     }
 
+    Rectangle {
+        x: look.lowerX + 1 * look.u
+        y: 290 * look.u
+        width: 12 * look.u
+        height: width
+        radius: width / 2
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: look.playing ? "#ffb0a0" : "#8a4a40" }
+            GradientStop { position: 0.5; color: look.playing ? "#ff3420" : "#5a1d18" }
+            GradientStop { position: 1.0; color: look.playing ? "#9a1404" : "#3a100c" }
+        }
+    }
+
+    Engraved {
+        x: look.lowerX + 20 * look.u
+        y: 288 * look.u
+        width: 100 * look.u
+        text: "POWER"
+        size: 11
+        spacing: 3
+    }
+
+    // --- the knobs: spun aluminium caps on knurled skirts ---------------------
+
     component Knob: Item {
-        property real side: look.h * 0.17
+        id: knob
+
+        property real d: 62
         property real turn: 0
         property string label: ""
+        readonly property real side: knob.d * look.u
 
-        width: side
-        height: side + look.h * 0.06
+        width: knob.side
+        height: knob.side
 
+        // The shadow it throws down and to the right, away from the lamp.
         Rectangle {
-            width: parent.side
-            height: width
+            id: disc
+
+            anchors.fill: parent
+            radius: width / 2
+            color: "black"
+            visible: false
+        }
+
+        MultiEffect {
+            anchors.fill: parent
+            source: disc
+            shadowEnabled: true
+            shadowColor: "black"
+            shadowBlur: 0.8
+            shadowOpacity: 0.55
+            shadowHorizontalOffset: knob.side * 0.06
+            shadowVerticalOffset: knob.side * 0.1
+            autoPaddingEnabled: true
+            opacity: 0.9
+        }
+
+        // The knurled skirt.
+        Rectangle {
+            anchors.fill: parent
             radius: width / 2
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#f4f4f1" }
-                GradientStop { position: 1.0; color: "#8f8f8b" }
+                GradientStop { position: 0.0; color: "#4a4d52" }
+                GradientStop { position: 1.0; color: "#17181a" }
             }
-            border.width: 1
-            border.color: "#5f5f5b"
+        }
+
+        Repeater {
+            model: 48
 
             Rectangle {
-                anchors.centerIn: parent
-                width: parent.width * 0.78
-                height: width
-                radius: width / 2
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: "#d6d6d2" }
-                    GradientStop { position: 1.0; color: "#b0b0ac" }
+                required property int index
+
+                x: knob.side / 2 - width / 2
+                y: 1
+                width: Math.max(1, 1.2 * look.u)
+                height: knob.side * 0.08
+                antialiasing: true
+                color: Qt.rgba(1, 1, 1, 0.22 * (0.4 + 0.6 * Math.max(0, Math.cos((index / 48 * 360 + 45) * Math.PI / 180))))
+                transform: Rotation {
+                    origin.x: width / 2
+                    origin.y: knob.side / 2 - 1
+                    angle: index * 7.5
                 }
             }
+        }
 
-            Item {
-                anchors.fill: parent
-                rotation: parent.parent.turn
+        // The cap: spun metal shines in a fan round its centre.
+        Shape {
+            anchors.centerIn: parent
+            width: knob.side * 0.8
+            height: width
+            preferredRendererType: Shape.CurveRenderer
 
-                Behavior on rotation {
-                    NumberAnimation { duration: 900; easing.type: Easing.InOutQuad }
+            ShapePath {
+                strokeColor: Qt.rgba(1, 1, 1, 0.6)
+                strokeWidth: 1
+                fillGradient: ConicalGradient {
+                    centerX: knob.side * 0.4
+                    centerY: knob.side * 0.4
+                    angle: 30
+                    GradientStop { position: 0.0; color: "#f5f6f7" }
+                    GradientStop { position: 0.12; color: "#9da1a7" }
+                    GradientStop { position: 0.25; color: "#e8eaec" }
+                    GradientStop { position: 0.38; color: "#8e9298" }
+                    GradientStop { position: 0.5; color: "#f5f6f7" }
+                    GradientStop { position: 0.62; color: "#9da1a7" }
+                    GradientStop { position: 0.75; color: "#e8eaec" }
+                    GradientStop { position: 0.88; color: "#8e9298" }
+                    GradientStop { position: 1.0; color: "#f5f6f7" }
                 }
 
-                Rectangle {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: parent.height * 0.12
-                    width: Math.max(2, parent.width * 0.05)
-                    height: parent.height * 0.24
-                    color: "#2a2a28"
+                PathAngleArc {
+                    centerX: knob.side * 0.4
+                    centerY: knob.side * 0.4
+                    radiusX: knob.side * 0.4 - 0.5
+                    radiusY: knob.side * 0.4 - 0.5
+                    startAngle: 0
+                    sweepAngle: 360
                 }
+            }
+        }
+
+        // Where the lamp catches the dome.
+        Shape {
+            anchors.fill: parent
+
+            ShapePath {
+                strokeWidth: -1
+                fillGradient: RadialGradient {
+                    centerX: knob.side * 0.38
+                    centerY: knob.side * 0.34
+                    centerRadius: knob.side * 0.28
+                    focalX: centerX
+                    focalY: centerY
+                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.55) }
+                    GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0) }
+                }
+
+                PathAngleArc {
+                    centerX: knob.side / 2
+                    centerY: knob.side / 2
+                    radiusX: knob.side * 0.4
+                    radiusY: knob.side * 0.4
+                    startAngle: 0
+                    sweepAngle: 360
+                }
+            }
+        }
+
+        // The pointer: a groove cut into the cap.
+        Item {
+            anchors.fill: parent
+            rotation: knob.turn
+
+            Behavior on rotation {
+                NumberAnimation { duration: 900; easing.type: Easing.InOutQuad }
+            }
+
+            Rectangle {
+                x: knob.side / 2 - width / 2
+                y: knob.side * 0.14
+                width: Math.max(2, 3 * look.u)
+                height: knob.side * 0.2
+                radius: width / 2
+                color: "#2a2c30"
             }
         }
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            y: parent.side + look.h * 0.015
-            text: parent.label
-            color: "#55554f"
+            y: knob.side + 10 * look.u
+            text: knob.label
+            color: "#3a3d42"
             font.family: "Bahnschrift"
-            font.pixelSize: Math.round(look.h * 0.026)
-            font.letterSpacing: look.h * 0.005
+            font.pixelSize: Math.round(10 * look.u)
+            font.letterSpacing: 2 * look.u
         }
     }
 
-    Row {
-        x: look.w * 0.43
-        y: look.lowerY + look.h * 0.02
-        spacing: look.h * 0.07
+    readonly property real knobsX: look.p.cheek + 402 * look.u
 
-        Knob { label: "BASS"; turn: 30 }
-        Knob { label: "TREBLE"; turn: -25 }
-        Knob { label: "BALANCE"; turn: 0 }
-        Knob { label: "VOLUME"; turn: 55 }
-    }
+    Knob { x: look.knobsX; y: 232 * look.u; label: "BASS"; turn: 30 }
+    Knob { x: look.knobsX + 84 * look.u; y: 232 * look.u; label: "TREBLE"; turn: -25 }
+    Knob { x: look.knobsX + 168 * look.u; y: 232 * look.u; label: "BALANCE"; turn: 0 }
+    Knob { x: look.knobsX + 252 * look.u; y: 232 * look.u; label: "VOLUME"; turn: 60 }
 
     // The tuning knob, turned as far as the pointer has gone.
     Knob {
         x: look.p.dialX + look.p.dialW - side
-        y: look.lowerY - look.h * 0.03
-        side: look.h * 0.27
+        y: 214 * look.u
+        d: 100
         label: "TUNING"
         turn: -135 + 270 * look.progress
     }

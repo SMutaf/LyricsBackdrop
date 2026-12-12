@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 
 import lw.view
 
@@ -170,7 +171,8 @@ Item {
                                           linesBelow: cardStyle.around,
                                           maxWrappedRows: 2,
                                           textAlignment: cardStyle.align,
-                                          textEffect: cardStyle.effect,
+                                          textEffect: cardStyle.effect === "dots" || cardStyle.effect === "glow"
+                                                      ? "none" : cardStyle.effect,
                                           shadowColor: "#000000",
                                           shadowOpacity: 0.9,
                                           activeScale: 1.0,
@@ -543,9 +545,30 @@ Item {
             opacity: root.presence
 
             // On a board of lamps the words are lit on its lamps.
-            layer.enabled: root.carded && root.cardStyle.effect === "dots"
-            layer.effect: DotMatrix {
-                pitch: CardSpecs.parts(root.cardLook, root.cardWidth, root.cardHeight).ledPitch
+            // On a board of lamps the words are lit on its lamps; behind glass
+            // lit from inside, they glow.
+            layer.enabled: root.carded && (root.cardStyle.effect === "dots" || root.cardStyle.effect === "glow")
+            layer.effect: root.cardStyle.effect === "glow" ? glowEffect : dotsEffect
+
+            Component {
+                id: dotsEffect
+
+                DotMatrix {
+                    pitch: CardSpecs.parts(root.cardLook, root.cardWidth, root.cardHeight).ledPitch
+                }
+            }
+
+            Component {
+                id: glowEffect
+
+                MultiEffect {
+                    shadowEnabled: true
+                    shadowColor: "#7fe0ff"
+                    shadowBlur: 0.45
+                    shadowOpacity: 0.8
+                    shadowHorizontalOffset: 0
+                    shadowVerticalOffset: 0
+                }
             }
 
             // Which way the words are shown is a choice of its own, made apart

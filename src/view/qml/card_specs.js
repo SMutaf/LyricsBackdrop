@@ -22,7 +22,8 @@ var looks = ["vinyl", "glass", "polaroid", "letter", "minimal", "cd",
 //   ink, quiet   the line being sung, and the lines either side of it
 //   around       how many lines either side of it are shown
 //   effect       an edge round the letters: none, shadow or outline; or
-//                dots, for words lit on a board of lamps
+//                dots, for words lit on a board of lamps; or glow, for words
+//                lit behind glass
 //   fade         how far the words fade out at the room's top and foot, in
 //                sizes of type; left out, as far as the look asks
 var styles = {
@@ -69,8 +70,8 @@ var styles = {
     pocket:   { aspect: 0.597, share: 1.0, family: "Arial",       weight: 700, align: "left",
                 ink: "#111111", quiet: "#8a8a8a", around: 0, effect: "none", fade: 0.5 },
     // A trading card, 63 by 88 mm.
-    holo:     { aspect: 0.716, share: 1.0, family: "Georgia",     weight: 400, align: "center",
-                ink: "#22190f", quiet: "#857862", around: 1, effect: "none", fade: 0.6 },
+    holo:     { aspect: 0.716, share: 1.0, family: "Georgia",     weight: 400, align: "left",
+                ink: "#ffffff", quiet: Qt.rgba(1, 1, 1, 0.5), around: 1, effect: "none", fade: 0.5 },
     // A photo-booth strip, two inches by six.
     strip:    { aspect: 0.345, share: 1.0, family: "Ink Free",    weight: 700, align: "center",
                 ink: "#262626", quiet: "#8c8c8c", around: 0, effect: "none", fade: 0.4 },
@@ -78,7 +79,7 @@ var styles = {
                 ink: "#0b0b0b", quiet: Qt.rgba(0, 0, 0, 0.45), around: 1, effect: "none", fade: 0.7 },
     // A stereo receiver's faceplate; the words lit in its tuning dial.
     hifi:     { aspect: 2.5,  share: 0.5,  family: "Bahnschrift", weight: 600, align: "center",
-                ink: "#dcf4ff", quiet: Qt.rgba(0.62, 0.86, 1, 0.38), around: 0, effect: "none", fade: 0.2 },
+                ink: "#e9fbff", quiet: Qt.rgba(0.75, 0.93, 1, 0.38), around: 0, effect: "glow", fade: 0.2 },
     newspaper:{ aspect: 0.7,  share: 1.0,  family: "Georgia",     weight: 400, align: "center",
                 ink: "#1a1814", quiet: "#8a8170", around: 1, effect: "none", fade: 0.5 }
 };
@@ -132,7 +133,7 @@ function fontPx(look, w, h) {
     case "holo":     px = w * 0.047; break;
     case "strip":    px = w * 0.075; break;
     case "brutal":   px = w * 0.06; break;
-    case "hifi":     px = h * 0.075; break;
+    case "hifi":     px = h * 0.064; break;
     case "newspaper": px = w * 0.05; break;
     default:         px = w * 0.048; break;
     }
@@ -268,13 +269,13 @@ function wordsArea(look, w, h) {
         return Qt.rect(7.4 * mm, 29.2 * mm, 47 * mm, 10.2 * mm);
     }
     case "holo":
-        return Qt.rect(w * 0.12, w * 0.86, w * 0.76, w * 0.36);
+        return Qt.rect(w * 0.09, w * 0.955, w * 0.82, w * 0.286);
     case "strip":
         return Qt.rect(w * 0.1, w * 2.1, w * 0.8, w * 0.52);
     case "brutal":
         return Qt.rect(w * 0.07, w * 0.63, w * 0.86, w * 0.43);
     case "hifi":
-        return Qt.rect(p.dialX + h * 0.06, p.dialY + h * 0.08, w * 0.56, h * 0.21);
+        return Qt.rect(p.dialX + h * 0.06, p.dialY + h * 0.07, w * 0.56, h * 0.19);
     case "newspaper":
         return Qt.rect(w * 0.08, w * 1.0, w * 0.84, w * 0.3);
     default:
