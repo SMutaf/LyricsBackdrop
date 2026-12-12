@@ -169,6 +169,9 @@ void main() {
     float outwards = abs(to.y - core.y) / kStrandReach;
     float ending = 1.0 - smoothstep(0.45, 0.92, outwards);
     float resting_ = clamp(resting, 0.0, 1.0);
+    // And brighter overall while they rest: the same ink as plays, laid on
+    // two lines instead of over the screen, wants more of it to read. It
+    // rises with the gathering, so nothing changes at once.
     float nearness = 1.0 / (1.0 + fallOff * away * away * 12.0);
 
     // The beat lights the core, and only the core: a flash over the whole
@@ -233,7 +236,7 @@ void main() {
 
     v_across = corner.y;
     v_weight = joined ? strength * carries * thinned * fading * nearness * lit * toward.w / widening *
-                            mix(1.0, ending, resting_)
+                            mix(1.0, ending * 1.7, resting_)
                       : 0.0;
     v_place = clamp(to.x, 0.0, 1.0);
 
