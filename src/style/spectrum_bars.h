@@ -62,14 +62,28 @@ public:
     // How fast that breathing goes round, in turns a second.
     static constexpr qreal kIdlePerSecond = 0.22;
 
-    // How long a bar's own loudest takes to be forgotten. Slow, so that a
-    // quiet passage grows rather than jumping.
-    static constexpr int kForgetsMs = 2600;
+    // How long a bar's own loudest takes to be forgotten. Long enough to
+    // remember the chorus through the verse, so that a quiet passage stands
+    // lower than a loud one instead of being raised to meet it; short
+    // enough that a quiet song still fills the row after a while.
+    static constexpr int kForgetsMs = 14000;
 
     // How long a peak rests at the top before it starts to fall, and how
-    // long it then takes to reach the bottom.
+    // fast it is falling, in rows a second, a second after it started:
+    // it falls as a thing dropped does, slowly and then quickly.
     static constexpr int kPeakRestsMs = 320;
-    static constexpr int kPeakFallsMs = 800;
+    static constexpr qreal kPeakGravity = 3.2;
+
+    // How much of a bar's height carries to the bar beside it at the most
+    // smoothness; none at all with none. Every bar then stands at least
+    // that share of the tallest near it, and the row reads as hills rather
+    // than as teeth.
+    static constexpr qreal kMostCarried = 0.82;
+
+    // How much the whole row stands up on a kick, as a share of a bar, and
+    // how quickly it settles again.
+    static constexpr qreal kKickLift = 0.16;
+    static constexpr int kKickSettlesMs = 240;
 
     SpectrumBars() = default;
 
@@ -102,8 +116,13 @@ private:
         // itself against.
         qreal loudest = 0.0;
 
+        // How tall it is drawn: its level, carried up by the bars beside
+        // it and by the kick.
+        qreal shown = 0.0;
+
         qreal peak = 0.0;
         qreal peakRestedMs = 0.0;
+        qreal peakSpeed = 0.0;
     };
 
     // Which part of the spectrum that bar listens to.
@@ -113,6 +132,13 @@ private:
     // gently with its surroundings instead of standing still.
     void couple();
 
+    // Every bar at least a share of the tallest near it, falling away with
+    // distance, and the whole row lifted by the kick.
+    void shape();
+
+    // Each bar's mark carried up by it, resting, and then dropping.
+    void movePeaks(int elapsedMs);
+
     // How far round the breathing has gone, for the bars with nothing of
     // their own to do.
     qreal m_idlePhase = 0.0;
@@ -120,6 +146,9 @@ private:
     // The loudest anything in the row has been lately, which is what says
     // whether a band is quiet or the whole song is.
     qreal m_loudestOfAll = 0.0;
+
+    // The kick as the row feels it: at once, and settling.
+    qreal m_kick = 0.0;
 
     SpectrumSettings m_settings;
     QList<Bar> m_bars;

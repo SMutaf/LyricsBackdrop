@@ -65,6 +65,7 @@ void SpectrumBars::reset() {
     m_bars.resize(m_settings.count);
 
     m_loudestOfAll = 0.0;
+    m_kick = 0.0;
 }
 
 qreal SpectrumBars::bandOf(const core::RhythmFrame& frame, int bar) const {
@@ -159,16 +160,90 @@ void SpectrumBars::advance(const core::RhythmFrame& frame, bool active, int elap
         if (bar.level < kDown) {
             bar.level = 0.0;
         }
+    }
 
+    // Last, once every bar has its own level: a band with nothing in it
+    // moves with the ones beside it rather than standing still.
+    couple();
+
+    // The kick, felt at once and let go of quickly: a row that stands up
+    // together is what reads as a beat from across the room.
+    const qreal heardKick = active ? std::clamp<qreal>(frame.kick, 0.0, 1.0) : 0.0;
+    m_kick = heardKick > m_kick ? heardKick : towards(m_kick, 0.0, kKickSettlesMs, elapsedMs);
+    if (m_kick < kDown) {
+        m_kick = 0.0;
+    }
+
+    shape();
+    movePeaks(elapsedMs);
+}
+
+// What a bar's level is raised to before it is drawn.
+constexpr qreal kRaised = 0.7;
+
+void SpectrumBars::shape() {
+    const int count = static_cast<int>(m_bars.size());
+    if (count == 0) {
+        return;
+    }
+
+    const qreal smooth = std::clamp<qreal>(m_settings.smoothness, 0.0, 1.0);
+    const qreal carried = kMostCarried * std::sqrt(smooth);
+
+    // Twice along the row, once each way, which gives every bar the most
+    // of any bar's height less the share lost over the distance between
+    // them, without comparing every bar with every other.
+    //
+    // Drawn on a curve that lifts the middle of the range: a bar at a third
+    // of its loudest is a bar that is plainly doing something, and drawn
+    // straight it is a stub.
+    qreal carry = 0.0;
+    for (int index = 0; index < count; ++index) {
+        const qreal raised = std::pow(m_bars.at(index).level, kRaised);
+        carry = std::max(raised, carry * carried);
+        m_bars[index].shown = carry;
+    }
+
+    carry = 0.0;
+    for (int index = count - 1; index >= 0; --index) {
+        carry = std::max(m_bars.at(index).shown, carry * carried);
+        m_bars[index].shown = carry;
+    }
+
+    if (m_kick <= 0.0) {
+        return;
+    }
+
+    // Lifted by the kick, the bass end most, and by less where a bar is
+    // already tall: the kick is a shove, not a wall.
+    for (int index = 0; index < count; ++index) {
+        qreal along = count > 1 ? static_cast<qreal>(index) / (count - 1) : 0.0;
+        if (m_settings.mirrored) {
+            along = std::abs(2.0 * along - 1.0);
+        }
+
+        const qreal reach = 1.0 - 0.6 * along;
+        Bar& bar = m_bars[index];
+        bar.shown += kKickLift * m_kick * reach * (1.0 - 0.5 * bar.shown);
+        bar.shown = std::clamp<qreal>(bar.shown, 0.0, 1.0);
+    }
+}
+
+void SpectrumBars::movePeaks(int elapsedMs) {
+    const qreal seconds = elapsedMs / 1000.0;
+
+    for (Bar& bar : m_bars) {
         if (!m_settings.peaks) {
             bar.peak = 0.0;
+            bar.peakSpeed = 0.0;
             continue;
         }
 
-        if (bar.level >= bar.peak) {
+        if (bar.shown >= bar.peak) {
             // Carried up by the bar, and left there for a moment.
-            bar.peak = bar.level;
+            bar.peak = bar.shown;
             bar.peakRestedMs = 0.0;
+            bar.peakSpeed = 0.0;
             continue;
         }
 
@@ -177,18 +252,15 @@ void SpectrumBars::advance(const core::RhythmFrame& frame, bool active, int elap
             continue;
         }
 
-        // Falling on its own, slower than the bar did.
-        bar.peak -= static_cast<qreal>(elapsedMs) / kPeakFallsMs;
-        bar.peak = std::max(bar.peak, bar.level);
+        // Dropped: slowly at first and faster as it goes.
+        bar.peakSpeed += kPeakGravity * seconds;
+        bar.peak = std::max(bar.peak - bar.peakSpeed * seconds, bar.shown);
 
         if (bar.peak < kDown) {
             bar.peak = 0.0;
+            bar.peakSpeed = 0.0;
         }
     }
-
-    // Last, once every bar has its own level: a band with nothing in it
-    // moves with the ones beside it rather than standing still.
-    couple();
 }
 
 void SpectrumBars::couple() {
@@ -222,7 +294,7 @@ qreal SpectrumBars::heightOf(int bar) const {
         return 0.0;
     }
 
-    const qreal level = m_bars.at(bar).level;
+    const qreal level = m_bars.at(bar).shown;
     if (m_loudestOfAll <= 0.0) {
         // Nothing is playing, so the row is as still as the music.
         return level;
@@ -243,7 +315,7 @@ qreal SpectrumBars::peakOf(int bar) const {
         return 0.0;
     }
 
-    return std::max(m_bars.at(bar).peak, m_bars.at(bar).level);
+    return std::max(m_bars.at(bar).peak, m_bars.at(bar).shown);
 }
 
 bool SpectrumBars::isAtRest() const {
@@ -254,7 +326,7 @@ bool SpectrumBars::isAtRest() const {
     }
 
     for (const Bar& bar : m_bars) {
-        if (bar.level > 0.0 || bar.peak > 0.0) {
+        if (bar.level > 0.0 || bar.shown > 0.0 || bar.peak > 0.0) {
             return false;
         }
     }

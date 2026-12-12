@@ -1,0 +1,84 @@
+import QtQuick
+
+// One of a handful of values, each shown as a picture of what it looks
+// like: for a choice whose names say little until it is seen, such as how a
+// row of the spectrum is drawn.
+//
+// The pictures are made ahead of time, like the gallery's, and kept beside
+// it under previews/<folder>/<option>.jpg.
+Item {
+    id: root
+
+    property var options: []
+    property string value: ""
+
+    // Where the pictures are, under the gallery's pictures.
+    property string folder: ""
+
+    signal chosen(string value)
+
+    implicitHeight: grid.implicitHeight
+
+    EditorPalette { id: ui }
+
+    Flow {
+        id: grid
+
+        width: parent.width
+        spacing: 6
+
+        Repeater {
+            model: root.options
+
+            delegate: Rectangle {
+                id: tile
+
+                required property string modelData
+
+                readonly property bool current: tile.modelData === root.value
+
+                width: (grid.width - grid.spacing) / 2
+                height: picture.height + caption.height + 10
+                radius: 5
+                color: area.containsMouse && !tile.current ? "#232b36" : "#1b212b"
+                border.width: tile.current ? 2 : 1
+                border.color: tile.current ? ui.accent : "#0b0e12"
+
+                Image {
+                    id: picture
+
+                    x: 4
+                    y: 4
+                    width: parent.width - 8
+                    height: Math.round(width / 3)
+                    source: "qrc:/lw/app/previews/" + root.folder + "/" + tile.modelData + ".jpg"
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    smooth: true
+                }
+
+                Text {
+                    id: caption
+
+                    anchors.top: picture.bottom
+                    anchors.topMargin: 3
+                    anchors.horizontalCenter: parent.horizontalCenter
+
+                    text: tile.modelData.charAt(0).toUpperCase() + tile.modelData.slice(1)
+                    color: tile.current ? ui.accent : ui.textDim
+                    font.pixelSize: ui.smallFontSize
+                    font.weight: tile.current ? Font.DemiBold : Font.Normal
+                }
+
+                MouseArea {
+                    id: area
+
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.chosen(tile.modelData)
+                }
+            }
+        }
+    }
+}

@@ -178,20 +178,43 @@ Item {
         }
     }
 
-    // Whether the icons are drawn. A preview of a desktop with no icons in
-    // it is also worth having.
+    // Whether the wallpaper and the icons are drawn. The wallpaper is off
+    // until asked for, since it is a large picture to decode; a preview of
+    // a desktop with no icons in it is also worth having.
     Row {
         anchors.left: parent.left
         anchors.leftMargin: ui.pad
         anchors.bottom: parent.bottom
         anchors.bottomMargin: ui.pad - 4
 
-        visible: desktopIcons.any
         spacing: 8
 
         EditorToggle {
             width: 54
             anchors.verticalCenter: parent.verticalCenter
+
+            checked: preview.showWallpaper
+            onToggled: function(state) { preview.showWallpaper = state; }
+        }
+
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+
+            text: qsTr("Wallpaper")
+            color: ui.textDim
+            font.pixelSize: ui.smallFontSize
+        }
+
+        Item {
+            width: 10
+            height: 1
+            visible: desktopIcons.any
+        }
+
+        EditorToggle {
+            width: 54
+            anchors.verticalCenter: parent.verticalCenter
+            visible: desktopIcons.any
 
             checked: preview.showIcons
             onToggled: function(state) { preview.showIcons = state; }
@@ -199,6 +222,7 @@ Item {
 
         Text {
             anchors.verticalCenter: parent.verticalCenter
+            visible: desktopIcons.any
 
             text: qsTr("Desktop icons")
             color: ui.textDim

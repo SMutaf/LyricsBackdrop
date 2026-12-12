@@ -168,8 +168,9 @@ void TestSpectrumBars::leavesAMarkAtTheTopThatFallsOnItsOwn() {
     QVERIFY2(bars.peakOf(2) > bars.heightOf(2) + 0.1, qPrintable(QString::number(bars.peakOf(2))));
     QVERIFY(bars.peakOf(2) <= high + 0.001);
 
-    // And then comes down itself.
-    play(bars, sloping(0.0), true, SpectrumBars::kPeakRestsMs + SpectrumBars::kPeakFallsMs);
+    // And then drops by itself, as a thing let go of does: all the way
+    // from the top in well under a second.
+    play(bars, sloping(0.0), true, SpectrumBars::kPeakRestsMs + 1000);
     QCOMPARE(bars.peakOf(2), 0.0);
 }
 

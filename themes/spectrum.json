@@ -35,10 +35,11 @@
             "properties": {
                 "x": 0.5,
                 "y": 1.0,
-                "bars": 96,
-                "height": 0.13,
+                "bars": 64,
+                "height": 0.17,
                 "sideMargin": 0.0,
                 "gapRatio": 0.3,
+                "look": "neon",
                 "barStyle": "soft",
                 "peaks": false,
                 "mirrored": false,
@@ -46,11 +47,11 @@
                 "fallMs": 320,
                 "smoothness": 0.5,
                 "colorMode": "gradient",
-                "color": "#8fd2ff",
-                "colorTo": "#c9b6ff",
+                "color": "#4cc9ff",
+                "colorTo": "#ff5cc8",
                 "reflection": 0.35,
-                "opacity": 0.7,
-                "glow": 0.12
+                "opacity": 0.85,
+                "glow": 0.55
             }
         }
     ]

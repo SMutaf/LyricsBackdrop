@@ -674,6 +674,9 @@ namespace {
     if (values.contains(QStringLiteral("sparks"))) {
         settings.sparks = values.value(QStringLiteral("sparks")).toReal();
     }
+    if (values.contains(QStringLiteral("fill"))) {
+        settings.fill = values.value(QStringLiteral("fill")).toBool();
+    }
     return settings;
 }
 
@@ -1074,6 +1077,8 @@ void StyleModel::rebuild() {
             const PixelHeart& heart = found == m_hearts.constEnd() ? resting : found.value();
 
             element.insert(QStringLiteral("squares"), QVariant::fromValue(heart.squares()));
+            element.insert(QStringLiteral("swell"), heart.swell());
+            element.insert(QStringLiteral("flash"), heart.flash());
             element.insert(QStringLiteral("across"), heart.across());
             element.insert(QStringLiteral("down"), heart.down());
         }

@@ -14,7 +14,10 @@ namespace {
 // A name for what a card shows, the same every run for the same look: the
 // picture kept of it on disk is found again by it.
 [[nodiscard]] QString previewKeyOf(const style::StyleDocument& document) {
-    const QByteArray written = QJsonDocument(document.toJson()).toJson(QJsonDocument::Compact);
+    // With what the card is drawn over, so that a picture taken over
+    // something else -- the wallpaper, which cards once had -- is taken again.
+    const QByteArray written = QByteArrayLiteral("no wallpaper|") +
+                               QJsonDocument(document.toJson()).toJson(QJsonDocument::Compact);
     return QString::fromLatin1(
         QCryptographicHash::hash(written, QCryptographicHash::Sha1).toHex().left(24));
 }

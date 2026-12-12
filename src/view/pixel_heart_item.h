@@ -32,6 +32,10 @@ class PixelHeartItem : public QQuickItem {
 
     Q_PROPERTY(QColor color READ color WRITE setColor NOTIFY colorChanged)
 
+    // How bright the outline flashes on a kick, nought to one: it goes
+    // towards the highlight.
+    Q_PROPERTY(qreal flash READ flash WRITE setFlash NOTIFY colorChanged)
+
 public:
     explicit PixelHeartItem(QQuickItem* parent = nullptr);
 
@@ -46,6 +50,9 @@ public:
 
     [[nodiscard]] QColor color() const;
     void setColor(const QColor& color);
+
+    [[nodiscard]] qreal flash() const;
+    void setFlash(qreal flash);
 
     // The four shades made from one colour: outline, body, shadow,
     // highlight, in that order.
@@ -63,6 +70,7 @@ private:
     qreal m_pixelSize = 8.0;
     QPointF m_middle;
     QColor m_color{QStringLiteral("#ffffff")};
+    qreal m_flash = 0.0;
 };
 
 }  // namespace lw::view

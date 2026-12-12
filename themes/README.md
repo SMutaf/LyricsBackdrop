@@ -246,3 +246,22 @@ with shaders of their own in `src/view/shadertoy/`:
   (MIT), and none of its code, model or textures.
 
 See [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md).
+
+`spectrum.json` and `pixel_heart.json` are written for this application,
+under its own licence, and are drawn by the application itself rather than
+by a shader. Spectrum is drawn as light added to the wallpaper rather than
+as paint over it, in one of four looks its `look` setting chooses: `neon`
+(the default), `led`, `wave` and `curtain`, or `bars` for the plain bars.
+That light fades with how loud each part of the song is, that a meter can
+be a column of lamps, and that a bar can be a column of brightness rather
+than height, are ideas from
+[audioMotion-analyzer](https://github.com/hvianna/audioMotion-analyzer)'s
+`alphaBars`, `ledBars` and `lumiBars`. Spectrum's bars stand as hills, each at least a share of the
+tallest near it -- the "Monstercat" smoothing of
+[cava](https://github.com/karlstav/cava) (MIT) -- and their marks drop as
+under gravity, as in
+[audioMotion-analyzer](https://github.com/hvianna/audioMotion-analyzer)
+(AGPL-3.0); both ideas only, and none of either's code. Pixel Heart's
+chequered shading and its swell in whole pixels are the ordinary habits of
+pixel art, and it fills against the song's own recent loudest, as the beat
+state credited below does. See [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md).

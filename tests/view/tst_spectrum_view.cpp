@@ -96,6 +96,8 @@ private slots:
     void isStillThereWhenNothingIsPlaying();
     void drawsEveryStyleTheSchemaOffers_data();
     void drawsEveryStyleTheSchemaOffers();
+    void drawsEveryLookTheSchemaOffers_data();
+    void drawsEveryLookTheSchemaOffers();
     void fillsTheWidthWhateverTheCount_data();
     void fillsTheWidthWhateverTheCount();
     void leavesNoGapAtTheEndsWhenAskedForNone();
@@ -161,10 +163,16 @@ void TestSpectrumView::show(const StyleDocument& document) {
 }
 
 QQuickItem* TestSpectrumView::bars() const {
+    // The row as it is drawn: the light one in one of its looks, or the
+    // plain bars. Both are there; only one of them is shown.
     QList<QQuickItem*> found;
-    collect(
-        m_view == nullptr ? nullptr : m_view->rootObject(), QStringLiteral("SpectrumItem"), found);
+    collect(m_view == nullptr ? nullptr : m_view->rootObject(), QStringLiteral("Spectrum"), found);
 
+    for (QQuickItem* item : found) {
+        if (item->isVisible()) {
+            return item;
+        }
+    }
     return found.isEmpty() ? nullptr : found.first();
 }
 
@@ -301,6 +309,7 @@ void TestSpectrumView::drawsEveryStyleTheSchemaOffers() {
     const QString id = document.addElement(QString::fromUtf8(lw::style::kSpectrumType));
     // Setting a value that is already the default changes nothing, which
     // is what the default style is.
+    QVERIFY(document.setValue(id, QStringLiteral("look"), QStringLiteral("bars")));
     QVERIFY(document.setValue(id, QStringLiteral("barStyle"), barStyle) ||
             barStyle == QStringLiteral("soft"));
     QVERIFY(document.setValue(id, QStringLiteral("height"), 0.3));
@@ -316,6 +325,64 @@ void TestSpectrumView::drawsEveryStyleTheSchemaOffers() {
     // Whatever the style, something is drawn: a style the item does not
     // know would leave the row empty, and a row of nothing is the one
     // thing that looks the same as a row that is working.
+    const auto painted = [this, row] {
+        const QImage drawn = m_view->grabWindow();
+        if (drawn.isNull()) {
+            return 0;
+        }
+
+        const QPointF at = row->mapToItem(nullptr, QPointF(0, 0));
+
+        int lit = 0;
+        for (int y = static_cast<int>(at.y()); y < at.y() + row->height(); y += 2) {
+            for (int x = static_cast<int>(at.x()); x < at.x() + row->width(); x += 2) {
+                if (drawn.pixelColor(x, y) != drawn.pixelColor(0, 0)) {
+                    ++lit;
+                }
+            }
+        }
+
+        return lit;
+    };
+
+    QTRY_VERIFY_WITH_TIMEOUT(painted() > 200, 3000);
+}
+
+void TestSpectrumView::drawsEveryLookTheSchemaOffers_data() {
+    QTest::addColumn<QString>("look");
+
+    const lw::style::LayerSchema* layer =
+        lw::style::styleSchema().layer(QString::fromUtf8(lw::style::kSpectrumType));
+    QVERIFY(layer != nullptr);
+
+    const lw::style::PropertySpec* spec = layer->property(QStringLiteral("look"));
+    QVERIFY(spec != nullptr);
+    QVERIFY(spec->options.size() >= 5);
+    QCOMPARE(spec->defaultValue.toString(), QStringLiteral("neon"));
+
+    for (const QString& look : spec->options) {
+        QTest::newRow(qPrintable(look)) << look;
+    }
+}
+
+void TestSpectrumView::drawsEveryLookTheSchemaOffers() {
+    QFETCH(QString, look);
+
+    StyleDocument document = StyleDocument::defaults();
+    const QString id = document.addElement(QString::fromUtf8(lw::style::kSpectrumType));
+    QVERIFY(document.setValue(id, QStringLiteral("look"), look) || look == QStringLiteral("neon"));
+    QVERIFY(document.setValue(id, QStringLiteral("height"), 0.3));
+    QVERIFY(document.setValue(id, QStringLiteral("bars"), 24));
+
+    show(document);
+    m_speakers->play();
+
+    QQuickItem* row = bars();
+    QVERIFY(row != nullptr);
+
+    // Whichever look, the row is drawn by something and has the music.
+    QTRY_VERIFY_WITH_TIMEOUT(!row->property("levels").value<QList<qreal>>().isEmpty(), 3000);
+
     const auto painted = [this, row] {
         const QImage drawn = m_view->grabWindow();
         if (drawn.isNull()) {

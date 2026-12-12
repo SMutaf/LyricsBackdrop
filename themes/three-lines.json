@@ -33,7 +33,7 @@
             "properties": {
                 "x": 0.5,
                 "y": 0.8,
-                "width": 0.82,
+                "width": 1.0,
                 "count": 3,
                 "gap": 0.013,
                 "thicknessPx": 1.8,

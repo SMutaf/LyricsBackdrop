@@ -10,6 +10,7 @@
 
 #include <QGuiApplication>
 #include <QImage>
+#include <QImageReader>
 #include <QScreen>
 #include <QVariantMap>
 
@@ -264,9 +265,17 @@ void LyricsViewModel::setWallpaperUrl(const QUrl& url) {
     m_wallpaperColor = Qt::transparent;
 
     if (!m_wallpaperUrl.isEmpty()) {
-        QImage picture;
-        if (picture.load(m_wallpaperUrl.isLocalFile() ? m_wallpaperUrl.toLocalFile()
-                                                      : m_wallpaperUrl.toString())) {
+        // Read small: a colour needs a few hundred pixels, not the many
+        // millions of a photograph, and decoding all of them stalls
+        // whatever thread asked.
+        QImageReader reader(m_wallpaperUrl.isLocalFile() ? m_wallpaperUrl.toLocalFile()
+                                                         : m_wallpaperUrl.toString());
+        const QSize full = reader.size();
+        if (full.isValid() && full.width() > 256) {
+            reader.setScaledSize(full.scaled(256, 256, Qt::KeepAspectRatio));
+        }
+        const QImage picture = reader.read();
+        if (!picture.isNull()) {
             const QColor taken = style::accentFromArtwork(picture);
             if (taken.isValid()) {
                 m_wallpaperColor = taken;

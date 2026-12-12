@@ -35,6 +35,8 @@ lw_add_module(view
         shadertoy_item.cpp
         spectrum_item.h
         spectrum_item.cpp
+        spectrum_light_item.h
+        spectrum_light_item.cpp
         qml_types.h
         qml_types.cpp
     PUBLIC_LIBS

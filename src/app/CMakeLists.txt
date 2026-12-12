@@ -99,6 +99,7 @@ qt_add_resources(lw_app "lw_app_qml"
         qml/EditorLyricStyleCard.qml
         qml/EditorLyricStylePanel.qml
         qml/EditorPreviewPane.qml
+        qml/EditorPictureChoice.qml
         qml/PreviewIcons.qml
         qml/PreviewBoxHandles.qml
         qml/PreviewRecordHandles.qml

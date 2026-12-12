@@ -21,6 +21,11 @@ struct PixelHeartSettings {
     qreal kick = 0.6;
     qreal sparks = 0.6;
 
+    // Whether the heart fills from the point up with how loud the song is
+    // just now, beside how loud it has been: an empty outline in a quiet
+    // verse, full to the top in the chorus.
+    bool fill = false;
+
     [[nodiscard]] bool isUsable() const;
 };
 
@@ -84,7 +89,17 @@ public:
     [[nodiscard]] qreal furthestOut() const;
 
     // How much bigger than itself the heart is just now: a beat swells it.
+    // The squares handed over are at the heart's own size; whoever draws
+    // them grows its pixels by this, in whole screen pixels, so every
+    // pixel of the heart stays as big as every other.
     [[nodiscard]] qreal swell() const;
+
+    // How bright the outline flashes, nought to one: at once on a kick and
+    // gone within a quarter of a second.
+    [[nodiscard]] qreal flash() const;
+
+    // How full the heart is, nought to one, when it fills with the music.
+    [[nodiscard]] qreal fullness() const;
 
     // Everything to draw, heart first and sparks over it.
     [[nodiscard]] QList<qreal> squares() const;
@@ -145,6 +160,15 @@ private:
     qreal m_drumsHeardFor = 0.0;
     qreal m_lastDrop = 0.0;
     qreal m_trickle = 0.0;
+    qreal m_flash = 0.0;
+
+    // How loud it is beside the loudest it has been lately, and that loudest.
+    qreal m_fullness = 0.0;
+    qreal m_loudest = 0.0;
+
+    // The heart's top and bottom rows, in its own pixels from its middle.
+    qreal m_top = 0.0;
+    qreal m_bottom = 0.0;
 
     // Where the heart is in its own slow beat while nothing plays.
     qreal m_restingPhase = 0.0;

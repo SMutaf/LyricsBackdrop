@@ -47,6 +47,12 @@ class StylePreview : public QObject {
     // preview rather than about how the lyrics look.
     Q_PROPERTY(bool showIcons READ showsIcons WRITE setShowIcons NOTIFY showIconsChanged)
 
+    // Whether the user's wallpaper is drawn under the preview. Off until
+    // asked for: a wallpaper is a photograph of many megapixels, and the
+    // window is quicker to open and to scroll without it.
+    Q_PROPERTY(bool showWallpaper READ showsWallpaper WRITE setShowWallpaper NOTIFY
+                   showWallpaperChanged)
+
     // The placeholder song's invented rhythm, for whatever in the window
     // wants to move with the preview: the level meters across the top.
     Q_PROPERTY(lw::core::IRhythmSource* rhythm READ rhythm CONSTANT)
@@ -84,6 +90,9 @@ public:
     [[nodiscard]] bool showsIcons() const;
     void setShowIcons(bool show);
 
+    [[nodiscard]] bool showsWallpaper() const;
+    void setShowWallpaper(bool show);
+
     // How long a line stays. Replaceable so that a test does not have to sit
     // through a song to watch the loop go round.
     void setLineIntervalMs(int intervalMs);
@@ -106,6 +115,7 @@ signals:
     void screenSizeChanged();
     void runningChanged();
     void showIconsChanged();
+    void showWallpaperChanged();
 
 private:
     void step();
@@ -124,6 +134,8 @@ private:
     QSize m_screenSize;
     QUrl m_previewFolder;
     bool m_showIcons = true;
+    bool m_showWallpaper = false;
+    QUrl m_wallpaperUrl;
     int m_line = -1;
 };
 

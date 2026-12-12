@@ -294,7 +294,11 @@ Item {
 
                 readonly property bool here: piece.it.type === "spectrum"
 
-                visible: meter.here
+                // Drawn as light, in one of the four looks, unless the
+                // plain bars are asked for.
+                readonly property bool light: meter.here && piece.it.look !== "bars"
+
+                visible: meter.here && !meter.light
 
                 // Across the screen, less whatever margin is asked for, and
                 // standing on the floor rather than on the bottom of the
@@ -306,8 +310,8 @@ Item {
                 x: piece.it.x * root.width - width / 2
                 y: Math.min(root.floorY, piece.it.y * root.height) - height
 
-                levels: meter.here ? piece.it.levels : []
-                peaks: meter.here ? piece.it.peakAt : []
+                levels: meter.here && !meter.light ? piece.it.levels : []
+                peaks: meter.here && !meter.light ? piece.it.peakAt : []
                 peaksShown: meter.here && piece.it.peaks === true
 
                 barStyle: meter.here ? piece.it.barStyle : "soft"
@@ -341,6 +345,27 @@ Item {
                 colorTo: meter.here && piece.it.colorMode === "gradient"
                          ? piece.it.colorTo : meter.color
 
+            }
+
+            // The same row drawn as light, which is how it looks unless the
+            // plain bars are asked for: neon, lamps, a wave or a curtain.
+            SpectrumLight {
+                visible: meter.here && meter.light
+
+                x: meter.x
+                y: meter.y
+                width: meter.width
+                height: meter.height
+
+                look: meter.here && piece.it.look !== undefined ? piece.it.look : "neon"
+                levels: visible ? piece.it.levels : []
+                peaks: visible ? piece.it.peakAt : []
+                peaksShown: meter.peaksShown
+                gapRatio: meter.gapRatio
+                reflection: meter.reflection
+                glow: meter.glow
+                color: meter.color
+                colorTo: meter.colorTo
             }
 
             // --- ink ---------------------------------------------------------
@@ -689,6 +714,32 @@ Item {
                 readonly property point middle: Qt.point(Math.round(piece.it.x * root.width),
                                                          Math.round(piece.it.y * root.height))
 
+                // The colour it was given; the one that stands out most
+                // against the wallpaper -- the far side of its colour wheel,
+                // and light on a dark wallpaper or deep on a light one --
+                // or the album's. A borrowed colour that is not there falls
+                // back to the one it was given.
+                readonly property color color: {
+                    if (!pixels.here) {
+                        return "#ffffff";
+                    }
+
+                    const mode = piece.it.colorMode;
+                    if (mode === "album" && root.accent.a > 0) {
+                        return root.shifted(root.accent, piece.it.hueShift);
+                    }
+                    if (mode === "contrast" && root.wallpaperColor.a > 0) {
+                        const w = root.wallpaperColor;
+                        const hue = w.hslHue < 0 ? 0.95 : (w.hslHue + 0.5) % 1.0;
+                        const light = w.hslLightness > 0.5;
+                        return root.shifted(Qt.hsla(hue, w.hslHue < 0 ? 0.0 : 0.75,
+                                                    light ? 0.32 : 0.8, 1.0),
+                                            piece.it.hueShift);
+                    }
+
+                    return piece.tint;
+                }
+
                 anchors.fill: parent
                 visible: pixels.here
                 opacity: pixels.here ? piece.it.opacity : 0
@@ -713,12 +764,12 @@ Item {
                             focalY: pixels.middle.y
                             GradientStop {
                                 position: 0.0
-                                color: Qt.rgba(piece.tint.r, piece.tint.g, piece.tint.b,
+                                color: Qt.rgba(pixels.color.r, pixels.color.g, pixels.color.b,
                                                pixels.here ? 0.45 * piece.it.glow : 0)
                             }
                             GradientStop {
                                 position: 0.45
-                                color: Qt.rgba(piece.tint.r, piece.tint.g, piece.tint.b,
+                                color: Qt.rgba(pixels.color.r, pixels.color.g, pixels.color.b,
                                                pixels.here ? 0.14 * piece.it.glow : 0)
                             }
                             GradientStop {
@@ -741,9 +792,15 @@ Item {
                 PixelHeart {
                     anchors.fill: parent
                     squares: pixels.here ? piece.it.squares : []
-                    pixelSize: pixels.cell
+
+                    // Grown by the beat in whole screen pixels, so every
+                    // pixel of the heart stays the size of every other.
+                    pixelSize: pixels.here && piece.it.swell !== undefined
+                               ? Math.max(1, Math.round(pixels.cell * piece.it.swell))
+                               : pixels.cell
                     middle: pixels.middle
-                    color: piece.tint
+                    color: pixels.color
+                    flash: pixels.here && piece.it.flash !== undefined ? piece.it.flash : 0
                 }
             }
 

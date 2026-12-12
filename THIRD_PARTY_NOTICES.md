@@ -366,10 +366,11 @@ conditions as the shaders above.
 
 ---
 
-## The beat state shared by Deep Sea and Galaxy
+## The beat state shared by Deep Sea, Galaxy and Particle Field
 
-**Used in:** `src/view/shadertoy/beat_state.glsl`, written for this
-application under its own licence.
+**Used in:** `src/view/shadertoy/beat_state.glsl`, and the same reckoning
+kept inside `src/view/shadertoy/field_sim.glsl` for Particle Field, both
+written for this application under its own licence.
 
 **What was taken:** ideas, no code. That a level means loud or quiet only
 against the song's own recent range, kept as a slow average and a slowly
@@ -377,7 +378,30 @@ decaying peak, as MilkDrop presets do with `bass_att`
 (for example "Krash - cardiac rhythm", shipped with projectM) and as
 FastLED's drop detector (https://fastled.io/docs/d9/d17/classfl_1_1audio_1_1detector_1_1_drop_detector.html)
 measures against moving baselines; and that an envelope which rises at
-once and falls over a beat reads as on the beat.
+once and falls over a beat reads as on the beat. Pixel Heart's filling
+(`src/style/pixel_heart.cpp`) measures the same way, against the song's own
+recent loudest.
+
+---
+
+## Spectrum's hills, falling marks and looks
+
+**Used in:** `src/style/spectrum_bars.cpp` and
+`src/view/spectrum_light_item.cpp`, written for this application under its
+own licence.
+
+**What was taken:** ideas, no code. That every bar stands at least a share
+of the tallest bar near it, falling away with distance, which makes a row
+of bars read as hills: the "Monstercat" smoothing offered by cava
+(https://github.com/karlstav/cava, MIT, Copyright (c) 2015 Karl Stavestrand).
+And that a bar's peak mark drops as a thing let go of does, slowly and then
+faster, as the `gravity` option of audioMotion-analyzer
+(https://github.com/hvianna/audioMotion-analyzer, AGPL-3.0) does. And, from the same project's options
+`alphaBars`, `ledBars` and `lumiBars`: that a bar can be fainter the
+quieter it is, can be a column of lamps, or can be a column whose
+brightness rather than height follows the music -- which the Neon, LED
+and Curtain looks are built on. Neither project's code was read for this
+or used; the arithmetic here is this application's own.
 
 ---
 

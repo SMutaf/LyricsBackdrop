@@ -177,6 +177,20 @@ void StylePreview::setShowIcons(bool show) {
     emit showIconsChanged();
 }
 
+bool StylePreview::showsWallpaper() const {
+    return m_showWallpaper;
+}
+
+void StylePreview::setShowWallpaper(bool show) {
+    if (m_showWallpaper == show) {
+        return;
+    }
+
+    m_showWallpaper = show;
+    m_model->setWallpaperUrl(m_showWallpaper ? m_wallpaperUrl : QUrl{});
+    emit showWallpaperChanged();
+}
+
 void StylePreview::setLineIntervalMs(int intervalMs) {
     m_timer.setInterval(qMax(1, intervalMs));
 }
@@ -198,7 +212,10 @@ void StylePreview::setAccentColor(const QString& color) {
 }
 
 void StylePreview::setWallpaper(const QUrl& url, const QColor& desktopColor) {
-    m_model->setWallpaperUrl(url);
+    // Kept, and only handed on while it is being shown: an address the
+    // view is given is a picture it decodes.
+    m_wallpaperUrl = url;
+    m_model->setWallpaperUrl(m_showWallpaper ? m_wallpaperUrl : QUrl{});
     m_model->setDesktopColor(desktopColor);
 }
 

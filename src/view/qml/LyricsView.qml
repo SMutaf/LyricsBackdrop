@@ -31,6 +31,11 @@ Item {
     // using yet, such as a thumbnail of a theme, hands over one of its own.
     property var styleOverride: null
 
+    // Whether the wallpaper is drawn under it. Always on the desktop; off
+    // in a gallery's small cards, where a photograph decoded again for
+    // every card is what makes a window slow to scroll.
+    property bool drawsWallpaper: true
+
     readonly property var style: styleOverride ? styleOverride : lyrics.style
 
     // The two layers this view knows how to draw. Everything below reads from
@@ -305,7 +310,7 @@ Item {
         id: wallpaper
 
         anchors.fill: parent
-        source: root.lyrics.wallpaperUrl
+        source: root.drawsWallpaper ? root.lyrics.wallpaperUrl : ""
         visible: source.toString() !== ""
 
         fillMode: Image.PreserveAspectCrop

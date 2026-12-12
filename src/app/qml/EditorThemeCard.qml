@@ -105,7 +105,8 @@ Item {
             // have to be supplied as the component is built.
             Component.onCompleted: setSource("qrc:/lw/view/LyricsView.qml",
                                              {"lyrics": preview.lyrics,
-                                              "styleOverride": root.look})
+                                              "styleOverride": root.look,
+                                              "drawsWallpaper": false})
         }
     }
 

@@ -84,7 +84,25 @@ void PixelHeartItem::setColor(const QColor& color) {
     update();
 }
 
-QList<QColor> PixelHeartItem::shadesOf(const QColor& body) {
+qreal PixelHeartItem::flash() const {
+    return m_flash;
+}
+
+void PixelHeartItem::setFlash(qreal flash) {
+    if (qFuzzyCompare(1.0 + m_flash, 1.0 + flash)) {
+        return;
+    }
+    m_flash = flash;
+    emit colorChanged();
+    update();
+}
+
+QList<QColor> PixelHeartItem::shadesOf(const QColor& chosen) {
+    // A colour as light as it goes leaves the highlight nowhere to be
+    // lighter, and a white heart is then a flat white shape. The body is
+    // taken down a little instead, so the highlight still shows.
+    const QColor body = chosen.valueF() > 0.9 ? shifted(chosen, 0.86, 1.0, 0.0) : chosen;
+
     const QColor outline = shifted(body, 0.38, 1.1, -0.02);
     const QColor shadow = shifted(body, 0.7, 1.05, -0.01);
 
@@ -123,7 +141,18 @@ QSGNode* PixelHeartItem::updatePaintNode(QSGNode* old, UpdatePaintNodeData* /*da
         geometry->allocate(count * 6);
     }
 
-    const QList<QColor> shades = shadesOf(m_color);
+    QList<QColor> shades = shadesOf(m_color);
+
+    // On a kick the outline lights up towards the highlight and fades.
+    if (m_flash > 0.0) {
+        const qreal f = std::clamp<qreal>(m_flash, 0.0, 1.0) * 0.85;
+        const QColor& from = shades.at(0);
+        const QColor& to = shades.at(3);
+        shades[0] = QColor::fromRgbF(static_cast<float>(from.redF() + (to.redF() - from.redF()) * f),
+                                     static_cast<float>(from.greenF() + (to.greenF() - from.greenF()) * f),
+                                     static_cast<float>(from.blueF() + (to.blueF() - from.blueF()) * f),
+                                     from.alphaF());
+    }
 
     // On whole screen pixels, as the screen's own pixels are: the device
     // pixel ratio is the window's, and what is a whole pixel here is a

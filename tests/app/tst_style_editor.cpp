@@ -6,6 +6,7 @@
 #include <QColor>
 #include <QObject>
 #include <QSet>
+#include <QFile>
 #include <QSignalSpy>
 #include <QString>
 #include <QStringList>
@@ -311,6 +312,20 @@ void TestStyleEditor::onlyAsksForControlsTheEditorCanBuild() {
     for (const LayerSchema& layer : styleSchema().layers()) {
         for (const PropertySpec& spec : layer.properties) {
             if (spec.control.isEmpty()) {
+                continue;
+            }
+
+            // Or pictures of each value, from a folder of the gallery's
+            // pictures: which needs one picture for every value offered.
+            if (spec.control.startsWith(QStringLiteral("pictures:"))) {
+                const QString folder = spec.control.mid(QStringLiteral("pictures:").size());
+                for (const QString& option : spec.options) {
+                    const QString picture =
+                        QStringLiteral(":/lw/app/previews/%1/%2.jpg").arg(folder, option);
+                    QVERIFY2(QFile::exists(picture),
+                             qPrintable(layer.type + QLatin1Char('.') + spec.key +
+                                        QStringLiteral(" has no picture for ") + option));
+                }
                 continue;
             }
 

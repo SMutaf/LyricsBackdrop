@@ -131,6 +131,12 @@ Item {
             case "fontFamily": return fontFamily;
             }
 
+            // A choice shown as pictures of itself, from the folder named
+            // after the colon.
+            if (root.control.indexOf("pictures:") === 0) {
+                return pictures;
+            }
+
             switch (root.type) {
             case "bool": return toggle;
             case "int":
@@ -201,6 +207,17 @@ Item {
         EditorChoice {
             options: root.options
             value: String(root.value)
+            onChosen: function(chosen) { editor.setValue(root.layerId, root.key, chosen); }
+        }
+    }
+
+    Component {
+        id: pictures
+
+        EditorPictureChoice {
+            options: root.options
+            value: String(root.value)
+            folder: root.control.slice("pictures:".length)
             onChosen: function(chosen) { editor.setValue(root.layerId, root.key, chosen); }
         }
     }

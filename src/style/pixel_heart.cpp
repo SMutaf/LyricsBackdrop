@@ -45,7 +45,16 @@ constexpr qreal kSwellStiffness = 170.0;
 constexpr qreal kSwellDamping = 15.0;
 
 // How much bigger a full swell makes the heart.
-constexpr qreal kSwellSize = 0.11;
+constexpr qreal kSwellSize = 0.14;
+
+// How quickly the outline's flash fades, and how long the loudest the heart
+// fills against is remembered.
+constexpr qreal kFlashFadesSeconds = 0.09;
+constexpr qreal kLoudestForgottenSeconds = 18.0;
+
+// How much of an empty part of a filling heart is still drawn: enough to
+// see the shape it will fill.
+constexpr qreal kEmptyShows = 0.22;
 
 // The most of the heart that may be away at once, as sparks, so that what
 // is left is always plainly a heart.
@@ -165,6 +174,14 @@ void PixelHeart::build() {
             } else if ((across - 0.5) * 0.9 + (down - 0.5) > 0.36) {
                 // And a shadow towards the lower right, away from it.
                 pixel.shade = kShadow;
+            } else if ((across - 0.5) * 0.9 + (down - 0.5) > 0.25 && (i + j) % 2 == 0) {
+                // Between the two, every other pixel: the chequer pixel art
+                // shades a curve with when it has no colours to spare.
+                pixel.shade = kShadow;
+            } else if (std::hypot((across - 0.28) * 1.0, (down - 0.27) * 1.1) < 0.14 &&
+                       (i + j) % 2 == 0) {
+                // And the highlight let go of the same way.
+                pixel.shade = kHighlight;
             } else {
                 pixel.shade = kBody;
             }
@@ -174,6 +191,13 @@ void PixelHeart::build() {
 
             m_pixels.push_back(pixel);
         }
+    }
+
+    m_top = 0.0;
+    m_bottom = 0.0;
+    for (const Pixel& pixel : m_pixels) {
+        m_top = std::min(m_top, pixel.homeY - 0.5);
+        m_bottom = std::max(m_bottom, pixel.homeY + 0.5);
     }
 }
 
@@ -253,12 +277,24 @@ void PixelHeart::advance(const core::RhythmFrame& frame, bool active, int elapse
         } else if (kickLanded) {
             shake(heardKick * 0.7);
         }
+        if (kickLanded) {
+            m_flash = std::max(m_flash, heardKick);
+        }
         if (hatLanded) {
             glint(heardHat);
         }
     } else if (playing && beatLanded) {
         strike(heardBeat, false);
+        m_flash = std::max(m_flash, heardBeat * 0.8);
     }
+
+    // How full: how loud it is now beside the loudest lately, which is
+    // remembered long enough that a verse is lower than the chorus before
+    // it. Silence empties it.
+    const qreal loudness = playing ? std::clamp<qreal>(heard.intensity, 0.0, 1.0) : 0.0;
+    m_loudest = std::max(loudness, m_loudest * std::exp(-seconds / kLoudestForgottenSeconds));
+    const qreal share = m_loudest > 0.02 ? std::clamp<qreal>(loudness / m_loudest, 0.0, 1.0) : 0.0;
+    m_fullness = towards(m_fullness, share, share > m_fullness ? 0.12 : 0.6, seconds);
 
     // A thin, steady trickle of sparks while the music is loud, so the
     // heart gives off something between beats too.
@@ -438,6 +474,11 @@ void PixelHeart::launch(int count, qreal speed, bool takesThePixel) {
 }
 
 void PixelHeart::step(qreal seconds) {
+    m_flash *= std::exp(-seconds / kFlashFadesSeconds);
+    if (m_flash < 0.01) {
+        m_flash = 0.0;
+    }
+
     m_swellSpeed += (-kSwellStiffness * m_swell - kSwellDamping * m_swellSpeed) * seconds;
     m_swell += m_swellSpeed * seconds;
 
@@ -500,11 +541,25 @@ qreal PixelHeart::swell() const {
     return 1.0 + kSwellSize * std::clamp<qreal>(std::max(m_swell, m_pulse), -0.5, 1.5);
 }
 
+qreal PixelHeart::flash() const {
+    return m_flash;
+}
+
+qreal PixelHeart::fullness() const {
+    return m_settings.fill ? m_fullness : 1.0;
+}
+
 QList<qreal> PixelHeart::squares() const {
     QList<qreal> list;
     list.reserve(static_cast<qsizetype>((m_pixels.size() + m_sparks.size()) * kNumbersPerSquare));
 
-    const qreal grown = swell();
+    // At the heart's own size: the swell is the drawer's to apply, in whole
+    // screen pixels.
+    const qreal grown = 1.0;
+
+    // Where a filling heart is full up to, from its point; above it the
+    // inside is faint and the outline stays.
+    const qreal fullFrom = m_bottom - (m_bottom - m_top) * fullness();
 
     // The inside first and a little over its size, so what little it moves
     // never opens a gap between two of its pixels; then the edge over it,
@@ -524,7 +579,14 @@ QList<qreal> PixelHeart::squares() const {
                 continue;
             }
 
-            const qreal side = edges ? grown : grown * 1.15;
+            // Faint where it is empty, and at its true size there: faint
+            // squares overlapping draw a grid where they cross.
+            const bool empty = pixel.shade != kOutline && pixel.homeY < fullFrom;
+            if (empty) {
+                there *= kEmptyShows;
+            }
+
+            const qreal side = edges || empty ? grown : grown * 1.15;
             list << pixel.x * grown << pixel.y * grown << side << pixel.shade << there;
         }
     }

@@ -12,6 +12,7 @@
 #include "view/renderer_support.h"
 #include "view/ring_item.h"
 #include "view/spectrum_item.h"
+#include "view/spectrum_light_item.h"
 #include "view/strings_item.h"
 
 #include <QtQml>
@@ -30,6 +31,7 @@ void registerQmlTypes() {
     qmlRegisterType<RecordItem>(kModule, 1, 0, "VinylRecord");
     qmlRegisterType<ArtworkBackdrop>(kModule, 1, 0, "AlbumBackdrop");
     qmlRegisterType<SpectrumItem>(kModule, 1, 0, "SpectrumBars");
+    qmlRegisterType<SpectrumLightItem>(kModule, 1, 0, "SpectrumLight");
     qmlRegisterType<RingItem>(kModule, 1, 0, "SmokeRing");
     qmlRegisterType<QuietRingItem>(kModule, 1, 0, "QuietRing");
     qmlRegisterType<InkItem>(kModule, 1, 0, "FlowingInk");

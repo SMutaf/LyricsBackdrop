@@ -191,6 +191,17 @@ const QStringList& ringColours() {
     return values;
 }
 
+// A pixel heart's: the colour it is given, the one that stands out most
+// against the wallpaper, or the album's.
+const QStringList& heartColours() {
+    static const QStringList values = {
+        QStringLiteral("single"),
+        QStringLiteral("contrast"),
+        QStringLiteral("album"),
+    };
+    return values;
+}
+
 const QStringList& stringColours() {
     static const QStringList values = {
         QStringLiteral("white"),
@@ -642,6 +653,16 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
             QStringLiteral("dots")};
 }
 
+// How a row of the spectrum looks: four drawn as light, and the plain bars,
+// whose shape the bar style then says.
+[[nodiscard]] QStringList spectrumLooks() {
+    return {QStringLiteral("neon"),
+            QStringLiteral("led"),
+            QStringLiteral("wave"),
+            QStringLiteral("curtain"),
+            QStringLiteral("bars")};
+}
+
 // Where a row of bars takes its colours from.
 [[nodiscard]] QStringList barColours() {
     return {QStringLiteral("white"),
@@ -660,6 +681,11 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
     layer.type = QString::fromUtf8(kSpectrumType);
     layer.label = QStringLiteral("Spectrum");
     layer.properties = {
+        // How it is drawn, first of everything and as pictures: the one
+        // choice that changes what the row is.
+        shownAs(choice("look", "Look", kGroupShape, "neon", spectrumLooks()),
+                "pictures:spectrum-looks"),
+
         integer("bars", "How many", kGroupShape, 96, 16, 256),
 
         // Of the screen's height, and of its width: a row that filled the
@@ -672,7 +698,8 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
         // more bars means thinner bars rather than a shorter row.
         real("gapRatio", "Gap", kGroupShape, 0.3, 0.0, 0.8, 0.01),
 
-        choice("barStyle", "Bars", kGroupShape, "soft", barStyles()),
+        onlyFor(choice("barStyle", "Bars", kGroupShape, "soft", barStyles()), "look",
+                {QStringLiteral("bars")}),
         boolean("peaks", "Peak marks", kGroupShape, false),
         boolean("mirrored", "Bass in the middle", kGroupShape, false),
 
@@ -685,7 +712,7 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
         real("smoothness", "Smoothness", kGroupAnimation, 0.5, 0.0, 1.0, 0.05),
 
         choice("colorMode", "Colours", kGroupColors, "gradient", barColours()),
-        color("colorTo", "Second colour", kGroupColors, "#7bd0ff"),
+        color("colorTo", "Second colour", kGroupColors, "#ff5cc8"),
         real("reflection", "Reflection", kGroupColors, 0.35, 0.0, 1.0),
 
         // The whole row turning slowly through the wheel, for somebody who
@@ -699,10 +726,10 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
     // Along the bottom of the screen, above whatever the desktop keeps
     // there, and softer than everything else by default: a row of bars is
     // something to catch the eye rather than something to hold it.
-    startsAt(layer, "color", QStringLiteral("#ffffff"));
-    startsAt(layer, "opacity", 0.7);
+    startsAt(layer, "color", QStringLiteral("#4cc9ff"));
+    startsAt(layer, "opacity", 0.85);
     startsAt(layer, "y", 1.0);
-    startsAt(layer, "glow", 0.15);
+    startsAt(layer, "glow", 0.55);
 
     return layer;
 }
@@ -1145,6 +1172,9 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
         // fly off it.
         real("kick", "Beat shake", kGroupAnimation, 0.6, 0.0, 1.0, 0.05),
         real("sparks", "Flying pixels", kGroupAnimation, 0.6, 0.0, 1.0, 0.05),
+        boolean("fill", "Fills with the music", kGroupAnimation, false),
+
+        choice("colorMode", "Colours", kGroupColors, "single", heartColours()),
     };
 
     appendCommon(layer);

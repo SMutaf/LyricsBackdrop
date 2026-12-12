@@ -94,14 +94,27 @@ void TestStylePreview::drawsTheStyleItIsGiven() {
 
 void TestStylePreview::drawsTheWallpaperUnderneath() {
     StylePreview preview;
+    QSignalSpy spy(&preview, &StylePreview::showWallpaperChanged);
 
     const QUrl wallpaper = QUrl::fromLocalFile(QStringLiteral("/placeholder/wallpaper.png"));
     preview.setWallpaper(wallpaper, QColor(0x20, 0x30, 0x40));
 
-    // Choosing a colour over a grey rectangle tells you nothing about how it
-    // will look over the picture the user actually has.
-    QCOMPARE(preview.lyrics()->wallpaperUrl(), wallpaper);
+    // Not until asked for: a photograph of many megapixels is slow to
+    // decode, and the window opens without it. The desktop's colour is
+    // there all the same.
+    QVERIFY(!preview.showsWallpaper());
+    QVERIFY(preview.lyrics()->wallpaperUrl().isEmpty());
     QCOMPARE(preview.lyrics()->desktopColor(), QColor(0x20, 0x30, 0x40));
+
+    // Asked for, the user's own picture: choosing a colour over a grey
+    // rectangle tells you nothing about how it will look over theirs.
+    preview.setShowWallpaper(true);
+    QCOMPARE(spy.count(), 1);
+    QCOMPARE(preview.lyrics()->wallpaperUrl(), wallpaper);
+
+    // And gone again.
+    preview.setShowWallpaper(false);
+    QVERIFY(preview.lyrics()->wallpaperUrl().isEmpty());
 }
 
 void TestStylePreview::knowsHowBigTheRealScreenIs() {
