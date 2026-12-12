@@ -17,7 +17,7 @@
             "enabled": true,
             "properties": {
                 "anchor": "center",
-                "offsetY": -0.12,
+                "offsetY": -0.21,
                 "fontSizePx": 30,
                 "linesAbove": 2,
                 "linesBelow": 2,
@@ -32,7 +32,7 @@
             "name": "Strings",
             "properties": {
                 "x": 0.5,
-                "y": 0.8,
+                "y": 0.5,
                 "width": 1.0,
                 "count": 3,
                 "gap": 0.013,

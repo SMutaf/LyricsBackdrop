@@ -34,21 +34,42 @@ float noise(float x) {
     return mix(a, b, f * f * (3.0 - 2.0 * f));
 }
 
+// How loud the spectrum is around a place along it: a wide, weighted
+// average, so a peak is the shoulder of a hill and not one loud bin.
+float around(float bin) {
+    float sum = 0.0;
+    float weight = 0.0;
+    for (int i = -5; i <= 5; ++i) {
+        float w = exp(-float(i * i) / 8.0);
+        sum += spectrum(max(bin + float(i) * 0.006, 0.0)) * w;
+        weight += w;
+    }
+    return sum / weight;
+}
+
+// The music's share of the ridge, measured at a handful of places across
+// the screen and drawn as a smooth curve between them: the spectrum moves
+// every frame, and read under every pixel it is a saw. Measured at fixed
+// places, a range rises and settles as a whole.
+float musicAt(float t) {
+    const float PLACES = 12.0;
+    float at = t * PLACES;
+    float k = floor(at);
+    float f = at - k;
+    float a = around(pow(k / PLACES, 1.5) * 0.4 + 0.004);
+    float b = around(pow(min(k + 1.0, PLACES) / PLACES, 1.5) * 0.4 + 0.004);
+    return mix(a, b, f * f * (3.0 - 2.0 * f));
+}
+
 // The mountains' height at a place across the screen: a ridge of their own,
-// raised by the spectrum, smoothed over a few bins so the peaks are hills
-// and not needles. Low where the sun is, so the sun shows.
+// rolling rather than jagged, raised by the music. Low where the sun is, so
+// the sun shows.
 float mountain(float x) {
     float side = abs(x);
-    float ridge = 0.035 + 0.05 * noise(side * 7.0 + 3.0) + 0.025 * noise(side * 19.0);
+    float ridge = 0.035 + 0.05 * noise(side * 5.0 + 3.0) + 0.012 * noise(side * 13.0);
     float t = clamp((side - 0.12) / 0.75, 0.0, 1.0);
-    float bin = pow(t, 1.5) * 0.4 + 0.004;
-    float level = 0.0;
-    for (int i = -2; i <= 2; ++i) {
-        level += spectrum(bin + float(i) * 0.004);
-    }
-    level /= 5.0;
     float open = smoothstep(0.08, 0.32, side);
-    return (ridge + 0.2 * level) * open;
+    return (ridge + 0.2 * musicAt(t)) * open;
 }
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
@@ -102,13 +123,21 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
 
         // --- the mountains -------------------------------------------------
         float top = horizon + mountain(p.x);
-        if (p.y < top) {
-            float below = (top - p.y);
+        float pixel = 1.0 / res.y;
+
+        // Covered by the rock over a pixel and a half rather than at once,
+        // so the ridge is a line and not a staircase.
+        float covered = smoothstep(top + pixel * 0.75, top - pixel * 0.75, p.y);
+        if (covered > 0.0) {
+            float below = max(top - p.y, 0.0);
             vec3 rock = mix(vec3(0.1, 0.03, 0.18), vec3(0.03, 0.01, 0.07), smoothstep(0.0, 0.12, below));
-            col = rock;
-            // A neon line along the ridge.
-            col += vec3(0.35, 0.85, 1.0) * exp(-below * res.y * 0.6) * (0.8 + 0.6 * kick);
+            col = mix(col, rock, covered);
         }
+
+        // A neon line along the ridge, glowing a little either side of it.
+        float off = abs(p.y - top) / pixel;
+        col += vec3(0.35, 0.85, 1.0) * (exp(-off * 0.6) * 0.9 + exp(-off * 0.12) * 0.12) *
+               (0.8 + 0.6 * kick) * smoothstep(0.08, 0.32, abs(p.x));
     } else {
         // --- the ground: a grid running towards us --------------------------
         float depth = horizon - p.y;

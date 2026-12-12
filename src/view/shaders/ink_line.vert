@@ -79,6 +79,11 @@ layout(std140, binding = 0) uniform buf {
 
     // How tall one pixel is, as a share of the paper.
     float pixel;
+
+    // How far the ink is gathered onto the two resting strands, nought
+    // when it is not: there a filament fades away as it runs out to a
+    // strand's end, rather than going out all at once when it gets there.
+    float resting;
 };
 
 // Which part of a drop a filament is, worked out the same way the step
@@ -155,6 +160,15 @@ void main() {
 
     // And fainter the further from the core it has gone.
     float away = length((to - core) * scale);
+
+    // On the resting strands, fading out over the outer part of a strand's
+    // reach. These have to match the step's strands. The ink is brightest
+    // on the way out and gone well before the end, so the place where a
+    // filament leaves the strand for the core again is never seen.
+    const float kStrandReach = 0.42;
+    float outwards = abs(to.y - core.y) / kStrandReach;
+    float ending = 1.0 - smoothstep(0.45, 0.92, outwards);
+    float resting_ = clamp(resting, 0.0, 1.0);
     float nearness = 1.0 / (1.0 + fallOff * away * away * 12.0);
 
     // The beat lights the core, and only the core: a flash over the whole
@@ -218,7 +232,8 @@ void main() {
                   sideways * (corner.y * halfWide);
 
     v_across = corner.y;
-    v_weight = joined ? strength * carries * thinned * fading * nearness * lit * toward.w / widening
+    v_weight = joined ? strength * carries * thinned * fading * nearness * lit * toward.w / widening *
+                            mix(1.0, ending, resting_)
                       : 0.0;
     v_place = clamp(to.x, 0.0, 1.0);
 

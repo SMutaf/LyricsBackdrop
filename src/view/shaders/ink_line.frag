@@ -66,6 +66,11 @@ layout(std140, binding = 0) uniform buf {
 
     // How tall one pixel is, as a share of the paper.
     float pixel;
+
+    // How far the ink is gathered onto the two resting strands, nought
+    // when it is not: there a filament fades away as it runs out to a
+    // strand's end, rather than going out all at once when it gets there.
+    float resting;
 };
 
 void main() {

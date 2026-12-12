@@ -1057,6 +1057,10 @@ void InkRenderer::render(QRhiCommandBuffer* cb) {
         put(block, 92, 0.0F);
         put(block, 96, m_veiled ? 1.0F : 0.0F);
         put(block, 100, 1.0F / static_cast<float>(std::max(wanted.height(), 1)));
+        // The bare filaments gather onto two strands rather than into a dot
+        // or a heart; see the step.
+        put(block, 104, (!m_heart && !m_veiled) ? static_cast<float>(std::clamp<qreal>(m_settle, 0.0, 1.0))
+                                                : 0.0F);
 
         updates->updateDynamicBuffer(m_lineUniforms.get(), 0, kLineBlock, block);
 

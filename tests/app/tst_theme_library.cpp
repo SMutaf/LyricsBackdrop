@@ -163,11 +163,12 @@ void TestThemeLibrary::buildsTheThreeLinesPresetOutOfTheEngine() {
         QCOMPARE(theme.document.value(layer.id, QStringLiteral("colorMode")).toString(),
                  QStringLiteral("white"));
 
-        // Low on the screen, and the words sit above them, so a string that
-        // is swinging its hardest never crosses a line of lyrics.
-        const qreal below = theme.document.value(layer.id, QStringLiteral("y")).toReal();
-        QVERIFY2(below > 0.5, qPrintable(QString::number(below)));
-        QVERIFY(theme.document.value(kLyrics, QStringLiteral("offsetY")).toReal() < 0.0);
+        // Across the middle of the screen from edge to edge, and the words
+        // lifted well above them, so a string that is swinging its hardest
+        // never crosses a line of lyrics.
+        QCOMPARE(theme.document.value(layer.id, QStringLiteral("y")).toReal(), 0.5);
+        QCOMPARE(theme.document.value(layer.id, QStringLiteral("width")).toReal(), 1.0);
+        QVERIFY(theme.document.value(kLyrics, QStringLiteral("offsetY")).toReal() <= -0.15);
     }
 
     QCOMPARE(sets, 1);

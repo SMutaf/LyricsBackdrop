@@ -287,9 +287,65 @@ vec2 insideHeart(float index) {
     return vec2(0.0);
 }
 
+// Where a filament of the bare filaments belongs while the music is
+// stopped: on one of two strands that wind round each other, running up and
+// down out of the core and thinning away at their ends.
+//
+// Each filament has a strand, a way (up or down) and a place along it, and
+// the place moves outwards with the breath, a whole length in one breath,
+// so the strands flow slowly out of the core. Reaching the end it starts
+// again at the core: the line between the two is far too long to be drawn,
+// so it simply appears there.
+vec2 strandsAt(float index) {
+    const float kReach = 0.42;
+    const float kWidth = 0.062;
+    const float kTwists = 0.85;
+
+    float strand = hashed(index, 60.0) < 0.5 ? 0.0 : 1.0;
+    float way = hashed(index, 61.0) < 0.5 ? 1.0 : -1.0;
+
+    // Outwards with the breath. Whole turns of it only, as it wraps.
+    float along = fract(hashed(index, 62.0) + breath);
+    float y = way * along * kReach;
+
+    // Round each other: the two strands half a turn apart. Wound by how far
+    // out a filament is rather than by where it is up the screen, so the
+    // halves above and below the core mirror each other. The winding stays
+    // where it is, only swaying a little with the breath: turning, it swept
+    // the strands sideways through the ink, and every thread's trail crossed
+    // its strand as a hatching. Still, the ink runs along the strands and
+    // the trails are the strands. The sway winds them a little tighter and
+    // looser rather than turning them, so the core stays where the strands
+    // are widest apart: turned, the two halves met there in a point.
+    float sway = 1.0 + 0.08 * sin(6.2831853 * breath);
+    // A quarter turn in, so the core is where the strands are widest
+    // apart: the two halves meet there flat and run on into each other,
+    // where crossing at the core they met in a point.
+    float angle = 6.2831853 * (kTwists * sway * along + 0.5 * strand + 0.25);
+
+    // Wider where they part than where they cross, a little narrower out
+    // at the ends, and each filament a hair off its strand so a strand is
+    // a few threads rather than one.
+    // Narrowing as the square of the way out, so it starts level and the
+    // two halves meet at the core without a corner.
+    float wide = kWidth * (1.0 - 0.35 * along * along);
+    float x = sin(angle) * wide + (hashed(index, 63.0) - 0.5) * 0.0035;
+
+    // Out at the ends the threads loosen and part, which is what reads as
+    // the strand thinning away rather than stopping.
+    float loose = smoothstep(0.6, 1.0, along);
+    x += (hashed(index, 64.0) - 0.5) * 0.03 * loose;
+
+    return core + vec2(x / aspect, y);
+}
+
 // Where a filament belongs once the ink has gathered: its own place in the
-// breathing dot or heart.
+// breathing dot or heart, or, for the bare filaments, on the two strands.
 vec2 restingAt(float index) {
+    if (look < 0.5 && heart < 0.5) {
+        return strandsAt(index);
+    }
+
     // One slow breath for the whole dot, and a small one: it eases
     // a little larger and back, which is enough to say it is
     // waiting rather than gone, and not so much that it is
@@ -496,7 +552,12 @@ void main() {
     // it, where whole bundles on or off is simply fewer ribbons.
     float bundle = floor(index / kPerBundle);
 
-    if (hashed(bundle, 3.0) > emission) {
+    // At rest on the strands every bundle is in use: thinned as the
+    // quiet thins the ink, two strands are a few loose threads.
+    bool strands = look < 0.5 && heart < 0.5;
+    float inUse = strands ? max(emission, clamp(settle, 0.0, 1.0)) : emission;
+
+    if (hashed(bundle, 3.0) > inUse) {
         fragColor = vec4(kParked, 0.0, 0.0);
         return;
     }
@@ -817,6 +878,22 @@ void main() {
             float gathered = clamp(settle, 0.0, 1.0);
 
             vec2 place = restingAt(index);
+
+            // Gathered onto the strands, a filament is put on its place
+            // rather than chasing it. Chasing, it trails a few pixels
+            // behind, and the half running up trails the other way from the
+            // half running down, which left a step in each strand where the
+            // two met. Handed over gradually as the gathering completes, so
+            // nothing jumps; and one that has run off the end of a strand
+            // starts again at the core at once, as drawn back there it would
+            // leave a line all the way down the strand.
+            if (strands) {
+                bool restarted = gathered > 0.97 &&
+                                 length((place - pos) * vec2(aspect, 1.0)) > 0.12;
+                float held = restarted ? 1.0 : smoothstep(0.85, 1.0, gathered);
+                pos = mix(pos, place, held);
+                vel *= 1.0 - held;
+            }
 
             // Towards it, faster as the gathering completes, and never
             // faster than a screen in a little over a second, so ink far out

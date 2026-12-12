@@ -593,7 +593,7 @@ void appendCommon(LayerSchema& layer) {
     layer.type = QString::fromUtf8(kStringsType);
     layer.label = QStringLiteral("Strings");
     layer.properties = {
-        real("width", "Length", kGroupShape, 0.86, 0.1, 1.0),
+        real("width", "Length", kGroupShape, 1.0, 0.1, 1.0),
         integer("count", "How many", kGroupShape, 3, 1, 6),
 
         // Close together, the way strings are. A fraction of the screen's
@@ -631,6 +631,20 @@ void appendCommon(LayerSchema& layer) {
     };
 
     appendCommon(layer);
+
+    // Strings run across the screen, so where they are is only how high:
+    // offered with their shape, centred to begin with, and never sideways
+    // or tilted.
+    for (PropertySpec& spec : layer.properties) {
+        if (spec.key == QStringLiteral("y")) {
+            spec.group = QString::fromUtf8(kGroupShape);
+            spec.label = QStringLiteral("Height on screen");
+            spec.minimum = 0.05;
+            spec.maximum = 0.95;
+        } else if (spec.key == QStringLiteral("x") || spec.key == QStringLiteral("rotation")) {
+            spec = shownAs(spec, "canvas");
+        }
+    }
     return layer;
 }
 
