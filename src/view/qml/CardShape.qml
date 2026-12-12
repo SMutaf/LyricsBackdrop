@@ -20,6 +20,26 @@ Item {
     property real cut: 0
 
     readonly property bool drawn: outline.look === "ticket" || outline.look === "cyber"
+                                  || outline.look === "receipt"
+
+    // A till roll's torn ends: teeth along the top and the foot.
+    readonly property var teeth: {
+        if (outline.look !== "receipt" || outline.width <= 0) {
+            return [];
+        }
+        const count = Math.max(6, Math.round(outline.width / (outline.width * 0.05)));
+        const step = outline.width / count;
+        const deep = outline.width * 0.022;
+        const points = [];
+        for (let i = 0; i <= count; ++i) {
+            points.push(Qt.point(i * step, i % 2 === 0 ? 0 : deep));
+        }
+        for (let i = count; i >= 0; --i) {
+            points.push(Qt.point(i * step, outline.height - (i % 2 === 0 ? 0 : deep)));
+        }
+        points.push(Qt.point(0, 0));
+        return points;
+    }
 
     Rectangle {
         anchors.fill: parent
@@ -108,6 +128,21 @@ Item {
             PathLine { x: outline.cut; y: outline.height }
             PathLine { x: 0; y: outline.height - outline.cut }
             PathLine { x: 0; y: 0 }
+        }
+    }
+
+    Shape {
+        anchors.fill: parent
+        visible: outline.look === "receipt"
+        preferredRendererType: Shape.CurveRenderer
+
+        ShapePath {
+            strokeWidth: -1
+            fillColor: outline.colour
+
+            PathPolyline {
+                path: outline.teeth
+            }
         }
     }
 }

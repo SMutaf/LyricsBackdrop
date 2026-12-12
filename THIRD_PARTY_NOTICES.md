@@ -547,3 +547,69 @@ the common outrun style. No code.
 
 **Upstream:** sunsetgrid by johnstoecker on GitHub,
 https://github.com/johnstoecker/sunsetgrid.
+
+## Ideas behind the cards and lyric layouts
+
+**Used in:** `src/view/qml/Card*.qml` (the Cassette, Receipt, Lyric booklet,
+Aura, LED board, Terminal, Pocket player, Holo card, Photo booth, Brutalist,
+Hi-fi receiver and Newspaper cards) and `src/view/qml/lyricstyles/` (the
+Depth, Spotlight, Subtitles, Two lines, Focus pull, Card stack, Chat,
+Poster, Split-flap and Neon layouts).
+
+**What was taken:** ideas only, and no code, text or pictures from any of
+them. Everything here was written for this application, under its own
+licence. The cards' sizes come from the real objects they are drawn after
+(a compact cassette, an 80 mm till roll, a trading card, a photo-booth
+strip), not from anyone's design files.
+
+- The lyric list whose lines move one after another, each a little after
+  the one before, and blur the further they are from the line being sung:
+  an idea seen in AMLL, applemusic-like-lyrics by Steve-xmh,
+  https://github.com/Steve-xmh/applemusic-like-lyrics (AGPL-3.0). None of
+  its code is used, which is why its licence does not reach this one.
+- The background made of the album's own colours, blurred and slowly
+  turning, behind the Aura card: an idea seen in beautiful-lyrics by
+  surfbryce, https://github.com/surfbryce/beautiful-lyrics, which has no
+  licence; the idea only.
+- A song set out as a till receipt: an idea seen in Receiptify by
+  michellexliu, https://github.com/michellexliu/receiptify, which has no
+  licence; the idea only.
+- A player drawn in a terminal's panes, with a block-character spectrum:
+  ideas seen in spotify-player by aome510,
+  https://github.com/aome510/spotify-player (MIT), and spotatui by
+  LargeModGames, https://github.com/LargeModGames/spotatui (MIT). No code.
+- The LED board's round lamps and their dim unlit grid: the look of dot
+  matrix displays in general, and of phones with a matrix of lamps on the
+  back; no one's code or artwork.
+- The Pocket player follows the look of the click-wheel music players of
+  the late 2000s, drawn from their published measurements (61.8 by
+  103.5 mm, a 2.5-inch screen, the wheel under it). It carries no maker's
+  name, mark or artwork, and none of anyone's code or pictures.
+
+## Unlabelled audio cassette (Wikimedia Commons)
+
+**Used in:** `src/view/qml/images/cassette_shell.jpg`, the Cassette card's
+shell.
+
+**What was taken:** the picture, cropped to the cassette's edges. It is a
+scan of a blank, unbranded compact cassette, given to the public domain by
+its author under CC0 1.0, so it may be used for anything, without
+conditions. The label, the turning hubs and the counter mark drawn over it
+are this application's own.
+
+**Upstream:** "Unlabelled audio cassette.jpg" by Ubcule, Wikimedia Commons,
+https://commons.wikimedia.org/wiki/File:Unlabelled_audio_cassette.jpg
+(CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/).
+
+## Jersey 10 and Micro 5 (fonts)
+
+**Used in:** `src/view/qml/fonts/`, the faces the LED board card is lit in.
+
+**What was taken:** the font files, unchanged and compiled into the
+application. Both are under the SIL Open Font License 1.1, whose text is
+beside them (`Jersey10-OFL.txt`, `Micro5-OFL.txt`): they may be bundled and
+used freely, but not sold on their own.
+
+**Upstream:** Jersey 10 and Micro 5, copyright 2023 The Soft Type Project
+Authors, https://github.com/scfried/soft-type-jersey and
+https://github.com/scfried/soft-type-micro, as published on Google Fonts.

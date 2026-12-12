@@ -7,7 +7,9 @@
 // even made -- one table, so the two cannot disagree.
 
 var looks = ["vinyl", "glass", "polaroid", "letter", "minimal", "cd",
-             "ticket", "cinema", "cyber", "note"];
+             "ticket", "cinema", "cyber", "note",
+             "cassette", "receipt", "booklet", "aura", "led", "terminal",
+             "pocket", "holo", "strip", "brutal", "hifi", "newspaper"];
 
 // Everything about a look that does not depend on its size.
 //
@@ -19,7 +21,10 @@ var looks = ["vinyl", "glass", "polaroid", "letter", "minimal", "cd",
 //   align        left, center or right
 //   ink, quiet   the line being sung, and the lines either side of it
 //   around       how many lines either side of it are shown
-//   effect       an edge round the letters: none, shadow or outline
+//   effect       an edge round the letters: none, shadow or outline; or
+//                dots, for words lit on a board of lamps
+//   fade         how far the words fade out at the room's top and foot, in
+//                sizes of type; left out, as far as the look asks
 var styles = {
     vinyl:    { aspect: 0.75, share: 1.0,  family: "",            weight: 600, align: "center",
                 ink: "#f2f2f2", quiet: Qt.rgba(1, 1, 1, 0.62), around: 1, effect: "none" },
@@ -40,15 +45,72 @@ var styles = {
     cyber:    { aspect: 0.78, share: 1.0,  family: "Bahnschrift", weight: 700, align: "left",
                 ink: "#f2f6ff", quiet: Qt.rgba(0.55, 0.8, 0.88, 0.55), around: 1, effect: "none" },
     note:     { aspect: 0.92, share: 1.0,  family: "Ink Free",    weight: 700, align: "left",
-                ink: "#1f3a8a", quiet: "#7f8fb8", around: 1, effect: "none" }
+                ink: "#1f3a8a", quiet: "#7f8fb8", around: 1, effect: "none" },
+
+    // A compact cassette, 100.4 by 63.8 mm: the words written on its label.
+    cassette: { aspect: 1.565, share: 0.62, family: "Ink Free",   weight: 700, align: "center",
+                ink: "#1d2a5a", quiet: "#8790ad", around: 0, effect: "none", fade: 0.4 },
+    // A till roll, 80 mm wide, printed in the thermal printer's one grey.
+    receipt:  { aspect: 0.46, share: 1.0,  family: "Consolas",    weight: 400, align: "left",
+                ink: "#1b1b1b", quiet: "#8d8c87", around: 1, effect: "none", fade: 0.8 },
+    // A CD booklet opened flat: two 120 mm pages, the cover and the words.
+    booklet:  { aspect: 2.0,  share: 0.6,  family: "Georgia",     weight: 400, align: "left",
+                ink: "#1f1b16", quiet: "#a39a8d", around: 2, effect: "none", fade: 1.0 },
+    aura:     { aspect: 0.82, share: 1.0,  family: "Segoe UI",    weight: 800, align: "left",
+                ink: "#ffffff", quiet: Qt.rgba(1, 1, 1, 0.4), around: 1, effect: "none", fade: 0.8 },
+    // A board of amber lamps; the words are lit on its grid of dots, in a
+    // pixel face whose every pixel is one lamp (see ledGrid).
+    led:      { aspect: 2.5,  share: 0.62, family: "Jersey 10",   weight: 400, align: "center",
+                ink: "#ffb33d", quiet: "#6a4314", around: 0, effect: "dots", fade: 0,
+                spacing: 0, flat: true },
+    terminal: { aspect: 1.05, share: 1.0,  family: "Consolas",    weight: 400, align: "left",
+                ink: "#e6edf3", quiet: "#6e7681", around: 2, effect: "none", fade: 0.6 },
+    // A pocket player, about 62 by 104 mm, the words on its little screen.
+    pocket:   { aspect: 0.597, share: 1.0, family: "Arial",       weight: 700, align: "left",
+                ink: "#111111", quiet: "#8a8a8a", around: 0, effect: "none", fade: 0.5 },
+    // A trading card, 63 by 88 mm.
+    holo:     { aspect: 0.716, share: 1.0, family: "Georgia",     weight: 400, align: "center",
+                ink: "#22190f", quiet: "#857862", around: 1, effect: "none", fade: 0.6 },
+    // A photo-booth strip, two inches by six.
+    strip:    { aspect: 0.345, share: 1.0, family: "Ink Free",    weight: 700, align: "center",
+                ink: "#262626", quiet: "#8c8c8c", around: 0, effect: "none", fade: 0.4 },
+    brutal:   { aspect: 0.8,  share: 1.0,  family: "Segoe UI",    weight: 800, align: "left",
+                ink: "#0b0b0b", quiet: Qt.rgba(0, 0, 0, 0.45), around: 1, effect: "none", fade: 0.7 },
+    // A stereo receiver's faceplate; the words lit in its tuning dial.
+    hifi:     { aspect: 2.5,  share: 0.5,  family: "Bahnschrift", weight: 600, align: "center",
+                ink: "#dcf4ff", quiet: Qt.rgba(0.62, 0.86, 1, 0.38), around: 0, effect: "none", fade: 0.2 },
+    newspaper:{ aspect: 0.7,  share: 1.0,  family: "Georgia",     weight: 400, align: "center",
+                ink: "#1a1814", quiet: "#8a8170", around: 1, effect: "none", fade: 0.5 }
 };
 
 function style(look) {
     return styles[look] !== undefined ? styles[look] : styles.vinyl;
 }
 
+// The LED board's grid of lamps, worked out from the face its words are set
+// in. Jersey 10 is drawn on a grid of 1400/75 units to the pixel, so at a
+// whole pixel size its pixels are exactly fontPx * 75 / 1400 across: that is
+// the pitch of the lamps, and each of the face's pixels lights one lamp. The
+// board is 58 lamps tall: two at the top, the name and the time in Micro 5
+// (11 rows), the words (two lines of Jersey's 20), the progress row, and two
+// at the foot.
+function ledGrid(w, h) {
+    var g = {};
+    g.rows = 58;
+    g.frame = Math.max(2, Math.round(h * 0.02));
+    g.font = Math.max(19, Math.round((h - g.frame * 2) / g.rows * 1400 / 75));
+    g.pitch = g.font * 75 / 1400;
+    g.cols = Math.floor((w - g.frame * 2) / g.pitch);
+    g.x = (w - g.cols * g.pitch) / 2;
+    g.y = (h - g.rows * g.pitch) / 2;
+    return g;
+}
+
 // How big the words are written, for a card this size.
 function fontPx(look, w, h) {
+    if (look === "led") {
+        return ledGrid(w, h).font;
+    }
     var px;
     switch (look) {
     case "glass":    px = h * 0.062; break;
@@ -60,6 +122,18 @@ function fontPx(look, w, h) {
     case "cd":       px = w * 0.048; break;
     case "cyber":    px = w * 0.05; break;
     case "note":     px = w * 0.058; break;
+    case "cassette": px = h * 0.052; break;
+    case "receipt":  px = w * 0.05; break;
+    case "booklet":  px = h * 0.048; break;
+    case "aura":     px = w * 0.068; break;
+    case "led":      px = h * 0.1; break;
+    case "terminal": px = w * 0.04; break;
+    case "pocket":   px = w * 0.05; break;
+    case "holo":     px = w * 0.047; break;
+    case "strip":    px = w * 0.075; break;
+    case "brutal":   px = w * 0.06; break;
+    case "hifi":     px = h * 0.075; break;
+    case "newspaper": px = w * 0.05; break;
     default:         px = w * 0.048; break;
     }
     return Math.max(9, Math.round(px));
@@ -117,6 +191,26 @@ function parts(look, w, h) {
     p.notePad = Math.round(w * 0.09);
     p.notePhoto = Math.round(w * 0.3);
 
+    // The cassette, in millimetres of its 100.4 across.
+    p.mm = w / 100.4;
+
+    // The LED board: its panel and the pitch of its lamps, whole pixels so
+    // that the words' lamps and the panel's fall on one grid.
+    var grid = ledGrid(w, h);
+    p.ledPitch = grid.pitch;
+    p.ledPanelX = grid.x;
+    p.ledPanelY = grid.y;
+    p.ledCols = grid.cols;
+    p.ledRows = grid.rows;
+    p.ledFrame = grid.frame;
+
+    // The receiver: its walnut cheeks and its tuning dial.
+    p.cheek = Math.round(h * 0.09);
+    p.dialX = Math.round(p.cheek + h * 0.07);
+    p.dialY = Math.round(h * 0.09);
+    p.dialW = Math.round(w - p.dialX * 2);
+    p.dialH = Math.round(h * 0.42);
+
     return p;
 }
 
@@ -152,6 +246,37 @@ function wordsArea(look, w, h) {
     case "note":
         top = p.notePad + p.notePhoto + w * 0.08;
         return Qt.rect(p.notePad, top, w - p.notePad * 2, Math.max(1, h - top - p.notePad * 1.2));
+    case "cassette":
+        return Qt.rect(w * 0.08, h * 0.176, w * 0.84, h * 0.142);
+    case "receipt":
+        return Qt.rect(w * 0.08, w * 0.9, w * 0.84, w * 0.55);
+    case "booklet":
+        return Qt.rect(h * 1.1, h * 0.31, w - h * 1.2, h * 0.56);
+    case "aura":
+        return Qt.rect(w * 0.08, h * 0.3, w * 0.84, h * 0.58);
+    case "led": {
+        // On the lamps' grid: two lamps in from the sides, rows 13 to 53.
+        return Qt.rect(p.ledPanelX + p.ledPitch * 2, p.ledPanelY + p.ledPitch * 13,
+                       (p.ledCols - 4) * p.ledPitch, 40 * p.ledPitch);
+    }
+    case "terminal":
+        return Qt.rect(w * 0.07, h * 0.56, w * 0.86, h * 0.32);
+    case "pocket": {
+        // On its screen, under the cover's reflection: in millimetres of
+        // the face's 61.8 across, from the screen's rows 136 to 200.
+        var mm = w / 61.8;
+        return Qt.rect(7.4 * mm, 29.2 * mm, 47 * mm, 10.2 * mm);
+    }
+    case "holo":
+        return Qt.rect(w * 0.12, w * 0.86, w * 0.76, w * 0.36);
+    case "strip":
+        return Qt.rect(w * 0.1, w * 2.1, w * 0.8, w * 0.52);
+    case "brutal":
+        return Qt.rect(w * 0.07, w * 0.63, w * 0.86, w * 0.43);
+    case "hifi":
+        return Qt.rect(p.dialX + h * 0.06, p.dialY + h * 0.08, w * 0.56, h * 0.21);
+    case "newspaper":
+        return Qt.rect(w * 0.08, w * 1.0, w * 0.84, w * 0.3);
     default:
         top = p.artTop + p.artSide + p.pad * 0.7;
         return Qt.rect(p.pad, top, w - p.pad * 2, Math.max(1, h - top - p.footHeight - p.pad * 1.6));

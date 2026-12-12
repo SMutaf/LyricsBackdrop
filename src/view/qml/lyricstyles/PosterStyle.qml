@@ -1,0 +1,141 @@
+import QtQuick
+
+// The line being sung set as a typographic poster: its words broken into a
+// few rows, each row as large as the box lets it be, heavy and light rows by
+// turns, in capitals and set tight.
+//
+// The whole line arrives at once -- this is a line, not words being sung one
+// by one -- but its rows settle in a breath apart, top to bottom, so it
+// reads as being set rather than switched on.
+Item {
+    id: root
+
+    property var host: null
+
+    readonly property var lyrics: host ? host.lyrics : null
+    readonly property var words: host ? host.words : null
+
+    visible: host !== null
+    clip: true
+
+    readonly property string currentText: {
+        if (!root.lyrics) {
+            return "";
+        }
+        const index = Math.max(0, root.lyrics.activeLineIndex);
+        return index < root.lyrics.lines.length ? root.lyrics.lines[index] : "";
+    }
+
+    // The line broken into rows: about as many as a poster wants for its
+    // length, filled word by word so no row is much longer than the others.
+    function rowsOf(text) {
+        const all = text.trim().split(/\s+/).filter(w => w.length > 0);
+        if (all.length === 0) {
+            return [];
+        }
+        const letters = all.join(" ").length;
+        const count = Math.max(1, Math.min(4, Math.min(all.length, Math.round(Math.sqrt(letters / 4.5)))));
+        const each = letters / count;
+        const rows = [];
+        let row = "";
+        for (const word of all) {
+            const longer = row === "" ? word : row + " " + word;
+            if (row !== "" && longer.length > each * 1.15 && rows.length < count - 1) {
+                rows.push(row);
+                row = word;
+            } else {
+                row = longer;
+            }
+        }
+        rows.push(row);
+        return rows;
+    }
+
+    property var rows: []
+
+    onCurrentTextChanged: {
+        if (!root.host.animationsEnabled || root.words.durationMs <= 0) {
+            root.rows = root.rowsOf(root.currentText);
+            return;
+        }
+        change.restart();
+    }
+
+    Component.onCompleted: root.rows = root.rowsOf(root.currentText)
+
+    SequentialAnimation {
+        id: change
+
+        NumberAnimation { target: poster; property: "opacity"; to: 0.0; duration: Math.round(root.words.durationMs * 0.3) }
+        ScriptAction { script: root.rows = root.rowsOf(root.currentText) }
+        PropertyAction { target: poster; property: "opacity"; value: 1.0 }
+    }
+
+    Column {
+        id: poster
+
+        anchors.verticalCenter: parent.verticalCenter
+        width: parent.width
+
+        readonly property real slot: root.rows.length > 0 ? root.height / Math.max(2.4, root.rows.length) : root.height
+
+        Repeater {
+            model: root.rows
+
+            Text {
+                id: row
+                objectName: "lineLabel"
+
+                required property string modelData
+                required property int index
+
+                readonly property bool heavy: row.index % 2 === 0
+
+                width: poster.width
+                height: poster.slot * (row.heavy ? 1.0 : 0.82)
+
+                text: row.modelData
+                color: root.host.activeColor
+                opacity: 0
+                horizontalAlignment: root.words.textAlignment === "left" ? Text.AlignLeft
+                                     : (root.words.textAlignment === "right" ? Text.AlignRight : Text.AlignHCenter)
+                verticalAlignment: Text.AlignVCenter
+
+                fontSizeMode: Text.Fit
+                minimumPixelSize: 8
+                font.pixelSize: Math.round(height * 1.1)
+                font.family: root.words.fontFamily === "" ? Qt.application.font.family : root.words.fontFamily
+                font.weight: row.heavy ? Font.Black : Font.Light
+                font.capitalization: Font.AllUppercase
+                font.letterSpacing: row.heavy ? -height * 0.01 : height * 0.04
+
+                style: root.words.textEffect === "outline" ? Text.Outline
+                       : (root.words.textEffect === "shadow" ? Text.Raised : Text.Normal)
+                styleColor: Qt.rgba(root.words.shadowColor.r, root.words.shadowColor.g,
+                                    root.words.shadowColor.b, root.words.shadowOpacity)
+
+                transform: Translate { id: drop; y: 0 }
+
+                // Each row settles in a breath after the one above it.
+                Component.onCompleted: {
+                    if (!root.host.animationsEnabled || root.words.durationMs <= 0) {
+                        row.opacity = 1;
+                        return;
+                    }
+                    settle.start();
+                }
+
+                SequentialAnimation {
+                    id: settle
+
+                    PropertyAction { target: drop; property: "y"; value: poster.slot * 0.18 }
+                    PauseAnimation { duration: row.index * 70 }
+                    ParallelAnimation {
+                        NumberAnimation { target: row; property: "opacity"; to: 1; duration: Math.round(root.words.durationMs * 0.7) }
+                        NumberAnimation { target: drop; property: "y"; to: 0; duration: Math.round(root.words.durationMs * 0.7); easing.type: Easing.OutCubic }
+                    }
+                }
+            }
+        }
+    }
+}

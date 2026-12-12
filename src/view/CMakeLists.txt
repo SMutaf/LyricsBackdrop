@@ -78,6 +78,19 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/CardCinema.qml
         qml/CardCyber.qml
         qml/CardNote.qml
+        qml/CardCassette.qml
+        qml/CardReceipt.qml
+        qml/CardBooklet.qml
+        qml/CardAura.qml
+        qml/CardLed.qml
+        qml/CardTerminal.qml
+        qml/CardPocket.qml
+        qml/CardHolo.qml
+        qml/CardStrip.qml
+        qml/CardBrutal.qml
+        qml/CardHifi.qml
+        qml/CardNewspaper.qml
+        qml/DotMatrix.qml
         qml/card_specs.js
         qml/LyricCard.qml
         qml/LyricsLine.qml
@@ -95,6 +108,19 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/lyricstyles/WordPopStyle.qml
         qml/lyricstyles/CompositionStyle.qml
         qml/lyricstyles/FadeStyle.qml
+        qml/lyricstyles/DepthStyle.qml
+        qml/lyricstyles/SpotlightStyle.qml
+        qml/lyricstyles/SubtitleStyle.qml
+        qml/lyricstyles/TwoLineStyle.qml
+        qml/lyricstyles/FocusStyle.qml
+        qml/lyricstyles/StackStyle.qml
+        qml/lyricstyles/ChatStyle.qml
+        qml/lyricstyles/PosterStyle.qml
+        qml/lyricstyles/FlapStyle.qml
+        qml/lyricstyles/NeonStyle.qml
+        qml/images/cassette_shell.jpg
+        qml/fonts/Jersey10-Regular.ttf
+        qml/fonts/Micro5-Regular.ttf
 )
 
 # The Shadertoy shaders that come with the application, named in a layer as
@@ -197,6 +223,9 @@ if(TARGET Qt6::ShaderTools)
             shaders/bloom_blur.frag
             shaders/bloom_add.frag
             shaders/card_glass.frag
+            shaders/dot_matrix.frag
+            shaders/halftone.frag
+            shaders/holo_foil.frag
             shaders/shadertoy.vert
     )
     # The particles' points read which point they are and fetch it from a

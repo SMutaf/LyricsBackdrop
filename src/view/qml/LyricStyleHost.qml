@@ -45,7 +45,17 @@ Item {
         "single": "lyricstyles/SingleLineStyle.qml",
         "pop": "lyricstyles/WordPopStyle.qml",
         "composition": "lyricstyles/CompositionStyle.qml",
-        "fade": "lyricstyles/FadeStyle.qml"
+        "fade": "lyricstyles/FadeStyle.qml",
+        "depth": "lyricstyles/DepthStyle.qml",
+        "spotlight": "lyricstyles/SpotlightStyle.qml",
+        "subtitle": "lyricstyles/SubtitleStyle.qml",
+        "twoline": "lyricstyles/TwoLineStyle.qml",
+        "focus": "lyricstyles/FocusStyle.qml",
+        "stack": "lyricstyles/StackStyle.qml",
+        "chat": "lyricstyles/ChatStyle.qml",
+        "poster": "lyricstyles/PosterStyle.qml",
+        "flap": "lyricstyles/FlapStyle.qml",
+        "neon": "lyricstyles/NeonStyle.qml"
     })
 
     // Which one is actually drawn.

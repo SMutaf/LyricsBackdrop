@@ -163,7 +163,8 @@ Item {
                                           fontSizePx: cardFontPx,
                                           fontFamily: cardStyle.family,
                                           fontWeight: cardStyle.weight,
-                                          lineSpacingPx: Math.round(cardFontPx * 0.7),
+                                          lineSpacingPx: Math.round(cardFontPx * (cardStyle.spacing !== undefined
+                                                                                  ? cardStyle.spacing : 0.7)),
                                           inactiveColor: cardStyle.quiet,
                                           linesAbove: cardStyle.around,
                                           linesBelow: cardStyle.around,
@@ -173,7 +174,12 @@ Item {
                                           shadowColor: "#000000",
                                           shadowOpacity: 0.9,
                                           activeScale: 1.0,
-                                          inactiveScale: 0.92
+                                          // A face drawn on a grid keeps its size,
+                                          // or it falls off the grid.
+                                          inactiveScale: cardStyle.flat ? 1.0 : 0.92,
+                                          edgeFadePx: cardStyle.fade !== undefined
+                                                      ? Math.round(cardFontPx * cardStyle.fade)
+                                                      : words.edgeFadePx
                                       })
                                       : words
 
@@ -475,6 +481,9 @@ Item {
 
                 title: root.lyrics.trackTitle
                 artist: root.lyrics.trackArtist
+                rhythm: root.lyrics.rhythm
+                lineNumber: Math.max(0, root.lyrics.activeLineIndex + 1)
+                lineCount: root.lyrics.lines.length
 
                 // How far through the song, as far as the words tell: the
                 // player does not say how long a song is, and the words do.
@@ -532,6 +541,12 @@ Item {
             clip: true
             visible: root.words.enabled && root.presence > 0
             opacity: root.presence
+
+            // On a board of lamps the words are lit on its lamps.
+            layer.enabled: root.carded && root.cardStyle.effect === "dots"
+            layer.effect: DotMatrix {
+                pitch: CardSpecs.parts(root.cardLook, root.cardWidth, root.cardHeight).ledPitch
+            }
 
             // Which way the words are shown is a choice of its own, made apart
             // from the theme: the host picks the style and hands it everything

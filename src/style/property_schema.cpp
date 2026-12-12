@@ -294,7 +294,17 @@ const QStringList& easings() {
             QStringLiteral("single"),
             QStringLiteral("pop"),
             QStringLiteral("composition"),
-            QStringLiteral("fade")};
+            QStringLiteral("fade"),
+            QStringLiteral("depth"),
+            QStringLiteral("spotlight"),
+            QStringLiteral("subtitle"),
+            QStringLiteral("twoline"),
+            QStringLiteral("focus"),
+            QStringLiteral("stack"),
+            QStringLiteral("chat"),
+            QStringLiteral("poster"),
+            QStringLiteral("flap"),
+            QStringLiteral("neon")};
 }
 
 // The cards the words can sit in, with the album art beside them: none, or
@@ -312,7 +322,19 @@ const QStringList& easings() {
             QStringLiteral("ticket"),
             QStringLiteral("cinema"),
             QStringLiteral("cyber"),
-            QStringLiteral("note")};
+            QStringLiteral("note"),
+            QStringLiteral("cassette"),
+            QStringLiteral("receipt"),
+            QStringLiteral("booklet"),
+            QStringLiteral("aura"),
+            QStringLiteral("led"),
+            QStringLiteral("terminal"),
+            QStringLiteral("pocket"),
+            QStringLiteral("holo"),
+            QStringLiteral("strip"),
+            QStringLiteral("brutal"),
+            QStringLiteral("hifi"),
+            QStringLiteral("newspaper")};
 }
 
 [[nodiscard]] QStringList withCards() {
@@ -333,7 +355,8 @@ const QStringList& easings() {
 // show it alone -- and so answer how the others look.
 [[nodiscard]] QStringList withOtherLines() {
     return {QStringLiteral("list"), QStringLiteral("karaoke"), QStringLiteral("typewriter"),
-            QStringLiteral("composition")};
+            QStringLiteral("composition"), QStringLiteral("depth"), QStringLiteral("spotlight"),
+            QStringLiteral("twoline"), QStringLiteral("stack"), QStringLiteral("chat")};
 }
 
 // The styles that animate a line arriving, over a duration and an easing.
@@ -453,11 +476,11 @@ const QStringList& easings() {
 
         // Layout: how tall the box is and how it ends.
         onlyFor(integer("linesAbove", "Lines above", kGroupLayout, 3, 0, 12), "lyricStyle",
-                {QStringLiteral("list")}),
+                {QStringLiteral("list"), QStringLiteral("depth"), QStringLiteral("chat")}),
         onlyFor(integer("linesBelow", "Lines below", kGroupLayout, 4, 0, 12), "lyricStyle",
-                {QStringLiteral("list")}),
+                {QStringLiteral("list"), QStringLiteral("depth"), QStringLiteral("chat")}),
         onlyFor(integer("edgeFadePx", "Edge fade", kGroupLayout, 48, 0, 400, 4, "px"),
-                "lyricStyle", {QStringLiteral("list")}),
+                "lyricStyle", {QStringLiteral("list"), QStringLiteral("depth"), QStringLiteral("chat")}),
         onlyFor(real("inactiveOpacity", "Other lines fade", kGroupLayout, 0.45, 0.0, 1.0),
                 "lyricStyle", withOtherLines()),
         real("pausedOpacity", "When paused", kGroupLayout, 0.55, 0.0, 1.0),
@@ -1248,6 +1271,16 @@ QString lyricStyleLabel(const QString& id) {
         {QStringLiteral("pop"), QStringLiteral("Word pop")},
         {QStringLiteral("composition"), QStringLiteral("Composition")},
         {QStringLiteral("fade"), QStringLiteral("Fade")},
+        {QStringLiteral("depth"), QStringLiteral("Depth")},
+        {QStringLiteral("spotlight"), QStringLiteral("Spotlight")},
+        {QStringLiteral("subtitle"), QStringLiteral("Subtitles")},
+        {QStringLiteral("twoline"), QStringLiteral("Two lines")},
+        {QStringLiteral("focus"), QStringLiteral("Focus pull")},
+        {QStringLiteral("stack"), QStringLiteral("Card stack")},
+        {QStringLiteral("chat"), QStringLiteral("Chat")},
+        {QStringLiteral("poster"), QStringLiteral("Poster")},
+        {QStringLiteral("flap"), QStringLiteral("Split-flap")},
+        {QStringLiteral("neon"), QStringLiteral("Neon")},
     };
 
     return names.value(id, id);
@@ -1266,6 +1299,18 @@ QString cardStyleLabel(const QString& id) {
         {QStringLiteral("cinema"), QStringLiteral("Cinema")},
         {QStringLiteral("cyber"), QStringLiteral("Cyberpunk")},
         {QStringLiteral("note"), QStringLiteral("Sticky note")},
+        {QStringLiteral("cassette"), QStringLiteral("Cassette")},
+        {QStringLiteral("receipt"), QStringLiteral("Receipt")},
+        {QStringLiteral("booklet"), QStringLiteral("Lyric booklet")},
+        {QStringLiteral("aura"), QStringLiteral("Aura")},
+        {QStringLiteral("led"), QStringLiteral("LED board")},
+        {QStringLiteral("terminal"), QStringLiteral("Terminal")},
+        {QStringLiteral("pocket"), QStringLiteral("Pocket player")},
+        {QStringLiteral("holo"), QStringLiteral("Holo card")},
+        {QStringLiteral("strip"), QStringLiteral("Photo booth")},
+        {QStringLiteral("brutal"), QStringLiteral("Brutalist")},
+        {QStringLiteral("hifi"), QStringLiteral("Hi-fi receiver")},
+        {QStringLiteral("newspaper"), QStringLiteral("Newspaper")},
     };
 
     return names.value(id, id);

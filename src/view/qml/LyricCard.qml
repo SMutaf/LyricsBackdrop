@@ -52,6 +52,15 @@ Item {
     // Whether a song is playing, which turns the record.
     property bool spinning: false
 
+    // What the music is doing, for the cards with a meter on them: bass,
+    // mid, treble and the spectrum's bands, and whether anything is
+    // listening at all. Null, and the meters rest.
+    property var rhythm: null
+
+    // How far through the words: the line being sung and how many there are.
+    property int lineNumber: 0
+    property int lineCount: 0
+
     // --- what it says about itself -------------------------------------------
 
     // All of it from the table the view reads too.
@@ -110,12 +119,23 @@ Item {
     // own shape, and the rest are as round as asked.
     readonly property real corner: card.look === "polaroid" || card.look === "letter"
                                    || card.look === "minimal" || card.look === "note"
+                                   || card.look === "booklet" || card.look === "strip"
+                                   || card.look === "newspaper"
                                    ? Math.min(card.radius, 4)
-                                   : card.look === "cd" ? Math.min(card.radius, 8)
+                                   : card.look === "brutal" || card.look === "receipt" ? 0
+                                   : card.look === "cd" || card.look === "terminal"
+                                     || card.look === "led" || card.look === "hifi"
+                                   ? Math.min(card.radius, 8)
+                                   : card.look === "cassette" ? Math.min(card.radius, Math.round(card.width * 0.018))
+                                   : card.look === "holo" ? Math.min(card.radius, Math.round(card.width * 0.045))
+                                   : card.look === "pocket" ? Math.round(card.width * 0.1)
                                    : card.radius
 
-    // A note stuck on slightly crooked.
-    rotation: card.look === "note" ? -1.6 : 0
+    // A note stuck on slightly crooked, and a strip from a booth the other way.
+    rotation: card.look === "note" ? -1.6 : card.look === "strip" ? 1.4 : 0
+
+    // Neo-brutalism throws no soft shadow but a hard block of black.
+    readonly property bool hardShadow: card.look === "brutal"
 
     // --- the shadow ------------------------------------------------------------
 
@@ -137,7 +157,7 @@ Item {
     MultiEffect {
         anchors.fill: parent
 
-        visible: card.shadow > 0
+        visible: card.shadow > 0 && !card.hardShadow
         source: shadowShape
         autoPaddingEnabled: true
 
@@ -146,6 +166,15 @@ Item {
         shadowOpacity: card.shadow * 0.8
         shadowBlur: 1.0
         shadowVerticalOffset: Math.round(card.height * 0.02)
+    }
+
+    Rectangle {
+        visible: card.hardShadow && card.shadow > 0
+        x: Math.round(card.width * 0.035 * card.shadow)
+        y: x
+        width: card.width
+        height: card.height
+        color: "#0b0b0b"
     }
 
     // --- the card, drawn once and then rounded --------------------------------
@@ -539,7 +568,19 @@ Item {
                     ticket: "CardTicket.qml",
                     cinema: "CardCinema.qml",
                     cyber: "CardCyber.qml",
-                    note: "CardNote.qml"
+                    note: "CardNote.qml",
+                    cassette: "CardCassette.qml",
+                    receipt: "CardReceipt.qml",
+                    booklet: "CardBooklet.qml",
+                    aura: "CardAura.qml",
+                    led: "CardLed.qml",
+                    terminal: "CardTerminal.qml",
+                    pocket: "CardPocket.qml",
+                    holo: "CardHolo.qml",
+                    strip: "CardStrip.qml",
+                    brutal: "CardBrutal.qml",
+                    hifi: "CardHifi.qml",
+                    newspaper: "CardNewspaper.qml"
                 })
 
                 active: files[card.look] !== undefined

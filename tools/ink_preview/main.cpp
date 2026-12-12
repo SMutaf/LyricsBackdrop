@@ -571,6 +571,12 @@ int main(int argc, char* argv[]) {
         const qreal atMs = frame * kStepMs;
         nowFrame = frame;
 
+        // The song moves on with the frames, so the words change line when
+        // the placeholder lyrics say they do and a style's change from one
+        // line to the next is drawn as it would be on the desktop.
+        publisher.setPositionMs(static_cast<qint64>(atMs));
+        publisher.setActiveLineIndex(atMs < 4000.0 ? 0 : (atMs < 8000.0 ? 1 : 2));
+
         if (quietAfter > 0 && atMs >= quietAfter * 1000.0) {
             rhythm.setRunning(false);
         }

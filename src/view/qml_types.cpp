@@ -15,6 +15,8 @@
 #include "view/spectrum_light_item.h"
 #include "view/strings_item.h"
 
+#include <QFontDatabase>
+#include <QGuiApplication>
 #include <QtQml>
 
 namespace lw::view {
@@ -27,6 +29,15 @@ constexpr const char* kModule = "lw.view";
 }  // namespace
 
 void registerQmlTypes() {
+    // The pixel faces the LED board is lit in, compiled in so that they are
+    // there wherever the view is drawn. Both under the SIL Open Font Licence.
+    // Only where there is something to draw on: a font database needs a
+    // graphical application, and a test without one registers the types too.
+    if (qobject_cast<QGuiApplication*>(QCoreApplication::instance()) != nullptr) {
+        QFontDatabase::addApplicationFont(QStringLiteral(":/lw/view/fonts/Jersey10-Regular.ttf"));
+        QFontDatabase::addApplicationFont(QStringLiteral(":/lw/view/fonts/Micro5-Regular.ttf"));
+    }
+
     qmlRegisterType<StringsItem>(kModule, 1, 0, "LyricStrings");
     qmlRegisterType<RecordItem>(kModule, 1, 0, "VinylRecord");
     qmlRegisterType<ArtworkBackdrop>(kModule, 1, 0, "AlbumBackdrop");
