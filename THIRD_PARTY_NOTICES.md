@@ -581,14 +581,6 @@ strip), not from anyone's design files.
 - The LED board's round lamps and their dim unlit grid: the look of dot
   matrix displays in general, and of phones with a matrix of lamps on the
   back; no one's code or artwork.
-- The Holo card's foil drawn as layers over the art, an etched pattern
-  lit in a rainbow and a glare that moves as the card tips: an idea seen
-  in pokemon-cards-css by simeydotme,
-  https://github.com/simeydotme/pokemon-cards-css (GPL-3.0). None of its
-  code, textures or card art is used, which is why its licence does not
-  reach this one. The card's full-art layout, with a thin gold frame and
-  rarity stars, follows the rarest kind of trading card in general and
-  copies no game's names, marks or layout.
 - The Pocket player follows the look of the click-wheel music players of
   the late 2000s, drawn from their published measurements (61.8 by
   103.5 mm, a 2.5-inch screen, the wheel under it). It carries no maker's

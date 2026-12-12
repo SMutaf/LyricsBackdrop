@@ -55,6 +55,7 @@ LyricsViewModel::LyricsViewModel(state::ILyricsStateSource& source, QObject* par
         emit accentColorChanged();
     });
     connect(&m_source, &state::ILyricsStateSource::artworkChanged, this, [this] {
+        ++m_artworkTurn;
         emit artworkChanged();
     });
     connect(&m_source, &state::ILyricsStateSource::lyricsVisibilityChanged, this, [this] {
@@ -88,6 +89,7 @@ void LyricsViewModel::refreshEverything() {
     emit desktopVisibleChanged();
     emit connectedChanged();
     emit accentColorChanged();
+    ++m_artworkTurn;
     emit artworkChanged();
 }
 
@@ -334,7 +336,17 @@ void LyricsViewModel::setAvailableArea(const QRectF& area) {
 
 QUrl LyricsViewModel::artworkUrl() const {
     const QString where = m_source.state().artworkPath;
-    return where.isEmpty() ? QUrl{} : QUrl::fromLocalFile(where);
+    if (where.isEmpty()) {
+        return {};
+    }
+
+    // The picture is written to one of two files by turns, so the same
+    // address comes back for another picture, and an image cached under it
+    // would show the old one. A number that changes with every picture
+    // keeps each address its own; the file is read without it.
+    QUrl url = QUrl::fromLocalFile(where);
+    url.setQuery(QStringLiteral("v=%1").arg(m_artworkTurn));
+    return url;
 }
 
 QColor LyricsViewModel::accentColor() const {

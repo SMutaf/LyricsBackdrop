@@ -9,6 +9,7 @@
 #include <QLoggingCategory>
 #include <QMetaObject>
 #include <QString>
+#include <QTimer>
 #include <QtGlobal>
 
 #include <algorithm>
@@ -296,9 +297,15 @@ private:
             return;
         }
 
+        // Reads can overlap when the player announces a change twice in a
+        // row, and the pictures finish in any order: only the latest read's
+        // picture is shown, or the last song's cover can come back over the
+        // new one's.
+        const quint64 serial = ++m_readSerial;
+
         const auto bridge = m_bridge;
         operation.Completed(
-            [bridge, sourceApp, this](
+            [bridge, sourceApp, serial, this](
                 const IAsyncOperation<GlobalSystemMediaTransportControlsSessionMediaProperties>&
                     completed,
                 AsyncStatus status) {
@@ -320,12 +327,16 @@ private:
                     return;
                 }
 
-                bridge->post([this, track] { applyMetadata(track); });
+                bridge->post([this, serial, track] {
+                    if (serial == m_readSerial) {
+                        applyMetadata(track);
+                    }
+                });
 
                 try {
-                    readThumbnail(completed.GetResults().Thumbnail());
+                    readThumbnail(completed.GetResults().Thumbnail(), serial);
                 } catch (const winrt::hresult_error&) {
-                    bridge->post([this] { emit m_owner.artworkChanged({}); });
+                    postArtwork(bridge, serial, {});
                 }
             });
     }
@@ -334,11 +345,11 @@ private:
     // Runtime takes: ask for the stream, read it into a buffer, copy the
     // buffer out. Every one of them can fail, and every failure means the
     // same thing to the application: there is no art for this track.
-    void readThumbnail(const IRandomAccessStreamReference& reference) {
+    void readThumbnail(const IRandomAccessStreamReference& reference, quint64 serial) {
         const auto bridge = m_bridge;
 
         if (!reference) {
-            bridge->post([this] { emit m_owner.artworkChanged({}); });
+            postArtwork(bridge, serial, {});
             return;
         }
 
@@ -346,15 +357,16 @@ private:
         try {
             opening = reference.OpenReadAsync();
         } catch (const winrt::hresult_error&) {
-            bridge->post([this] { emit m_owner.artworkChanged({}); });
+            postArtwork(bridge, serial, {});
             return;
         }
 
         opening.Completed([bridge,
+                           serial,
                            this](const IAsyncOperation<IRandomAccessStreamWithContentType>& opened,
                                  AsyncStatus status) {
             if (status != AsyncStatus::Completed) {
-                bridge->post([this] { emit m_owner.artworkChanged({}); });
+                postArtwork(bridge, serial, {});
                 return;
             }
 
@@ -365,18 +377,18 @@ private:
                 stream = opened.GetResults();
                 size = static_cast<uint32_t>(std::min<uint64_t>(stream.Size(), kMaxArtworkBytes));
                 if (size == 0) {
-                    bridge->post([this] { emit m_owner.artworkChanged({}); });
+                    postArtwork(bridge, serial, {});
                     return;
                 }
 
                 reading = stream.ReadAsync(Buffer(size), size, InputStreamOptions::None);
             } catch (const winrt::hresult_error&) {
-                bridge->post([this] { emit m_owner.artworkChanged({}); });
+                postArtwork(bridge, serial, {});
                 return;
             }
 
             reading.Completed(
-                [bridge, this, stream](const IAsyncOperationWithProgress<IBuffer, uint32_t>& read,
+                [bridge, serial, this, stream](const IAsyncOperationWithProgress<IBuffer, uint32_t>& read,
                                        AsyncStatus readStatus) {
                     QByteArray artwork;
 
@@ -394,7 +406,7 @@ private:
                         }
                     }
 
-                    bridge->post([this, artwork] { emit m_owner.artworkChanged(artwork); });
+                    postArtwork(bridge, serial, artwork);
                 });
         });
     }
@@ -454,7 +466,27 @@ private:
         emit m_owner.positionUpdated(positionMs, m_clock.nowMs() - ageMs);
     }
 
+    // Hands a picture back to the application, unless a later read has
+    // started since this one did.
+    void postArtwork(const std::shared_ptr<Bridge>& bridge, quint64 serial, const QByteArray& artwork) {
+        bridge->post([this, serial, artwork] {
+            if (serial == m_readSerial) {
+                emit m_owner.artworkChanged(artwork);
+            }
+        });
+    }
+
     void applyMetadata(const core::TrackInfo& metadata) {
+        // Some players name the new song before they have its picture, and
+        // say nothing more when the picture comes: Spotify hands over the
+        // last song's cover for a moment. So on a new song the properties
+        // are read twice more, a little later, to pick the right one up.
+        if (metadata.title != m_partialTrack.title || metadata.artist != m_partialTrack.artist) {
+            for (const int laterMs : {1500, 4000}) {
+                QTimer::singleShot(laterMs, &m_owner, [this] { readMediaProperties(); });
+            }
+        }
+
         m_partialTrack.title = metadata.title;
         m_partialTrack.artist = metadata.artist;
         m_partialTrack.album = metadata.album;
@@ -468,6 +500,11 @@ private:
     std::shared_ptr<Bridge> m_bridge;
 
     bool m_running = false;
+
+    // Which read of the media properties is the latest; touched only on the
+    // application's thread.
+    quint64 m_readSerial = 0;
+
     core::PlaybackState m_state = core::PlaybackState::Stopped;
 
     // Metadata and duration arrive from two different Windows notifications,

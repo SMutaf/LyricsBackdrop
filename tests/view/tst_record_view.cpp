@@ -283,7 +283,9 @@ void TestRecordView::putsTheAlbumArtOnTheLabel() {
 
     QQuickItem* disc = record();
     QVERIFY(disc != nullptr);
-    QCOMPARE(disc->property("artwork").toUrl(), QUrl::fromLocalFile(artwork));
+    // The address carries a number that tells one picture from the next;
+    // the file is the one written.
+    QCOMPARE(disc->property("artwork").toUrl().toLocalFile(), artwork);
 
     // The picture itself, on the label: it is painted into the record, so
     // it turns with it and needs no shader to be cut to a circle.
@@ -574,7 +576,7 @@ void TestRecordView::putsABlurredBackdropBehindItWhenAsked() {
     // to it to give away that it is a picture.
     QCOMPARE(behind->width(), static_cast<qreal>(kViewWidth));
     QCOMPARE(behind->height(), static_cast<qreal>(kViewHeight));
-    QCOMPARE(behind->property("artwork").toUrl(), QUrl::fromLocalFile(artwork));
+    QCOMPARE(behind->property("artwork").toUrl().toLocalFile(), artwork);
 
     // Darkened, and nothing of the picture left in it: a corner of the
     // screen is the cover's colour, well dimmed, rather than the cover.

@@ -70,8 +70,8 @@ var styles = {
     pocket:   { aspect: 0.597, share: 1.0, family: "Arial",       weight: 700, align: "left",
                 ink: "#111111", quiet: "#8a8a8a", around: 0, effect: "none", fade: 0.5 },
     // A trading card, 63 by 88 mm.
-    holo:     { aspect: 0.716, share: 1.0, family: "Georgia",     weight: 400, align: "left",
-                ink: "#ffffff", quiet: Qt.rgba(1, 1, 1, 0.5), around: 1, effect: "none", fade: 0.5 },
+    holo:     { aspect: 0.716, share: 1.0, family: "Georgia",     weight: 400, align: "center",
+                ink: "#22190f", quiet: "#857862", around: 1, effect: "none", fade: 0.6 },
     // A photo-booth strip, two inches by six.
     strip:    { aspect: 0.345, share: 1.0, family: "Ink Free",    weight: 700, align: "center",
                 ink: "#262626", quiet: "#8c8c8c", around: 0, effect: "none", fade: 0.4 },
@@ -269,7 +269,7 @@ function wordsArea(look, w, h) {
         return Qt.rect(7.4 * mm, 29.2 * mm, 47 * mm, 10.2 * mm);
     }
     case "holo":
-        return Qt.rect(w * 0.09, w * 0.955, w * 0.82, w * 0.286);
+        return Qt.rect(w * 0.12, w * 0.86, w * 0.76, w * 0.36);
     case "strip":
         return Qt.rect(w * 0.1, w * 2.1, w * 0.8, w * 0.52);
     case "brutal":

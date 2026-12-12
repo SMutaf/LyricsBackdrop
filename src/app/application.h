@@ -205,10 +205,14 @@ private:
     std::unique_ptr<ArtworkFile> m_artwork;
 
     // The same album art bigger than the player gives it, and the song it
-    // was found for: while that song plays, the player's smaller picture
-    // does not replace it.
+    // was found for. Shown only while it is the same picture as the
+    // player's own, the last of which is kept to compare with: a search can
+    // find the song on another record with another cover.
     std::unique_ptr<lyrics::ArtworkLookup> m_coverLookup;
+    QByteArray m_bigCover;
+    QByteArray m_playerCover;
     QString m_bigCoverFor;
+    bool m_bigCoverOnAlbum = false;
     QString m_playingKey;
 };
 

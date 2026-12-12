@@ -45,14 +45,22 @@ public:
     // The cover to fetch, from an answer of the iTunes search for a song:
     // the first result that is plainly this song by this singer, with its
     // picture asked for at the given size. Empty when none is.
+    //
+    // A song is often out on several records -- the album, a single, a
+    // collection of remixes -- each with its own cover. Given the album the
+    // player names, a result from that album is taken before any other, and
+    // onAlbum says whether the one taken was.
     [[nodiscard]] static QUrl coverFrom(const QByteArray& answer,
                                         const QString& title,
                                         const QString& artist,
-                                        int side = kSide);
+                                        int side = kSide,
+                                        const QString& album = {},
+                                        bool* onAlbum = nullptr);
 
 signals:
-    // The cover of the song looked for, as the bytes of the picture.
-    void found(const core::TrackInfo& track, const QByteArray& image);
+    // The cover of the song looked for, as the bytes of the picture, and
+    // whether it is the cover of the album the player named.
+    void found(const core::TrackInfo& track, const QByteArray& image, bool onAlbum);
 
 private:
     void stop();
@@ -62,6 +70,7 @@ private:
     std::unique_ptr<QNetworkAccessManager> m_network;
     QPointer<QNetworkReply> m_reply;
     core::TrackInfo m_track;
+    bool m_onAlbum = false;
 };
 
 }  // namespace lw::lyrics

@@ -44,6 +44,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QGuiApplication>
+#include <QImage>
 #include <QJsonObject>
 #include <QLoggingCategory>
 #include <QScreen>
@@ -57,6 +58,38 @@ Q_LOGGING_CATEGORY(logApp, "lw.app")
 [[nodiscard]] QString cachePath() {
     const QString directory = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     return QDir(directory).filePath(QStringLiteral("lyrics-cache.sqlite"));
+}
+
+// Whether two pictures are the same cover, one perhaps bigger than the
+// other: both shrunk to a few pixels a side and compared colour by colour.
+// The same song is often out on several records with different covers, and
+// a search finds any of them; this keeps the one the player shows.
+[[nodiscard]] bool sameCover(const QByteArray& a, const QByteArray& b) {
+    constexpr int kSide = 12;
+    constexpr double kMostApart = 0.12;
+
+    const QImage first = QImage::fromData(a);
+    const QImage second = QImage::fromData(b);
+    if (first.isNull() || second.isNull()) {
+        return false;
+    }
+
+    const QImage x = first.convertToFormat(QImage::Format_RGB32)
+                         .scaled(kSide, kSide, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+    const QImage y = second.convertToFormat(QImage::Format_RGB32)
+                         .scaled(kSide, kSide, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+
+    double apart = 0.0;
+    for (int row = 0; row < kSide; ++row) {
+        for (int column = 0; column < kSide; ++column) {
+            const QRgb p = x.pixel(column, row);
+            const QRgb q = y.pixel(column, row);
+            apart += std::abs(qRed(p) - qRed(q)) + std::abs(qGreen(p) - qGreen(q))
+                     + std::abs(qBlue(p) - qBlue(q));
+        }
+    }
+    apart /= 255.0 * 3.0 * kSide * kSide;
+    return apart <= kMostApart;
 }
 
 }  // namespace
@@ -193,19 +226,30 @@ void Application::buildLyrics() {
     m_lyrics = std::make_unique<lyrics::CachingLyricsProvider>(*m_aggregator, cachePath());
 
     // A bigger picture of the album than the player's, for the song that
-    // is playing. Whichever arrives later, the bigger one stays.
+    // is playing. Shown when it is the cover of the album the player names,
+    // or the same picture as the player's own; a player can be slow to give
+    // the new song's picture, and a search can find the song on another
+    // record with another cover.
     m_coverLookup = std::make_unique<lyrics::ArtworkLookup>();
     connect(m_coverLookup.get(),
             &lyrics::ArtworkLookup::found,
             this,
-            [this](const core::TrackInfo& track, const QByteArray& image) {
+            [this](const core::TrackInfo& track, const QByteArray& image, bool onAlbum) {
                 const QString key = track.artist + QLatin1Char('|') + track.title;
                 if (key != m_playingKey) {
                     return;
                 }
-                qCInfo(logApp) << "bigger album art found:" << image.size() << "bytes";
+                m_bigCover = image;
                 m_bigCoverFor = key;
-                showArtwork(image);
+                m_bigCoverOnAlbum = onAlbum;
+                // Otherwise it is decided when the player's picture comes.
+                if (onAlbum || (!m_playerCover.isEmpty() && sameCover(m_playerCover, image))) {
+                    qCInfo(logApp) << "bigger album art found:" << image.size() << "bytes"
+                                   << (onAlbum ? "(the album's)" : "(the player's)");
+                    showArtwork(image);
+                } else {
+                    qCInfo(logApp) << "bigger album art found, but not the player's cover; kept aside";
+                }
             });
 
     connect(m_lyrics.get(), &core::ILyricsProvider::resultReady, this, &Application::onLyricsReady);
@@ -515,6 +559,8 @@ void Application::onTrackChanged(const core::TrackInfo& track) {
 
     m_playingKey = track.artist + QLatin1Char('|') + track.title;
     m_bigCoverFor.clear();
+    m_bigCover.clear();
+    m_bigCoverOnAlbum = false;
     m_coverLookup->find(track);
 
     if (track.isEmpty()) {
@@ -561,9 +607,13 @@ void Application::onClassified(quint64 requestId, classifier::ContentClass resul
 }
 
 void Application::onArtworkChanged(const QByteArray& imageData) {
-    // The player's own picture, unless a bigger one of the same album has
-    // already been found for this song.
-    if (!m_bigCoverFor.isEmpty() && m_bigCoverFor == m_playingKey) {
+    m_playerCover = imageData;
+
+    // A bigger picture of the same cover, if one was found for this song;
+    // otherwise the player's own.
+    if (!m_bigCoverFor.isEmpty() && m_bigCoverFor == m_playingKey && !m_bigCover.isEmpty()
+        && (m_bigCoverOnAlbum || sameCover(imageData, m_bigCover))) {
+        showArtwork(m_bigCover);
         return;
     }
 

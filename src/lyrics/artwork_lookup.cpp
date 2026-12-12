@@ -56,13 +56,30 @@ ArtworkLookup::~ArtworkLookup() {
 QUrl ArtworkLookup::coverFrom(const QByteArray& answer,
                               const QString& title,
                               const QString& artist,
-                              int side) {
+                              int side,
+                              const QString& album,
+                              bool* onAlbum) {
+    if (onAlbum != nullptr) {
+        *onAlbum = false;
+    }
+
     const QJsonArray results =
         QJsonDocument::fromJson(answer).object().value(QStringLiteral("results")).toArray();
 
     const QString wantedTitle = normalizeTitle(title);
     const QString wantedArtist = normalizeArtist(artist);
+    const QString wantedAlbum = normalizeTitle(album);
 
+    // The search gives a small picture whose address says its size; the
+    // same address with another size gives that size instead.
+    const auto sized = [side](QString small) -> QUrl {
+        static const QRegularExpression size(QStringLiteral("/\\d+x\\d+(bb)?\\.(jpg|png)$"));
+        small.replace(size, QStringLiteral("/%1x%1bb.jpg").arg(side));
+        const QUrl url(small);
+        return url.isValid() && url.scheme() == QStringLiteral("https") ? url : QUrl{};
+    };
+
+    QUrl first;
     for (const QJsonValue& value : results) {
         const QJsonObject result = value.toObject();
 
@@ -73,23 +90,24 @@ QUrl ArtworkLookup::coverFrom(const QByteArray& answer,
             continue;
         }
 
-        // The search gives a small picture whose address says its size;
-        // the same address with another size gives that size instead.
-        QString small = result.value(QStringLiteral("artworkUrl100")).toString();
-        if (small.isEmpty()) {
+        const QUrl url = sized(result.value(QStringLiteral("artworkUrl100")).toString());
+        if (url.isEmpty()) {
             continue;
         }
 
-        static const QRegularExpression size(QStringLiteral("/\\d+x\\d+(bb)?\\.(jpg|png)$"));
-        small.replace(size, QStringLiteral("/%1x%1bb.jpg").arg(side));
-
-        const QUrl url(small);
-        if (url.isValid() && url.scheme() == QStringLiteral("https")) {
+        const QString theirAlbum = result.value(QStringLiteral("collectionName")).toString();
+        if (!wantedAlbum.isEmpty() && sameName(wantedAlbum, normalizeTitle(theirAlbum))) {
+            if (onAlbum != nullptr) {
+                *onAlbum = true;
+            }
             return url;
+        }
+        if (first.isEmpty()) {
+            first = url;
         }
     }
 
-    return {};
+    return first;
 }
 
 void ArtworkLookup::find(const core::TrackInfo& track) {
@@ -137,7 +155,8 @@ void ArtworkLookup::searched(QNetworkReply* reply) {
         return;
     }
 
-    const QUrl cover = coverFrom(reply->readAll(), m_track.title, m_track.artist);
+    const QUrl cover =
+        coverFrom(reply->readAll(), m_track.title, m_track.artist, kSide, m_track.album, &m_onAlbum);
     if (cover.isEmpty()) {
         return;
     }
@@ -163,7 +182,7 @@ void ArtworkLookup::fetched(QNetworkReply* reply) {
 
     const QByteArray image = reply->read(kMaxImageBytes);
     if (!image.isEmpty()) {
-        emit found(m_track, image);
+        emit found(m_track, image, m_onAlbum);
     }
 }
 

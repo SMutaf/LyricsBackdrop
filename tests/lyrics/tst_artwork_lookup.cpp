@@ -13,6 +13,8 @@ private slots:
     void toleratesAnEditionInTheTitle();
     void takesNothingBySomeoneElse();
     void takesNothingFromNothing();
+    void prefersTheAlbumThePlayerNames();
+    void saysWhenNoAnswerIsFromTheAlbum();
 };
 
 namespace {
@@ -24,6 +26,11 @@ QByteArray answer(const QByteArray& results) {
 QByteArray song(const char* artist, const char* title, const char* art) {
     return QByteArrayLiteral("{\"artistName\":\"") + artist + "\",\"trackName\":\"" + title
            + "\",\"artworkUrl100\":\"" + art + "\"}";
+}
+
+QByteArray songOn(const char* artist, const char* title, const char* album, const char* art) {
+    return QByteArrayLiteral("{\"artistName\":\"") + artist + "\",\"trackName\":\"" + title
+           + "\",\"collectionName\":\"" + album + "\",\"artworkUrl100\":\"" + art + "\"}";
 }
 
 }  // namespace
@@ -67,6 +74,32 @@ void TestArtworkLookup::takesNothingFromNothing() {
     QVERIFY(ArtworkLookup::coverFrom(QByteArrayLiteral("not json"), QStringLiteral("a"),
                                      QStringLiteral("b"))
                 .isEmpty());
+}
+
+void TestArtworkLookup::prefersTheAlbumThePlayerNames() {
+    bool onAlbum = false;
+    const QUrl url = ArtworkLookup::coverFrom(
+        answer(songOn("Jay Ray", "Holding On", "Holding On (Remixed) - Single",
+                      "https://x.example/remix/100x100bb.jpg")
+               + "," + songOn("Jay Ray", "Holding On", "Long Way Round",
+                              "https://x.example/album/100x100bb.jpg")),
+        QStringLiteral("Holding On"), QStringLiteral("Jay Ray"), ArtworkLookup::kSide,
+        QStringLiteral("Long Way Round"), &onAlbum);
+
+    QCOMPARE(url, QUrl(QStringLiteral("https://x.example/album/1000x1000bb.jpg")));
+    QVERIFY(onAlbum);
+}
+
+void TestArtworkLookup::saysWhenNoAnswerIsFromTheAlbum() {
+    bool onAlbum = true;
+    const QUrl url = ArtworkLookup::coverFrom(
+        answer(songOn("Jay Ray", "Holding On", "Holding On - Single",
+                      "https://x.example/single/100x100bb.jpg")),
+        QStringLiteral("Holding On"), QStringLiteral("Jay Ray"), ArtworkLookup::kSide,
+        QStringLiteral("Long Way Round"), &onAlbum);
+
+    QCOMPARE(url, QUrl(QStringLiteral("https://x.example/single/1000x1000bb.jpg")));
+    QVERIFY(!onAlbum);
 }
 
 QTEST_GUILESS_MAIN(TestArtworkLookup)

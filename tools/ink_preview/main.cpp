@@ -242,7 +242,18 @@ int main(int argc, char* argv[]) {
                        "(layer, key, type, lowest, highest, value, choices), and stop."));
     parser.addOption(listOption);
     parser.addOption(volumeOption);
+    const QCommandLineOption nextSongOption(
+        QStringLiteral("next-song-at"),
+        QStringLiteral("Change to another song this many seconds in, to see how a look "
+                       "goes from one song to the next."),
+        QStringLiteral("seconds"));
+    parser.addOption(nextSongOption);
     parser.process(app);
+    const qreal nextSongAtMs = parser.isSet(nextSongOption)
+                                   ? parser.value(nextSongOption).toDouble() * 1000.0
+                                   : -1.0;
+    bool changedSong = false;
+    bool gaveNextWords = false;
 
     const QSize size(parser.value(widthOption).toInt(), parser.value(heightOption).toInt());
     const int seconds = parser.value(secondsOption).toInt();
@@ -576,6 +587,20 @@ int main(int argc, char* argv[]) {
         // line to the next is drawn as it would be on the desktop.
         publisher.setPositionMs(static_cast<qint64>(atMs));
         publisher.setActiveLineIndex(atMs < 4000.0 ? 0 : (atMs < 8000.0 ? 1 : 2));
+
+        // The next song as the application gives it: its name at once, with
+        // no words, and its words a moment later, once they are found.
+        if (nextSongAtMs >= 0 && !changedSong && atMs >= nextSongAtMs) {
+            changedSong = true;
+            publisher.beginTrack({QStringLiteral("Another Song"), QStringLiteral("Someone Else"), {}, 0, {}});
+            publisher.setLyrics(lw::core::LyricsDocument{});
+        }
+        if (changedSong && !gaveNextWords && atMs >= nextSongAtMs + 700.0) {
+            gaveNextWords = true;
+            publisher.setLyrics(lw::core::LyricsDocument::synced(
+                {{0, QStringLiteral("The next song begins here")},
+                 {4000, QStringLiteral("And carries on a while")}}));
+        }
 
         if (quietAfter > 0 && atMs >= quietAfter * 1000.0) {
             rhythm.setRunning(false);

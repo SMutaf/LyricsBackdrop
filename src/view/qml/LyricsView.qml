@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Shapes
 
 import lw.view
 
@@ -71,7 +72,8 @@ Item {
 
     // How present the lyrics are: gone when nothing is playing or there are
     // to be none, a little stepped back when paused, full when playing.
-    property real presence: !showLyrics || wordless ? 0.0
+    // A holo card waiting for the next song to load is kept up too.
+    property real presence: (!showLyrics && !holding) || wordless ? 0.0
                             : (lyrics.paused ? words.pausedOpacity : 1.0)
 
     // --- The transition, as the document describes it ----------------------
@@ -285,6 +287,159 @@ Item {
         font.weight: root.shownWords.fontWeight
     }
 
+    // --- a holo card dealt from a deck -----------------------------------------
+    //
+    // The holo card sits on a small deck of others. When the song changes,
+    // the card on top is lifted away upwards, fading as it goes, and the
+    // one under it, which is the new song's, comes forward into its place.
+
+    readonly property bool decked: cardShown && cardLook === "holo"
+
+    // How far each card behind sits from the one in front: up and to the
+    // right, so their edges show along the top and the right side.
+    readonly property real deckGap: Math.max(3, Math.round(cardWidth * 0.03))
+
+    // Between songs: the old card stays on top until the new song is all
+    // there -- its words found and its cover come and settled -- so that the
+    // card dealt is the new song's whole, and not its name with the last
+    // song's cover, or no words yet.
+    property bool holding: false
+    property bool newWordsIn: false
+    property bool newCoverIn: false
+
+    function checkDeal() {
+        if (!root.holding || !root.newWordsIn) {
+            return;
+        }
+        if (root.newCoverIn) {
+            // A cover often comes twice, the player's and then a bigger one:
+            // a moment's quiet before dealing lets the second come too.
+            coverGrace.stop();
+            settle.restart();
+        } else if (!coverGrace.running) {
+            // The next song off the same record has the same cover, which
+            // then never changes: the words alone are enough after a while.
+            coverGrace.start();
+        }
+    }
+
+    Timer {
+        id: coverGrace
+
+        interval: 2500
+        onTriggered: root.dealNow()
+    }
+
+    // The words: dealt on when they next change and there are some, since
+    // the old song's may still be there when its name changes.
+    Connections {
+        target: root.lyrics
+
+        function onLinesChanged() {
+            if (root.holding && root.lyrics.hasLyrics) {
+                root.newWordsIn = true;
+                root.checkDeal();
+            }
+        }
+
+        function onArtworkChanged() {
+            if (root.holding && root.lyrics.artworkUrl.toString() !== "") {
+                root.newCoverIn = true;
+                root.checkDeal();
+            }
+        }
+    }
+
+    Timer {
+        id: settle
+
+        interval: 900
+        onTriggered: root.dealNow()
+    }
+
+    function dealNow() {
+        holdLimit.stop();
+        settle.stop();
+        coverGrace.stop();
+        root.holding = false;
+        deal.restart();
+    }
+
+    // Long enough for the words and the cover to be found; a song without
+    // them is dealt anyway, and the card then goes as it would.
+    Timer {
+        id: holdLimit
+
+        interval: 8000
+        onTriggered: root.dealNow()
+    }
+
+    // The song, to know when it changes.
+    readonly property string songKey: lyrics.trackTitle + "\u0001" + lyrics.trackArtist
+    property string lastSongKey: ""
+
+    // From one, the new card still a place back in the deck, to nought, in
+    // front; and from nought to one, how far the old card has gone.
+    property real dealing: 0
+    property real lifting: 0
+
+    Component.onCompleted: root.lastSongKey = root.songKey
+
+    onSongKeyChanged: {
+        const was = root.lastSongKey;
+        root.lastSongKey = root.songKey;
+        if (was === "" || was === "\u0001" || root.songKey === "\u0001"
+                || !root.decked || !root.animationsEnabled || deal.running) {
+            return;
+        }
+        if (root.holding) {
+            // Another change while waiting: keep waiting, for this one.
+            root.newWordsIn = false;
+            root.newCoverIn = false;
+            settle.stop();
+            coverGrace.stop();
+            holdLimit.restart();
+            return;
+        }
+        // The picture of the old card goes over the new one at once, and
+        // the new one waits a place back in the deck.
+        root.lifting = 0.001;
+        root.dealing = 1;
+        root.newWordsIn = false;
+        root.newCoverIn = false;
+        root.holding = true;
+        holdLimit.restart();
+    }
+
+    ParallelAnimation {
+        id: deal
+
+        NumberAnimation {
+            target: root
+            property: "lifting"
+            // Not from nought: the old card has to be over the new one from
+            // the first frame, or the new one shows through for a moment.
+            from: 0.001
+            to: 1
+            duration: 800
+            easing.type: Easing.InOutQuad
+        }
+
+        SequentialAnimation {
+            PropertyAction { target: root; property: "dealing"; value: 1 }
+            PauseAnimation { duration: 220 }
+            NumberAnimation {
+                target: root
+                property: "dealing"
+                to: 0
+                duration: 650
+                easing.type: Easing.OutCubic
+            }
+        }
+
+        onFinished: root.lifting = 0
+    }
+
     Behavior on presence {
         enabled: root.animationsEnabled && root.words.fadeDurationMs > 0
         NumberAnimation {
@@ -439,6 +594,62 @@ Item {
             behindTheWords: true
         }
 
+        // The deck under a holo card: the edges of two more cards, each a
+        // step further up and to the right, and in more shade.
+        Repeater {
+            model: root.decked ? 2 : 0
+
+            Item {
+                id: back
+
+                required property int index
+
+                readonly property int place: back.index + 1
+                readonly property real corner: Math.min(root.words.cardRadiusPx, Math.round(root.cardWidth * 0.045))
+
+                x: Math.round(root.outerX)
+                y: Math.round(root.outerY)
+                width: Math.round(root.cardWidth)
+                height: Math.round(root.cardHeight)
+                z: -back.index
+                opacity: root.presence
+
+                transform: Translate {
+                    x: root.deckGap * back.place
+                    y: -root.deckGap * back.place
+                }
+
+                Shape {
+                    anchors.fill: parent
+
+                    ShapePath {
+                        strokeColor: Qt.rgba(0, 0, 0, 0.35)
+                        strokeWidth: 1
+                        fillGradient: LinearGradient {
+                            x1: 0
+                            y1: 0
+                            x2: back.width
+                            y2: back.height
+                            GradientStop { position: 0.0; color: "#f3c9e8" }
+                            GradientStop { position: 0.3; color: "#c7c2f5" }
+                            GradientStop { position: 0.55; color: "#a9e3f2" }
+                            GradientStop { position: 0.8; color: "#f6e6b0" }
+                            GradientStop { position: 1.0; color: "#f0c6e4" }
+                        }
+
+                        PathRectangle { width: back.width; height: back.height; radius: back.corner }
+                    }
+                }
+
+                // Further back, further into the front card's shade.
+                Rectangle {
+                    anchors.fill: parent
+                    radius: back.corner
+                    color: Qt.rgba(0.05, 0.04, 0.12, 0.22 + 0.2 * back.index)
+                }
+            }
+        }
+
         // The card, under the words and over whatever is behind them.
         //
         // Made afresh whenever it appears or its look changes, rather than
@@ -473,6 +684,13 @@ Item {
 
                 opacity: root.presence
 
+                // While it is dealt, the card comes forward from the place
+                // behind.
+                transform: Translate {
+                    x: root.deckGap * root.dealing
+                    y: -root.deckGap * root.dealing
+                }
+
                 look: modelData
                 artwork: root.lyrics.artworkUrl
                 accent: root.lyrics.accentColor
@@ -492,6 +710,51 @@ Item {
                 progress: root.lyrics.lines.length > 1 && root.lyrics.activeLineIndex >= 0
                           ? (root.lyrics.activeLineIndex + 1) / root.lyrics.lines.length
                           : 0
+            }
+        }
+
+        // The card being lifted away: a picture of the top card, taken now
+        // and then while it lies there, so that when the song changes the
+        // picture is still of the old song.
+        Item {
+            id: lifted
+
+            readonly property real bleed: Math.round(root.cardHeight * 0.08)
+
+            x: Math.round(root.outerX) - lifted.bleed
+            y: Math.round(root.outerY) - lifted.bleed
+            width: Math.round(root.cardWidth) + lifted.bleed * 2
+            height: Math.round(root.cardHeight) + lifted.bleed * 2
+            // Never quite hidden while it waits: a hidden picture is not
+            // taken, and would be taken afresh, of the new song, when shown.
+            visible: root.decked
+            opacity: root.lifting > 0 && root.lifting < 1
+                     ? root.presence * (1 - Math.pow(root.lifting, 1.4)) : 0.004
+
+            transform: [
+                Rotation {
+                    origin.x: lifted.width / 2
+                    origin.y: lifted.height / 2
+                    angle: -6 * root.lifting
+                },
+                Translate { y: -root.cardHeight * 0.75 * root.lifting }
+            ]
+
+            ShaderEffectSource {
+                id: lastCard
+
+                anchors.fill: parent
+                sourceItem: root.decked ? root.card : null
+                sourceRect: Qt.rect(-lifted.bleed, -lifted.bleed, lifted.width, lifted.height)
+                live: false
+            }
+
+            Timer {
+                interval: 1000
+                repeat: true
+                running: root.decked && !deal.running && !root.holding
+                triggeredOnStart: true
+                onTriggered: lastCard.scheduleUpdate()
             }
         }
 
@@ -542,7 +805,8 @@ Item {
 
             clip: true
             visible: root.words.enabled && root.presence > 0
-            opacity: root.presence
+            // A dealt card's words come up as it settles.
+            opacity: root.presence * (1 - root.dealing)
 
             // On a board of lamps the words are lit on its lamps.
             // On a board of lamps the words are lit on its lamps; behind glass

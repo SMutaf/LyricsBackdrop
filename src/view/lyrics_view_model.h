@@ -245,6 +245,9 @@ private:
 
     QRectF m_availableArea;
     QUrl m_wallpaperUrl;
+
+    // Counts the pictures, to tell apart two at the same address.
+    quint64 m_artworkTurn = 0;
     QColor m_wallpaperColor = Qt::transparent;
     QColor m_desktopColor = Qt::transparent;
 };
