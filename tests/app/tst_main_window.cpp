@@ -374,7 +374,7 @@ void TestMainWindow::drawsEachCardWithItsOwnTheme() {
 
     bool seen = false;
     for (QQuickItem* card : cards()) {
-        if (card->property("name").toString() != QStringLiteral("Concert")) {
+        if (card->property("name").toString() != QStringLiteral("Galaxy")) {
             continue;
         }
 
@@ -392,7 +392,7 @@ void TestMainWindow::drawsEachCardWithItsOwnTheme() {
         seen = true;
     }
 
-    QVERIFY2(seen, "no card for the Concert preset");
+    QVERIFY2(seen, "no card for the Galaxy preset");
 }
 
 void TestMainWindow::saysWhichSectionIsOpenInTheList() {

@@ -51,7 +51,7 @@ void TestShadertoySource::findsTheShaderItIsAskedFor() {
              QStringLiteral(":/lw/shadertoy/spectrum.glsl"));
     QVERIFY(QFile::exists(shadertoy::pathOf(QStringLiteral("builtin:spectrum"))));
     QVERIFY(QFile::exists(shadertoy::pathOf(QStringLiteral("builtin:pulse"))));
-    QVERIFY(QFile::exists(shadertoy::pathOf(QStringLiteral("builtin:tunnel"))));
+    QVERIFY(QFile::exists(shadertoy::pathOf(QStringLiteral("builtin:sand_sim"))));
 
     // A full path is itself.
     const QString absolute = QDir::temp().filePath(QStringLiteral("mine.glsl"));
@@ -102,7 +102,7 @@ void TestShadertoySource::comesWithShadersThatBuild() {
         QSKIP("this build has no shader compiler");
     }
 
-    for (const char* name : {"spectrum", "pulse", "tunnel", "tunnel_blur", "deep_sea", "orb", "galaxy", "sand_sim", "sand", "field_sim", "field", "equalizer", "flow_sim", "flow", "synthwave", "ridge_sim", "ridge", "retro_tv"}) {
+    for (const char* name : {"spectrum", "pulse", "deep_sea", "orb", "galaxy", "sand_sim", "sand", "field_sim", "field", "equalizer", "flow_sim", "flow", "synthwave", "ridge_sim", "ridge", "retro_tv"}) {
         const QByteArray code = builtin(name);
         QVERIFY2(!code.isEmpty(), name);
 

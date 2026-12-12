@@ -1,6 +1,9 @@
 #include "test_track.h"
 
+#include <QFile>
+
 #include <algorithm>
+#include <cstring>
 #include <cmath>
 #include <numbers>
 
@@ -148,8 +151,76 @@ qreal TestTrack::elapsedMs() const {
     return m_elapsedMs;
 }
 
+bool TestTrack::playFile(const QString& path) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return false;
+    }
+    const QByteArray all = file.readAll();
+    if (all.size() < 12 || !all.startsWith("RIFF") || all.mid(8, 4) != "WAVE") {
+        return false;
+    }
+    int channels = 0;
+    qsizetype at = 12;
+    while (at + 8 <= all.size()) {
+        const QByteArray id = all.mid(at, 4);
+        quint32 size = 0;
+        std::memcpy(&size, all.constData() + at + 4, 4);
+        const qsizetype body = at + 8;
+        if (id == "fmt " && size >= 16) {
+            quint16 format = 0;
+            quint16 count = 0;
+            quint32 rate = 0;
+            quint16 bits = 0;
+            std::memcpy(&format, all.constData() + body, 2);
+            std::memcpy(&count, all.constData() + body + 2, 2);
+            std::memcpy(&rate, all.constData() + body + 4, 4);
+            std::memcpy(&bits, all.constData() + body + 14, 2);
+            if (format != 1 || bits != 16 || rate != kSampleRate || count < 1 || count > 2) {
+                return false;
+            }
+            channels = count;
+        } else if (id == "data" && channels > 0) {
+            const qsizetype frames =
+                std::min<qsizetype>(size, all.size() - body) / (2 * channels);
+            m_file.clear();
+            m_file.reserve(frames);
+            for (qsizetype frame = 0; frame < frames; ++frame) {
+                float sum = 0.0F;
+                for (int channel = 0; channel < channels; ++channel) {
+                    qint16 sample = 0;
+                    std::memcpy(&sample, all.constData() + body + (frame * channels + channel) * 2, 2);
+                    sum += static_cast<float>(sample) / 32768.0F;
+                }
+                m_file.append(sum / static_cast<float>(channels));
+            }
+            return !m_file.isEmpty();
+        }
+        at = body + size + (size & 1U);
+    }
+    return false;
+}
+
+bool TestTrack::playingFile() const {
+    return !m_file.isEmpty();
+}
+
+int TestTrack::fileLengthMs() const {
+    return static_cast<int>(static_cast<qint64>(m_file.size()) * 1000 / kSampleRate);
+}
+
 QList<float> TestTrack::soundFor(qreal toMs) {
     const qint64 upTo = static_cast<qint64>(toMs * kSampleRate / 1000.0);
+    if (!m_file.isEmpty()) {
+        QList<float> heard;
+        for (qint64 sample = m_madeSamples; sample < upTo; ++sample) {
+            heard.append(sample < m_file.size()
+                             ? static_cast<float>(std::clamp(m_file.at(sample) * m_volume, -1.0, 1.0))
+                             : 0.0F);
+        }
+        m_madeSamples = upTo;
+        return heard;
+    }
 
     QList<float> made;
     made.reserve(static_cast<qsizetype>(upTo - m_madeSamples));

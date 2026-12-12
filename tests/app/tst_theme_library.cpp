@@ -85,7 +85,6 @@ private slots:
     void buildsTheInkPresetOutOfTheEngine_data();
     void buildsTheInkPresetOutOfTheEngine();
     void leavesEveryPresetWithoutBloomOrAddedLight();
-    void buildsTheConcertPresetOutOfTheEngine();
     void marksThePresetsAsNotTheUsersOwn();
     void putsThePresetsBeforeTheUsersOwn();
 
@@ -324,66 +323,6 @@ void TestThemeLibrary::buildsTheInkPresetOutOfTheEngine() {
 
     // It follows the sound rather than the playing, which is also what
     // makes a card of it move: the editor hands its cards a pretend beat.
-    QVERIFY(theme.document.followsTheMusic());
-    QVERIFY(!theme.document.movesWithPlayback());
-}
-
-void TestThemeLibrary::buildsTheConcertPresetOutOfTheEngine() {
-    const Isolated world;
-
-    const ThemeLibrary::Theme theme =
-        firstNamed(world.library.themes(), QStringLiteral("Concert"));
-    QVERIFY2(!theme.name.isEmpty(), "the Concert preset is not installed");
-
-    const QString lightsType = QString::fromUtf8(lw::style::kLightsType);
-    int rigs = 0;
-    bool behindTheWords = false;
-
-    for (const lw::style::StyleLayer& layer : theme.document.layers()) {
-        if (layer.id == kLyrics) {
-            break;
-        }
-
-        if (layer.type != lightsType) {
-            continue;
-        }
-
-        ++rigs;
-        behindTheWords = true;
-        QVERIFY2(lw::style::styleSchema().layer(layer.type) != nullptr, qPrintable(layer.type));
-
-        // A handful of heads, narrow enough to be beams rather than a wash.
-        const int heads = theme.document.value(layer.id, QStringLiteral("beams")).toInt();
-        QVERIFY2(heads >= 2 && heads <= 6, qPrintable(QString::number(heads)));
-
-        const qreal wide = theme.document.value(layer.id, QStringLiteral("beamWidth")).toReal();
-        QVERIFY2(wide > 0.0 && wide < 0.12, qPrintable(QString::number(wide)));
-
-        // Seen through smoke, which is what makes them beams at all.
-        QVERIFY(theme.document.value(layer.id, QStringLiteral("haze")).toReal() > 0.2);
-
-        // Kept a desktop: modest under its cap, and the flashes gentle.
-        const qreal cap = theme.document.value(layer.id, QStringLiteral("brightnessCap")).toReal();
-        QVERIFY2(cap > 0.1 && cap <= 0.7, qPrintable(QString::number(cap)));
-
-        const qreal flash = theme.document.value(layer.id, QStringLiteral("flashStrength")).toReal();
-        QVERIFY2(flash <= 0.6, qPrintable(QString::number(flash)));
-
-        // And coloured by the song rather than by a choice made for it.
-        QCOMPARE(theme.document.value(layer.id, QStringLiteral("palette")).toString(),
-                 QStringLiteral("auto"));
-        QVERIFY(theme.document.value(layer.id, QStringLiteral("followSpot")).toBool());
-    }
-
-    QCOMPARE(rigs, 1);
-    QVERIFY2(behindTheWords, "the lights are in front of the words");
-
-    // Dark round the words, which is a stage between sets.
-    const QColor dim(theme.document.resolved(QStringLiteral("background"))
-                         .value(QStringLiteral("dimColor"))
-                         .toString());
-    QVERIFY2(dim.lightness() < 40, qPrintable(dim.name()));
-
     QVERIFY(theme.document.followsTheMusic());
     QVERIFY(!theme.document.movesWithPlayback());
 }

@@ -79,6 +79,14 @@ public:
 
     [[nodiscard]] qreal elapsedMs() const;
 
+    // Plays a recording instead of the written-out sections: a WAV of
+    // 16-bit samples at 48 kHz, one channel or two. What a show looks like
+    // to real music can only be seen with real music. False if it could
+    // not be read.
+    bool playFile(const QString& path);
+    [[nodiscard]] bool playingFile() const;
+    [[nodiscard]] int fileLengthMs() const;
+
 private:
     [[nodiscard]] QList<float> soundFor(qreal toMs);
 
@@ -88,6 +96,7 @@ private:
     // of this has to come out the same twice.
     std::mt19937 m_noise{20261105U};
 
+    QList<float> m_file;
     qreal m_elapsedMs = 0.0;
     qint64 m_madeSamples = 0;
 

@@ -230,6 +230,12 @@ int main(int argc, char* argv[]) {
     parser.addOption(dumpOption);
     parser.addOption(clickOption);
     parser.addOption(trackOption);
+    const QCommandLineOption soundOption(
+        QStringLiteral("sound"),
+        QStringLiteral("Play this recording, a WAV of 16-bit samples at 48 kHz, as --track "
+                       "plays the test track, and render the whole of it."),
+        QStringLiteral("file"));
+    parser.addOption(soundOption);
     parser.addOption(volumeOption);
     parser.process(app);
 
@@ -349,8 +355,13 @@ int main(int argc, char* argv[]) {
     // The written-out track, when one was asked for. It is a source of its
     // own rather than a mode of the pretend beat, because what it is for is
     // being played once from the top with its answers known.
-    const bool playingTrack = parser.isSet(trackOption);
+    const bool playingTrack = parser.isSet(trackOption) || parser.isSet(soundOption);
     lw::tools::TestTrack track;
+    if (parser.isSet(soundOption) && !track.playFile(parser.value(soundOption))) {
+        out() << "could not read " << parser.value(soundOption)
+              << ": it has to be a WAV of 16-bit samples at 48 kHz\n";
+        return 1;
+    }
 
     if (playingTrack) {
         track.setVolume(parser.value(volumeOption).toDouble() / 100.0);
@@ -483,7 +494,9 @@ int main(int argc, char* argv[]) {
 
     // The test track is as long as it is: playing half of it would be
     // playing half of its sections.
-    const double runForMs = playingTrack ? lw::tools::TestTrack::lengthMs() : seconds * 1000.0;
+    const double runForMs = track.playingFile()        ? track.fileLengthMs()
+                            : playingTrack ? lw::tools::TestTrack::lengthMs()
+                                           : seconds * 1000.0;
     const int frames = static_cast<int>(runForMs / kStepMs);
 
     if (!playingTrack) {

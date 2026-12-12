@@ -177,15 +177,7 @@ A theme can say whose work is in it with a `credits` object at the top of
 the file, beside `name`. The application does not read it; it is there so
 that the credit travels with the file.
 
-`tunnel.json` uses it: its shaders, `src/view/shadertoy/tunnel.glsl` and
-`src/view/shadertoy/tunnel_blur.glsl`, were
-created by [metaglsl](https://www.shadertoy.com/user/metaglsl) on
-Shadertoy (2026-12-01) and are under
-[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/),
-not under this project's own licence. See
-[THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md).
-
-`deep_sea.json` uses it too: its shader, `src/view/shadertoy/deep_sea.glsl`,
+`deep_sea.json` uses it: its shader, `src/view/shadertoy/deep_sea.glsl`,
 was created by [xbiogg](https://www.shadertoy.com/user/xbiogg) on Shadertoy
 (2026-11-18), from [XBio](https://xbio.gg), and is under
 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).

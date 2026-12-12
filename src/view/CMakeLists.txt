@@ -104,8 +104,6 @@ qt_add_resources(lw_view "lw_view_shadertoy"
     FILES
         shadertoy/spectrum.glsl
         shadertoy/pulse.glsl
-        shadertoy/tunnel.glsl
-        shadertoy/tunnel_blur.glsl
         shadertoy/deep_sea.glsl
         shadertoy/orb.glsl
         shadertoy/galaxy.glsl
@@ -138,9 +136,7 @@ qt_add_resources(lw_view "lw_view_themes"
         "${PROJECT_SOURCE_DIR}/themes/vinyl.json"
         "${PROJECT_SOURCE_DIR}/themes/spectrum.json"
         "${PROJECT_SOURCE_DIR}/themes/filaments.json"
-        "${PROJECT_SOURCE_DIR}/themes/concert.json"
         "${PROJECT_SOURCE_DIR}/themes/pixel_heart.json"
-        "${PROJECT_SOURCE_DIR}/themes/tunnel.json"
         "${PROJECT_SOURCE_DIR}/themes/deep_sea.json"
         "${PROJECT_SOURCE_DIR}/themes/orb.json"
         "${PROJECT_SOURCE_DIR}/themes/galaxy.json"

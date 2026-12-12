@@ -2,8 +2,8 @@
 
 This application is its own work, with the exceptions listed here. Most of
 them are distributed under the MIT License, whose full text is reproduced
-below each entry, together with the copyright line the work carries. Four are
-not: the Tunnel, Deep Sea, Orb and Galaxy shaders, which are under Creative Commons
+below each entry, together with the copyright line the work carries. Three are
+not: the Deep Sea, Orb and Galaxy shaders, which are under Creative Commons
 Attribution-NonCommercial-ShareAlike and are described in their own entries
 at the end.
 
@@ -252,40 +252,6 @@ SOFTWARE.
 
 ---
 
-## Tunnel (Shadertoy shader)
-
-**Used in:** `src/view/shadertoy/tunnel.glsl` and
-`src/view/shadertoy/tunnel_blur.glsl`, which the Tunnel theme
-(`themes/tunnel.json`) draws through its `shadertoy` layer: the tunnel as
-Buffer A, and the blur over it as the picture.
-
-**What was taken:** both passes of the shader. Their arithmetic is
-unchanged, but the tunnel is laid out differently so that it builds for
-Direct3D and not only in a browser: the work packed into the main loop's
-`for (...)` header is moved into the loop body, one chained assignment is
-split into separate statements, and every local starts at zero. In the blur,
-its counter starts at zero and `o*=i` is written `o=vec4(0.)`. Each file
-lists its changes in its header.
-
-**Upstream:** created by metaglsl on Shadertoy, 2026-12-01 —
-<https://www.shadertoy.com/user/metaglsl>
-
-**Licence:** Creative Commons Attribution-NonCommercial-ShareAlike 4.0
-International (CC BY-NC-SA 4.0) —
-<https://creativecommons.org/licenses/by-nc-sa/4.0/>
-
-This licence is not the MIT License and does not become one by being in this
-repository. It covers that file, and anything made from it:
-
-- **Attribution:** the author and the link above go with it wherever it goes.
-- **NonCommercial:** it may not be used for commercial purposes. A copy of
-  this application sold, or shipped as part of something sold, must leave
-  this shader (and the Tunnel theme) out.
-- **ShareAlike:** a changed version of the shader is shared under the same
-  licence.
-
----
-
 ## Deep Sea (Shadertoy shader)
 
 **Used in:** `src/view/shadertoy/deep_sea.glsl`, which the Deep Sea theme
@@ -308,9 +274,17 @@ whose bio pages it is one of the backgrounds of.
 International (CC BY-NC-SA 4.0), as its Shadertoy page gives it —
 <https://creativecommons.org/licenses/by-nc-sa/4.0/>. The shader's own
 header gives version 3.0 of the same licence. Both ask for the same three
-things, and the notes on the Tunnel shader above apply here word for word:
-credit XBio, use it for nothing commercial, and share a changed version
-under the same licence.
+things.
+
+This licence is not the MIT License and does not become one by being in this
+repository. It covers that file, and anything made from it:
+
+- **Attribution:** XBio and the link above go with it wherever it goes.
+- **NonCommercial:** it may not be used for commercial purposes. A copy of
+  this application sold, or shipped as part of something sold, must leave
+  this shader (and the Deep Sea theme) out.
+- **ShareAlike:** a changed version of the shader is shared under the same
+  licence.
 
 ---
 
@@ -342,7 +316,7 @@ under the MIT License; see the first entry in this file.
 **Licence:** Creative Commons Attribution-NonCommercial-ShareAlike 4.0
 International (CC BY-NC-SA 4.0) —
 <https://creativecommons.org/licenses/by-nc-sa/4.0/>. The same three
-conditions as the Tunnel shader above: credit the author, use it for nothing
+conditions as the Deep Sea shader above: credit the author, use it for nothing
 commercial, and share a changed version under the same licence.
 
 ---

@@ -628,16 +628,8 @@ lyrics-wallpaper is released under the GNU GPL, version 3; see [LICENSE](LICENSE
 
 A few pieces of other people's work are used, all credited with their
 licence text in [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md). All of them
-are under the MIT License except four:
+are under the MIT License except three:
 
-- **Tunnel**, the shader behind the Tunnel theme
-  (`src/view/shadertoy/tunnel.glsl` and its blur pass,
-  `src/view/shadertoy/tunnel_blur.glsl`), created by
-  [metaglsl](https://www.shadertoy.com/user/metaglsl) on Shadertoy
-  (2026-12-01), under
-  [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
-  It may not be used commercially: a copy of this application that is sold
-  has to leave that shader and theme out.
 - **Deep Sea**, the shader behind the Deep Sea theme
   (`src/view/shadertoy/deep_sea.glsl`), created by
   [xbiogg](https://www.shadertoy.com/user/xbiogg) on Shadertoy (2026-11-18),
