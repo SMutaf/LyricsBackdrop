@@ -507,6 +507,8 @@ SOFTWARE.
 
 **What was taken:** an idea. A television in a room showing what is playing, as the Music TV sample does. Theirs is a 3D model ("Old TV" by visualdiscette, CC BY 4.0) in a three.js scene; none of it is used here -- the set, the room and the screen are drawn by the shader itself. No code, no model, no texture.
 
+How the tube's picture is made up -- a beam that widens as it brightens, light caught in the glass, the stripes of the mask -- follows what the libretro documentation describes for its CRT shaders (https://docs.libretro.com/shader/crt/ and https://docs.libretro.com/shader/crt_royale/). That is a description read, not code: none of those shaders' code is used.
+
 **Upstream:** audio-visualizer-wallpaper by Rocksdanister, https://github.com/rocksdanister/audio-visualizer-wallpaper.
 
 ```

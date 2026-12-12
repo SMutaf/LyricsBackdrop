@@ -522,11 +522,14 @@ Item {
                     secondary: drop.here ? piece.it.secondary : 0
                     secondaryCount: drop.here ? piece.it.secondaryCount : 0
                     secondaryEpoch: drop.here ? piece.it.secondaryEpoch : 0
-                    // Only the older look rests in a heart. A drop rests in
-                    // a dot: the heart is a layer of its own now.
-                    heart: drop.here && piece.it.restShape === "heart"
-                           && piece.it.look === "filaments"
-                    veiled: drop.here && piece.it.look !== "filaments"
+                    // Always the bare filaments, resting on their two
+                    // strands. The drop and the heart are still in the item
+                    // but no longer offered: the heart is a layer of its
+                    // own, and a style saved with either is drawn as
+                    // filaments rather than as something the form no longer
+                    // shows a way out of.
+                    heart: false
+                    veiled: false
                     brightness: drop.here ? piece.it.brightness : 1
                     flow: drop.here ? piece.it.flow : 0
                     turbulence: drop.here ? piece.it.turbulence : 0

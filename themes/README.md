@@ -243,7 +243,9 @@ with shaders of their own in `src/view/shadertoy/`:
 - Retro TV (`retro_tv.glsl`) takes the idea of a television showing what is
   playing from the Music TV sample in
   [Lively's music wallpapers](https://github.com/rocksdanister/audio-visualizer-wallpaper)
-  (MIT), and none of its code, model or textures.
+  (MIT), and none of its code, model or textures. Its tube is drawn the
+  way the [libretro CRT shader documentation](https://docs.libretro.com/shader/crt/)
+  describes one, from the description and not from any of their code.
 
 See [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md).
 

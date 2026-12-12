@@ -893,16 +893,13 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
         // can see.
         choice("quality", "Filaments", kGroupShape, "high", inkQualities()),
 
-        // A drop of ink in water, or the older hair-thin filaments.
-        choice("look", "Look", kGroupShape, "drop", inkLooks()),
-
-        // The shape the ink has: a breathing heart or a breathing dot when
-        // the music stops, and the shape of the core it is thrown out of
-        // while it plays.
-        // Only the filaments rest in a heart; a drop always rests in a dot.
-        onlyFor(choice("restShape", "Shape", kGroupShape, "dot", inkShapes()),
-                "look",
-                {nameOfInkLook(InkLook::Filaments)}),
+        // Always the hair-thin filaments now, resting on two winding
+        // strands when the music stops. The drop and the heart are not
+        // offered: the heart is a layer of its own, and the drop was a
+        // second theme hiding inside this one. Kept, and kept out of the
+        // form, so a style that names them still reads.
+        shownAs(choice("look", "Look", kGroupShape, "filaments", inkLooks()), "canvas"),
+        shownAs(choice("restShape", "Shape", kGroupShape, "dot", inkShapes()), "canvas"),
 
         // How much ink a strand lays down as it goes. It is a line now and
         // not a dab: the old number was what one of tens of thousands of

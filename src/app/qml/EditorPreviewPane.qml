@@ -182,6 +182,8 @@ Item {
     // until asked for, since it is a large picture to decode; a preview of
     // a desktop with no icons in it is also worth having.
     Row {
+        id: switches
+
         anchors.left: parent.left
         anchors.leftMargin: ui.pad
         anchors.bottom: parent.bottom
@@ -230,12 +232,21 @@ Item {
         }
     }
 
+    // To the right of the switches, never under them: centred on the pane
+    // on its own, it ran into them as soon as the pane was narrower than
+    // both together. Shortened rather than overlapping when there is not
+    // room for all of it.
     Text {
         id: caption
 
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: ui.pad
+        anchors.left: switches.right
+        anchors.leftMargin: ui.pad * 2
+        anchors.right: parent.right
+        anchors.rightMargin: ui.pad
+        anchors.verticalCenter: switches.verticalCenter
+
+        horizontalAlignment: Text.AlignRight
+        elide: Text.ElideRight
 
         text: qsTr("%1 · %2×%3 · the words are a placeholder song, "
                    + "and can be dragged")

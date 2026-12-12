@@ -18,6 +18,35 @@ Q_LOGGING_CATEGORY(logWallpaper, "lw.platform.wallpaper")
 
 const QString kDesktopKey = QStringLiteral(R"(HKEY_CURRENT_USER\Control Panel\Desktop)");
 const QString kColorsKey = QStringLiteral(R"(HKEY_CURRENT_USER\Control Panel\Colors)");
+const QString kWallpapersKey =
+    QStringLiteral(R"(HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Wallpapers)");
+
+// What the Settings app says the desktop is. Its own record, and the only
+// one that says a plain colour is a plain colour: the converted copy below
+// keeps the last picture after the desktop has been made a colour, and read
+// on its own it brought back a wallpaper the user had already taken away.
+enum class BackgroundKind { Unknown, Picture, Colour, Slideshow, Spotlight };
+
+[[nodiscard]] BackgroundKind readBackgroundKind() {
+    const QSettings wallpapers(kWallpapersKey, QSettings::NativeFormat);
+    const QVariant type = wallpapers.value(QStringLiteral("BackgroundType"));
+    if (!type.isValid()) {
+        return BackgroundKind::Unknown;
+    }
+
+    switch (type.toInt()) {
+    case 0:
+        return BackgroundKind::Picture;
+    case 1:
+        return BackgroundKind::Colour;
+    case 2:
+        return BackgroundKind::Slideshow;
+    case 3:
+        return BackgroundKind::Spotlight;
+    default:
+        return BackgroundKind::Unknown;
+    }
+}
 
 // Windows keeps a converted copy of the current wallpaper here. It is the
 // only thing left to draw when the original is on a drive that is not
@@ -49,6 +78,24 @@ const QString kColorsKey = QStringLiteral(R"(HKEY_CURRENT_USER\Control Panel\Col
         const QString path = QString::fromWCharArray(buffer.data());
         if (!path.isEmpty() && QFileInfo::exists(path) && isReadableImage(path)) {
             return path;
+        }
+    }
+
+    const BackgroundKind kind = readBackgroundKind();
+
+    // A plain colour: there is no picture, whatever is still lying about.
+    if (kind == BackgroundKind::Colour) {
+        return {};
+    }
+
+    // A slideshow names no picture to the call above, and Windows no longer
+    // always writes the one it is showing to the converted copy either. It
+    // does keep the picture's own name.
+    if (kind == BackgroundKind::Slideshow) {
+        const QSettings wallpapers(kWallpapersKey, QSettings::NativeFormat);
+        const QString current = wallpapers.value(QStringLiteral("CurrentWallpaperPath")).toString();
+        if (!current.isEmpty() && QFileInfo::exists(current) && isReadableImage(current)) {
+            return current;
         }
     }
 

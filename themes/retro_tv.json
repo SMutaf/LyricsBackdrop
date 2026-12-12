@@ -37,8 +37,8 @@
             "type": "lyrics",
             "enabled": true,
             "properties": {
-                "anchor": "bottom",
-                "offsetY": -0.04,
+                "anchor": "top",
+                "offsetY": 0.07,
                 "fontSizePx": 32,
                 "linesAbove": 1,
                 "linesBelow": 1,
