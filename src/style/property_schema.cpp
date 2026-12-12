@@ -1045,7 +1045,8 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
         // Which of the settings below the shader answers, with commas:
         // speed, colour, glow, cover, seeThrough; place, for one that
         // draws itself where its place and size say over a screen it
-        // fills; and custom, for a shader of the user's own, which is
+        // fills; box, for one drawn in a square of its own that can be
+        // put anywhere and sized; and custom, for a shader of the user's own, which is
         // offered everything a shader can be given. Not a setting itself
         // -- it is said by whoever wrote the theme -- so in no group the
         // editor shows; the rest come and go with it, so a theme offers
@@ -1072,13 +1073,13 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
         ifShaderHas(boolean("fillScreen", "Whole screen", kGroupPosition, true), "custom"),
         ifShaderHas(onlyFor(real("size", "Size", kGroupPosition, 0.6, 0.05, 1.5, 0.01), "fillScreen",
                             {"false"}),
-                    "custom|place"),
+                    "custom|place|box"),
         ifShaderHas(onlyFor(real("x", "Across", kGroupPosition, 0.5, -0.5, 1.5, 0.002), "fillScreen",
                             {"false"}),
-                    "custom|place"),
+                    "custom|place|box"),
         ifShaderHas(onlyFor(real("y", "Down", kGroupPosition, 0.5, -0.5, 1.5, 0.002), "fillScreen",
                             {"false"}),
-                    "custom|place"),
+                    "custom|place|box"),
         ifShaderHas(onlyFor(real("rotation", "Rotation", kGroupPosition, 0.0, -180.0, 180.0, 1.0),
                             "fillScreen", {"false"}),
                     "custom"),

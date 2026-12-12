@@ -23,6 +23,8 @@
 //            z  the loudest it has lately been, slowly forgetting
 //            w  the kick as it was last frame, to see it start
 //   texel 2: x  the flow clock's whole seconds, up to half an hour
+//            y  seconds between the last two kicks, so that what the kick
+//               before the last started can be let finish
 //
 // The ideas, none of them anyone's code: a level is only loud against the
 // song's own recent range (the slow averages and decaying peaks of
@@ -70,7 +72,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     if (iFrame < 2) {
         fragColor = texel == 0 ? vec4(0.0, 0.0, 0.0, 10.0)
                   : texel == 1 ? vec4(heard, 1.0, 0.0, 0.0)
-                               : vec4(0.0);
+                               : vec4(0.0, 10.0, 0.0, 0.0);
         return;
     }
 
@@ -113,7 +115,9 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     // The clock: steady, a little faster in the loud part, and a surge on
     // every kick.
     float clock = a.x + dt * (0.55 + 0.7 * swell + 2.6 * kick * kick);
-    float whole = was(2).x;
+    vec4 c = was(2);
+    float whole = c.x;
+    float gap = struck ? a.w : c.y;
     if (clock >= 1.0) {
         clock -= 1.0;
         whole = mod(whole + 1.0, 1800.0);
@@ -121,5 +125,5 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
 
     fragColor = texel == 0 ? vec4(clock, swell, kick, since)
               : texel == 1 ? vec4(now, floorLevel, ceiling, drum)
-                           : vec4(whole, 0.0, 0.0, 0.0);
+                           : vec4(whole, gap, 0.0, 0.0);
 }

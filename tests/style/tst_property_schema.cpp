@@ -127,6 +127,9 @@ void TestPropertySchema::offersAShaderOnlyTheSettingsItAnswers() {
     QVERIFY(!size->appliesTo(placed));
     placed.insert(QStringLiteral("fillScreen"), false);
     QVERIFY(size->appliesTo(placed));
+    const QVariantMap boxed{{QStringLiteral("features"), QStringLiteral("speed, box")},
+                            {QStringLiteral("fillScreen"), false}};
+    QVERIFY(size->appliesTo(boxed));
 
     // A theme's own shader is offered none of what a shader of the user's
     // own is: which file, the resolution, blending, the whole screen.

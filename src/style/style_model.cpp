@@ -278,8 +278,9 @@ QVariantMap StyleModel::recordPlace() const {
         return where;
     }
 
-    // With no record, a shader that draws itself where it is put -- the
-    // circular equalizer -- is the thing in the scene to drag and size, in
+    // With no record, a shader that can be put anywhere -- the circular
+    // equalizer, which draws itself where it is put, or the orb, drawn in
+    // a square of its own -- is the thing in the scene to drag and size, in
     // the same terms: where its middle is, and how big across its height.
     for (const StyleLayer& layer : m_document.layers()) {
         if (layer.type != QString::fromUtf8(kShadertoyType) || !layer.enabled) {
@@ -291,7 +292,8 @@ QVariantMap StyleModel::recordPlace() const {
             values.value(QStringLiteral("features")).toString().split(QLatin1Char(','));
         bool placed = false;
         for (const QString& feature : features) {
-            placed = placed || feature.trimmed() == QStringLiteral("place");
+            placed = placed || feature.trimmed() == QStringLiteral("place") ||
+                     feature.trimmed() == QStringLiteral("box");
         }
         if (!placed) {
             continue;
