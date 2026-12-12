@@ -25,6 +25,7 @@
             "name": "Horizon",
             "properties": {
                 "shader": "builtin:synthwave",
+                "features": "speed",
                 "speed": 1.0,
                 "renderScale": 1.0,
                 "fps": 60,

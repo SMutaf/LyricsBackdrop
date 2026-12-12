@@ -1,6 +1,8 @@
 #pragma once
 
 #include <QByteArray>
+#include <QColor>
+#include <QVector3D>
 #include <QImage>
 #include <QUrl>
 #include <QList>
@@ -73,6 +75,17 @@ class ShadertoyItem : public QQuickRhiItem {
     // wallpaper rather than a shape on a painted background.
     Q_PROPERTY(bool seeThrough READ seeThrough WRITE setSeeThrough NOTIFY movedChanged)
 
+    // The layer's colour, its glow and whether the cover is shown, handed
+    // to the shader as lw_tint and lw_options for one that answers them.
+    Q_PROPERTY(QColor tint READ tint WRITE setTint NOTIFY movedChanged)
+    Q_PROPERTY(qreal glow READ glow WRITE setGlow NOTIFY movedChanged)
+    Q_PROPERTY(bool showCover READ showCover WRITE setShowCover NOTIFY movedChanged)
+
+    // Where a shader that places itself is to draw itself: across and down
+    // the screen, and its size as a share of the screen's height. Nought
+    // size for one that does not.
+    Q_PROPERTY(QVector3D place READ place WRITE setPlace NOTIFY movedChanged)
+
     // How much of its own size, in pixels, it is drawn at: one is every
     // pixel it covers, a half is a quarter of them. The picture is
     // stretched back over the whole item, smoothly. With a Buffer A, it is
@@ -124,6 +137,18 @@ public:
     [[nodiscard]] bool seeThrough() const;
     void setSeeThrough(bool seeThrough);
 
+    [[nodiscard]] QColor tint() const;
+    void setTint(const QColor& tint);
+
+    [[nodiscard]] qreal glow() const;
+    void setGlow(qreal glow);
+
+    [[nodiscard]] bool showCover() const;
+    void setShowCover(bool show);
+
+    [[nodiscard]] QVector3D place() const;
+    void setPlace(const QVector3D& place);
+
     [[nodiscard]] qreal renderScale() const;
     void setRenderScale(qreal scale);
 
@@ -169,6 +194,10 @@ private:
     QList<float> m_audio;
     bool m_additive = false;
     bool m_seeThrough = false;
+    QColor m_tint = Qt::white;
+    qreal m_glow = 0.35;
+    bool m_showCover = true;
+    QVector3D m_place;
     qreal m_renderScale = 1.0;
     int m_particles = 0;
     QUrl m_artwork;

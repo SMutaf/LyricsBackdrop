@@ -145,6 +145,10 @@ private:
     int m_frame = 0;
     bool m_additive = false;
     bool m_seeThrough = false;
+    QColor m_tint = Qt::white;
+    float m_glow = 0.35F;
+    bool m_showCover = true;
+    QVector3D m_place;
     qreal m_renderScale = 1.0;
     QList<float> m_audio;
 
@@ -222,6 +226,10 @@ void ShadertoyRenderer::synchronize(QQuickRhiItem* item) {
     m_frame = toy->frameCount();
     m_additive = toy->additive();
     m_seeThrough = toy->seeThrough();
+    m_tint = toy->tint();
+    m_glow = static_cast<float>(toy->glow());
+    m_showCover = toy->showCover();
+    m_place = toy->place();
     m_renderScale = toy->renderScale();
     m_audio = toy->audio();
 }
@@ -511,6 +519,15 @@ void ShadertoyRenderer::writeNumbers(QRhiResourceUpdateBatch* updates,
         const qsizetype at = drumsFrom + drum;
         put(data, shadertoy::kDrumsAt + 4 * drum, at < m_audio.size() ? m_audio.at(at) : 0.0F);
     }
+
+    put(data, shadertoy::kTintAt, static_cast<float>(m_tint.redF()));
+    put(data, shadertoy::kTintAt + 4, static_cast<float>(m_tint.greenF()));
+    put(data, shadertoy::kTintAt + 8, static_cast<float>(m_tint.blueF()));
+    put(data, shadertoy::kTintAt + 12, m_glow);
+    put(data, shadertoy::kOptionsAt, m_showCover ? 1.0F : 0.0F);
+    put(data, shadertoy::kOptionsAt + 4, m_place.x());
+    put(data, shadertoy::kOptionsAt + 8, m_place.y());
+    put(data, shadertoy::kOptionsAt + 12, m_place.z());
 
     updates->updateDynamicBuffer(pass.uniforms.get(), 0, shadertoy::kUniformBytes, data);
 }
@@ -1007,6 +1024,58 @@ void ShadertoyItem::setSeeThrough(bool seeThrough) {
         return;
     }
     m_seeThrough = seeThrough;
+    emit movedChanged();
+    update();
+}
+
+QColor ShadertoyItem::tint() const {
+    return m_tint;
+}
+
+void ShadertoyItem::setTint(const QColor& tint) {
+    if (m_tint == tint) {
+        return;
+    }
+    m_tint = tint;
+    emit movedChanged();
+    update();
+}
+
+qreal ShadertoyItem::glow() const {
+    return m_glow;
+}
+
+void ShadertoyItem::setGlow(qreal glow) {
+    if (qFuzzyCompare(m_glow, glow)) {
+        return;
+    }
+    m_glow = glow;
+    emit movedChanged();
+    update();
+}
+
+bool ShadertoyItem::showCover() const {
+    return m_showCover;
+}
+
+void ShadertoyItem::setShowCover(bool show) {
+    if (m_showCover == show) {
+        return;
+    }
+    m_showCover = show;
+    emit movedChanged();
+    update();
+}
+
+QVector3D ShadertoyItem::place() const {
+    return m_place;
+}
+
+void ShadertoyItem::setPlace(const QVector3D& place) {
+    if (m_place == place) {
+        return;
+    }
+    m_place = place;
     emit movedChanged();
     update();
 }

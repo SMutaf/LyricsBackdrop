@@ -42,7 +42,15 @@ inline constexpr int kChannelTimeAt = 144;
 // lands and falling back after. Shadertoy has nothing like it; a shader
 // written here can answer a kick instead of guessing one from the spectrum.
 inline constexpr int kDrumsAt = 208;
-inline constexpr int kUniformBytes = 224;
+// And the layer's own settings, for a shader that answers them: lw_tint,
+// the colour chosen (white for none) and in its alpha the glow; and
+// lw_options: x one while the song's cover is to be shown, and y, z, w
+// where a shader that places itself is put -- its middle across and down
+// the screen, from nought to one, and its size as a share of the
+// screen's height -- or nought for one that is not put anywhere.
+inline constexpr int kTintAt = 224;
+inline constexpr int kOptionsAt = 240;
+inline constexpr int kUniformBytes = 256;
 
 // How many channels a shader may read. Alone, a shader has the sound in
 // the first and black in the rest, so one that declares them still builds.

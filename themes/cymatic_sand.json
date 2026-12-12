@@ -4,7 +4,7 @@
     "credits": {
         "shader": "src/view/shadertoy/sand_sim.glsl (Buffer A) and src/view/shadertoy/sand.glsl (the picture)",
         "written": "For this application; GPL-3.0, as the rest of it.",
-        "inspired by": "The Chladni demo in Alexandru Dan's GPU particle gallery (https://github.com/danlex/particles, MIT) for how the sand is moved, and Niko Dellic's Wavefield (https://github.com/niko-dellic/wavefield, MIT) for choosing the figure from the sound. No code from either."
+        "inspired by": "The Chladni demo in Alexandru Dan's GPU particle gallery (https://github.com/danlex/particles, MIT) for how the sand is moved; Niko Dellic's Wavefield (https://github.com/niko-dellic/wavefield, MIT) for choosing the figure from the sound; rafiatasafi's Chladni (https://github.com/rafiatasafi/Chladni) for adding figures together; van Gerner et al., Phys. Rev. E 82, 012301 (2010), for sand rolling to the crests below gravity. No code from any of them."
     },
     "layers": [
         {
@@ -25,6 +25,7 @@
             "name": "Sand",
             "properties": {
                 "shader": "builtin:sand",
+                "features": "speed",
                 "bufferA": "builtin:sand_sim",
                 "speed": 1.0,
                 "renderScale": 0.5,

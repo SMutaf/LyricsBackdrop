@@ -185,9 +185,8 @@ SOFTWARE.
 
 **Used in:** `src/view/shadertoy/sand_sim.glsl`.
 
-**What was taken:** an idea. That the plate's figure is chosen from how
-bright the sound is -- where in the spectrum its weight sits -- so that a
-brighter sound draws a finer figure. No code.
+**What was taken:** an idea. That the plate's figure is chosen from the
+sound, so that more treble draws a finer figure. No code.
 
 **Upstream:** Wavefield by Niko Dellic, https://github.com/niko-dellic/wavefield.
 
@@ -212,6 +211,22 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+---
+
+## Chladni (rafiatasafi) and the inversion of Chladni patterns
+
+**Used in:** `src/view/shadertoy/sand_sim.glsl`.
+
+**What was taken:** two ideas, and no code. From rafiatasafi's Chladni
+tuner, https://github.com/rafiatasafi/Chladni, which shows no licence:
+that a plate's figures can be ordered by how many half-waves they have,
+and that several sounding at once -- a chord -- are drawn by adding their
+figures together. From van Gerner, van der Hoef, van der Meer and van der
+Weele, "Inversion of Chladni patterns by tuning the vibrational
+acceleration", Physical Review E 82, 012301 (2010): that sand only leaves
+the plate for the nodal lines when the plate accelerates harder than
+gravity, and below that rolls the other way, to the crests.
 
 ---
 

@@ -760,7 +760,13 @@ Item {
 
                 readonly property bool here: piece.it.type === "shadertoy"
 
-                readonly property bool fills: !toy.here || piece.it.fillScreen !== false
+                // A shader that places itself fills the screen and is told
+                // where to draw.
+                readonly property bool placesItself: toy.here && piece.it.features !== undefined
+                    && String(piece.it.features).split(",").map(function(f) { return f.trim(); })
+                                                     .indexOf("place") >= 0
+                readonly property bool fills: !toy.here || toy.placesItself
+                                              || piece.it.fillScreen !== false
                 readonly property real side: toy.here ? piece.it.size * root.height : 0
 
                 visible: toy.here
@@ -779,6 +785,13 @@ Item {
                 audio: toy.here ? piece.it.audio : []
                 additive: toy.here && piece.it.blendMode === "add"
                 seeThrough: toy.here && piece.it.seeThrough === true
+                tint: toy.here && piece.it.color !== undefined
+                      ? root.shifted(piece.it.color, piece.it.hueShift || 0) : "#ffffff"
+                glow: toy.here && piece.it.glow !== undefined ? piece.it.glow : 0.35
+                showCover: !toy.here || piece.it.showCover !== false
+                place: toy.placesItself ? Qt.vector3d(piece.it.x, piece.it.y, piece.it.size)
+                                        : Qt.vector3d(0, 0, 0)
+                rotation: toy.here && !toy.fills && piece.it.rotation !== undefined ? piece.it.rotation : 0
                 renderScale: toy.here ? piece.it.renderScale : 1
             }
 

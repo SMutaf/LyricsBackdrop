@@ -43,6 +43,8 @@ layout(std140, binding = 0) uniform lw_buf {
     float lw_seeThrough;
     float iChannelTime[4];
     vec4 lw_drums;
+    vec4 lw_tint;
+    vec4 lw_options;
 };
 
 layout(binding = 1) uniform sampler2D iChannel0;

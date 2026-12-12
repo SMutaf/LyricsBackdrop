@@ -75,7 +75,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         snare = 0.0;
     }
     float loud = clamp(band(0.002, 0.3) * 1.6, 0.0, 1.0);
-    bool cover = hasCover();
+    // Off when the layer says the cover is not to be shown: the bars then.
+    bool cover = hasCover() && lw_options.x > 0.5;
 
     // --- where things are ---------------------------------------------------
     const vec2 tvAt = vec2(0.0, 0.07);

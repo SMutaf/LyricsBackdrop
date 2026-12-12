@@ -25,6 +25,7 @@
             "name": "Flow",
             "properties": {
                 "shader": "builtin:flow",
+                "features": "speed",
                 "bufferA": "builtin:flow_sim",
                 "speed": 1.0,
                 "renderScale": 0.5,

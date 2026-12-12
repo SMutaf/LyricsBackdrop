@@ -46,7 +46,12 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     // the more sand there is. The grains do not move from frame to frame;
     // the sand moves under them, which is what sand looks like.
     float cover = 1.0 - exp(-sand * 0.55);
-    float grain = hash12(floor(fragCoord));
+    // Where the plate is shaking, grains are in the air: they jump to new
+    // places every frame for as long as the hit lasts, so a kick is seen to
+    // throw the sand off the crests and the lines stay still.
+    float shaking = texture(iChannel0, uv).a * kick;
+    float hop = step(0.15, shaking) * floor(float(iFrame) * 0.5);
+    float grain = hash12(floor(fragCoord) + hop * 13.7);
     float isGrain = step(grain, cover);
     float shade = 0.65 + 0.35 * hash12(floor(fragCoord) + 17.0);
 
@@ -57,8 +62,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec3 sandColour = vec3(0.93, 0.86, 0.72);
     vec3 grains = sandColour * shade * lit * (0.75 + 0.35 * ridge);
 
-    // A kick lights the sand for a moment, as the plate jumps.
-    grains *= 1.0 + 0.45 * kick;
+    // A kick lights the sand for a moment, most where it is thrown.
+    grains *= 1.0 + 0.25 * kick + 0.6 * shaking;
 
     vec3 colour = mix(plate, grains, max(isGrain, ridge * 0.85));
 

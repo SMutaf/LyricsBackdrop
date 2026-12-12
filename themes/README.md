@@ -198,7 +198,11 @@ its shaders, `src/view/shadertoy/sand_sim.glsl` and
 `src/view/shadertoy/sand.glsl`, take their method from the Chladni demo in
 [Alexandru Dan's GPU particle gallery](https://github.com/danlex/particles)
 and an idea from [Niko Dellic's Wavefield](https://github.com/niko-dellic/wavefield),
-both MIT, and none of their code. See
+both MIT, and none of their code. The plate rings four figures at once,
+each as hard as its part of the spectrum, an idea from
+[rafiatasafi's Chladni](https://github.com/rafiatasafi/Chladni), and the
+sand rolls back onto the crests in a quiet bar, as van Gerner et al. found
+real sand does (Phys. Rev. E 82, 2010). See
 [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md).
 
 `particle_field.json` is written for this application too, under its own

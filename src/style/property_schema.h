@@ -81,6 +81,12 @@ struct PropertySpec {
     QString dependsOnKey;
     QStringList dependsOnValues;
 
+    // A setting only some shaders answer: a shader layer names the ones
+    // its shader does in its `features`, a list with commas, and the rest
+    // are not offered. Several joined by | are any of them. Empty, the
+    // usual case, means it always applies.
+    QString needsFeature;
+
     [[nodiscard]] bool isNumeric() const;
 
     // True when this property applies to a layer holding those values.

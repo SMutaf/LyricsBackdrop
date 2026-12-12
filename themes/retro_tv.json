@@ -25,6 +25,7 @@
             "name": "Television",
             "properties": {
                 "shader": "builtin:retro_tv",
+                "features": "speed,cover",
                 "speed": 1.0,
                 "renderScale": 1.0,
                 "fps": 60,

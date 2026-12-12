@@ -275,6 +275,35 @@ QVariantMap StyleModel::recordPlace() const {
         // backdrop over the words.
         where.insert(QStringLiteral("backdrop"), values.value(QStringLiteral("backdrop")));
         where.insert(QStringLiteral("id"), layer.id);
+        return where;
+    }
+
+    // With no record, a shader that draws itself where it is put -- the
+    // circular equalizer -- is the thing in the scene to drag and size, in
+    // the same terms: where its middle is, and how big across its height.
+    for (const StyleLayer& layer : m_document.layers()) {
+        if (layer.type != QString::fromUtf8(kShadertoyType) || !layer.enabled) {
+            continue;
+        }
+
+        const QVariantMap values = m_document.resolved(layer.id);
+        const QStringList features =
+            values.value(QStringLiteral("features")).toString().split(QLatin1Char(','));
+        bool placed = false;
+        for (const QString& feature : features) {
+            placed = placed || feature.trimmed() == QStringLiteral("place");
+        }
+        if (!placed) {
+            continue;
+        }
+
+        where.insert(QStringLiteral("present"), true);
+        where.insert(QStringLiteral("x"), values.value(QStringLiteral("x")));
+        where.insert(QStringLiteral("y"), values.value(QStringLiteral("y")));
+        where.insert(QStringLiteral("size"), values.value(QStringLiteral("size")));
+        where.insert(QStringLiteral("slideOut"), 0.0);
+        where.insert(QStringLiteral("backdrop"), false);
+        where.insert(QStringLiteral("id"), layer.id);
         break;
     }
 

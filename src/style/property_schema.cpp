@@ -108,6 +108,12 @@ namespace {
     return spec;
 }
 
+// Says that a property is one only some shaders answer.
+[[nodiscard]] PropertySpec ifShaderHas(PropertySpec spec, const char* feature) {
+    spec.needsFeature = QString::fromUtf8(feature);
+    return spec;
+}
+
 // Says that a property only means anything while another one holds one of
 // these values.
 [[nodiscard]] PropertySpec onlyFor(PropertySpec spec, const char* key, const QStringList& values) {
@@ -991,47 +997,84 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
         // Which shader: one that comes with the application, as
         // builtin:name, or a file with a mainImage in it. A file named
         // without a folder is looked for beside the user's own themes.
-        text("shader", "Shader", kGroupShape, "builtin:spectrum"),
+        ifShaderHas(text("shader", "Shader", kGroupShape, "builtin:spectrum"), "custom"),
 
         // A pass drawn first, into a picture of its own that the shader
         // above reads as iChannel0, as Shadertoy's Buffer A. Empty: none.
         // With one, the resolution below is Buffer A's, and the shader
         // above is drawn at the screen's: the heavy work small, the light
         // work over it -- a blur, say -- sharp.
-        text("bufferA", "Buffer A", kGroupShape, ""),
+        ifShaderHas(text("bufferA", "Buffer A", kGroupShape, ""), "custom"),
 
         // Particles kept in Buffer A instead of a picture, this many across
         // it and as many down, each drawn as a point of light; nought for
         // none. See ShadertoyItem.
-        integer("particles", "Particles", kGroupAdvanced, 0, 0, 2048, 64),
+        ifShaderHas(integer("particles", "Particles", kGroupAdvanced, 0, 0, 2048, 64), "custom"),
+
+        // Which of the settings below the shader answers, with commas:
+        // speed, colour, glow, cover, seeThrough; place, for one that
+        // draws itself where its place and size say over a screen it
+        // fills; and custom, for a shader of the user's own, which is
+        // offered everything a shader can be given. Not a setting itself
+        // -- it is said by whoever wrote the theme -- so in no group the
+        // editor shows; the rest come and go with it, so a theme offers
+        // its own settings and nothing that would do nothing.
+        text("features", "Features", "", "custom,speed"),
 
         // How fast its clock runs against the song's.
-        real("speed", "Speed", kGroupAnimation, 1.0, 0.0, 4.0, 0.05),
+        ifShaderHas(real("speed", "Speed", kGroupAnimation, 1.0, 0.0, 4.0, 0.05), "speed"),
 
         // How much of the screen's resolution it is drawn at. A shader
         // pays for every pixel it draws, so half across and half down is a
         // quarter of the work; the picture is stretched back up smoothly,
         // which a soft shader hardly shows.
-        real("renderScale", "Resolution", kGroupAdvanced, 1.0, 0.25, 1.0, 0.05),
+        ifShaderHas(real("renderScale", "Resolution", kGroupAdvanced, 1.0, 0.25, 1.0, 0.05), "custom"),
 
         // How many new pictures a second at most; nought draws one every
         // frame the screen does. Between them the last is shown again,
         // which costs nothing.
-        integer("fps", "Frames a second", kGroupAdvanced, 0, 0, 144, 1),
+        ifShaderHas(integer("fps", "Frames a second", kGroupAdvanced, 0, 0, 144, 1), "custom"),
 
         // Over the whole screen, or in a square of its own: one shape --
         // a sphere, a flower -- put where the place rows above say and as
         // big as this, a share of the screen's height.
-        boolean("fillScreen", "Whole screen", kGroupPosition, true),
-        real("size", "Size", kGroupPosition, 0.6, 0.05, 1.5, 0.01),
+        ifShaderHas(boolean("fillScreen", "Whole screen", kGroupPosition, true), "custom"),
+        ifShaderHas(onlyFor(real("size", "Size", kGroupPosition, 0.6, 0.05, 1.5, 0.01), "fillScreen",
+                            {"false"}),
+                    "custom|place"),
+        ifShaderHas(onlyFor(real("x", "Across", kGroupPosition, 0.5, -0.5, 1.5, 0.002), "fillScreen",
+                            {"false"}),
+                    "custom|place"),
+        ifShaderHas(onlyFor(real("y", "Down", kGroupPosition, 0.5, -0.5, 1.5, 0.002), "fillScreen",
+                            {"false"}),
+                    "custom|place"),
+        ifShaderHas(onlyFor(real("rotation", "Rotation", kGroupPosition, 0.0, -180.0, 180.0, 1.0),
+                            "fillScreen", {"false"}),
+                    "custom"),
+
+        // The song's cover, for a shader that shows it: off, and it is
+        // drawn as if there were none.
+        ifShaderHas(boolean("showCover", "Album cover", kGroupShape, true), "cover"),
+
+        // A colour for a shader that takes one; white leaves it to the
+        // shader, which usually takes the cover's. And a glow, for one
+        // that draws one.
+        ifShaderHas(color("color", "Colour", kGroupColors, "#ffffff"), "colour"),
+        ifShaderHas(real("hueShift", "Hue shift", kGroupColors, 0.0, 0.0, 1.0, 0.005), "colour"),
+        ifShaderHas(real("glow", "Glow", kGroupColors, 0.35, 0.0, 1.0), "glow"),
+
+        real("opacity", "Opacity", kGroupColors, 0.9, 0.0, 1.0),
+
+        // A shader's picture is laid over what is under it, or added to it
+        // as light. It cannot be screened or multiplied.
+        ifShaderHas(choice("blendMode", "Blending", kGroupColors, "normal", {"normal", "add"}), "custom"),
 
         // The shader's own alpha as how much of each pixel it covers, so
         // what it leaves out shows the wallpaper. Only for a shader written
         // to say so: Shadertoy itself ignores alpha.
-        boolean("seeThrough", "See-through", kGroupColors, false),
+        ifShaderHas(boolean("seeThrough", "See-through", kGroupColors, false), "seeThrough"),
     };
 
-    appendCommon(layer);
     return layer;
 }
 
@@ -1156,6 +1199,20 @@ QString cardStyleLabel(const QString& id) {
 }
 
 bool PropertySpec::appliesTo(const QVariantMap& values) const {
+    if (!needsFeature.isEmpty()) {
+        const QStringList features =
+            values.value(QStringLiteral("features")).toString().split(QLatin1Char(','), Qt::SkipEmptyParts);
+        bool has = false;
+        for (const QString& feature : features) {
+            for (const QString& wanted : needsFeature.split(QLatin1Char('|'))) {
+                has = has || feature.trimmed() == wanted;
+            }
+        }
+        if (!has) {
+            return false;
+        }
+    }
+
     if (dependsOnKey.isEmpty()) {
         return true;
     }

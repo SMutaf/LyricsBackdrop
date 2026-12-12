@@ -94,7 +94,12 @@ void TestShadertoySource::putsShadertoysDeclarationsAroundTheShader() {
     QVERIFY(source.indexOf("iChannelTime[4]") < source.indexOf("vec4 lw_drums;"));
     QCOMPARE(shadertoy::kDrumsAt, shadertoy::kChannelTimeAt + 4 * 16);
     QCOMPARE(shadertoy::kDrumsAt % 16, 0);
-    QCOMPARE(shadertoy::kUniformBytes, shadertoy::kDrumsAt + 16);
+    // Then the layer's colour and glow, and its options, each a vec4.
+    QVERIFY(source.indexOf("vec4 lw_drums;") < source.indexOf("vec4 lw_tint;"));
+    QVERIFY(source.indexOf("vec4 lw_tint;") < source.indexOf("vec4 lw_options;"));
+    QCOMPARE(shadertoy::kTintAt, shadertoy::kDrumsAt + 16);
+    QCOMPARE(shadertoy::kOptionsAt, shadertoy::kTintAt + 16);
+    QCOMPARE(shadertoy::kUniformBytes, shadertoy::kOptionsAt + 16);
 }
 
 void TestShadertoySource::comesWithShadersThatBuild() {

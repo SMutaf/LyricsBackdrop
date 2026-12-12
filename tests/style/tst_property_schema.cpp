@@ -38,6 +38,7 @@ private slots:
     // badly here is wrong in three places at once.
     void everyPropertySaysWhatItIsCalledAndWhereItBelongs();
     void everyPropertyBelongsToAGroupTheSchemaDeclares();
+    void offersAShaderOnlyTheSettingsItAnswers();
     void everyKeyIsUniqueWithinItsLayer();
     void everyNumberHasARangeItsDefaultFitsIn();
     void everyChoiceDefaultsToOneOfItsOwnOptions();
@@ -78,6 +79,13 @@ void TestPropertySchema::everyPropertySaysWhatItIsCalledAndWhereItBelongs() {
 void TestPropertySchema::everyPropertyBelongsToAGroupTheSchemaDeclares() {
     for (const LayerSchema& layer : styleSchema().layers()) {
         for (const PropertySpec& spec : layer.properties) {
+            // In no group at all is a property the editor never offers,
+            // which a theme sets for itself: a shader's features.
+            if (spec.group.isEmpty()) {
+                QCOMPARE(spec.key, QStringLiteral("features"));
+                continue;
+            }
+
             // A group the schema does not declare has no label, so the editor
             // would have a category it cannot name.
             QVERIFY2(!styleSchema().groupLabel(spec.group).isEmpty(),
@@ -86,6 +94,59 @@ void TestPropertySchema::everyPropertyBelongsToAGroupTheSchemaDeclares() {
                                 QStringLiteral("\", which is not a group")));
         }
     }
+}
+
+void TestPropertySchema::offersAShaderOnlyTheSettingsItAnswers() {
+    const LayerSchema* toy = styleSchema().layer(QStringLiteral("shadertoy"));
+    QVERIFY(toy != nullptr);
+
+    const PropertySpec* colour = toy->property(QStringLiteral("color"));
+    const PropertySpec* cover = toy->property(QStringLiteral("showCover"));
+    const PropertySpec* speed = toy->property(QStringLiteral("speed"));
+    const PropertySpec* size = toy->property(QStringLiteral("size"));
+    QVERIFY(colour != nullptr && cover != nullptr && speed != nullptr && size != nullptr);
+
+    // A shader that says it answers a colour and the cover is offered
+    // both; one that says nothing of them, neither.
+    QVariantMap answers{{QStringLiteral("features"), QStringLiteral("colour, cover")},
+                        {QStringLiteral("fillScreen"), true}};
+    QVERIFY(colour->appliesTo(answers));
+    QVERIFY(cover->appliesTo(answers));
+    QVERIFY(!speed->appliesTo(answers));
+
+    const QVariantMap plain{{QStringLiteral("features"), QStringLiteral("speed")},
+                            {QStringLiteral("fillScreen"), true}};
+    QVERIFY(!colour->appliesTo(plain));
+    QVERIFY(speed->appliesTo(plain));
+
+    // Its size and place for one that places itself, and only once it no
+    // longer fills the screen.
+    QVERIFY(!size->appliesTo(answers));
+    QVariantMap placed{{QStringLiteral("features"), QStringLiteral("place")},
+                       {QStringLiteral("fillScreen"), true}};
+    QVERIFY(!size->appliesTo(placed));
+    placed.insert(QStringLiteral("fillScreen"), false);
+    QVERIFY(size->appliesTo(placed));
+
+    // A theme's own shader is offered none of what a shader of the user's
+    // own is: which file, the resolution, blending, the whole screen.
+    const PropertySpec* file = toy->property(QStringLiteral("shader"));
+    const PropertySpec* blend = toy->property(QStringLiteral("blendMode"));
+    QVERIFY(file != nullptr && blend != nullptr);
+    QVERIFY(!file->appliesTo(plain));
+    QVERIFY(!blend->appliesTo(plain));
+
+    // Which is everything, and what a new shader layer starts as.
+    QCOMPARE(toy->property(QStringLiteral("features"))->defaultValue.toString(),
+             QStringLiteral("custom,speed"));
+    const QVariantMap own{{QStringLiteral("features"), QStringLiteral("custom,speed")},
+                          {QStringLiteral("fillScreen"), false}};
+    QVERIFY(file->appliesTo(own));
+    QVERIFY(blend->appliesTo(own));
+    QVERIFY(size->appliesTo(own));
+
+    // And it is laid over or added, nothing else.
+    QCOMPARE(blend->options, QStringList({QStringLiteral("normal"), QStringLiteral("add")}));
 }
 
 void TestPropertySchema::everyKeyIsUniqueWithinItsLayer() {
