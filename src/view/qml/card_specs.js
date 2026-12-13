@@ -9,7 +9,8 @@
 var looks = ["vinyl", "glass", "polaroid", "letter", "minimal", "cd",
              "ticket", "cinema", "cyber", "note",
              "cassette", "receipt", "booklet", "aura", "led", "terminal",
-             "pocket", "holo", "strip", "brutal", "hifi", "newspaper"];
+             "pocket", "holo", "strip", "brutal", "hifi", "newspaper",
+             "tape", "player", "deck"];
 
 // Everything about a look that does not depend on its size.
 //
@@ -26,6 +27,8 @@ var looks = ["vinyl", "glass", "polaroid", "letter", "minimal", "cd",
 //                lit behind glass
 //   fade         how far the words fade out at the room's top and foot, in
 //                sizes of type; left out, as far as the look asks
+//   layout       the one lyric layout the card shows its words in; left out,
+//                the one chosen
 var styles = {
     vinyl:    { aspect: 0.75, share: 1.0,  family: "",            weight: 600, align: "center",
                 ink: "#f2f2f2", quiet: Qt.rgba(1, 1, 1, 0.62), around: 1, effect: "none" },
@@ -60,10 +63,11 @@ var styles = {
     aura:     { aspect: 0.82, share: 1.0,  family: "Segoe UI",    weight: 800, align: "left",
                 ink: "#ffffff", quiet: Qt.rgba(1, 1, 1, 0.4), around: 1, effect: "none", fade: 0.8 },
     // A board of amber lamps; the words are lit on its grid of dots, in a
-    // pixel face whose every pixel is one lamp (see ledGrid).
+    // pixel face whose every pixel is one lamp (see ledGrid). A board shows
+    // one line at a time, fitted to its lamps, whatever layout is chosen.
     led:      { aspect: 2.5,  share: 0.62, family: "Jersey 10",   weight: 400, align: "center",
                 ink: "#ffb33d", quiet: "#6a4314", around: 0, effect: "dots", fade: 0,
-                spacing: 0, flat: true },
+                spacing: 0, flat: true, layout: "list" },
     terminal: { aspect: 1.05, share: 1.0,  family: "Consolas",    weight: 400, align: "left",
                 ink: "#e6edf3", quiet: "#6e7681", around: 2, effect: "none", fade: 0.6 },
     // A pocket player, about 62 by 104 mm, the words on its little screen.
@@ -81,7 +85,17 @@ var styles = {
     hifi:     { aspect: 2.5,  share: 0.5,  family: "Bahnschrift", weight: 600, align: "center",
                 ink: "#e9fbff", quiet: Qt.rgba(0.75, 0.93, 1, 0.38), around: 0, effect: "glow", fade: 0.2 },
     newspaper:{ aspect: 0.7,  share: 1.0,  family: "Georgia",     weight: 400, align: "center",
-                ink: "#1a1814", quiet: "#8a8170", around: 1, effect: "none", fade: 0.5 }
+                ink: "#1a1814", quiet: "#8a8170", around: 1, effect: "none", fade: 0.5 },
+
+    // Three of one family, each a piece of music hardware with the words made
+    // the larger part of it: a tape's label, a pocket player's screen, and a
+    // hi-fi deck's faceplate.
+    tape:     { aspect: 1.857, share: 0.62, family: "Georgia",    weight: 400, align: "left",
+                ink: "#2a2119", quiet: "#75664f", around: 1, effect: "none", fade: 1.4 },
+    player:   { aspect: 0.968, share: 0.85, family: "Segoe UI Variable Display", weight: 600, align: "left",
+                ink: "#f4f5f7", quiet: "#a9aeb7", around: 1, effect: "none", fade: 1.4 },
+    deck:     { aspect: 2.87,  share: 0.48, family: "Bahnschrift", weight: 300, align: "left",
+                ink: "#f1e9d8", quiet: Qt.rgba(0.945, 0.914, 0.847, 0.66), around: 1, effect: "none", fade: 1.4 }
 };
 
 function style(look) {
@@ -92,12 +106,13 @@ function style(look) {
 // in. Jersey 10 is drawn on a grid of 1400/75 units to the pixel, so at a
 // whole pixel size its pixels are exactly fontPx * 75 / 1400 across: that is
 // the pitch of the lamps, and each of the face's pixels lights one lamp. The
-// board is 58 lamps tall: two at the top, the name and the time in Micro 5
-// (11 rows), the words (two lines of Jersey's 20), the progress row, and two
-// at the foot.
+// board is 68 lamps tall: two at the top, the name and the time in Micro 5
+// (11 rows), the words (two lines of Jersey's 20) with room round them, the
+// progress row, and two at the foot. The room makes the lamps, and so the
+// words, small enough that a line of a song fits across the board.
 function ledGrid(w, h) {
     var g = {};
-    g.rows = 58;
+    g.rows = 68;
     g.frame = Math.max(2, Math.round(h * 0.02));
     g.font = Math.max(19, Math.round((h - g.frame * 2) / g.rows * 1400 / 75));
     g.pitch = g.font * 75 / 1400;
@@ -135,6 +150,9 @@ function fontPx(look, w, h) {
     case "brutal":   px = w * 0.06; break;
     case "hifi":     px = h * 0.064; break;
     case "newspaper": px = w * 0.05; break;
+    case "tape":     px = h * 0.075; break;
+    case "player":   px = w * 0.052; break;
+    case "deck":     px = h * 0.095; break;
     default:         px = w * 0.048; break;
     }
     return Math.max(9, Math.round(px));
@@ -256,9 +274,11 @@ function wordsArea(look, w, h) {
     case "aura":
         return Qt.rect(w * 0.08, h * 0.3, w * 0.84, h * 0.58);
     case "led": {
-        // On the lamps' grid: two lamps in from the sides, rows 13 to 53.
-        return Qt.rect(p.ledPanelX + p.ledPitch * 2, p.ledPanelY + p.ledPitch * 13,
-                       (p.ledCols - 4) * p.ledPitch, 40 * p.ledPitch);
+        // On the lamps' grid: three lamps in from the sides, forty rows in
+        // the middle of those between the name and the progress row.
+        var top = 13 + Math.floor((p.ledRows - 17 - 40) / 2);
+        return Qt.rect(p.ledPanelX + p.ledPitch * 3, p.ledPanelY + p.ledPitch * top,
+                       (p.ledCols - 6) * p.ledPitch, 40 * p.ledPitch);
     }
     case "terminal":
         return Qt.rect(w * 0.07, h * 0.56, w * 0.86, h * 0.32);
@@ -278,6 +298,13 @@ function wordsArea(look, w, h) {
         return Qt.rect(p.dialX + h * 0.06, p.dialY + h * 0.07, w * 0.56, h * 0.19);
     case "newspaper":
         return Qt.rect(w * 0.08, w * 1.0, w * 0.84, w * 0.3);
+    // On each plate, in its units: see CardTape, CardPlayer and CardDeck.
+    case "tape":
+        return Qt.rect(w * 104 / 1040, h * 134 / 560, w * 892 / 1040, h * 282 / 560);
+    case "player":
+        return Qt.rect(w * 52 / 600, h * 182 / 620, w * 496 / 600, h * 262 / 620);
+    case "deck":
+        return Qt.rect(w * 56 / 1320, h * 86 / 460, w * 880 / 1320, h * 252 / 460);
     default:
         top = p.artTop + p.artSide + p.pad * 0.7;
         return Qt.rect(p.pad, top, w - p.pad * 2, Math.max(1, h - top - p.footHeight - p.pad * 1.6));

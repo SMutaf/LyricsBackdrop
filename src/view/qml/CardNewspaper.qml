@@ -164,7 +164,8 @@ Item {
             smooth: true
         }
         readonly property size size: Qt.size(width, height)
-        property real pitch: Math.max(3, look.w * 0.011)
+        // Fine enough for the picture to be made out at a card's size.
+        property real pitch: Math.max(2.6, look.w * 0.0085)
         property color ink: look.ink
         property color paper: look.paper
 

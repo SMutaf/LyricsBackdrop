@@ -24,6 +24,11 @@ Item {
     id: look
 
     property Item card
+
+    // The dial's glass and its scale in the card's colour, as set.
+    function dial(designed) {
+        return look.card !== null ? look.card.keyed(designed, true) : designed;
+    }
     readonly property var p: look.card !== null ? look.card.parts : Specs.parts("hifi", look.width, look.height)
     readonly property real w: look.width
     readonly property real h: look.height
@@ -225,8 +230,8 @@ Item {
                     centerRadius: dial.width * 0.42
                     focalX: centerX
                     focalY: centerY
-                    GradientStop { position: 0.0; color: "#3a6f86" }
-                    GradientStop { position: 0.55; color: "#123245" }
+                    GradientStop { position: 0.0; color: look.dial("#3a6f86") }
+                    GradientStop { position: 0.55; color: look.dial("#123245") }
                     GradientStop { position: 1.0; color: "#07121c" }
                 }
 
@@ -264,7 +269,7 @@ Item {
                     y: index % 5 === 0 ? 0 : 6 * look.u
                     width: Math.max(1, 1.5 * look.u)
                     height: (index % 5 === 0 ? 14 : 8) * look.u
-                    color: "#bfefff"
+                    color: look.dial("#bfefff")
                 }
             }
 
@@ -278,7 +283,7 @@ Item {
                     x: index * 8 * tuner.width / 40 - width / 2
                     y: 18 * look.u
                     text: modelData
-                    color: "#bfefff"
+                    color: look.dial("#bfefff")
                     font.family: "Bahnschrift"
                     font.pixelSize: Math.round(13 * look.u)
                 }
@@ -290,7 +295,7 @@ Item {
             source: tuner
             opacity: look.playing ? 1.0 : 0.55
             shadowEnabled: true
-            shadowColor: "#59d6ff"
+            shadowColor: look.dial("#59d6ff")
             shadowBlur: 0.5
             shadowOpacity: 0.9
             shadowHorizontalOffset: 0
@@ -339,7 +344,7 @@ Item {
 
             // From nothing to full, before the needle's swing.
             property real level: 0
-            readonly property real angle: -45 + 90 * Math.max(0, Math.min(1.04, meter.level))
+            readonly property real angle: -42 + 84 * Math.max(0, Math.min(1.04, meter.level))
 
             width: 112 * look.u
             height: 120 * look.u
@@ -381,7 +386,8 @@ Item {
                 }
             }
 
-            // The scale: a black arc, red past nought.
+            // The scale: a black arc, red past nought, all of it inside the
+            // dial's window -- forty-five degrees either way of upright.
             Shape {
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
@@ -394,10 +400,10 @@ Item {
                     PathAngleArc {
                         centerX: 56 * look.u
                         centerY: 112 * look.u
-                        radiusX: 78 * look.u
-                        radiusY: 78 * look.u
-                        startAngle: -140
-                        sweepAngle: 70
+                        radiusX: 70 * look.u
+                        radiusY: 70 * look.u
+                        startAngle: -135
+                        sweepAngle: 65
                     }
                 }
 
@@ -409,10 +415,10 @@ Item {
                     PathAngleArc {
                         centerX: 56 * look.u
                         centerY: 112 * look.u
-                        radiusX: 76 * look.u
-                        radiusY: 76 * look.u
+                        radiusX: 68.5 * look.u
+                        radiusY: 68.5 * look.u
                         startAngle: -70
-                        sweepAngle: 30
+                        sweepAngle: 25
                     }
                 }
             }
@@ -424,15 +430,15 @@ Item {
                     required property int index
 
                     x: 56 * look.u - width / 2
-                    y: (112 - 82) * look.u
+                    y: (112 - 74) * look.u
                     width: Math.max(1, 1.5 * look.u)
                     height: (index % 2 === 0 ? 9 : 5) * look.u
                     antialiasing: true
                     color: index > 7 ? "#c8281c" : "#2a1f12"
                     transform: Rotation {
                         origin.x: width / 2
-                        origin.y: 82 * look.u
-                        angle: -50 + index * 10
+                        origin.y: 74 * look.u
+                        angle: -45 + index * 9
                     }
                 }
             }
@@ -449,28 +455,34 @@ Item {
 
             // The needle, and its shadow on the dial behind it, with a
             // meter's ballistics: it takes a moment to get where the sound
-            // is, and the same to fall back.
-            Repeater {
-                model: 2
+            // is, and the same to fall back. Inside the dial's window: at
+            // full swing the needle's tip would reach past its edge.
+            Item {
+                anchors.fill: parent
+                clip: true
 
-                Rectangle {
-                    required property int index
+                Repeater {
+                    model: 2
 
-                    x: (56 + (index === 0 ? 3 : 0)) * look.u - width / 2
-                    y: (112 - 86 + (index === 0 ? 4 : 0)) * look.u
-                    width: Math.max(1, 1.6 * look.u)
-                    height: 86 * look.u
-                    antialiasing: true
-                    color: index === 0 ? Qt.rgba(0, 0, 0, 0.25) : "#16110a"
-                    transform: Rotation {
-                        id: swing
+                    Rectangle {
+                        required property int index
 
-                        origin.x: width / 2
-                        origin.y: 86 * look.u
-                        angle: meter.angle
+                        x: (56 + (index === 0 ? 3 : 0)) * look.u - width / 2
+                        y: (112 - 78 + (index === 0 ? 4 : 0)) * look.u
+                        width: Math.max(1, 1.6 * look.u)
+                        height: 78 * look.u
+                        antialiasing: true
+                        color: index === 0 ? Qt.rgba(0, 0, 0, 0.25) : "#16110a"
+                        transform: Rotation {
+                            id: swing
 
-                        Behavior on angle {
-                            NumberAnimation { duration: 300; easing.type: Easing.OutQuad }
+                            origin.x: width / 2
+                            origin.y: 78 * look.u
+                            angle: meter.angle
+
+                            Behavior on angle {
+                                NumberAnimation { duration: 300; easing.type: Easing.OutQuad }
+                            }
                         }
                     }
                 }

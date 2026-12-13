@@ -105,6 +105,10 @@ void note(QStringList* problems, const QString& problem) {
         QStringLiteral("sensitivity"),
         QStringLiteral("decayMs"),
         QStringLiteral("shimmer"),
+
+        // A card's shadow could be set once. It was hard to see on any card
+        // and is now the card's own.
+        QStringLiteral("cardShadow"),
     };
 
     return retired.contains(key);
@@ -273,8 +277,26 @@ bool StyleDocument::followsTheMusic() const {
                                    QString::fromUtf8(kPixelHeartType),
                                    QString::fromUtf8(kShadertoyType)};
 
-    return std::any_of(m_layers.cbegin(), m_layers.cend(), [&listeners](const StyleLayer& layer) {
-        return layer.enabled && listeners.contains(layer.type);
+    if (std::any_of(m_layers.cbegin(), m_layers.cend(), [&listeners](const StyleLayer& layer) {
+            return layer.enabled && listeners.contains(layer.type);
+        })) {
+        return true;
+    }
+
+    // And the cards that move with the sound: level meters, a spectrum, a
+    // glow or a foil that leans with the bass.
+    const QStringList metered = {QStringLiteral("hifi"),
+                                 QStringLiteral("deck"),
+                                 QStringLiteral("tape"),
+                                 QStringLiteral("player"),
+                                 QStringLiteral("cyber"),
+                                 QStringLiteral("terminal"),
+                                 QStringLiteral("aura"),
+                                 QStringLiteral("holo")};
+    const QString lyrics = QString::fromUtf8(kLyricsLayerId);
+    return std::any_of(m_layers.cbegin(), m_layers.cend(), [&](const StyleLayer& layer) {
+        return layer.enabled && layer.id == lyrics
+               && metered.contains(value(layer.id, QStringLiteral("cardStyle")).toString());
     });
 }
 

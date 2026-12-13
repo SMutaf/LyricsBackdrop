@@ -22,22 +22,61 @@ Item {
     readonly property bool drawn: outline.look === "ticket" || outline.look === "cyber"
                                   || outline.look === "receipt"
 
-    // A till roll's torn ends: teeth along the top and the foot.
+    // A till roll's torn ends. Torn against the printer's serrated bar, a
+    // roll leaves fine, shallow teeth -- forty or so across eighty
+    // millimetres -- that are never quite even: each a little wider or
+    // narrower, deeper or shallower, with a fibre left standing here and
+    // there, and the whole tear running a little askew. Drawn from a fixed
+    // seed, so the same card always tears the same way.
     readonly property var teeth: {
         if (outline.look !== "receipt" || outline.width <= 0) {
             return [];
         }
-        const count = Math.max(6, Math.round(outline.width / (outline.width * 0.05)));
-        const step = outline.width / count;
-        const deep = outline.width * 0.022;
+        let seed = 20261212;
+        const random = () => {
+            seed = (seed * 1103515245 + 12345) % 2147483648;
+            return seed / 2147483648;
+        };
+        const w = outline.width;
+        const h = outline.height;
+        const count = 38;
+        const step = w / count;
+        const deep = w * 0.011;
+
+        // One edge, as offsets into the paper from the line it is torn along.
+        const edge = (skew) => {
+            const points = [];
+            for (let i = 0; i <= count; ++i) {
+                const x = i === 0 || i === count ? i * step
+                                                 : (i + (random() - 0.5) * 0.35) * step;
+                const lean = skew * (x / w - 0.5) + 0.0035 * w * Math.sin(x / w * 5.3 + skew * 40);
+                points.push(Qt.point(x, lean));
+                if (i < count) {
+                    // The tooth's point, off its middle, and now and then a
+                    // fibre beside it.
+                    const tip = (i + 0.5 + (random() - 0.5) * 0.3) * step;
+                    const depth = deep * (0.55 + random() * 0.9);
+                    points.push(Qt.point(tip, lean + depth));
+                    if (random() < 0.18) {
+                        points.push(Qt.point(tip + step * 0.12, lean + depth * 0.45));
+                        points.push(Qt.point(tip + step * 0.2, lean + depth * 0.8));
+                    }
+                }
+            }
+            return points;
+        };
+
+        const top = edge(w * 0.006);
+        const foot = edge(-w * 0.008);
+        const lift = deep * 1.2;
         const points = [];
-        for (let i = 0; i <= count; ++i) {
-            points.push(Qt.point(i * step, i % 2 === 0 ? 0 : deep));
+        for (let i = 0; i < top.length; ++i) {
+            points.push(Qt.point(top[i].x, lift - top[i].y + deep));
         }
-        for (let i = count; i >= 0; --i) {
-            points.push(Qt.point(i * step, outline.height - (i % 2 === 0 ? 0 : deep)));
+        for (let i = foot.length - 1; i >= 0; --i) {
+            points.push(Qt.point(foot[i].x, h - lift + foot[i].y - deep));
         }
-        points.push(Qt.point(0, 0));
+        points.push(points[0]);
         return points;
     }
 

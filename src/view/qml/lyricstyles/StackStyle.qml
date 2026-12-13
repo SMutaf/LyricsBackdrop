@@ -24,8 +24,14 @@ Item {
 
     readonly property real fontPx: root.words ? Math.round(root.words.fontSizePx * root.words.activeScale) : 20
     readonly property real pad: root.fontPx * 0.6
-    readonly property real cardHeight: root.host ? root.host.lineHeight * root.words.activeScale * 2 + root.pad * 2 : 60
-    readonly property real frontY: root.height - root.cardHeight - root.fontPx * 0.25
+    // On a card the words are a row each, so a card of the stack is a row
+    // high; and never taller than the box, or its top is cut off.
+    readonly property int rows: root.words && root.words.fitRow === true ? 1 : 2
+    readonly property real cardHeight: root.host
+                                       ? Math.min(root.height - root.fontPx * 0.25,
+                                                  root.host.lineHeight * root.words.activeScale * root.rows + root.pad * 2)
+                                       : 60
+    readonly property real frontY: Math.max(0, root.height - root.cardHeight - root.fontPx * 0.25)
     readonly property real peek: Math.max(root.fontPx * 0.55, root.words ? root.words.lineSpacingPx : 0)
 
     Repeater {
@@ -68,10 +74,14 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 radius: root.fontPx * 0.5
-                color: Qt.rgba(root.words.shadowColor.r * 0.6 + 0.04, root.words.shadowColor.g * 0.6 + 0.04,
-                               root.words.shadowColor.b * 0.6 + 0.05, 0.93)
+                // Dark ink, as on a paper card, is written on a pale card;
+                // light ink on a dark one.
+                readonly property bool paleCard: root.host.activeColor.hslLightness < 0.45
+                color: paleCard ? Qt.rgba(1, 0.99, 0.97, 0.9)
+                                : Qt.rgba(root.words.shadowColor.r * 0.6 + 0.04, root.words.shadowColor.g * 0.6 + 0.04,
+                                          root.words.shadowColor.b * 0.6 + 0.05, 0.93)
                 border.width: 1
-                border.color: Qt.rgba(1, 1, 1, 0.12)
+                border.color: paleCard ? Qt.rgba(0, 0, 0, 0.14) : Qt.rgba(1, 1, 1, 0.12)
             }
 
             StyledLine {

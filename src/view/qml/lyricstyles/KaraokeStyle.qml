@@ -92,8 +92,14 @@ Item {
     }
 
     Column {
+        id: lines
+
         width: parent.width
         anchors.verticalCenter: parent.verticalCenter
+
+        // Two lines taller than the box -- in a short card -- are set
+        // smaller together, rather than the lower one losing its tails.
+        scale: lines.height > root.height && lines.height > 0 ? root.height / lines.height : 1.0
 
         spacing: root.words ? root.words.lineSpacingPx : 0
 

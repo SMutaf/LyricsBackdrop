@@ -72,6 +72,11 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/LyricsView.qml
         qml/CardCover.qml
         qml/CardShape.qml
+        qml/CardLevel.qml
+        qml/CardTape.qml
+        qml/CardPlayer.qml
+        qml/CardDeck.qml
+        qml/SolidBody.qml
         qml/CardMinimal.qml
         qml/CardCd.qml
         qml/CardTicket.qml

@@ -16,6 +16,13 @@
 
 #include <algorithm>
 
+#ifdef Q_OS_WIN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
 namespace lw::view {
 
 LyricsViewModel::LyricsViewModel(state::ILyricsStateSource& source, QObject* parent)
@@ -71,7 +78,35 @@ LyricsViewModel::LyricsViewModel(state::ILyricsStateSource& source, QObject* par
         refreshEverything();
     });
 
+    // How often the system's own setting is looked at again: a call that
+    // costs nothing, once every few seconds.
+    constexpr int motionCheckMs = 4000;
+    m_motionCheck = new QTimer(this);
+    m_motionCheck->setInterval(motionCheckMs);
+    connect(m_motionCheck, &QTimer::timeout, this, [this] { readReduceMotion(); });
+    m_motionCheck->start();
+    readReduceMotion();
+
     refreshEverything();
+}
+
+void LyricsViewModel::readReduceMotion() {
+    bool reduce = false;
+#ifdef Q_OS_WIN
+    BOOL animate = TRUE;
+    if (SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animate, 0) != 0) {
+        reduce = animate == FALSE;
+    }
+#endif
+    if (reduce == m_reduceMotion) {
+        return;
+    }
+    m_reduceMotion = reduce;
+    emit reduceMotionChanged();
+}
+
+bool LyricsViewModel::reduceMotion() const {
+    return m_reduceMotion;
 }
 
 void LyricsViewModel::refreshEverything() {

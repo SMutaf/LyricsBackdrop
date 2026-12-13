@@ -52,6 +52,16 @@ Item {
     // Whether a song is playing, which turns the record.
     property bool spinning: false
 
+    // True while the card waits behind the last song's to be dealt: a look
+    // that turns to the new album's colour can keep the old one till then,
+    // and turn in sight.
+    property bool waiting: false
+
+    // Turned in space by the view, as a tape or a player is: drawn the way a
+    // crooked card is, larger and with a clear margin, so that its edges
+    // come out smooth rather than stepped once turned.
+    property bool turned: false
+
     // What the music is doing, for the cards with a meter on them: bass,
     // mid, treble and the spectrum's bands, and whether anything is
     // listening at all. Null, and the meters rest.
@@ -85,7 +95,66 @@ Item {
     readonly property real photoSide: card.parts.photoSide
     readonly property real footHeight: card.parts.footHeight
 
-    readonly property color base: card.accent.a > 0 ? card.accent : "#5b6b8c"
+    // Where its colour comes from: "own", as the card is drawn; "album",
+    // the cover's; "custom", the one the user chose.
+    // Only a card with a colour of its own, not the cover's, has one to
+    // choose; the rest are the album's colour whatever was chosen.
+    // An LED board with only its lit lamps: no frame, no dark lamps, no
+    // shadow.
+    property bool bare: false
+    readonly property bool bareBoard: card.bare && card.look === "led"
+
+    property string colourChoice: "own"
+    property string colourSource: "album"
+    readonly property bool ownColour: ["cyber", "led", "hifi", "deck", "cassette"].indexOf(card.look) >= 0
+    readonly property bool albumColour: ["vinyl", "glass", "terminal", "brutal", "tape", "player"].indexOf(card.look) >= 0
+    readonly property string colourMode: card.ownColour ? card.colourChoice
+                                       : card.albumColour && card.colourSource === "custom" ? "custom" : "own"
+    property color customColour: "#e2794f"
+
+    readonly property color album: card.accent.a > 0 ? card.accent : "#5b6b8c"
+
+    // The colour the cards that take the cover's colour take: the cover's,
+    // unless one was chosen.
+    readonly property color base: card.colourMode === "custom" ? card.customColour : card.album
+
+    // A colour a card is drawn in of its own -- an LED's amber, a deck's
+    // lamps -- as the colour setting has it: as drawn; in the cover's hue,
+    // as bright and as rich as drawn so it still reads; or the one chosen.
+    // A colour that only shades the main one (keep) keeps its own
+    // brightness whatever is chosen.
+    function keyed(designed, keep) {
+        const drawn = Qt.color(designed);
+        if (card.colourMode === "own") {
+            return drawn;
+        }
+        const from = card.colourMode === "custom" ? card.customColour : card.album;
+        if (card.colourMode === "custom" && !keep) {
+            return Qt.rgba(from.r, from.g, from.b, drawn.a);
+        }
+        if (from.hslSaturation < 0.08) {
+            // A grey cover: keep the card's own colour, as a grey lamp is
+            // no lamp at all.
+            return card.colourMode === "custom"
+                   ? Qt.hsla(drawn.hslHue, 0, drawn.hslLightness, drawn.a) : drawn;
+        }
+        return Qt.hsla(from.hslHue,
+                       card.colourMode === "custom" ? from.hslSaturation : Math.max(0.55, drawn.hslSaturation),
+                       drawn.hslLightness, drawn.a);
+    }
+
+    // The words' colours on the cards whose words are lit in the card's own
+    // colour; the rest keep the ink of their paper or glass.
+    readonly property color wordsInk: card.look === "led" ? card.keyed(card.style.ink, false)
+                                    : card.look === "hifi" && card.colourMode !== "own"
+                                      ? Qt.tint("#f6f6f6", Qt.rgba(card.glowColour.r, card.glowColour.g, card.glowColour.b, 0.25))
+                                    : card.style.ink
+    readonly property color wordsQuiet: card.look === "led" ? card.keyed(card.style.quiet, true)
+                                      : card.look === "hifi" && card.colourMode !== "own"
+                                        ? Qt.rgba(card.glowColour.r, card.glowColour.g, card.glowColour.b, 0.45)
+                                      : card.style.quiet
+    // The glow round words behind lit glass.
+    readonly property color glowColour: card.keyed("#7fe0ff", false)
 
     // The glass' ground: the cover's colour, quietened so white words read
     // on it, more of it the more the tint asks for.
@@ -99,8 +168,8 @@ Item {
     // anything else has to be shrunk again and softens. A turned one is
     // drawn at twice that and smoothed down, or its edges and letters step
     // from one row of pixels to the next.
-    readonly property real sharpScale: card.rotation !== 0 ? 2 : 1
-    readonly property real bleed: card.rotation !== 0 ? 4 : 0
+    readonly property real sharpScale: card.rotation !== 0 || card.turned ? 2 : 1
+    readonly property real bleed: card.rotation !== 0 || card.turned ? 4 : 0
     readonly property size sharpSize: Qt.size(Math.max(1, Math.ceil((card.width + card.bleed * 2) * Screen.devicePixelRatio * card.sharpScale)),
                                               Math.max(1, Math.ceil((card.height + card.bleed * 2) * Screen.devicePixelRatio * card.sharpScale)))
     readonly property bool seesThrough: card.look === "glass" && card.behind.length > 0
@@ -129,6 +198,11 @@ Item {
                                    : card.look === "cassette" ? Math.min(card.radius, Math.round(card.width * 0.018))
                                    : card.look === "holo" ? Math.min(card.radius, Math.round(card.width * 0.045))
                                    : card.look === "pocket" ? Math.round(card.width * 0.1)
+                                   : card.look === "tape" ? Math.min(card.radius, Math.round(card.width * 0.014))
+                                   : card.look === "player" ? Math.round(card.width * 0.05)
+                                   : card.look === "deck" ? Math.min(card.radius, Math.round(card.width * 0.008))
+                                   // A screen in a dark room: its edge is square.
+                                   : card.look === "cinema" ? 0
                                    : card.radius
 
     // A note stuck on slightly crooked, and a strip from a booth the other way.
@@ -158,6 +232,7 @@ Item {
         anchors.fill: parent
 
         visible: card.shadow > 0 && !card.hardShadow
+        opacity: card.bareBoard ? 0 : 1
         source: shadowShape
         autoPaddingEnabled: true
 
@@ -580,7 +655,10 @@ Item {
                     strip: "CardStrip.qml",
                     brutal: "CardBrutal.qml",
                     hifi: "CardHifi.qml",
-                    newspaper: "CardNewspaper.qml"
+                    newspaper: "CardNewspaper.qml",
+                    tape: "CardTape.qml",
+                    player: "CardPlayer.qml",
+                    deck: "CardDeck.qml"
                 })
 
                 active: files[card.look] !== undefined

@@ -26,6 +26,10 @@ Item {
     ]
 
     readonly property color ground: {
+        // A colour chosen is the ground as it is.
+        if (look.card !== null && look.card.colourMode === "custom") {
+            return look.card.customColour;
+        }
         if (look.base.hslSaturation < 0.15 || look.base.hslHue < 0) {
             return look.palette[0].colour;
         }

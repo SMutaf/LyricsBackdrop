@@ -64,6 +64,10 @@ Item {
     // file with no timestamps cannot say. Rather than drawing those styles
     // wrongly, lyrics with no timing fall back to the one style that asks
     // for none.
+    // What the words are dressed in: the card they are written on, or
+    // nothing.
+    property string dress: ""
+
     readonly property string wanted: host.words.lyricStyle === undefined
                                      ? "list" : host.words.lyricStyle
     readonly property string chosen: (!host.synced || host.known[wanted] === undefined)
@@ -81,6 +85,11 @@ Item {
         Connections {
             target: host
             function onChosenChanged() {
+                loader.setSource(host.known[host.chosen], {"host": host});
+            }
+            // Words in a new card are drawn afresh in it, in its colours at
+            // once, rather than fading over from the last card's.
+            function onDressChanged() {
                 loader.setSource(host.known[host.chosen], {"host": host});
             }
         }

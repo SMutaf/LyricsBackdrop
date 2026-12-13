@@ -60,11 +60,71 @@ Item {
 
     readonly property real tilt: 0.55 * Math.sin(look.sway) + 0.15 * look.softBass
 
+    // The foil is in the album's colour; the cards behind keep the rainbow.
+    // While the card waits a place back in the deck it is one of them, its
+    // foil the rainbow; dealt, the rainbow turns slowly into the new album's
+    // colour, and the face from the last album's colour to the new one.
+    readonly property bool waiting: look.card !== null && look.card.waiting
+
+    // How much of the album's colour the foil shows over the rainbow.
+    // Set, not bound, so that going back into the deck is at once and
+    // coming out of it slow.
+    property real albumFoil: 1
+    property bool foilEasing: false
+    Behavior on albumFoil {
+        enabled: look.foilEasing
+        NumberAnimation { duration: 2400; easing.type: Easing.InOutSine }
+    }
+
+    // The foil's colour follows the album; a colour that comes late, after
+    // the card is dealt, is eased into.
+    property color foilColour: look.base
+    Behavior on foilColour {
+        enabled: look.coloured
+        ColorAnimation { duration: 1200; easing.type: Easing.InOutSine }
+    }
+
+    // The face's colour. Set, not bound: while the card waits it keeps the
+    // last album's, so the change is seen as it comes forward.
+    property color faceColour
+    property bool coloured: false
+    Behavior on faceColour {
+        enabled: look.coloured
+        ColorAnimation { duration: 2200; easing.type: Easing.InOutSine }
+    }
+
+    Component.onCompleted: {
+        look.faceColour = look.base;
+        look.coloured = true;
+    }
+
+    function takeColour() {
+        if (!look.waiting) {
+            look.faceColour = look.base;
+        }
+    }
+
+    onBaseChanged: look.takeColour()
+    onWaitingChanged: {
+        look.foilEasing = !look.waiting;
+        look.albumFoil = look.waiting ? 0 : 1;
+        look.takeColour();
+    }
+
+    // A pale or very dark album colour is lifted and given some colour, so
+    // the foil still reads as coloured metal.
+    readonly property color foilTint: Qt.hsla(look.foilColour.hslHue < 0 ? 0.62 : look.foilColour.hslHue,
+                                              Math.max(0.35, look.foilColour.hslSaturation),
+                                              Math.min(0.7, Math.max(0.5, look.foilColour.hslLightness)),
+                                              1)
+
     component Foil: ShaderEffect {
         property real strength: 0.6
         readonly property size size: Qt.size(width, height)
         readonly property real tilt: look.tilt
         readonly property real time: look.seconds
+        readonly property color tint: look.foilTint
+        property real tintAmount: look.albumFoil
 
         fragmentShader: "qrc:/lw/view/holo_foil.frag.qsb"
     }
@@ -82,8 +142,8 @@ Item {
         height: look.h - look.w * 0.09
         radius: look.w * 0.02
         gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.darker(look.base, 1.5) }
-            GradientStop { position: 1.0; color: Qt.darker(look.base, 2.6) }
+            GradientStop { position: 0.0; color: Qt.darker(look.faceColour, 1.5) }
+            GradientStop { position: 1.0; color: Qt.darker(look.faceColour, 2.6) }
         }
     }
 
@@ -222,7 +282,8 @@ Item {
 
     Shape {
         anchors.fill: parent
-        opacity: look.playing ? 1 : 0.55
+        // Lit as the card comes out of the deck, slowly, with its colour.
+        opacity: (look.playing ? 1 : 0.55) * look.albumFoil
 
         Behavior on opacity {
             NumberAnimation { duration: 800 }
@@ -287,5 +348,15 @@ Item {
         color: "transparent"
         border.width: Math.max(1, Math.round(look.w * 0.004))
         border.color: Qt.rgba(1, 1, 1, 0.12 + 0.4 * Math.min(1, Math.abs(look.tilt)))
+    }
+
+    // A place back in the deck, in the same shade as the card it stands for;
+    // dealt, it comes out of the shade as slowly as it takes its colour, and
+    // not at once as it moves forward.
+    Rectangle {
+        anchors.fill: parent
+        radius: look.w * 0.045
+        color: Qt.rgba(0.05, 0.04, 0.12, 0.22 * (1 - look.albumFoil))
+        visible: color.a > 0.001
     }
 }

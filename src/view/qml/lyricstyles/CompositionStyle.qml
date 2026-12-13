@@ -68,6 +68,10 @@ Item {
         width: parent.width
         anchors.verticalCenter: parent.verticalCenter
 
+        // A block taller than the box -- three rows in a short card -- is
+        // set smaller as a whole, rather than cut at the top and the foot.
+        scale: block.height > root.height && block.height > 0 ? root.height / block.height : 1.0
+
         spacing: Math.round(root.words ? root.words.lineSpacingPx * 0.4 : 0)
 
         Repeater {

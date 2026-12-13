@@ -30,7 +30,10 @@ Item {
 
     readonly property color ink: "#1d2a5a"
     readonly property color paper: "#f4eddd"
-    readonly property color band: Qt.hsla(look.base.hslHue, Math.min(0.7, Math.max(0.3, look.base.hslSaturation)),
+    // As made, the shell is white and the band navy; the album's colour or
+    // one chosen tints both.
+    readonly property bool plain: look.card === null || look.card.colourMode === "own"
+    readonly property color band: look.plain ? "#26336e" : Qt.hsla(look.base.hslHue, Math.min(0.7, Math.max(0.3, look.base.hslSaturation)),
                                           Math.min(0.42, Math.max(0.28, look.base.hslLightness)), 1)
 
     // The scan, in its own pixels: 1180 by 754.
@@ -122,7 +125,7 @@ Item {
     MultiEffect {
         anchors.fill: parent
         source: body
-        colorization: 0.32 * look.tint
+        colorization: look.plain ? 0 : 0.32 * look.tint
         colorizationColor: look.base
     }
 

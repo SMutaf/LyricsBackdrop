@@ -9,6 +9,7 @@
 #include <QColor>
 #include <QList>
 #include <QObject>
+#include <QTimer>
 #include <QRectF>
 #include <QString>
 #include <QStringList>
@@ -97,6 +98,11 @@ class LyricsViewModel : public QObject {
     // know.
     Q_PROPERTY(bool desktopVisible READ isDesktopVisible NOTIFY desktopVisibleChanged)
 
+    // True when the user has asked the system for less motion (on Windows,
+    // "Animation effects" turned off). The view then keeps its changes to
+    // plain fades: nothing drifts, sways, breathes or slides.
+    Q_PROPERTY(bool reduceMotion READ reduceMotion NOTIFY reduceMotionChanged)
+
     // A colour taken from the album art of what is playing, or a fully
     // transparent one when there is none. Transparent rather than invalid,
     // because an invalid QColor still reports full alpha and reads as black
@@ -181,6 +187,7 @@ public:
     void setDesktopColor(const QColor& color);
 
     [[nodiscard]] bool isDesktopVisible() const;
+    [[nodiscard]] bool reduceMotion() const;
 
     [[nodiscard]] QColor accentColor() const;
     [[nodiscard]] QUrl artworkUrl() const;
@@ -207,6 +214,7 @@ signals:
     void wallpaperUrlChanged();
     void desktopColorChanged();
     void desktopVisibleChanged();
+    void reduceMotionChanged();
     void accentColorChanged();
     void artworkChanged();
     void availableAreaChanged();
@@ -250,6 +258,12 @@ private:
     quint64 m_artworkTurn = 0;
     QColor m_wallpaperColor = Qt::transparent;
     QColor m_desktopColor = Qt::transparent;
+
+    // Read from the system now and then: it sends no word when it changes
+    // that reaches a view inside the desktop.
+    void readReduceMotion();
+    bool m_reduceMotion = false;
+    QTimer* m_motionCheck = nullptr;
 };
 
 }  // namespace lw::view

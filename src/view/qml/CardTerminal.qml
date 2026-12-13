@@ -129,7 +129,7 @@ Item {
         name: " now playing "
     }
 
-    // The cover, in square cells: drawn twenty across and shown without
+    // The cover, in square cells: drawn forty-four across and shown without
     // smoothing, so each cell is one colour with a hard edge.
     CardCover {
         id: picture
@@ -150,7 +150,9 @@ Item {
         hideSource: false
         live: true
         smooth: false
-        textureSize: Qt.size(20, 20)
+        // Coarse enough to read as a terminal's picture, fine enough that
+        // the cover can still be made out.
+        textureSize: Qt.size(44, 44)
     }
 
     Column {

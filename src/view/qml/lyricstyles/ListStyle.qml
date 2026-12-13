@@ -20,7 +20,29 @@ Item {
 
 
     // Where in the box the current line is held.
-    readonly property real holdAt: host ? host.words.linesAbove * host.rowHeight : 0
+    //
+    // A row for each line shown above it, or as much as those lines really
+    // take when one of them runs to two rows -- so a long line on its way out
+    // is shown whole rather than cut through by the box's top -- as long as
+    // the current line still fits under them.
+    readonly property real holdAt: {
+        if (!host) {
+            return 0;
+        }
+        const rows = host.words.linesAbove * host.rowHeight;
+        const current = column.activeItem;
+        if (!current || !host.synced || host.words.linesAbove <= 0) {
+            return rows;
+        }
+        let above = 0;
+        for (let k = 1; k <= host.words.linesAbove; ++k) {
+            const line = repeater.itemAt(column.activeIndex - k);
+            if (line) {
+                above += line.height + column.spacing;
+            }
+        }
+        return Math.max(rows, Math.min(above, root.height - current.height));
+    }
 
     // There is something above or below only when the column reaches past the
     // box, and an edge with nothing beyond it is not faded: the first line of

@@ -99,6 +99,70 @@ void askForTheFrame(QRhi* rhi,
 // Every ink in the scene, found down the drawn tree rather than the object
 // tree: a delegate's object parent is not the item it is drawn in, so
 // asking for children the usual way finds nothing at all.
+QQuickItem* findNamed(QQuickItem* item, const QString& name) {
+    if (item == nullptr) {
+        return nullptr;
+    }
+    if (item->objectName() == name) {
+        return item;
+    }
+    for (QQuickItem* child : item->childItems()) {
+        if (QQuickItem* found = findNamed(child, name)) {
+            return found;
+        }
+    }
+    return nullptr;
+}
+
+bool isText(const QQuickItem* item) {
+    for (const QMetaObject* meta = item->metaObject(); meta != nullptr; meta = meta->superClass()) {
+        if (qstrcmp(meta->className(), "QQuickText") == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Words that run out of the box they are written in, and so are cut by it:
+// across, wherever they are, and up or down where they are bright enough
+// to be read, as the lines fading out at the top and the foot are meant to.
+void reportOverflow(QQuickItem* box, QQuickItem* item, qreal opacity, int frame, QTextStream& out) {
+    if (item == nullptr || !item->isVisible()) {
+        return;
+    }
+    opacity *= item->opacity();
+    if (opacity < 0.05) {
+        return;
+    }
+    if (item != box && isText(item)) {
+        const QString text = item->property("text").toString().trimmed();
+        if (qEnvironmentVariableIsSet("LW_OVERFLOW_TRACE")) {
+            const QRectF r = item->mapRectToItem(box, QRectF(0, 0, item->width(), item->height()));
+            out << "text " << text.left(20) << " cw " << item->property("contentWidth").toReal() << " at "
+                << r.x() << "," << r.y() << " " << r.width() << "x" << r.height() << " box " << box->width()
+                << "x" << box->height() << " op " << opacity << "\n";
+        }
+        if (!text.isEmpty()) {
+            const qreal cw = item->property("contentWidth").toReal();
+            const qreal ch = item->property("contentHeight").toReal();
+            const int align = item->property("horizontalAlignment").toInt();
+            const qreal left = (align & Qt::AlignRight) ? item->width() - cw
+                               : (align & Qt::AlignHCenter) ? (item->width() - cw) / 2.0 : 0.0;
+            const QRectF at = item->mapRectToItem(box, QRectF(left, 0, cw, qMax(ch, item->height())));
+            const qreal across = qMax(-at.left(), at.right() - box->width());
+            const qreal down = qMax(-at.top(), at.bottom() - box->height());
+            const bool inside = at.bottom() > 0 && at.top() < box->height();
+            if (inside && opacity > 0.5 && (across > 3.0 || down > 8.0)) {
+                out << "overflow frame " << frame << " across " << qRound(across) << " down " << qRound(down)
+                    << " opacity " << QString::number(opacity, 'f', 2) << " : " << text.left(40) << "\n";
+            }
+        }
+    }
+    for (QQuickItem* child : item->childItems()) {
+        reportOverflow(box, child, opacity, frame, out);
+    }
+}
+
 void collectInk(QQuickItem* item, QList<QQuickItem*>& found) {
     if (item == nullptr) {
         return;
@@ -248,7 +312,43 @@ int main(int argc, char* argv[]) {
                        "goes from one song to the next."),
         QStringLiteral("seconds"));
     parser.addOption(nextSongOption);
+    // A setting changed while the scene runs, as the editor changes it: to
+    // see a look go from one card or one layout to another, not just start
+    // in it.
+    const QCommandLineOption thenOption(
+        QStringLiteral("then"),
+        QStringLiteral("Change a setting this many seconds in, as seconds:layer.key=value. "
+                       "Can be given more than once."),
+        QStringLiteral("change"));
+    parser.addOption(thenOption);
+    // Words of one's own, for seeing how long lines and long words sit in a
+    // card or a layout: a line of the file to each four seconds.
+    const QCommandLineOption wordsOption(
+        QStringLiteral("words"),
+        QStringLiteral("Sing the lines of this text file instead of the placeholder song, "
+                       "one every four seconds."),
+        QStringLiteral("file"));
+    parser.addOption(wordsOption);
     parser.process(app);
+    struct Later {
+        qreal atMs;
+        QString layer;
+        QString key;
+        QString value;
+        bool done = false;
+    };
+    QList<Later> later;
+    for (const QString& change : parser.values(thenOption)) {
+        const qsizetype colon = change.indexOf(QLatin1Char(':'));
+        const qsizetype dot = change.indexOf(QLatin1Char('.'), colon);
+        const qsizetype split = change.indexOf(QLatin1Char('='), dot);
+        if (colon < 0 || dot < 0 || split < 0) {
+            out() << "a later change is seconds:layer.key=value, not " << change << "\n";
+            return 1;
+        }
+        later.append({change.left(colon).toDouble() * 1000.0, change.mid(colon + 1, dot - colon - 1),
+                      change.mid(dot + 1, split - dot - 1), change.mid(split + 1)});
+    }
     const qreal nextSongAtMs = parser.isSet(nextSongOption)
                                    ? parser.value(nextSongOption).toDouble() * 1000.0
                                    : -1.0;
@@ -437,6 +537,20 @@ int main(int argc, char* argv[]) {
         {{0, QStringLiteral("First line of the placeholder song")},
          {4000, QStringLiteral("Second line, a little longer than the one before it")},
          {8000, QStringLiteral("And a third to come after them")}}));
+    int ownLines = 0;
+    if (parser.isSet(wordsOption)) {
+        QFile file(parser.value(wordsOption));
+        if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            QList<lw::core::LyricsLine> lines;
+            for (const QString& line : QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'))) {
+                if (!line.trimmed().isEmpty()) {
+                    lines.append({static_cast<qint64>(lines.size()) * 4000, line.trimmed()});
+                }
+            }
+            ownLines = static_cast<int>(lines.size());
+            publisher.setLyrics(lw::core::LyricsDocument::synced(lines));
+        }
+    }
 
     if (parser.isSet(artworkOption)) {
         QFile art(parser.value(artworkOption));
@@ -586,7 +700,8 @@ int main(int argc, char* argv[]) {
         // the placeholder lyrics say they do and a style's change from one
         // line to the next is drawn as it would be on the desktop.
         publisher.setPositionMs(static_cast<qint64>(atMs));
-        publisher.setActiveLineIndex(atMs < 4000.0 ? 0 : (atMs < 8000.0 ? 1 : 2));
+        publisher.setActiveLineIndex(ownLines > 0 ? qMin(ownLines - 1, static_cast<int>(atMs / 4000.0))
+                                                   : (atMs < 4000.0 ? 0 : (atMs < 8000.0 ? 1 : 2)));
 
         // The next song as the application gives it: its name at once, with
         // no words, and its words a moment later, once they are found.
@@ -600,6 +715,26 @@ int main(int argc, char* argv[]) {
             publisher.setLyrics(lw::core::LyricsDocument::synced(
                 {{0, QStringLiteral("The next song begins here")},
                  {4000, QStringLiteral("And carries on a while")}}));
+        }
+
+        for (Later& change : later) {
+            if (change.done || atMs < change.atMs) {
+                continue;
+            }
+            change.done = true;
+            bool isNumber = false;
+            const double asNumber = change.value.toDouble(&isNumber);
+            const bool isYes = change.value.compare(QStringLiteral("true"), Qt::CaseInsensitive) == 0;
+            const bool isNo = change.value.compare(QStringLiteral("false"), Qt::CaseInsensitive) == 0;
+            const QVariant asked = isNumber          ? QVariant(asNumber)
+                                   : (isYes || isNo) ? QVariant(isYes)
+                                                     : QVariant(change.value);
+            if (document.setValue(change.layer, change.key, asked)) {
+                publisher.setStyle(document.toJson());
+                out() << "then " << change.layer << "." << change.key << " = " << change.value << "\n";
+            } else {
+                out() << "could not change " << change.layer << "." << change.key << "\n";
+            }
         }
 
         if (quietAfter > 0 && atMs >= quietAfter * 1000.0) {
@@ -817,6 +952,12 @@ int main(int argc, char* argv[]) {
         }
 
         lastKept = picture;
+
+        if (QQuickItem* box = findNamed(view, QStringLiteral("lyricsBox"))) {
+            reportOverflow(box, box, 1.0, frame, out());
+        } else if (written == 0) {
+            out() << "no words box to check\n";
+        }
 
         const QString at =
             where.filePath(QStringLiteral("frame-%1.png").arg(written, 4, 10, QLatin1Char('0')));

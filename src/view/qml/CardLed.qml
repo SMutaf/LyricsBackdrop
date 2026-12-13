@@ -30,7 +30,7 @@ Item {
     readonly property real progress: look.card !== null ? Math.max(0, Math.min(1, look.card.progress)) : 0.3
     readonly property rect words: Specs.wordsArea("led", look.width, look.height)
 
-    readonly property color amber: "#ffb33d"
+    readonly property color amber: look.card !== null ? look.card.keyed("#ffb33d", false) : "#ffb33d"
 
     // Micro 5 is drawn on 11 pixels to its size: set at 44 and scaled, each of
     // its pixels is four, and then one lamp.
@@ -45,8 +45,14 @@ Item {
         onTriggered: look.now = new Date()
     }
 
+    readonly property bool bare: look.card !== null && look.card.bareBoard
+
     // The frame: an anodised aluminium profile, lit from above.
+    // Shown and hidden by its opacity, not by visible: the card is drawn
+    // into a layer, and an item hidden when that layer was made is not drawn
+    // into it again when it is shown.
     Rectangle {
+        opacity: look.bare ? 0 : 1
         anchors.fill: parent
         radius: look.p.ledFrame * 0.8
         gradient: Gradient {
@@ -58,6 +64,7 @@ Item {
 
     // The face, matt black, set into the frame.
     Rectangle {
+        opacity: look.bare ? 0 : 1
         x: look.p.ledFrame
         y: look.p.ledFrame
         width: look.width - look.p.ledFrame * 2
@@ -168,6 +175,7 @@ Item {
         }
 
         pitch: look.pitch
+        off: look.bare ? "transparent" : Qt.rgba(1.0, 0.69, 0.24, 0.07)
         hole: Qt.rect(look.words.x - look.p.ledPanelX, look.words.y - look.p.ledPanelY,
                       look.words.width, look.words.height)
     }

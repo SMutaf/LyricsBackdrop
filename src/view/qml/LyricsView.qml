@@ -1,4 +1,4 @@
-import QtQuick
+﻿import QtQuick
 import QtQuick.Effects
 import QtQuick.Shapes
 
@@ -51,6 +51,90 @@ Item {
     // must never spend a frame on.
     readonly property bool animationsEnabled: lyrics.desktopVisible && lyrics.lyricsVisible
 
+    // The system's own "less motion" (Windows' animation effects off): the
+    // solid cards stop swaying and lines stop growing as they change. What
+    // the cards show -- the meters with the sound, the reels turning, the
+    // deck's breath and the deal -- carries on: it is the look itself, and
+    // many turn the setting off for speed alone.
+    readonly property bool lessMotion: lyrics.reduceMotion === true
+    readonly property bool moving: animationsEnabled
+
+    // How far through the song, as far as the words tell -- the player does
+    // not say how long a song is, and the words do -- running on smoothly
+    // through each line rather than stepping at the next: from the line's
+    // share of the song to the next's, over the time the line is sung.
+    property real flowing: 0
+
+    NumberAnimation {
+        id: flow
+        target: root
+        property: "flowing"
+        easing.type: Easing.Linear
+    }
+
+    function flowLine() {
+        const count = root.lyrics.lines.length;
+        const index = root.lyrics.activeLineIndex;
+        flow.stop();
+        if (count < 1 || index < 0) {
+            root.flowing = 0;
+            return;
+        }
+        const target = Math.min(1, (index + 1) / count);
+        const start = index / count;
+        // A seek, or the song starting over, is a jump; the next line is
+        // carried on from where the last one got to.
+        if (Math.abs(root.flowing - start) > 0.5 / count) {
+            root.flowing = start;
+        }
+        const span = root.lyrics.activeLineEndMs - root.lyrics.activeLineStartMs;
+        if (!root.animationsEnabled || !root.synced) {
+            root.flowing = target;
+            return;
+        }
+        flow.from = root.flowing;
+        flow.to = target;
+        flow.duration = span > 200 ? Math.min(span, 30000) : 4000;
+        flow.start();
+        flow.paused = !root.lyrics.playing;
+    }
+
+    Connections {
+        target: root.lyrics
+        function onActiveLineChanged() { root.flowLine(); }
+        function onLinesChanged() { root.flowLine(); }
+        function onPlaybackChanged() {
+            if (flow.running) {
+                flow.paused = !root.lyrics.playing;
+            }
+        }
+    }
+
+    // A change of card is a short fade in of the new one, rather than a cut.
+    property real modeFade: 1
+
+    NumberAnimation {
+        id: modeIn
+        target: root
+        property: "modeFade"
+        from: 0
+        to: 1
+        duration: 420
+        easing.type: Easing.OutCubic
+    }
+
+    // Only a change from one card that was chosen to another: a look that
+    // changes in the view's first moments is the style arriving, not a
+    // choice.
+    readonly property double bornAt: Date.now()
+
+    onCardLookChanged: {
+        if (Date.now() - root.bornAt > 2000 && root.carded && root.animationsEnabled
+                && root.presence > 0) {
+            modeIn.restart();
+        }
+    }
+
     readonly property bool showLyrics: lyrics.lyricsVisible
                                        && lyrics.hasLyrics
                                        && lyrics.connected
@@ -83,7 +167,7 @@ Item {
     readonly property bool fadesWords: words.transition !== "none"
     readonly property bool movesColumn: words.transition === "slide"
                                         || words.transition === "scale"
-    readonly property bool scalesLines: words.transition === "scale"
+    readonly property bool scalesLines: words.transition === "scale" && !lessMotion
 
     // Looked up by the name the document holds rather than matched against a
     // list here, so that an easing added to the schema needs no change in
@@ -109,7 +193,7 @@ Item {
 
     // One row of text, which is what the box is measured in.
     readonly property real lineHeight: Math.max(1, metrics.height)
-    readonly property real rowHeight: lineHeight + words.lineSpacingPx
+    readonly property real rowHeight: lineHeight + shownWords.lineSpacingPx
 
     readonly property int visibleLines: Math.max(1, shownWords.linesAbove + 1 + shownWords.linesBelow)
 
@@ -132,6 +216,11 @@ Item {
     // two changes and not on every step of a fade.
     readonly property bool cardShown: carded && words.enabled && presence > 0
     readonly property var cardModel: cardShown ? [cardLook] : []
+
+    // The words' colours on the card: as its table has them, or as its
+    // colour setting turns them.
+    readonly property color cardInk: card !== null ? card.wordsInk : cardStyle.ink
+    readonly property color cardQuiet: card !== null ? card.wordsQuiet : cardStyle.quiet
 
     readonly property bool carded: words.cardStyle !== undefined && words.cardStyle !== "none"
                                    && words.cardStyle !== ""
@@ -168,10 +257,15 @@ Item {
                                           fontWeight: cardStyle.weight,
                                           lineSpacingPx: Math.round(cardFontPx * (cardStyle.spacing !== undefined
                                                                                   ? cardStyle.spacing : 0.7)),
-                                          inactiveColor: cardStyle.quiet,
+                                          inactiveColor: root.cardQuiet,
                                           linesAbove: cardStyle.around,
                                           linesBelow: cardStyle.around,
                                           maxWrappedRows: 2,
+                                          fitRow: true,
+                                          // A card that can show its words only
+                                          // one way shows them that way.
+                                          lyricStyle: cardStyle.layout !== undefined && words.lyricStyle !== "none"
+                                                      ? cardStyle.layout : words.lyricStyle,
                                           textAlignment: cardStyle.align,
                                           textEffect: cardStyle.effect === "dots" || cardStyle.effect === "glow"
                                                       ? "none" : cardStyle.effect,
@@ -287,23 +381,41 @@ Item {
         font.weight: root.shownWords.fontWeight
     }
 
-    // --- a holo card dealt from a deck -----------------------------------------
+    // --- a holo card between songs ------------------------------------------
     //
-    // The holo card sits on a small deck of others. When the song changes,
-    // the card on top is lifted away upwards, fading as it goes, and the
-    // one under it, which is the new song's, comes forward into its place.
+    // When the song changes, the holo card goes white. It stays so until the
+    // new song is all there -- its words found and its cover come and
+    // settled -- and then the white lifts slowly off it, the new cover and
+    // words coming up through it as the foil turns to the album's colour.
 
-    readonly property bool decked: cardShown && cardLook === "holo"
+    readonly property bool holo: cardShown && cardLook === "holo"
 
-    // How far each card behind sits from the one in front: up and to the
-    // right, so their edges show along the top and the right side.
-    readonly property real deckGap: Math.max(3, Math.round(cardWidth * 0.03))
+    // A wait on the clock the animations run on, the same one the white
+    // fades on, so the two keep step.
+    component Wait: SequentialAnimation {
+        id: wait
 
-    // Between songs: the old card stays on top until the new song is all
-    // there -- its words found and its cover come and settled -- so that the
-    // card dealt is the new song's whole, and not its name with the last
-    // song's cover, or no words yet.
+        property int interval: 1000
+        signal triggered
+
+        PauseAnimation { duration: wait.interval }
+        ScriptAction { script: wait.triggered() }
+    }
+
+    // Between songs: from the change until the new song is all there.
     property bool holding: false
+
+    // How white the card is, from nought to one: quick to go white, slow to
+    // come back.
+    property real blank: 0
+    property bool blanking: false
+    Behavior on blank {
+        enabled: root.animationsEnabled
+        NumberAnimation {
+            duration: root.blanking ? 450 : 2400
+            easing.type: Easing.InOutSine
+        }
+    }
     property bool newWordsIn: false
     property bool newCoverIn: false
 
@@ -323,7 +435,7 @@ Item {
         }
     }
 
-    Timer {
+    Wait {
         id: coverGrace
 
         interval: 2500
@@ -350,24 +462,26 @@ Item {
         }
     }
 
-    Timer {
+    Wait {
         id: settle
 
         interval: 900
         onTriggered: root.dealNow()
     }
 
+    // Everything is in: the white lifts, and the card is the new song's.
     function dealNow() {
         holdLimit.stop();
         settle.stop();
         coverGrace.stop();
         root.holding = false;
-        deal.restart();
+        root.blanking = false;
+        root.blank = 0;
     }
 
     // Long enough for the words and the cover to be found; a song without
     // them is dealt anyway, and the card then goes as it would.
-    Timer {
+    Wait {
         id: holdLimit
 
         interval: 8000
@@ -378,66 +492,107 @@ Item {
     readonly property string songKey: lyrics.trackTitle + "\u0001" + lyrics.trackArtist
     property string lastSongKey: ""
 
-    // From one, the new card still a place back in the deck, to nought, in
-    // front; and from nought to one, how far the old card has gone.
-    property real dealing: 0
-    property real lifting: 0
 
-    Component.onCompleted: root.lastSongKey = root.songKey
+    // The holo card breathes while a song plays, rising and sinking a hair.
+    // It settles flat when the music stops.
+    readonly property bool breathing: holo && moving && lyrics.playing
+    property real breath: 0
+    property real breathDepth: breathing ? Math.max(1.5, cardHeight * 0.007) : 0
+
+    Behavior on breathDepth {
+        NumberAnimation { duration: 1200; easing.type: Easing.InOutSine }
+    }
+
+    NumberAnimation on breath {
+        from: 0
+        to: 2 * Math.PI
+        duration: 4200
+        loops: Animation.Infinite
+        running: root.breathDepth > 0
+    }
+
+    // --- a card that is a thing ---------------------------------------------
+    //
+    // A tape and a pocket player are shown as the things they are: turned a
+    // little in space, so the face is seen in perspective and the body's top
+    // and right side show behind it. The face and the words on it are turned
+    // by one matrix; SolidBody draws the sides with the same turn. While a
+    // song plays the thing sways a degree or two, as if held.
+
+    readonly property bool solid: cardShown && (cardLook === "cassette" || cardLook === "pocket")
+
+    property real sway: 0
+
+    NumberAnimation on sway {
+        from: 0
+        to: 2 * Math.PI
+        duration: 11000
+        loops: Animation.Infinite
+        running: root.solid && root.moving && !root.lessMotion && root.lyrics.playing
+    }
+
+    readonly property real solidTurnY: solid ? -17 + 2.5 * Math.sin(sway) : 0
+    readonly property real solidTurnX: solid ? 7 + 1.2 * Math.cos(sway) : 0
+    // As thick as the real thing: a tape is 12 mm to its 100, the player
+    // about 10 to its 62.
+    readonly property real solidDepth: cardLook === "cassette" ? cardWidth * 0.12
+                                     : cardLook === "pocket" ? cardWidth * 0.16 : 0
+    readonly property real solidDistance: Math.max(1200, cardWidth * 3.2)
+
+    // The turn and the perspective, as a matrix for an item whose top left
+    // is at (ix, iy): the face's middle stays where it is, and every point
+    // of the face is moved to where the turned face shows it.
+    function solidMatrix(ix, iy) {
+        if (!root.solid) {
+            return Qt.matrix4x4();
+        }
+        const ay = root.solidTurnY * Math.PI / 180;
+        const ax = root.solidTurnX * Math.PI / 180;
+        // The turn's rows, about the upright axis and then the level one,
+        // for points with no depth.
+        const r00 = Math.cos(ay);
+        const r01 = 0;
+        const r10 = Math.sin(ax) * Math.sin(ay);
+        const r11 = Math.cos(ax);
+        const r20 = -Math.cos(ax) * Math.sin(ay);
+        const r21 = Math.sin(ax);
+        const d = root.solidDistance;
+        const cx = Math.round(root.outerX) + Math.round(root.cardWidth) / 2 - ix;
+        const cy = Math.round(root.outerY) + Math.round(root.cardHeight) / 2 - iy;
+        const k = r20 * cx + r21 * cy;
+        return Qt.matrix4x4(
+            r00 - cx * r20 / d, r01 - cx * r21 / d, 0, -(r00 * cx + r01 * cy) + cx * (1 + k / d),
+            r10 - cy * r20 / d, r11 - cy * r21 / d, 0, -(r10 * cx + r11 * cy) + cy * (1 + k / d),
+            0, 0, 0, 0,
+            -r20 / d, -r21 / d, 0, 1 + k / d);
+    }
+
+    // How far the card is lifted now.
+    function breathAt(place) {
+        return -root.breathDepth * Math.sin(root.breath - place * 0.85);
+    }
+
+    Component.onCompleted: {
+        root.lastSongKey = root.songKey;
+        root.flowLine();
+    }
 
     onSongKeyChanged: {
         const was = root.lastSongKey;
         root.lastSongKey = root.songKey;
         if (was === "" || was === "\u0001" || root.songKey === "\u0001"
-                || !root.decked || !root.animationsEnabled || deal.running) {
+                || !root.holo || !root.moving) {
             return;
         }
-        if (root.holding) {
-            // Another change while waiting: keep waiting, for this one.
-            root.newWordsIn = false;
-            root.newCoverIn = false;
-            settle.stop();
-            coverGrace.stop();
-            holdLimit.restart();
-            return;
-        }
-        // The picture of the old card goes over the new one at once, and
-        // the new one waits a place back in the deck.
-        root.lifting = 0.001;
-        root.dealing = 1;
+        // Another change while waiting keeps it waiting, for this one.
         root.newWordsIn = false;
         root.newCoverIn = false;
-        root.holding = true;
+        settle.stop();
+        coverGrace.stop();
         holdLimit.restart();
-    }
-
-    ParallelAnimation {
-        id: deal
-
-        NumberAnimation {
-            target: root
-            property: "lifting"
-            // Not from nought: the old card has to be over the new one from
-            // the first frame, or the new one shows through for a moment.
-            from: 0.001
-            to: 1
-            duration: 800
-            easing.type: Easing.InOutQuad
-        }
-
-        SequentialAnimation {
-            PropertyAction { target: root; property: "dealing"; value: 1 }
-            PauseAnimation { duration: 220 }
-            NumberAnimation {
-                target: root
-                property: "dealing"
-                to: 0
-                duration: 650
-                easing.type: Easing.OutCubic
-            }
-        }
-
-        onFinished: root.lifting = 0
+        root.holding = true;
+        root.blanking = true;
+        root.blank = 1;
     }
 
     Behavior on presence {
@@ -594,60 +749,30 @@ Item {
             behindTheWords: true
         }
 
-        // The deck under a holo card: the edges of two more cards, each a
-        // step further up and to the right, and in more shade.
-        Repeater {
-            model: root.decked ? 2 : 0
+        // The body of a card that is a thing, behind its face.
+        SolidBody {
+            readonly property real margin: Math.ceil(root.solidDepth * 2)
 
-            Item {
-                id: back
+            visible: root.solid && root.presence > 0
+            opacity: root.presence * root.modeFade
+            x: Math.round(root.outerX) - margin
+            y: Math.round(root.outerY) - margin
+            width: root.solid ? Math.round(root.cardWidth) + margin * 2 : 0
+            height: root.solid ? Math.round(root.cardHeight) + margin * 2 : 0
 
-                required property int index
-
-                readonly property int place: back.index + 1
-                readonly property real corner: Math.min(root.words.cardRadiusPx, Math.round(root.cardWidth * 0.045))
-
-                x: Math.round(root.outerX)
-                y: Math.round(root.outerY)
-                width: Math.round(root.cardWidth)
-                height: Math.round(root.cardHeight)
-                z: -back.index
-                opacity: root.presence
-
-                transform: Translate {
-                    x: root.deckGap * back.place
-                    y: -root.deckGap * back.place
-                }
-
-                Shape {
-                    anchors.fill: parent
-
-                    ShapePath {
-                        strokeColor: Qt.rgba(0, 0, 0, 0.35)
-                        strokeWidth: 1
-                        fillGradient: LinearGradient {
-                            x1: 0
-                            y1: 0
-                            x2: back.width
-                            y2: back.height
-                            GradientStop { position: 0.0; color: "#f3c9e8" }
-                            GradientStop { position: 0.3; color: "#c7c2f5" }
-                            GradientStop { position: 0.55; color: "#a9e3f2" }
-                            GradientStop { position: 0.8; color: "#f6e6b0" }
-                            GradientStop { position: 1.0; color: "#f0c6e4" }
-                        }
-
-                        PathRectangle { width: back.width; height: back.height; radius: back.corner }
-                    }
-                }
-
-                // Further back, further into the front card's shade.
-                Rectangle {
-                    anchors.fill: parent
-                    radius: back.corner
-                    color: Qt.rgba(0.05, 0.04, 0.12, 0.22 + 0.2 * back.index)
-                }
-            }
+            faceX: margin
+            faceY: margin
+            faceWidth: Math.round(root.cardWidth)
+            faceHeight: Math.round(root.cardHeight)
+            corner: root.card !== null && root.card.corner !== undefined ? root.card.corner : 0
+            depth: root.solidDepth
+            turnY: root.solidTurnY
+            turnX: root.solidTurnX
+            distance: root.solidDistance
+            material: root.cardLook === "pocket" ? "chrome" : "plastic"
+            colour: Qt.tint("#b9bcc8", Qt.rgba(root.lyrics.accentColor.r, root.lyrics.accentColor.g,
+                                                root.lyrics.accentColor.b, 0.18 * root.lyrics.accentColor.a))
+            seam: root.cardLook === "cassette"
         }
 
         // The card, under the words and over whatever is behind them.
@@ -682,22 +807,29 @@ Item {
                 width: Math.round(root.cardWidth)
                 height: Math.round(root.cardHeight)
 
-                opacity: root.presence
+                opacity: root.presence * root.modeFade
 
-                // While it is dealt, the card comes forward from the place
-                // behind.
-                transform: Translate {
-                    x: root.deckGap * root.dealing
-                    y: -root.deckGap * root.dealing
-                }
+                transform: [
+                    Translate { y: root.breathAt(0) },
+                    Matrix4x4 {
+                        matrix: root.solidMatrix(Math.round(root.outerX), Math.round(root.outerY))
+                    }
+                ]
 
                 look: modelData
                 artwork: root.lyrics.artworkUrl
                 accent: root.lyrics.accentColor
                 radius: root.words.cardRadiusPx
-                shadow: root.words.cardShadow
                 tint: root.words.cardTint
-                spinning: root.lyrics.playing && root.animationsEnabled
+                bare: root.words.cardBare === true
+                colourChoice: root.words.cardColour !== undefined ? root.words.cardColour : "own"
+                colourSource: root.words.cardColourFrom !== undefined ? root.words.cardColourFrom : "album"
+                customColour: ["vinyl", "glass", "terminal", "brutal", "tape", "player"].indexOf(root.cardLook) >= 0
+                              ? (root.words.cardPickedColour !== undefined ? root.words.cardPickedColour : "#e2794f")
+                              : (root.words.cardCustomColour !== undefined ? root.words.cardCustomColour : "#e2794f")
+                spinning: root.lyrics.playing && root.moving
+                waiting: root.holding
+                turned: root.solid
 
                 title: root.lyrics.trackTitle
                 artist: root.lyrics.trackArtist
@@ -707,55 +839,28 @@ Item {
 
                 // How far through the song, as far as the words tell: the
                 // player does not say how long a song is, and the words do.
-                progress: root.lyrics.lines.length > 1 && root.lyrics.activeLineIndex >= 0
-                          ? (root.lyrics.activeLineIndex + 1) / root.lyrics.lines.length
-                          : 0
+                progress: root.flowing
             }
         }
 
-        // The card being lifted away: a picture of the top card, taken now
-        // and then while it lies there, so that when the song changes the
-        // picture is still of the old song.
-        Item {
-            id: lifted
+        // The white a holo card goes between songs.
+        Rectangle {
+            x: Math.round(root.outerX)
+            y: Math.round(root.outerY)
+            width: Math.round(root.cardWidth)
+            height: Math.round(root.cardHeight)
+            radius: root.card !== null && root.card.corner !== undefined ? root.card.corner : 0
+            visible: root.holo && root.blank > 0
+            opacity: root.presence * root.modeFade * root.blank
+            transform: Translate { y: root.breathAt(0) }
 
-            readonly property real bleed: Math.round(root.cardHeight * 0.08)
-
-            x: Math.round(root.outerX) - lifted.bleed
-            y: Math.round(root.outerY) - lifted.bleed
-            width: Math.round(root.cardWidth) + lifted.bleed * 2
-            height: Math.round(root.cardHeight) + lifted.bleed * 2
-            // Never quite hidden while it waits: a hidden picture is not
-            // taken, and would be taken afresh, of the new song, when shown.
-            visible: root.decked
-            opacity: root.lifting > 0 && root.lifting < 1
-                     ? root.presence * (1 - Math.pow(root.lifting, 1.4)) : 0.004
-
-            transform: [
-                Rotation {
-                    origin.x: lifted.width / 2
-                    origin.y: lifted.height / 2
-                    angle: -6 * root.lifting
-                },
-                Translate { y: -root.cardHeight * 0.75 * root.lifting }
-            ]
-
-            ShaderEffectSource {
-                id: lastCard
-
-                anchors.fill: parent
-                sourceItem: root.decked ? root.card : null
-                sourceRect: Qt.rect(-lifted.bleed, -lifted.bleed, lifted.width, lifted.height)
-                live: false
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "#ffffff" }
+                GradientStop { position: 0.6; color: "#f6f5fa" }
+                GradientStop { position: 1.0; color: "#ecebf2" }
             }
-
-            Timer {
-                interval: 1000
-                repeat: true
-                running: root.decked && !deal.running && !root.holding
-                triggeredOnStart: true
-                onTriggered: lastCard.scheduleUpdate()
-            }
+            border.color: Qt.rgba(0, 0, 0, 0.08)
+            border.width: 1
         }
 
         // The song's name, between whatever is above and the words.
@@ -774,7 +879,7 @@ Item {
 
             text: root.lyrics.trackArtist === ""
                   ? root.lyrics.trackTitle
-                  : root.lyrics.trackTitle + " · " + root.lyrics.trackArtist
+                  : root.lyrics.trackTitle + " \u00b7 " + root.lyrics.trackArtist
 
             color: root.shownWords.inactiveColor
             elide: Text.ElideRight
@@ -805,20 +910,34 @@ Item {
 
             clip: true
             visible: root.words.enabled && root.presence > 0
-            // A dealt card's words come up as it settles.
-            opacity: root.presence * (1 - root.dealing)
+            // A holo card's words go with the white and come back with the
+            // card.
+            opacity: root.presence * root.modeFade * (root.holo ? 1 - root.blank : 1)
 
-            // On a board of lamps the words are lit on its lamps.
+            // On the card, rising and sinking with it, and turned with it.
+            transform: [
+                Translate { y: root.breathAt(0) },
+                Matrix4x4 { matrix: root.solidMatrix(root.boxX, root.boxY) }
+            ]
+
             // On a board of lamps the words are lit on its lamps; behind glass
             // lit from inside, they glow.
+            // On a card turned in space the words are drawn flat first and the
+            // picture of them turned, so they stay inside the box: clipping
+            // is not kept to a box seen in perspective.
             layer.enabled: root.carded && (root.cardStyle.effect === "dots" || root.cardStyle.effect === "glow")
-            layer.effect: root.cardStyle.effect === "glow" ? glowEffect : dotsEffect
+                           || root.solid
+            layer.smooth: true
+            layer.effect: root.cardStyle.effect === "glow" ? glowEffect
+                          : root.cardStyle.effect === "dots" ? dotsEffect : null
+
 
             Component {
                 id: dotsEffect
 
                 DotMatrix {
                     pitch: CardSpecs.parts(root.cardLook, root.cardWidth, root.cardHeight).ledPitch
+                    off: root.words.cardBare === true ? "transparent" : Qt.rgba(1.0, 0.69, 0.24, 0.07)
                 }
             }
 
@@ -827,7 +946,7 @@ Item {
 
                 MultiEffect {
                     shadowEnabled: true
-                    shadowColor: "#7fe0ff"
+                    shadowColor: root.card !== null ? root.card.glowColour : "#7fe0ff"
                     shadowBlur: 0.45
                     shadowOpacity: 0.8
                     shadowHorizontalOffset: 0
@@ -843,7 +962,8 @@ Item {
 
                 lyrics: root.lyrics
                 words: root.shownWords
-                activeColor: root.carded ? root.cardStyle.ink : root.activeColor
+                activeColor: root.carded ? root.cardInk : root.activeColor
+                dress: root.carded ? root.cardLook : ""
 
                 synced: root.synced
                 animationsEnabled: root.animationsEnabled
@@ -981,3 +1101,4 @@ Item {
         easingType: root.easingType
     }
 }
+

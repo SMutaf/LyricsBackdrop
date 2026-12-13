@@ -36,7 +36,7 @@ Item {
     readonly property var mixerGroups: ({
         "lyrics": ["lyricStyle", "text", "colors", "animation", "layout", "position"],
         "themes": ["shape", "colors", "animation", "advanced"],
-        "cards": ["cards", "position", "text", "colors"]
+        "cards": ["cards", "position"]
     })
 
     function isCategory(id) {

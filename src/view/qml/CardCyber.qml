@@ -18,7 +18,7 @@ Item {
     readonly property bool playing: look.card !== null && look.card.spinning
     readonly property real inner: look.p.frame + look.w * 0.05
 
-    readonly property color cyan: "#00e5ff"
+    readonly property color cyan: look.card !== null ? look.card.keyed("#00e5ff", false) : "#00e5ff"
     readonly property color pink: "#ff2a6d"
     readonly property color green: "#05ffa1"
 
@@ -29,7 +29,7 @@ Item {
 
     CardCover {
         anchors.fill: parent
-        opacity: 0.16 + 0.14 * (look.card !== null ? look.card.tint : 0.5)
+        opacity: 0.28
 
         art: look.card !== null ? look.card.artwork : ""
         colour: look.card !== null ? look.card.base : "#333"
@@ -261,41 +261,58 @@ Item {
             }
         }
 
-        // The level meter.
+        // The level meter: six bands of the music, the lows on the left and
+        // the highs on the right, quick up and slower down.
         Row {
             id: meter
+
+            readonly property bool hearing: look.playing && look.card !== null
+                                            && look.card.rhythm !== null && look.card.rhythm.active
+            property var levels: [0, 0, 0, 0, 0, 0]
 
             anchors.right: parent.right
             anchors.bottom: thumbFrame.bottom
             height: thumbFrame.height * 0.8
             spacing: look.w * 0.01
 
+            Connections {
+                target: look.card !== null ? look.card.rhythm : null
+                enabled: meter.hearing
+                function onChanged() {
+                    const bins = look.card.rhythm.bins;
+                    const out = [];
+                    for (let i = 0; i < 6; ++i) {
+                        let level = 0;
+                        if (bins.length > 0) {
+                            const from = Math.floor(Math.pow(i / 6, 1.5) * bins.length);
+                            const to = Math.max(from + 1, Math.floor(Math.pow((i + 1) / 6, 1.5) * bins.length));
+                            for (let b = from; b < Math.min(to, bins.length); ++b) {
+                                level = Math.max(level, bins[b]);
+                            }
+                        }
+                        const was = meter.levels[i];
+                        // Up at once, down at a fifth of the way a frame.
+                        out.push(level > was ? level : was + (level - was) * 0.2);
+                    }
+                    meter.levels = out;
+                }
+            }
+
+            onHearingChanged: if (!hearing) meter.levels = [0, 0, 0, 0, 0, 0]
+
             Repeater {
                 model: 6
 
                 Rectangle {
-                    id: bar
-
                     required property int index
 
                     anchors.bottom: parent.bottom
                     width: look.w * 0.014
-                    height: meter.height * 0.25
+                    height: meter.height * (0.12 + 0.88 * Math.min(1, meter.levels[index] * 1.1))
                     color: index < 4 ? look.cyan : look.pink
 
-                    SequentialAnimation on height {
-                        running: look.playing
-                        loops: Animation.Infinite
-                        NumberAnimation {
-                            to: meter.height * (0.45 + 0.55 * ((bar.index * 37) % 7) / 6)
-                            duration: 260 + bar.index * 70
-                            easing.type: Easing.InOutQuad
-                        }
-                        NumberAnimation {
-                            to: meter.height * 0.15
-                            duration: 300 + bar.index * 50
-                            easing.type: Easing.InOutQuad
-                        }
+                    Behavior on height {
+                        NumberAnimation { duration: 80 }
                     }
                 }
             }

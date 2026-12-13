@@ -23,9 +23,38 @@ Item {
     property int rows: words.maxWrappedRows
 
     // For a style that wants one line as large as it will go: the text is
-    // shrunk to fit the width rather than wrapped or cut.
+    // shrunk to fit the width rather than wrapped or cut. A line too long to
+    // fit even at the smallest size -- a long line on a narrow card -- is
+    // broken over two rows instead, at a size the two rows hold, so that it
+    // is never cut off at the box's edge.
     property bool fitsWidth: false
     property int smallestPixelSize: 10
+
+    // On a card every line is one row, the layouts' rows being a row high:
+    // shrunk to fit the card's width, to half its size at the most, and cut
+    // short with an ellipsis past that, never broken into rows that would
+    // run over the next line or out of the card.
+    readonly property bool cardRow: root.words.fitRow === true
+
+    TextMetrics {
+        id: natural
+
+        text: root.text
+        font.family: label.font.family
+        font.weight: root.weight
+        font.pixelSize: root.pixelSize
+    }
+
+    readonly property bool tooLong: !root.cardRow && root.fitsWidth && root.width > 0 && root.pixelSize > 0
+                                    && natural.advanceWidth * root.smallestPixelSize / root.pixelSize > root.width
+    readonly property bool oneRow: root.cardRow || (root.fitsWidth && !root.tooLong)
+
+    // Two rows lose a little to where the words break.
+    readonly property int brokenPixelSize: root.tooLong
+                                           ? Math.max(10, Math.min(root.pixelSize,
+                                                                   Math.floor(root.pixelSize * root.width * 1.75
+                                                                              / Math.max(1, natural.advanceWidth))))
+                                           : root.pixelSize
 
     // What the words ended up being drawn in, for a style that has to
     // measure them to put something beside them.
@@ -83,7 +112,7 @@ Item {
         font.family: root.words.fontFamily === ""
                      ? Qt.application.font.family
                      : root.words.fontFamily
-        font.pixelSize: root.pixelSize
+        font.pixelSize: root.tooLong ? root.brokenPixelSize : root.pixelSize
         font.weight: root.weight
 
         horizontalAlignment: root.words.textAlignment === "left"
@@ -91,11 +120,12 @@ Item {
                              : (root.words.textAlignment === "right"
                                 ? Text.AlignRight : Text.AlignHCenter)
 
-        wrapMode: root.fitsWidth ? Text.NoWrap : Text.WordWrap
-        maximumLineCount: root.fitsWidth ? 1 : root.rows
-        elide: root.fitsWidth ? Text.ElideNone : Text.ElideRight
+        wrapMode: root.oneRow ? Text.NoWrap : Text.WordWrap
+        maximumLineCount: root.oneRow ? 1 : root.tooLong ? Math.max(2, root.rows) : root.rows
+        elide: root.cardRow || !root.oneRow ? Text.ElideRight : Text.ElideNone
 
-        fontSizeMode: root.fitsWidth ? Text.HorizontalFit : Text.FixedSize
-        minimumPixelSize: root.smallestPixelSize
+        fontSizeMode: root.oneRow ? Text.HorizontalFit : Text.FixedSize
+        minimumPixelSize: root.cardRow ? Math.max(10, Math.round(root.pixelSize * 0.5))
+                                       : root.smallestPixelSize
     }
 }

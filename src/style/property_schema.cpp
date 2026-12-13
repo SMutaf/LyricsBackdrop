@@ -334,13 +334,77 @@ const QStringList& easings() {
             QStringLiteral("strip"),
             QStringLiteral("brutal"),
             QStringLiteral("hifi"),
-            QStringLiteral("newspaper")};
+            QStringLiteral("newspaper"),
+            QStringLiteral("tape"),
+            QStringLiteral("player"),
+            QStringLiteral("deck")};
 }
 
 [[nodiscard]] QStringList withCards() {
     QStringList styles = cardStyles();
     styles.removeAll(QStringLiteral("none"));
     return styles;
+}
+
+// The cards whose corners follow the Corners setting. The rest are square
+// as paper is, cut to a shape of their own, or as round as the thing they
+// are, which a few pixels either way would not change.
+[[nodiscard]] QStringList withRoundCorners() {
+    return {QStringLiteral("vinyl"),
+            QStringLiteral("glass"),
+            QStringLiteral("ticket"),
+            QStringLiteral("aura"),
+            QStringLiteral("holo")};
+}
+
+// The cards that mix the cover's colour into themselves by so much.
+[[nodiscard]] QStringList withCoverTint() {
+    return {QStringLiteral("vinyl"),
+            QStringLiteral("glass")};
+}
+
+// The cards with a colour of their own, not the cover's: a lamp's amber, a
+// screen's cyan, a dial's blue, a white shell. They can keep it, take the
+// album's or take one chosen.
+[[nodiscard]] QStringList withOwnColour() {
+    return {QStringLiteral("cyber"),
+            QStringLiteral("led"),
+            QStringLiteral("hifi"),
+            QStringLiteral("deck"),
+            QStringLiteral("cassette")};
+}
+
+// The cards that are the album's colour as drawn. They can stay so or take
+// one chosen.
+[[nodiscard]] QStringList withAlbumColour() {
+    return {QStringLiteral("terminal"),
+            QStringLiteral("vinyl"),
+            QStringLiteral("glass"),
+            QStringLiteral("brutal"),
+            QStringLiteral("tape"),
+            QStringLiteral("player")};
+}
+
+[[nodiscard]] QStringList albumOrChosen() {
+    return {QStringLiteral("album"), QStringLiteral("custom")};
+}
+
+// A card sets the words' type, colours and edge itself, so the settings for
+// them are for words without one.
+[[nodiscard]] QStringList withoutCard() {
+    return {QStringLiteral("none")};
+}
+
+// Where a card's colour comes from: as the card is drawn, from the album's
+// cover, or one of the user's.
+[[nodiscard]] QStringList cardColours() {
+    return {QStringLiteral("own"), QStringLiteral("album"), QStringLiteral("custom")};
+}
+
+[[nodiscard]] PropertySpec alsoFor(PropertySpec spec, const char* key, const QStringList& values) {
+    spec.alsoDependsOnKey = QString::fromUtf8(key);
+    spec.alsoDependsOnValues = values;
+    return spec;
 }
 
 // How much the words that pop in move as they arrive.
@@ -384,6 +448,10 @@ const QStringList& easings() {
         // How the words are shown, which is chosen apart from the theme:
         // any look can be drawn in any of these.
         shownAs(choice("lyricStyle", "Style", kGroupLyricStyle, "list", lyricStyles()), "cards"),
+        // The song's name and singer above the words, whichever layout they
+        // are in. A card shows its own, so this is for words without one.
+        onlyFor(boolean("showTrackLine", "Song name and artist", kGroupLyricStyle, false), "cardStyle",
+                withoutCard()),
 
         // What each of them adds. A setting shown for every style would be
         // a setting that does nothing in most of them, so these are few and
@@ -407,13 +475,33 @@ const QStringList& easings() {
                 withCards()),
         onlyFor(integer("cardRadiusPx", "Corners", kGroupCards, 14, 0, 64, 1, "px"),
                 "cardStyle",
-                withCards()),
-        onlyFor(real("cardShadow", "Shadow", kGroupCards, 0.6, 0.0, 1.0, 0.05),
-                "cardStyle",
-                withCards()),
+                withRoundCorners()),
         onlyFor(real("cardTint", "Cover colour", kGroupCards, 0.85, 0.0, 1.0, 0.05),
                 "cardStyle",
-                withCards()),
+                withCoverTint()),
+        // The card's colour: its own as drawn, the album cover's, or one
+        // chosen.
+        onlyFor(choice("cardColour", "Colour", kGroupCards, "own", cardColours()),
+                "cardStyle",
+                withOwnColour()),
+        alsoFor(onlyFor(color("cardCustomColour", "Card colour", kGroupCards, "#e2794f"),
+                        "cardColour",
+                        {QStringLiteral("custom")}),
+                "cardStyle",
+                withOwnColour()),
+        onlyFor(choice("cardColourFrom", "Colour", kGroupCards, "album", albumOrChosen()),
+                "cardStyle",
+                withAlbumColour()),
+        alsoFor(onlyFor(color("cardPickedColour", "Card colour", kGroupCards, "#e2794f"),
+                        "cardColourFrom",
+                        {QStringLiteral("custom")}),
+                "cardStyle",
+                withAlbumColour()),
+
+        // An LED board with no frame and no dark lamps: only the lit ones,
+        // so the desktop itself is the board.
+        onlyFor(boolean("cardBare", "Lit lamps only", kGroupCards, false), "cardStyle",
+                {QStringLiteral("led")}),
 
         // Position: where the box of words sits.
         shownAs(choice("anchor", "Anchor", kGroupPosition, "center", anchors()), "anchorGrid"),
@@ -434,36 +522,36 @@ const QStringList& easings() {
         integer("marginPx", "Screen margin", kGroupPosition, 72, 0, 2000, 4, "px"),
 
         // Text.
-        shownAs(text("fontFamily", "Font", kGroupText, ""), "fontFamily"),
-        integer("fontSizePx", "Text size", kGroupText, 34, 8, 400, 1, "px"),
-        integer("fontWeight", "Weight", kGroupText, 500, 100, 900, 100),
-        shownAs(choice("textAlignment", "Alignment", kGroupText, "center", alignments()),
-                "alignment"),
-        onlyFor(real("activeScale", "Active line size", kGroupText, 1.0, 0.5, 2.0), "lyricStyle",
-                withWords()),
-        onlyFor(real("inactiveScale", "Other lines size", kGroupText, 0.84, 0.2, 2.0), "lyricStyle",
-                withOtherLines()),
-        onlyFor(integer("lineSpacingPx", "Line spacing", kGroupText, 14, 0, 200, 1, "px"),
-                "lyricStyle", withOtherLines()),
-        integer("maxWrappedRows", "Rows per line", kGroupText, 3, 1, 6),
+        onlyFor(shownAs(text("fontFamily", "Font", kGroupText, ""), "fontFamily"), "cardStyle", withoutCard()),
+        onlyFor(integer("fontSizePx", "Text size", kGroupText, 34, 8, 400, 1, "px"), "cardStyle", withoutCard()),
+        onlyFor(integer("fontWeight", "Weight", kGroupText, 500, 100, 900, 100), "cardStyle", withoutCard()),
+        onlyFor(shownAs(choice("textAlignment", "Alignment", kGroupText, "center", alignments()),
+                        "alignment"),
+                "cardStyle", withoutCard()),
+        alsoFor(onlyFor(real("activeScale", "Active line size", kGroupText, 1.0, 0.5, 2.0), "lyricStyle",
+                withWords()), "cardStyle", withoutCard()),
+        alsoFor(onlyFor(real("inactiveScale", "Other lines size", kGroupText, 0.84, 0.2, 2.0), "lyricStyle",
+                withOtherLines()), "cardStyle", withoutCard()),
+        alsoFor(onlyFor(integer("lineSpacingPx", "Line spacing", kGroupText, 14, 0, 200, 1, "px"),
+                "lyricStyle", withOtherLines()), "cardStyle", withoutCard()),
+        onlyFor(integer("maxWrappedRows", "Rows per line", kGroupText, 3, 1, 6), "cardStyle", withoutCard()),
 
-        // The song's name above the words, which is worth having when the
-        // words are the only thing on screen that says what is playing.
-        boolean("showTrackLine", "Title and artist", kGroupText, false),
 
         // Colours.
-        color("activeColor", "Active line", kGroupColors, "#ffffff"),
-        onlyFor(color("inactiveColor", "Other lines", kGroupColors, "#e6e6e6"), "lyricStyle",
-                withOtherLines()),
+        onlyFor(color("activeColor", "Active line", kGroupColors, "#ffffff"), "cardStyle", withoutCard()),
+        alsoFor(onlyFor(color("inactiveColor", "Other lines", kGroupColors, "#e6e6e6"), "lyricStyle",
+                withOtherLines()), "cardStyle", withoutCard()),
         color("statusColor", "Status text", kGroupColors, "#f0f0f0"),
         // Taking the colour from the album art is a choice about colour, so
         // it sits with the colours rather than off on its own.
-        boolean("useAlbumArtColor", "Colour from the album art", kGroupColors, false),
+        onlyFor(boolean("useAlbumArtColor", "Colour from the album art", kGroupColors, false), "cardStyle",
+                withoutCard()),
 
-        choice("textEffect", "Edge", kGroupColors, "shadow", textEffects()),
-        color("shadowColor", "Edge colour", kGroupColors, "#000000"),
-        real("shadowOpacity", "Edge strength", kGroupColors, 0.7, 0.0, 1.0),
-        integer("shadowOffsetPx", "Shadow offset", kGroupColors, 2, 0, 40, 1, "px"),
+        onlyFor(choice("textEffect", "Edge", kGroupColors, "shadow", textEffects()), "cardStyle", withoutCard()),
+        onlyFor(color("shadowColor", "Edge colour", kGroupColors, "#000000"), "cardStyle", withoutCard()),
+        onlyFor(real("shadowOpacity", "Edge strength", kGroupColors, 0.7, 0.0, 1.0), "cardStyle", withoutCard()),
+        onlyFor(integer("shadowOffsetPx", "Shadow offset", kGroupColors, 2, 0, 40, 1, "px"), "cardStyle",
+                withoutCard()),
 
         // Animation.
         onlyFor(choice("transition", "Transition", kGroupAnimation, "scale", transitions()),
@@ -475,10 +563,10 @@ const QStringList& easings() {
         integer("fadeDurationMs", "Fade in and out", kGroupAnimation, 700, 0, 5000, 50, "ms"),
 
         // Layout: how tall the box is and how it ends.
-        onlyFor(integer("linesAbove", "Lines above", kGroupLayout, 3, 0, 12), "lyricStyle",
-                {QStringLiteral("list"), QStringLiteral("depth"), QStringLiteral("chat")}),
-        onlyFor(integer("linesBelow", "Lines below", kGroupLayout, 4, 0, 12), "lyricStyle",
-                {QStringLiteral("list"), QStringLiteral("depth"), QStringLiteral("chat")}),
+        alsoFor(onlyFor(integer("linesAbove", "Lines above", kGroupLayout, 3, 0, 12), "lyricStyle",
+                {QStringLiteral("list"), QStringLiteral("depth"), QStringLiteral("chat")}), "cardStyle", withoutCard()),
+        alsoFor(onlyFor(integer("linesBelow", "Lines below", kGroupLayout, 4, 0, 12), "lyricStyle",
+                {QStringLiteral("list"), QStringLiteral("depth"), QStringLiteral("chat")}), "cardStyle", withoutCard()),
         onlyFor(integer("edgeFadePx", "Edge fade", kGroupLayout, 48, 0, 400, 4, "px"),
                 "lyricStyle", {QStringLiteral("list"), QStringLiteral("depth"), QStringLiteral("chat")}),
         onlyFor(real("inactiveOpacity", "Other lines fade", kGroupLayout, 0.45, 0.0, 1.0),
@@ -1311,6 +1399,9 @@ QString cardStyleLabel(const QString& id) {
         {QStringLiteral("brutal"), QStringLiteral("Brutalist")},
         {QStringLiteral("hifi"), QStringLiteral("Hi-fi receiver")},
         {QStringLiteral("newspaper"), QStringLiteral("Newspaper")},
+        {QStringLiteral("tape"), QStringLiteral("Tape")},
+        {QStringLiteral("player"), QStringLiteral("Player")},
+        {QStringLiteral("deck"), QStringLiteral("Hi-fi deck")},
     };
 
     return names.value(id, id);
@@ -1338,7 +1429,14 @@ bool PropertySpec::appliesTo(const QVariantMap& values) const {
     // A layer that says nothing about what this depends on is a layer the
     // condition cannot be met on.
     const QVariant held = values.value(dependsOnKey);
-    return held.isValid() && dependsOnValues.contains(held.toString());
+    if (!held.isValid() || !dependsOnValues.contains(held.toString())) {
+        return false;
+    }
+    if (alsoDependsOnKey.isEmpty()) {
+        return true;
+    }
+    const QVariant also = values.value(alsoDependsOnKey);
+    return also.isValid() && alsoDependsOnValues.contains(also.toString());
 }
 
 bool PropertySpec::isNumeric() const {

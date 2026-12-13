@@ -68,7 +68,10 @@ Item {
 
                 // Fainter with age, and gone at the box's top.
                 readonly property real placedAt: column.y + message.y
-                opacity: Math.max(0, Math.min(1, (message.placedAt + bubble.height * 0.5) / Math.max(1, root.words.edgeFadePx)))
+                // Gone by the time it reaches the top: a message fades as it nears
+                // the edge and has none of it left once any of it would be cut.
+                opacity: Math.max(0, Math.min(1, message.placedAt
+                                                 / Math.max(1, Math.min(root.words.edgeFadePx, bubble.height))))
                          * (message.age === 0 ? 1.0 : Math.max(0.25, 1.0 - 0.1 * message.age))
 
                 Rectangle {

@@ -81,6 +81,11 @@ struct PropertySpec {
     QString dependsOnKey;
     QStringList dependsOnValues;
 
+    // A second such condition, both to hold: a card's own colour means
+    // something only with a card and with "custom" chosen.
+    QString alsoDependsOnKey;
+    QStringList alsoDependsOnValues;
+
     // A setting only some shaders answer: a shader layer names the ones
     // its shader does in its `features`, a list with commas, and the rest
     // are not offered. Several joined by | are any of them. Empty, the

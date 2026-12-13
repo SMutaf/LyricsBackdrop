@@ -9,6 +9,10 @@
 // moves them along. Kept to the half of the colour wheel foil shows most --
 // the pastel cyans, violets, pinks and golds -- and mixed with silver, so it
 // reads as metal and not as a rainbow.
+//
+// Given a tint, the bands are drawn in shades of that one colour instead --
+// darker and lighter by turns, as a coloured foil catches the light -- so a
+// card can wear the colours of its album.
 
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
@@ -24,6 +28,10 @@ layout(std140, binding = 0) uniform buf {
     float time;
     // How much of the colour shows over the silver.
     float strength;
+    // The one colour to draw the bands in, and how far to: nought for the
+    // rainbow, one for the colour alone.
+    vec4 tint;
+    float tintAmount;
 };
 
 float hash(vec2 p) {
@@ -50,6 +58,11 @@ void main() {
 
     float along = p.x * 0.9 + p.y * 1.3 + 0.035 * sin(p.y * 23.0 + p.x * 7.0) + tilt * 0.6;
     vec3 colour = band(along * 1.4);
+
+    // The same bands as light and shade of the tint.
+    float wave = 0.5 + 0.5 * sin(along * 1.4 * 6.2831853);
+    vec3 tinted = mix(tint.rgb * 0.7, mix(tint.rgb, vec3(1.0), 0.6), wave);
+    colour = mix(colour, tinted, clamp(tintAmount, 0.0, 1.0));
 
     // Silver under it, lighter towards the streak.
     float streak = exp(-pow((p.x - p.y * 0.55 - 0.15 - tilt * 0.55) * 3.2, 2.0));

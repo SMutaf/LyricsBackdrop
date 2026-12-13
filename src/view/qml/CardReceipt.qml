@@ -68,6 +68,24 @@ Item {
         }
     }
 
+    // Torn paper curls a little at its ends and catches less light there:
+    // a faint shade along the top and the foot.
+    Repeater {
+        model: 2
+
+        Rectangle {
+            required property int index
+
+            width: look.width
+            height: look.u * 0.07
+            y: index === 0 ? 0 : look.height - height
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(0.35, 0.32, 0.26, index === 0 ? 0.13 : 0) }
+                GradientStop { position: 1.0; color: Qt.rgba(0.35, 0.32, 0.26, index === 0 ? 0 : 0.13) }
+            }
+        }
+    }
+
     // The head: the cover, printed in grey.
     Item {
         id: logo

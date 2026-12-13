@@ -77,7 +77,12 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
 
-        readonly property real slot: root.rows.length > 0 ? root.height / Math.max(2.4, root.rows.length) : root.height
+        // On a card the box is the card's own, and short: the rows share
+        // all of it, rather than keeping room for rows that are not there.
+        readonly property real slot: root.rows.length > 0
+                                     ? root.height / Math.max(root.words.fitRow === true ? 1.15 : 2.4,
+                                                              root.rows.length)
+                                     : root.height
 
         Repeater {
             model: root.rows
