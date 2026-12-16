@@ -55,6 +55,12 @@ enum class StringMode {
     // The same wave, arriving a little later the further down it is, so
     // that the movement travels down the set.
     Echo,
+
+    // Not the two travelling waves but one steady wave whose height is the
+    // spectrum, bass in the middle and the treble out towards the ends. A
+    // hit is born in the middle and spreads outwards, and between hits the
+    // line lies flat: a sound wave drawn on a screen.
+    Bell,
 };
 
 [[nodiscard]] QString nameOfStringMode(StringMode mode);
@@ -81,6 +87,21 @@ struct StringSettings {
     StringMode mode = StringMode::Ribbon;
     WaveSource source = WaveSource::Guitar;
 
+    // Bell only. How slowly a band lets go of a sound it has reached.
+    int releaseMs = 300;
+
+    // How much later the ends hear the sound than the middle, which is
+    // what makes a hit open outwards rather than appear whole.
+    int spreadMs = 90;
+
+    // How strictly the outline is held to one smooth hump, falling from
+    // the middle outwards. At nothing every band moves its own part of the
+    // line, which reads as noise; at one the line keeps its pattern.
+    qreal smoothness = 1.0;
+
+    // How fast the wave under the outline drifts, in cycles a second.
+    qreal flow = 0.7;
+
     [[nodiscard]] bool isUsable() const;
 };
 
@@ -95,6 +116,14 @@ struct StringSettings {
 // It is here rather than in whatever draws it so that the curve measured by
 // a test and the curve on the screen are the same curve.
 [[nodiscard]] qreal waveAt(qreal along, qreal waves, qreal phaseOne, qreal phaseTwo);
+
+// The bell's shape at that point along the line: one steady wave, centred,
+// under an outline given from the middle (first) to the end (last). The
+// outline is the same on both sides, so the line is too.
+//
+// Here for the same reason as the curve above: the drawing and the tests
+// read the same function.
+[[nodiscard]] qreal bellAt(qreal along, qreal waves, qreal phase, const QList<qreal>& outline);
 
 // A set of strings that all move as one.
 //
@@ -132,6 +161,13 @@ public:
 
     // How much fainter each string is than the one above it.
     static constexpr qreal kFadePerString = 0.86;
+
+    // The bell's outline, as this many points from the middle to an end.
+    static constexpr int kBellPoints = 96;
+
+    // How quickly a band of the bell reaches a louder sound. Short, so a
+    // hit lands with the hit.
+    static constexpr int kBellAttackMs = 12;
 
     // And how much smaller, in fan.
     static constexpr qreal kFanPerString = 0.7;
@@ -172,7 +208,19 @@ public:
     // True while every string is straight and nothing is feeding them.
     [[nodiscard]] bool isAtRest() const;
 
+    // The bell's outline, from the middle to an end, from nothing to one
+    // and already nothing at the end. Empty in the other modes.
+    [[nodiscard]] const QList<qreal>& outline() const;
+
+    // Where the bell's wave has drifted to.
+    [[nodiscard]] qreal carrierPhase() const;
+
 private:
+    void advanceBell(const core::RhythmFrame& frame, bool active, int elapsedMs);
+
+    // A band as it was that long ago, between two of the moments kept.
+    [[nodiscard]] qreal bandAgo(qreal ms, qreal band) const;
+
     // The level as that string hears it, which in echo is the level as it
     // was a moment ago.
     [[nodiscard]] qreal levelFor(int string) const;
@@ -190,6 +238,17 @@ private:
 
     qreal m_phaseOne = 0.0;
     qreal m_phaseTwo = 0.0;
+
+    // The bell: every band of the spectrum, followed; the last moments of
+    // them, newest first, for the ends that hear late; the loudest any band
+    // has been lately, which the outline is measured against; the outline
+    // itself; and the wave under it.
+    QList<qreal> m_bands;
+    QList<QList<qreal>> m_bandHistory;
+    qreal m_bandCarriedMs = 0.0;
+    qreal m_loudest = 0.0;
+    QList<qreal> m_outline;
+    qreal m_carrier = 0.0;
 };
 
 }  // namespace lw::style

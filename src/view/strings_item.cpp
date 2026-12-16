@@ -39,6 +39,10 @@ struct Carried {
     qreal phaseTwo = 0.0;
     qreal energy = 0.0;
 
+    // The bell's outline and the phase of its wave, when it is a bell.
+    QList<qreal> outline;
+    qreal carrier = 0.0;
+
     QColor colour;
     QColor colourTo;
     bool gradient = false;
@@ -66,6 +70,13 @@ struct Carried {
         carried.phaseOne = state.value(QStringLiteral("phaseOne")).toReal();
         carried.phaseTwo = state.value(QStringLiteral("phaseTwo")).toReal();
         carried.energy = state.value(QStringLiteral("energy")).toReal();
+        carried.carrier = state.value(QStringLiteral("carrier")).toReal();
+
+        const QVariantList outline = state.value(QStringLiteral("outline")).toList();
+        carried.outline.reserve(outline.size());
+        for (const QVariant& height : outline) {
+            carried.outline.append(height.toReal());
+        }
 
         strings.append(carried);
     }
@@ -78,6 +89,13 @@ struct Carried {
 // The shape itself comes from the engine, so the curve on the screen is the
 // curve a test measures rather than a second copy of the same arithmetic.
 [[nodiscard]] qreal displacement(const Carried& string, qreal along, qreal waves, qreal swingPx) {
+    if (!string.outline.isEmpty()) {
+        // Upwards is less on a screen, and the bell's middle crest is drawn
+        // as a crest.
+        return -string.amplitude * style::bellAt(along, waves, string.carrier, string.outline) *
+               swingPx;
+    }
+
     return string.amplitude * style::waveAt(along, waves, string.phaseOne, string.phaseTwo) *
            swingPx;
 }

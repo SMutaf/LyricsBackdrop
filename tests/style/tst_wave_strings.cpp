@@ -100,6 +100,14 @@ private slots:
     void followsTheSourceItWasGiven();
     void readsABeatAsALevel();
     void fallsStraightWhenTheMusicStops();
+
+    void bellIsFlatInSilence();
+    void bellPinsBothEnds();
+    void bellPutsTheBassInTheMiddleAndTheTrebleOut();
+    void bellOpensOutwards();
+    void bellKeepsOneSmoothHump();
+    void bellIsTheSameOnBothSides();
+    void bellSettlesWhenTheMusicStops();
 };
 
 void TestWaveStrings::isStraightInSilence() {
@@ -337,6 +345,154 @@ void TestWaveStrings::fallsStraightWhenTheMusicStops() {
     for (int string = 0; string < 3; ++string) {
         QCOMPARE(widestSwing(strings, string), 0.0);
     }
+}
+
+namespace {
+
+[[nodiscard]] StringSettings oneBell() {
+    StringSettings settings;
+    settings.count = 1;
+    settings.mode = StringMode::Bell;
+    settings.amplitude = 0.12;
+    settings.waves = 18.0;
+    return settings;
+}
+
+// How tall the outline is, from the middle (nought) to an end (one).
+[[nodiscard]] qreal outlineAt(const WaveStrings& strings, qreal out) {
+    const QList<qreal>& outline = strings.outline();
+    if (outline.isEmpty()) {
+        return 0.0;
+    }
+    const int last = static_cast<int>(outline.size()) - 1;
+    return outline.at(std::clamp(qRound(out * last), 0, last));
+}
+
+}  // namespace
+
+void TestWaveStrings::bellIsFlatInSilence() {
+    WaveStrings strings;
+    strings.configure(oneBell());
+
+    play(strings, silence(), 1000);
+
+    QCOMPARE(widestSwing(strings, 0), 0.0);
+    QCOMPARE(strings.energyOf(0), 0.0);
+    QVERIFY(strings.isAtRest());
+}
+
+void TestWaveStrings::bellPinsBothEnds() {
+    WaveStrings strings;
+    strings.configure(oneBell());
+
+    for (int step = 0; step < 30; ++step) {
+        play(strings, spectrum(0.9, 0.9, 0.9), 32);
+
+        QCOMPARE(strings.displacementAt(0, 0.0), 0.0);
+        QCOMPARE(strings.displacementAt(0, 1.0), 0.0);
+    }
+
+    QVERIFY(widestSwing(strings, 0) > 0.0);
+}
+
+void TestWaveStrings::bellPutsTheBassInTheMiddleAndTheTrebleOut() {
+    // With nothing holding it to one hump, a bass line swells the middle
+    // and leaves the ends, and the treble the other way round.
+    StringSettings settings = oneBell();
+    settings.smoothness = 0.0;
+    settings.spreadMs = 0;
+
+    WaveStrings bass;
+    bass.configure(settings);
+    play(bass, spectrum(0.9, 0.0, 0.0), 400);
+    QVERIFY2(outlineAt(bass, 0.05) > 0.5, qPrintable(QString::number(outlineAt(bass, 0.05))));
+    QVERIFY(outlineAt(bass, 0.8) < 0.05);
+
+    WaveStrings treble;
+    treble.configure(settings);
+    play(treble, spectrum(0.0, 0.0, 0.9), 400);
+    QVERIFY(outlineAt(treble, 0.05) < 0.05);
+    QVERIFY2(outlineAt(treble, 0.85) > 0.3,
+             qPrintable(QString::number(outlineAt(treble, 0.85))));
+}
+
+void TestWaveStrings::bellOpensOutwards() {
+    // A sound that reaches every band at once reaches the middle first and
+    // the ends a moment later.
+    StringSettings settings = oneBell();
+    settings.smoothness = 0.0;
+    settings.spreadMs = 160;
+
+    WaveStrings strings;
+    strings.configure(settings);
+    play(strings, silence(), 200);
+
+    RhythmFrame loud = spectrum(0.9, 0.9, 0.9);
+    for (int bin = 0; bin < loud.bins.size(); ++bin) {
+        loud.bins[bin] = 0.9;
+    }
+
+    play(strings, loud, 48);
+    QVERIFY2(outlineAt(strings, 0.05) > 2.0 * outlineAt(strings, 0.75),
+             qPrintable(QStringLiteral("%1 %2")
+                            .arg(outlineAt(strings, 0.05))
+                            .arg(outlineAt(strings, 0.75))));
+
+    // And then the ends catch up.
+    play(strings, loud, 400);
+    QVERIFY(outlineAt(strings, 0.75) > 0.5);
+}
+
+void TestWaveStrings::bellKeepsOneSmoothHump() {
+    // Three separate sounds would be three humps; held smooth, the outline
+    // falls from the middle outwards. A little of each band is let through
+    // on top, so a hi-hat still touches the ends, but never a hump of its
+    // own.
+    WaveStrings strings;
+    strings.configure(oneBell());
+
+    play(strings, spectrum(0.5, 0.9, 0.9), 600);
+
+    const QList<qreal>& outline = strings.outline();
+    QVERIFY(!outline.isEmpty());
+    QVERIFY(outline.first() > 0.1);
+    for (int point = 1; point < outline.size(); ++point) {
+        QVERIFY2(outline.at(point) <= outline.at(point - 1) + 0.03,
+                 qPrintable(QString::number(point)));
+    }
+}
+
+void TestWaveStrings::bellIsTheSameOnBothSides() {
+    // Held still, so the wave under the outline has not drifted to one side.
+    StringSettings settings = oneBell();
+    settings.flow = 0.0;
+
+    WaveStrings strings;
+    strings.configure(settings);
+
+    play(strings, spectrum(0.9, 0.6, 0.3), 500);
+
+    // The outline is mirrored, and the wave under it is a cosine about the
+    // middle, so the line is too.
+    for (int step = 1; step < 50; ++step) {
+        const qreal along = step / 100.0;
+        QVERIFY(std::abs(strings.displacementAt(0, along) -
+                         strings.displacementAt(0, 1.0 - along)) < 1e-9);
+    }
+}
+
+void TestWaveStrings::bellSettlesWhenTheMusicStops() {
+    WaveStrings strings;
+    strings.configure(oneBell());
+
+    play(strings, spectrum(0.9, 0.9, 0.9), 600);
+    QVERIFY(!strings.isAtRest());
+    QVERIFY(widestSwing(strings, 0) > 0.0);
+
+    play(strings, spectrum(0.9, 0.9, 0.9), 5000, false);
+
+    QVERIFY(strings.isAtRest());
+    QCOMPARE(widestSwing(strings, 0), 0.0);
 }
 
 QTEST_MAIN(TestWaveStrings)

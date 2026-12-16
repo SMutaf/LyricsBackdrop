@@ -828,7 +828,8 @@ void appendCommon(LayerSchema& layer) {
 [[nodiscard]] QStringList stringModes() {
     return {nameOfStringMode(StringMode::Ribbon),
             nameOfStringMode(StringMode::Fan),
-            nameOfStringMode(StringMode::Echo)};
+            nameOfStringMode(StringMode::Echo),
+            nameOfStringMode(StringMode::Bell)};
 }
 
 [[nodiscard]] QStringList audioSources() {
@@ -854,22 +855,41 @@ void appendCommon(LayerSchema& layer) {
 
         // In pixels of a usual screen, because this is the one number
         // somebody judges by eye rather than by proportion.
-        real("thicknessPx", "Thickness", kGroupShape, 1.8, 0.5, 8.0, 0.1, "px"),
+        real("thicknessPx", "Thickness", kGroupShape, 1.8, 0.5, 12.0, 0.1, "px"),
 
         // How many waves fit across them, which is the one number that
         // decides whether this reads as a swell or as a sound wave.
-        real("waves", "Waves", kGroupShape, 10.0, 3.0, 20.0, 0.5),
+        real("waves", "Waves", kGroupShape, 10.0, 3.0, 30.0, 0.5),
 
         // How the set is laid out against that one wave.
         choice("stringMode", "Set", kGroupShape, "ribbon", stringModes()),
 
-        // What they listen to, and how far they swing with it.
-        choice("audioSource", "Follows", kGroupAnimation, "guitar", audioSources()),
+        // What they listen to, and how far they swing with it. A bell
+        // listens to the whole spectrum, so it is not asked.
+        onlyFor(choice("audioSource", "Follows", kGroupAnimation, "guitar", audioSources()),
+                "stringMode",
+                {QStringLiteral("ribbon"), QStringLiteral("fan"), QStringLiteral("echo")}),
         real("amplitude", "Swing", kGroupAnimation, 0.08, 0.002, 0.2, 0.002),
 
         // And how far they may go however loud it gets, which is what
         // keeps a loud song off the words.
         real("maxHeight", "Maximum height", kGroupAnimation, 0.14, 0.02, 0.2, 0.005),
+
+        // The bell's own: how slowly a sound lets go, how much later the
+        // ends hear it than the middle, how strictly it keeps one smooth
+        // hump, and how fast the wave under it drifts.
+        onlyFor(integer("releaseMs", "Fade", kGroupAnimation, 300, 50, 800, 10, "ms"),
+                "stringMode",
+                {QStringLiteral("bell")}),
+        onlyFor(integer("spreadMs", "Spread", kGroupAnimation, 90, 0, 200, 10, "ms"),
+                "stringMode",
+                {QStringLiteral("bell")}),
+        onlyFor(real("smoothness", "Smoothness", kGroupAnimation, 1.0, 0.0, 1.0, 0.05),
+                "stringMode",
+                {QStringLiteral("bell")}),
+        onlyFor(real("flow", "Drift", kGroupAnimation, 0.7, 0.0, 3.0, 0.05),
+                "stringMode",
+                {QStringLiteral("bell")}),
 
         real("glowWidthPx", "Glow width", kGroupColors, 14.0, 2.0, 60.0, 1.0, "px"),
         choice("colorMode", "Colours", kGroupColors, "white", stringColours()),

@@ -32,24 +32,22 @@
             "name": "Strings",
             "properties": {
                 "x": 0.5,
-                "y": 0.5,
+                "y": 0.64,
                 "width": 1.0,
-                "count": 3,
-                "gap": 0.013,
-                "thicknessPx": 1.8,
-                "color": "#9fc6d8",
-                "colorMode": "white",
-                "opacity": 0.92,
-                "glow": 0.45,
-                "glowWidthPx": 14.0,
-                "amplitude": 0.08,
-                "waves": 10.0,
-                "stringMode": "ribbon",
-                "audioSource": "guitar",
+                "count": 1,
+                "stringMode": "bell",
+                "thicknessPx": 3.4,
+                "waves": 18.0,
+                "amplitude": 0.12,
                 "maxHeight": 0.14,
-                "colorTo": "#b7a4ff",
-                "perString": false,
-                "cycleColors": false
+                "releaseMs": 300,
+                "spreadMs": 90,
+                "smoothness": 1.0,
+                "flow": 0.7,
+                "colorMode": "white",
+                "opacity": 0.95,
+                "glow": 0.15,
+                "glowWidthPx": 10.0
             }
         }
     ]

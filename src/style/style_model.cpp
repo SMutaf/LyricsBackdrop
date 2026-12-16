@@ -44,6 +44,10 @@ namespace {
     settings.maxHeight = values.value(QStringLiteral("maxHeight")).toReal();
     settings.mode = stringModeFromName(values.value(QStringLiteral("stringMode")).toString());
     settings.source = waveSourceFromName(values.value(QStringLiteral("audioSource")).toString());
+    settings.releaseMs = values.value(QStringLiteral("releaseMs"), settings.releaseMs).toInt();
+    settings.spreadMs = values.value(QStringLiteral("spreadMs"), settings.spreadMs).toInt();
+    settings.smoothness = values.value(QStringLiteral("smoothness"), settings.smoothness).toReal();
+    settings.flow = values.value(QStringLiteral("flow"), settings.flow).toReal();
     return settings;
 }
 
@@ -839,6 +843,18 @@ QVariantList StyleModel::stateOfStrings(const QString& layerId) const {
         state.insert(QStringLiteral("phaseOne"), strings.phaseOne());
         state.insert(QStringLiteral("phaseTwo"), strings.phaseTwo());
         state.insert(QStringLiteral("energy"), strings.energyOf(index));
+
+        // The bell's own shape, which the two travelling waves above do not
+        // describe: its outline and where its wave has drifted to.
+        if (strings.settings().mode == StringMode::Bell) {
+            QVariantList outline;
+            outline.reserve(strings.outline().size());
+            for (const qreal height : strings.outline()) {
+                outline.append(height);
+            }
+            state.insert(QStringLiteral("outline"), outline);
+            state.insert(QStringLiteral("carrier"), strings.carrierPhase());
+        }
 
         states.append(state);
     }

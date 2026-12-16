@@ -228,7 +228,7 @@ void TestStringsView::drawsEveryModeTheSchemaOffers_data() {
 
     const lw::style::PropertySpec* spec = layer->property(QStringLiteral("stringMode"));
     QVERIFY(spec != nullptr);
-    QCOMPARE(spec->options.size(), 3);
+    QCOMPARE(spec->options.size(), 4);
 
     for (const QString& mode : spec->options) {
         QTest::newRow(qPrintable(mode)) << mode;
@@ -257,7 +257,18 @@ void TestStringsView::drawsEveryModeTheSchemaOffers() {
     const qreal top = given.at(0).toMap().value(QStringLiteral("amplitude")).toReal();
     const qreal bottom = given.at(2).toMap().value(QStringLiteral("amplitude")).toReal();
 
-    if (mode == QStringLiteral("ribbon")) {
+    if (mode == QStringLiteral("bell")) {
+        // A bell's size is a constant; what the music moves is its outline.
+        QCOMPARE(bottom, top);
+        QTRY_VERIFY_WITH_TIMEOUT(carried()
+                                         .first()
+                                         .toMap()
+                                         .value(QStringLiteral("outline"))
+                                         .toList()
+                                         .value(0)
+                                         .toReal() > 0.0,
+                                 3000);
+    } else if (mode == QStringLiteral("ribbon")) {
         QCOMPARE(bottom, top);
     } else if (mode == QStringLiteral("fan")) {
         QVERIFY2(bottom < top, qPrintable(QString::number(bottom)));

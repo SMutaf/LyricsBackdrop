@@ -142,18 +142,21 @@ void TestThemeLibrary::buildsTheThreeLinesPresetOutOfTheEngine() {
         ++sets;
         QVERIFY2(lw::style::styleSchema().layer(layer.type) != nullptr, qPrintable(layer.type));
 
-        // Three of them, close together and thin: a set of strings rather
-        // than three lines across the screen.
-        QCOMPARE(theme.document.value(layer.id, QStringLiteral("count")).toInt(), 3);
-        QVERIFY(theme.document.value(layer.id, QStringLiteral("gap")).toReal() < 0.03);
-        QVERIFY(theme.document.value(layer.id, QStringLiteral("thicknessPx")).toReal() <= 2.0);
+        // One line, a sound wave drawn as a bell: the spectrum's outline
+        // over a steady wave, bold enough to read as a line on a screen.
+        QCOMPARE(theme.document.value(layer.id, QStringLiteral("count")).toInt(), 1);
+        QCOMPARE(theme.document.value(layer.id, QStringLiteral("stringMode")).toString(),
+                 QStringLiteral("bell"));
+        const qreal thickness =
+            theme.document.value(layer.id, QStringLiteral("thicknessPx")).toReal();
+        QVERIFY2(thickness >= 1.5 && thickness <= 4.0, qPrintable(QString::number(thickness)));
 
-        // Lit rather than outlined, and swinging a part of the screen
-        // rather than a part of a line.
+        // Lit only a little, and swinging a part of the screen rather than
+        // a part of a line.
         QVERIFY(theme.document.value(layer.id, QStringLiteral("glow")).toReal() > 0.0);
 
         const qreal swing = theme.document.value(layer.id, QStringLiteral("amplitude")).toReal();
-        QVERIFY2(swing > 0.04 && swing <= 0.1, qPrintable(QString::number(swing)));
+        QVERIFY2(swing > 0.04 && swing <= 0.15, qPrintable(QString::number(swing)));
 
         // However loud the song, bounded well short of the words.
         const qreal most = theme.document.value(layer.id, QStringLiteral("maxHeight")).toReal();
@@ -163,10 +166,11 @@ void TestThemeLibrary::buildsTheThreeLinesPresetOutOfTheEngine() {
         QCOMPARE(theme.document.value(layer.id, QStringLiteral("colorMode")).toString(),
                  QStringLiteral("white"));
 
-        // Across the middle of the screen from edge to edge, and the words
-        // lifted well above them, so a string that is swinging its hardest
-        // never crosses a line of lyrics.
-        QCOMPARE(theme.document.value(layer.id, QStringLiteral("y")).toReal(), 0.5);
+        // Across the screen from edge to edge, below the middle, and the
+        // words lifted well above it, so a wave at its tallest never
+        // crosses a line of lyrics.
+        const qreal height = theme.document.value(layer.id, QStringLiteral("y")).toReal();
+        QVERIFY2(height >= 0.55 && height <= 0.75, qPrintable(QString::number(height)));
         QCOMPARE(theme.document.value(layer.id, QStringLiteral("width")).toReal(), 1.0);
         QVERIFY(theme.document.value(kLyrics, QStringLiteral("offsetY")).toReal() <= -0.15);
     }
