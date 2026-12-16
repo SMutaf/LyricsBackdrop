@@ -1,4 +1,4 @@
-import QtQuick
+﻿import QtQuick
 import QtQuick.Effects
 
 import lw.view
@@ -303,45 +303,80 @@ Item {
         notch: card.parts.notch
         cut: card.parts.cut
         colour: "black"
+    }
+
+    // The shape as the shadows' source: a live copy that hides the shape
+    // itself. Hidden outright, with a layer of its own, the shape was not
+    // drawn again when the card changed size, and the shadow stayed at the
+    // old size -- a hard dark band under a card made smaller.
+    ShaderEffectSource {
+        id: shadowSource
+
+        anchors.fill: parent
+        sourceItem: shadowShape
+        hideSource: true
+        live: true
+        smooth: true
         visible: false
-        layer.enabled: true
-        layer.smooth: true
     }
 
-    MultiEffect {
-        anchors.fill: parent
+    // The shadows are made again whenever the card has settled at a new
+    // size: the effect keeps the size it was first drawn at, and a card
+    // made larger got a hard dark band under it, a card made smaller a
+    // shadow that stopped halfway down.
+    property string shadowSize: ""
 
-        visible: card.shadow > 0 && !card.hardShadow && !card.frameless
-        opacity: card.bareBoard ? 0 : 1
-        source: shadowShape
-        autoPaddingEnabled: true
+    Timer {
+        id: shadowSettle
 
-        shadowEnabled: true
-        shadowColor: card.shadowTone
-        shadowOpacity: card.shadow * (card.blending ? 0.95 : 0.8)
-        // The blur made to the card's size: left at one fixed amount the
-        // shadow is soft round a small card and tight round a large one,
-        // and looks different at every size.
-        shadowBlur: card.blurShare(0.06)
-        blurMax: 64
-        shadowVerticalOffset: Math.round(card.height * 0.02)
+        interval: 150
+        onTriggered: card.shadowSize = card.width + "x" + card.height
     }
+    onWidthChanged: shadowSettle.restart()
+    onHeightChanged: shadowSettle.restart()
 
-    // Blending: where the card touches the desktop, a tight, darker shadow
-    // under the soft one, so it sits on the wallpaper rather than over it.
-    MultiEffect {
-        anchors.fill: parent
+    Repeater {
+        model: card.shadowSize !== "" ? [card.shadowSize] : []
 
-        visible: card.blending && card.shadow > 0 && !card.hardShadow && !card.frameless
-        source: shadowShape
-        autoPaddingEnabled: true
+        Item {
+            anchors.fill: parent
 
-        shadowEnabled: true
-        shadowColor: card.shadowTone
-        shadowOpacity: 0.6
-        shadowBlur: card.blurShare(0.02)
-        blurMax: 64
-        shadowVerticalOffset: Math.max(1, Math.round(card.height * 0.004))
+            MultiEffect {
+                anchors.fill: parent
+
+                visible: card.shadow > 0 && !card.hardShadow && !card.frameless
+                opacity: card.bareBoard ? 0 : 1
+                source: shadowSource
+                autoPaddingEnabled: true
+
+                shadowEnabled: true
+                shadowColor: card.shadowTone
+                shadowOpacity: card.shadow * (card.blending ? 0.95 : 0.8)
+                // The blur made to the card's size: left at one fixed amount the
+                // shadow is soft round a small card and tight round a large one,
+                // and looks different at every size.
+                shadowBlur: card.blurShare(0.06)
+                blurMax: 64
+                shadowVerticalOffset: Math.round(card.height * 0.02)
+            }
+
+            // Blending: where the card touches the desktop, a tight, darker shadow
+            // under the soft one, so it sits on the wallpaper rather than over it.
+            MultiEffect {
+                anchors.fill: parent
+
+                visible: card.blending && card.shadow > 0 && !card.hardShadow && !card.frameless
+                source: shadowSource
+                autoPaddingEnabled: true
+
+                shadowEnabled: true
+                shadowColor: card.shadowTone
+                shadowOpacity: 0.6
+                shadowBlur: card.blurShare(0.02)
+                blurMax: 64
+                shadowVerticalOffset: Math.max(1, Math.round(card.height * 0.004))
+            }
+        }
     }
 
     // Blending, under a card with no frame: a pane of frosted glass made of
@@ -436,7 +471,6 @@ Item {
             id: micaShadowShape
 
             anchors.fill: parent
-            visible: false
 
             Rectangle {
                 anchors.fill: parent
@@ -445,11 +479,22 @@ Item {
                 color: card.shadowTone
             }
         }
+        // Drawn from a live copy, as the card's own shadow is, so it follows
+        // the card's size.
+        ShaderEffectSource {
+            id: micaShadowSource
+
+            anchors.fill: parent
+            sourceItem: micaShadowShape
+            hideSource: true
+            live: true
+            visible: false
+        }
         MultiEffect {
             y: Math.round(card.height * 0.03)
             width: parent.width
             height: parent.height
-            source: micaShadowShape
+            source: micaShadowSource
             blurEnabled: true
             blur: card.blurShare(0.08)
             blurMax: 64
@@ -1012,7 +1057,7 @@ Item {
 
             anchors.left: parent.left
             anchors.verticalCenter: info.verticalCenter
-            text: card.spinning ? "▶" : "❚❚"
+            text: card.spinning ? "â–¶" : "âšâš"
             color: Qt.rgba(1, 1, 1, 0.8)
             font.pixelSize: Math.round(card.fontPx * 0.75)
         }
@@ -1052,7 +1097,7 @@ Item {
 
         visible: card.look === "polaroid"
 
-        text: card.artist === "" ? card.title : card.title + " — " + card.artist
+        text: card.artist === "" ? card.title : card.title + " â€” " + card.artist
         color: Qt.rgba(0.33, 0.33, 0.33, 0.7)
         elide: Text.ElideRight
         horizontalAlignment: Text.AlignRight
