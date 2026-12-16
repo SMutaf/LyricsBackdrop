@@ -29,13 +29,16 @@ constexpr const char* kModule = "lw.view";
 }  // namespace
 
 void registerQmlTypes() {
-    // The pixel faces the LED board is lit in, compiled in so that they are
-    // there wherever the view is drawn. Both under the SIL Open Font Licence.
+    // The pixel faces the LED board is lit in and the setlist's marker,
+    // compiled in so that they are there wherever the view is drawn. All
+    // under the SIL Open Font Licence.
     // Only where there is something to draw on: a font database needs a
     // graphical application, and a test without one registers the types too.
     if (qobject_cast<QGuiApplication*>(QCoreApplication::instance()) != nullptr) {
         QFontDatabase::addApplicationFont(QStringLiteral(":/lw/view/fonts/Jersey10-Regular.ttf"));
         QFontDatabase::addApplicationFont(QStringLiteral(":/lw/view/fonts/Micro5-Regular.ttf"));
+        // The marker the setlist is written in, there on every system.
+        QFontDatabase::addApplicationFont(QStringLiteral(":/lw/view/fonts/CaveatBrush-Regular.ttf"));
     }
 
     qmlRegisterType<StringsItem>(kModule, 1, 0, "LyricStrings");

@@ -107,7 +107,7 @@ Item {
     property string colourChoice: "own"
     property string colourSource: "album"
     readonly property bool ownColour: ["cyber", "led", "hifi", "deck", "cassette"].indexOf(card.look) >= 0
-    readonly property bool albumColour: ["vinyl", "glass", "terminal", "brutal", "tape", "player"].indexOf(card.look) >= 0
+    readonly property bool albumColour: ["vinyl", "glass", "terminal", "brutal", "tape", "player", "capsule"].indexOf(card.look) >= 0
     readonly property string colourMode: card.ownColour ? card.colourChoice
                                        : card.albumColour && card.colourSource === "custom" ? "custom" : "own"
     property color customColour: "#e2794f"
@@ -189,7 +189,7 @@ Item {
     readonly property real corner: card.look === "polaroid" || card.look === "letter"
                                    || card.look === "minimal" || card.look === "note"
                                    || card.look === "booklet" || card.look === "strip"
-                                   || card.look === "newspaper"
+                                   || card.look === "newspaper" || card.look === "setlist"
                                    ? Math.min(card.radius, 4)
                                    : card.look === "brutal" || card.look === "receipt" ? 0
                                    : card.look === "cd" || card.look === "terminal"
@@ -200,13 +200,16 @@ Item {
                                    : card.look === "pocket" ? Math.round(card.width * 0.1)
                                    : card.look === "tape" ? Math.min(card.radius, Math.round(card.width * 0.014))
                                    : card.look === "player" ? Math.round(card.width * 0.05)
+                                   // A pill: its ends half circles.
+                                   : card.look === "capsule" ? card.height / 2
                                    : card.look === "deck" ? Math.min(card.radius, Math.round(card.width * 0.008))
                                    // A screen in a dark room: its edge is square.
                                    : card.look === "cinema" ? 0
                                    : card.radius
 
     // A note stuck on slightly crooked, and a strip from a booth the other way.
-    rotation: card.look === "note" ? -1.6 : card.look === "strip" ? 1.4 : 0
+    rotation: card.look === "note" ? -1.6 : card.look === "strip" ? 1.4
+            : card.look === "setlist" ? -1.2 : 0
 
     // Neo-brutalism throws no soft shadow but a hard block of black.
     readonly property bool hardShadow: card.look === "brutal"
@@ -658,7 +661,9 @@ Item {
                     newspaper: "CardNewspaper.qml",
                     tape: "CardTape.qml",
                     player: "CardPlayer.qml",
-                    deck: "CardDeck.qml"
+                    deck: "CardDeck.qml",
+                    setlist: "CardSetlist.qml",
+                    capsule: "CardCapsule.qml"
                 })
 
                 active: files[card.look] !== undefined

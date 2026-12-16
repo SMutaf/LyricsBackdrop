@@ -287,6 +287,7 @@ bool StyleDocument::followsTheMusic() const {
     // glow or a foil that leans with the bass.
     const QStringList metered = {QStringLiteral("hifi"),
                                  QStringLiteral("deck"),
+                                 QStringLiteral("capsule"),
                                  QStringLiteral("tape"),
                                  QStringLiteral("player"),
                                  QStringLiteral("cyber"),

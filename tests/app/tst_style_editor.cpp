@@ -372,6 +372,20 @@ void TestStyleEditor::bringsTheWordsBackWithACard() {
     editor.setValue(lyrics, QStringLiteral("lyricStyle"), QStringLiteral("karaoke"));
     editor.setValue(lyrics, QStringLiteral("cardStyle"), QStringLiteral("glass"));
     QCOMPARE(value("lyricStyle"), QStringLiteral("karaoke"));
+
+    // A card shows its words its own way, so choosing a style of words
+    // with one up puts the words on the wallpaper: the card goes, as the
+    // same one step.
+    editor.setValue(lyrics, QStringLiteral("lyricStyle"), QStringLiteral("fade"));
+    QCOMPARE(value("lyricStyle"), QStringLiteral("fade"));
+    QCOMPARE(value("cardStyle"), QStringLiteral("none"));
+    editor.undo();
+    QCOMPARE(value("lyricStyle"), QStringLiteral("karaoke"));
+    QCOMPARE(value("cardStyle"), QStringLiteral("glass"));
+
+    // Hiding the words is not choosing a style of them: the card stays.
+    editor.setValue(lyrics, QStringLiteral("lyricStyle"), QStringLiteral("none"));
+    QCOMPARE(value("cardStyle"), QStringLiteral("glass"));
 }
 
 void TestStyleEditor::showsAnEditAtOnce() {

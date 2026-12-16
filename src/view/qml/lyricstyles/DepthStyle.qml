@@ -107,10 +107,16 @@ Item {
 
                 transform: Translate { y: row.lag }
 
-                opacity: row.edge * (row.distance === 0 ? 1.0
-                                     : Math.max(0.1, root.words.inactiveOpacity * (1.0 - 0.16 * (row.away - 1))))
+                // How faint it is for being away from the line sung, eased when
+                // that changes; the fade at the edges follows the line as it
+                // moves. Eased together, the easing started over on every frame
+                // of the move, and the line sung took seconds to come up.
+                property real faint: row.distance === 0 ? 1.0
+                                     : Math.max(0.1, root.words.inactiveOpacity * (1.0 - 0.16 * (row.away - 1)))
 
-                Behavior on opacity {
+                opacity: row.edge * row.faint
+
+                Behavior on faint {
                     enabled: root.moving
                     NumberAnimation { duration: root.words.durationMs; easing.type: Easing.OutQuad }
                 }

@@ -28,7 +28,15 @@ Item {
         return index < root.lyrics.lines.length ? root.lyrics.lines[index] : "";
     }
 
-    readonly property real tileHeight: root.words ? root.words.fontSizePx * root.words.activeScale * 1.35 : 40
+    // On a card the board is the card's room for the words, and its tiles
+    // are as large as three rows of at least fourteen letters let them be:
+    // sized from the words' type, a card's small type made a board of a
+    // hundred empty tiles with the line lost in the middle of it.
+    readonly property real tileHeight: !root.words ? 40
+                                       : root.words.fitRow === true
+                                         ? Math.max(8, Math.min(root.height * 0.31,
+                                                                root.width / (14 * 0.69)))
+                                         : root.words.fontSizePx * root.words.activeScale * 1.35
     readonly property real tileWidth: root.tileHeight * 0.62
     readonly property real gap: Math.max(2, root.tileHeight * 0.07)
     readonly property int columns: Math.max(4, Math.floor((root.width + root.gap) / (root.tileWidth + root.gap)))
@@ -169,7 +177,9 @@ Item {
                 Text {
                     anchors.centerIn: parent
                     text: tile.letter
-                    color: root.host.activeColor
+                    // The tiles are black whatever is behind them, so their
+                    // letters are light: a card of paper's dark ink is not.
+                    color: root.host.activeColor.hslLightness < 0.45 ? "#f2efe6" : root.host.activeColor
                     font.family: "Bahnschrift"
                     font.weight: Font.DemiBold
                     font.pixelSize: Math.round(root.tileHeight * 0.66)

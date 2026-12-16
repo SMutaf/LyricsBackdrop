@@ -46,7 +46,8 @@ Draw "default" "themes\none.jpg" @("--no-words")
 Write-Host "cards"
 foreach ($card in "none", "vinyl", "glass", "polaroid", "letter", "minimal", "cd", "ticket",
                   "cinema", "cyber", "note", "cassette", "receipt", "booklet", "aura", "led",
-                  "terminal", "pocket", "holo", "strip", "brutal", "hifi", "newspaper") {
+                  "terminal", "pocket", "holo", "strip", "brutal", "hifi", "newspaper",
+                  "tape", "player", "deck", "setlist", "capsule") {
     # Glass is seen through, so it is drawn over a theme with something to see.
     $under = if ($card -eq "glass") { "galaxy" } else { "default" }
     Draw $under ("cardStyle\" + $card + ".jpg") @("--set", "lyrics.cardStyle=$card",

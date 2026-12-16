@@ -337,7 +337,9 @@ const QStringList& easings() {
             QStringLiteral("newspaper"),
             QStringLiteral("tape"),
             QStringLiteral("player"),
-            QStringLiteral("deck")};
+            QStringLiteral("deck"),
+            QStringLiteral("setlist"),
+            QStringLiteral("capsule")};
 }
 
 [[nodiscard]] QStringList withCards() {
@@ -382,7 +384,8 @@ const QStringList& easings() {
             QStringLiteral("glass"),
             QStringLiteral("brutal"),
             QStringLiteral("tape"),
-            QStringLiteral("player")};
+            QStringLiteral("player"),
+            QStringLiteral("capsule")};
 }
 
 [[nodiscard]] QStringList albumOrChosen() {
@@ -1402,6 +1405,8 @@ QString cardStyleLabel(const QString& id) {
         {QStringLiteral("tape"), QStringLiteral("Tape")},
         {QStringLiteral("player"), QStringLiteral("Player")},
         {QStringLiteral("deck"), QStringLiteral("Hi-fi deck")},
+        {QStringLiteral("setlist"), QStringLiteral("Setlist")},
+        {QStringLiteral("capsule"), QStringLiteral("Capsule")},
     };
 
     return names.value(id, id);

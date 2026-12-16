@@ -72,7 +72,9 @@ Item {
             width: root.width - caption.pad * 2.4
 
             text: root.shown
-            color: root.host.activeColor
+            // On its dark plate, light whatever the ink: a card of paper
+            // writes in a dark one, which the plate would swallow.
+            color: root.host.activeColor.hslLightness < 0.45 ? "#f5f5f5" : root.host.activeColor
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             maximumLineCount: 2

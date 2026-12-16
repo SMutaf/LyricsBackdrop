@@ -76,6 +76,8 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/CardTape.qml
         qml/CardPlayer.qml
         qml/CardDeck.qml
+        qml/CardSetlist.qml
+        qml/CardCapsule.qml
         qml/SolidBody.qml
         qml/CardMinimal.qml
         qml/CardCd.qml
@@ -126,6 +128,7 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/images/cassette_shell.jpg
         qml/fonts/Jersey10-Regular.ttf
         qml/fonts/Micro5-Regular.ttf
+        qml/fonts/CaveatBrush-Regular.ttf
 )
 
 # The Shadertoy shaders that come with the application, named in a layer as

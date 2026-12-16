@@ -22,6 +22,7 @@
 #include "view/qml_types.h"
 #include "view/theme_loader.h"
 
+#include <QAnimationDriver>
 #include <QCommandLineOption>
 #include <QCommandLineParser>
 #include <QCoreApplication>
@@ -179,10 +180,32 @@ void collectInk(QQuickItem* item, QList<QQuickItem*>& found) {
 
 }  // namespace
 
+namespace {
+
+// The clock the scene's animations run on: moved on by the frame, not by the
+// wall. Left to the wall, a run that draws eleven seconds of song in half a
+// second of real time shows every fade and slide caught near its start.
+class FrameClock final : public QAnimationDriver {
+public:
+    void step(qreal ms) {
+        m_ms += ms;
+        advance();
+    }
+
+    [[nodiscard]] qint64 elapsed() const override { return qRound64(m_ms); }
+
+private:
+    qreal m_ms = 0.0;
+};
+
+}  // namespace
+
 int main(int argc, char* argv[]) {
     qInstallMessageHandler(alsoSay);
 
     QGuiApplication app(argc, argv);
+    FrameClock frameClock;
+    frameClock.install();
     QCoreApplication::setApplicationName(QStringLiteral("ink-preview"));
 
     QCommandLineParser parser;
@@ -755,6 +778,8 @@ int main(int argc, char* argv[]) {
         if (moving) {
             model.style()->advance(kStepMs);
         }
+
+        frameClock.step(kStepMs);
 
         if (!moving && stoppedAt < 0 && frame > 0) {
             stoppedAt = frame;

@@ -613,3 +613,16 @@ used freely, but not sold on their own.
 **Upstream:** Jersey 10 and Micro 5, copyright 2023 The Soft Type Project
 Authors, https://github.com/scfried/soft-type-jersey and
 https://github.com/scfried/soft-type-micro, as published on Google Fonts.
+
+## Caveat Brush (font)
+
+**Used in:** `src/view/qml/fonts/`, the marker the setlist card is written in.
+
+**What was taken:** the font file, unchanged and compiled into the
+application. It is under the SIL Open Font License 1.1, whose text is beside
+it (`CaveatBrush-OFL.txt`): it may be bundled and used freely, but not sold on
+its own.
+
+**Upstream:** Caveat Brush, copyright 2015 Google Inc., designed by Impallari
+Type, https://github.com/google/fonts/tree/main/ofl/caveatbrush, as published
+on Google Fonts.

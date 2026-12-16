@@ -65,8 +65,15 @@ Item {
         return markup;
     }
 
+    // As #rrggbb, worked out rather than cut from the colour's own text:
+    // that text drops its alpha when the colour is opaque, and cutting it
+    // as though it had one turned a dark ink into a nearly clear one.
     function colorOf(color) {
-        return "#" + Qt.rgba(color.r, color.g, color.b, 1).toString().substring(3);
+        function hex(part) {
+            const value = Math.max(0, Math.min(255, Math.round(part * 255)));
+            return (value < 16 ? "0" : "") + value.toString(16);
+        }
+        return "#" + hex(color.r) + hex(color.g) + hex(color.b);
     }
 
     // The words are somebody's lyrics, not markup: a line with an ampersand

@@ -177,6 +177,17 @@ void StyleEditor::setValue(const QString& layerId, const QString& key, const QVa
         m_document.setValue(lyrics, QStringLiteral("lyricStyle"), QStringLiteral("list"));
     }
 
+    // A card shows its words its own way, so a style chosen for the words
+    // would do nothing while one is up. Choosing one is choosing the words on
+    // the wallpaper, the way its picture shows them: the card goes, in the
+    // same step.
+    if (layerId == lyrics && key == QStringLiteral("lyricStyle") &&
+        value.toString() != QStringLiteral("none") &&
+        m_document.resolved(lyrics).value(QStringLiteral("cardStyle")).toString() !=
+            QStringLiteral("none")) {
+        m_document.setValue(lyrics, QStringLiteral("cardStyle"), QStringLiteral("none"));
+    }
+
     apply();
 
     if (m_gestureDepth == 0) {

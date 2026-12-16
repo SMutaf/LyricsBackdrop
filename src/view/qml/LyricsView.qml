@@ -260,12 +260,13 @@ Item {
                                           inactiveColor: root.cardQuiet,
                                           linesAbove: cardStyle.around,
                                           linesBelow: cardStyle.around,
-                                          maxWrappedRows: 2,
                                           fitRow: true,
-                                          // A card that can show its words only
-                                          // one way shows them that way.
-                                          lyricStyle: cardStyle.layout !== undefined && words.lyricStyle !== "none"
-                                                      ? cardStyle.layout : words.lyricStyle,
+                                          // A card shows its words its own way,
+                                          // whatever is chosen for the words on
+                                          // the wallpaper; and a typed card has
+                                          // its own say about the caret.
+                                          lyricStyle: words.lyricStyle !== "none" ? cardStyle.layout : "none",
+                                          showCaret: cardStyle.caret === true,
                                           textAlignment: cardStyle.align,
                                           textEffect: cardStyle.effect === "dots" || cardStyle.effect === "glow"
                                                       ? "none" : cardStyle.effect,
@@ -275,9 +276,14 @@ Item {
                                           // A face drawn on a grid keeps its size,
                                           // or it falls off the grid.
                                           inactiveScale: cardStyle.flat ? 1.0 : 0.92,
-                                          edgeFadePx: cardStyle.fade !== undefined
-                                                      ? Math.round(cardFontPx * cardStyle.fade)
-                                                      : words.edgeFadePx
+                                          // The card's own, and never more than a
+                                          // third of its room for the words: the
+                                          // wallpaper's fade is sized for a screen,
+                                          // and in a card it reaches the line sung.
+                                          maxWrappedRows: cardStyle.rows !== undefined ? cardStyle.rows : 2,
+                                          edgeFadePx: Math.round(Math.min(cardWords.height * 0.3,
+                                                                          cardFontPx * (cardStyle.fade !== undefined
+                                                                                        ? cardStyle.fade : 0.6)))
                                       })
                                       : words
 

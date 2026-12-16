@@ -35,6 +35,11 @@ Item {
         return c.hslSaturation < 0.18 ? "#ff3fbf" : Qt.hsla(c.hslHue, Math.max(0.7, c.hslSaturation), 0.58, 1);
     }
 
+    // Words on paper -- a light card, whose ink is dark -- have no dark
+    // behind them for a glow to show against: the tube is drawn in the gas's
+    // own deep colour there, rather than gone almost white.
+    readonly property bool onPaper: root.host !== null && root.host.activeColor.hslLightness < 0.45
+
     property string shown: ""
     property real lit: 1
 
@@ -77,7 +82,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         words: root.tubeWords
         text: root.shown
-        color: Qt.rgba(0.75, 0.75, 0.8, 0.16)
+        color: root.onPaper ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(0.75, 0.75, 0.8, 0.16)
         pixelSize: Math.round(root.words.fontSizePx * root.words.activeScale * 1.15)
     }
 
@@ -88,7 +93,7 @@ Item {
         anchors.fill: glass
         words: root.tubeWords
         text: root.shown
-        color: Qt.tint(root.gas, Qt.rgba(1, 1, 1, 0.55))
+        color: root.onPaper ? Qt.hsla(root.gas.hslHue, 0.85, 0.42, 1) : Qt.tint(root.gas, Qt.rgba(1, 1, 1, 0.55))
         pixelSize: glass.pixelSize
         visible: false
     }

@@ -209,6 +209,13 @@ box. Lyrics with no timestamps fall back to the list, because every other
 style needs to know when each word is sung and a file without timestamps
 cannot say.
 
+A **card** shows its words its own way, not in the style chosen here: the
+way the thing it is drawn from shows words. The film frame has subtitles, the
+terminal types each line out, the booklet and the receipt are a column of
+text, the neon card lights its line as a sign, the newspaper sets it as a
+pull-quote. Choosing a lyric style while a card is up puts the words back on
+the wallpaper in that style, and one undo brings the card back.
+
 **Vinyl** is a theme built around a record and the sleeve it came in: the
 album art square on one side, the record pulled part of the way out of it and
 turning there, with the sleeve's shadow lying across it so that one is
