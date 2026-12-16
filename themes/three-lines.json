@@ -7,7 +7,7 @@
             "type": "background",
             "enabled": true,
             "properties": {
-                "dimOpacity": 0.4,
+                "dimOpacity": 0.0,
                 "dimPadPx": 36
             }
         },

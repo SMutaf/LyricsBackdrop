@@ -13,7 +13,7 @@
             "enabled": true,
             "properties": {
                 "dimColor": "#000000",
-                "dimOpacity": 0.35,
+                "dimOpacity": 0.0,
                 "dimPadPx": 48,
                 "dimFeather": 0.35
             }

@@ -100,7 +100,7 @@ void TestStyleDocument::startsWithEveryPropertyAtItsDefault() {
     QCOMPARE(resolved.value(QStringLiteral("anchor")).toString(), QStringLiteral("center"));
     QCOMPARE(resolved.value(QStringLiteral("activeColor")).value<QColor>(),
              QColor(0xff, 0xff, 0xff));
-    QCOMPARE(document.resolved(kBackground).value(QStringLiteral("dimOpacity")).toDouble(), 0.38);
+    QCOMPARE(document.resolved(kBackground).value(QStringLiteral("dimOpacity")).toDouble(), 0.0);
 }
 
 void TestStyleDocument::readsAndWritesOneProperty() {
@@ -285,7 +285,7 @@ void TestStyleDocument::addsLayersTheFileLeftOut() {
     // The view asks for a layer by name. A file that forgot one must still
     // leave something to draw.
     QVERIFY(document.hasLayer(kBackground));
-    QCOMPARE(document.resolved(kBackground).value(QStringLiteral("dimOpacity")).toDouble(), 0.38);
+    QCOMPARE(document.resolved(kBackground).value(QStringLiteral("dimOpacity")).toDouble(), 0.0);
 }
 
 void TestStyleDocument::keepsTheOrderTheFileListsLayersIn() {

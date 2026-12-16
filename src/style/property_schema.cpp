@@ -272,7 +272,7 @@ const QStringList& easings() {
     layer.inEveryScene = true;
     layer.properties = {
         color("dimColor", "Dim colour", kGroupColors, "#000000"),
-        real("dimOpacity", "Background dim", kGroupLayout, 0.38, 0.0, 1.0),
+        real("dimOpacity", "Background dim", kGroupLayout, 0.0, 0.0, 1.0),
         integer("dimPadPx", "Dim padding", kGroupLayout, 24, 0, 400, 2, "px"),
         real("dimFeather", "Dim softness", kGroupLayout, 0.25, 0.0, 0.5),
     };
