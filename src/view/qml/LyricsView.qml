@@ -828,6 +828,8 @@ Item {
                 palette: root.lyrics.artworkPalette
                 notesMove: root.words.cardNotesMove !== false
                 hypnotic: root.words.cardHypnotic !== false
+                festivalCover: root.words.cardFestivalCover !== undefined
+                               ? String(root.words.cardFestivalCover) : "backdrop"
                 radius: root.words.cardRadiusPx
                 tint: root.words.cardTint
                 bare: root.words.cardBare === true

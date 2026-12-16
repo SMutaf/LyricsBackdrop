@@ -546,6 +546,16 @@ const QStringList& easings() {
         onlyFor(boolean("cardHypnotic", "Moving rings", kGroupCards, true), "cardStyle",
                 {QStringLiteral("psych")}),
 
+        // Where the festival poster puts the cover, shown as pictures: over
+        // the whole poster under a dark veil, a round sun, a photo stuck on,
+        // or a band across the middle.
+        onlyFor(shownAs(choice("cardFestivalCover", "Cover", kGroupCards, "backdrop",
+                               {QStringLiteral("backdrop"), QStringLiteral("sun"),
+                                QStringLiteral("photo"), QStringLiteral("band")}),
+                        "pictures:festival-covers"),
+                "cardStyle",
+                {QStringLiteral("festival")}),
+
         // An LED board with no frame and no dark lamps: only the lit ones,
         // so the desktop itself is the board.
         onlyFor(boolean("cardBare", "Lit lamps only", kGroupCards, false), "cardStyle",
@@ -1425,7 +1435,7 @@ QString lyricStyleLabel(const QString& id) {
 QStringList demoCardStyles() {
     return {QStringLiteral("letter"), QStringLiteral("cd"),   QStringLiteral("note"),
             QStringLiteral("holo"),   QStringLiteral("hifi"), QStringLiteral("deck"),
-            QStringLiteral("vu")};
+            QStringLiteral("vu"),     QStringLiteral("pass"), QStringLiteral("setlist")};
 }
 
 QString cardStyleLabel(const QString& id) {

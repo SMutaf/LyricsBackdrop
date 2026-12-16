@@ -132,7 +132,17 @@ Item {
     // psychedelic poster's rings turning; both may be stilled.
     property bool notesMove: true
     property bool hypnotic: true
+    // Where the festival poster puts the cover.
+    property string festivalCover: "backdrop"
     property color wallpaper: "transparent"
+    // How much of the effect's full blur to use so that it reaches a given
+    // share of the card's height. The effect's own reach stays at its
+    // largest, 64 pixels: changed while it runs, the blur is lost and a hard
+    // dark band is drawn round the card instead.
+    function blurShare(share) {
+        return Math.max(0.05, Math.min(1, card.height * share / 64));
+    }
+
     readonly property bool blending: card.blend && card.wallpaper.a > 0 && !card.ownLight
 
     // The looks that blending leaves alone: screens and lamps, which give
@@ -309,7 +319,11 @@ Item {
         shadowEnabled: true
         shadowColor: card.shadowTone
         shadowOpacity: card.shadow * (card.blending ? 0.95 : 0.8)
-        shadowBlur: 1.0
+        // The blur made to the card's size: left at one fixed amount the
+        // shadow is soft round a small card and tight round a large one,
+        // and looks different at every size.
+        shadowBlur: card.blurShare(0.06)
+        blurMax: 64
         shadowVerticalOffset: Math.round(card.height * 0.02)
     }
 
@@ -324,8 +338,9 @@ Item {
 
         shadowEnabled: true
         shadowColor: card.shadowTone
-        shadowOpacity: 0.7
-        shadowBlur: 0.18
+        shadowOpacity: 0.6
+        shadowBlur: card.blurShare(0.02)
+        blurMax: 64
         shadowVerticalOffset: Math.max(1, Math.round(card.height * 0.004))
     }
 
@@ -383,7 +398,7 @@ Item {
                 anchors.fill: parent
                 source: micaCopy
                 blurEnabled: true
-                blur: 1.0
+                blur: card.blurShare(0.12)
                 blurMax: 64
                 saturation: -0.6
             }
@@ -436,8 +451,8 @@ Item {
             height: parent.height
             source: micaShadowShape
             blurEnabled: true
-            blur: 1.0
-            blurMax: 48
+            blur: card.blurShare(0.08)
+            blurMax: 64
             opacity: 0.7
         }
         MultiEffect {
