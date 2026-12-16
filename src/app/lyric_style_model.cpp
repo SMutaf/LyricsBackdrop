@@ -34,7 +34,18 @@ const QString kLyricStyleKey = QStringLiteral("lyricStyle");
     }
 
     const style::PropertySpec* spec = layer->property(key);
-    return spec == nullptr ? QStringList{} : spec->options;
+    if (spec == nullptr) {
+        return {};
+    }
+
+    // The cards not ready to be offered are left out of the gallery.
+    QStringList ids = spec->options;
+    if (key == QStringLiteral("cardStyle")) {
+        for (const QString& demo : style::demoCardStyles()) {
+            ids.removeAll(demo);
+        }
+    }
+    return ids;
 }
 
 }  // namespace

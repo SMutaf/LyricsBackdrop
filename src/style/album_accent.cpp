@@ -4,6 +4,7 @@
 #include <QList>
 
 #include <algorithm>
+#include <cstdlib>
 
 namespace lw::style {
 namespace {
@@ -75,6 +76,75 @@ QColor accentFromArtwork(const QImage& artwork) {
     const int lightness = static_cast<int>(busiest->lightness / busiest->count);
 
     return QColor::fromHsl(hue, saturation, std::max(lightness, kMinimumLightness));
+}
+
+QList<QColor> paletteFromArtwork(const QImage& artwork, int count) {
+    if (artwork.isNull() || count <= 0) {
+        return {};
+    }
+
+    const QImage sampled =
+        artwork.scaled(kSampleEdge, kSampleEdge, Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
+            .convertToFormat(QImage::Format_RGB32);
+
+    // Boxes of colour: twelve hues, each in four steps of lightness, and
+    // four more for the greys, which have no hue.
+    constexpr int kHues = 12;
+    constexpr int kSteps = 4;
+    struct Box {
+        qint64 count = 0;
+        qint64 red = 0;
+        qint64 green = 0;
+        qint64 blue = 0;
+    };
+    QList<Box> boxes((kHues + 1) * kSteps);
+
+    for (int y = 0; y < sampled.height(); ++y) {
+        for (int x = 0; x < sampled.width(); ++x) {
+            const QColor pixel = sampled.pixelColor(x, y);
+            int hue = 0;
+            int saturation = 0;
+            int lightness = 0;
+            pixel.getHsl(&hue, &saturation, &lightness);
+
+            const int step = std::min(kSteps - 1, lightness * kSteps / 256);
+            const int column = (hue < 0 || saturation < 40) ? kHues : (hue * kHues / 360) % kHues;
+            Box& box = boxes[column * kSteps + step];
+            ++box.count;
+            box.red += pixel.red();
+            box.green += pixel.green();
+            box.blue += pixel.blue();
+        }
+    }
+
+    std::sort(boxes.begin(), boxes.end(),
+              [](const Box& left, const Box& right) { return left.count > right.count; });
+
+    // The busiest first, skipping any too like one already taken, and
+    // anything too small a part of the picture to be part of its look.
+    const qint64 least = static_cast<qint64>(sampled.width()) * sampled.height() / 200;
+    QList<QColor> taken;
+    for (const Box& box : boxes) {
+        if (box.count <= least || taken.size() >= count) {
+            break;
+        }
+        const QColor colour(static_cast<int>(box.red / box.count),
+                            static_cast<int>(box.green / box.count),
+                            static_cast<int>(box.blue / box.count));
+        const bool alike = std::any_of(taken.cbegin(), taken.cend(), [&](const QColor& other) {
+            return std::abs(other.red() - colour.red()) + std::abs(other.green() - colour.green()) +
+                       std::abs(other.blue() - colour.blue()) <
+                   48;
+        });
+        if (!alike) {
+            taken.append(colour);
+        }
+    }
+
+    std::sort(taken.begin(), taken.end(), [](const QColor& left, const QColor& right) {
+        return left.lightness() > right.lightness();
+    });
+    return taken;
 }
 
 QColor accentFromArtwork(const QByteArray& imageData) {

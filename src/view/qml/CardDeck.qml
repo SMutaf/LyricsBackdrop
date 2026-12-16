@@ -24,7 +24,7 @@ Item {
     readonly property string face: "Bahnschrift"
 
     function px(n) {
-        return Math.max(1, n * look.u);
+        return Math.max(1, Math.round(n * look.u));
     }
 
     CardLevel {

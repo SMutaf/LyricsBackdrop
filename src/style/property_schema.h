@@ -160,6 +160,10 @@ private:
 // What to call a card the words can sit in, by the id the document holds.
 [[nodiscard]] QString cardStyleLabel(const QString& id);
 
+// Cards still being worked on: drawn as ever for anyone who has one chosen,
+// but not offered in the settings until they are finished.
+[[nodiscard]] QStringList demoCardStyles();
+
 // The schema this build knows. A constant table, built once and never
 // changed, so there is nothing here for anybody to own.
 [[nodiscard]] const StyleSchema& styleSchema();

@@ -36,13 +36,14 @@ Item {
     readonly property color dim: Qt.rgba(0.93, 0.94, 0.96, 0.55)
 
     function px(n) {
-        return Math.max(1, n * look.u);
+        return Math.max(1, Math.round(n * look.u));
     }
 
-    CardLevel {
-        id: level
+    CardBands {
+        id: bands
         rhythm: look.card !== null ? look.card.rhythm : null
         on: look.playing
+        count: 7
     }
 
     // The disc's turn, a slow one: a record's speed would only blur it.
@@ -192,12 +193,7 @@ Item {
                 required property real modelData
                 required property int index
 
-                readonly property var rhythm: look.card !== null ? look.card.rhythm : null
-                readonly property real band: !look.playing || slot.rhythm === null || !slot.rhythm.active ? 0
-                                             : Number(slot.index < 2 ? slot.rhythm.bass
-                                                      : slot.index < 5 ? slot.rhythm.mid
-                                                      : slot.rhythm.treble) || 0
-                readonly property real lift: Math.min(1, 0.12 + Math.max(level.value, slot.band) * slot.modelData)
+                readonly property real lift: Math.min(1, 0.12 + 0.88 * bands.at(slot.index) * (0.75 + 0.25 * slot.modelData))
 
                 width: look.px(12)
                 height: look.px(96)

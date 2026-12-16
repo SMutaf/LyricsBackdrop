@@ -72,12 +72,26 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/LyricsView.qml
         qml/CardCover.qml
         qml/CardShape.qml
+        qml/CardBands.qml
         qml/CardLevel.qml
         qml/CardTape.qml
         qml/CardPlayer.qml
         qml/CardDeck.qml
         qml/CardSetlist.qml
         qml/CardCapsule.qml
+        qml/CardFestival.qml
+        qml/CardPass.qml
+        qml/CardSwiss.qml
+        qml/CardFloat.qml
+        qml/CardMarquee.qml
+        qml/CardLetterpress.qml
+        qml/CardJukebox.qml
+        qml/CardZine.qml
+        qml/CardPsych.qml
+        qml/CardPalette.qml
+        qml/CardSeven.qml
+        qml/CardVu.qml
+        qml/CardSheet.qml
         qml/SolidBody.qml
         qml/CardMinimal.qml
         qml/CardCd.qml
@@ -129,6 +143,16 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/fonts/Jersey10-Regular.ttf
         qml/fonts/Micro5-Regular.ttf
         qml/fonts/CaveatBrush-Regular.ttf
+        qml/fonts/AbrilFatface-Regular.ttf
+        qml/fonts/ArchivoBlack-Regular.ttf
+        qml/fonts/Bungee-Regular.ttf
+        qml/fonts/Monoton-Regular.ttf
+        qml/fonts/Oswald-Variable.ttf
+        qml/fonts/PlayfairDisplay-Variable.ttf
+        qml/fonts/Shrikhand-Regular.ttf
+        qml/fonts/SpaceMono-Regular.ttf
+        qml/fonts/SpaceMono-Bold.ttf
+        qml/fonts/SpecialElite-Regular.ttf
 )
 
 # The Shadertoy shaders that come with the application, named in a layer as

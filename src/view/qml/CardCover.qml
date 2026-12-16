@@ -17,6 +17,12 @@ Item {
     // Corner radius; half the side makes it round.
     property real radius: 0
 
+    // How many times finer than the screen to decode the picture: one for
+    // a card that stands straight, which is drawn one pixel to one; two for
+    // one that is turned, which is drawn at twice the size and smoothed
+    // down, and would otherwise blow the picture up only to shrink it.
+    property real detail: 1
+
     readonly property bool hasArt: cover.art.toString() !== ""
 
     Item {
@@ -26,6 +32,8 @@ Item {
         visible: cover.radius <= 0
         layer.enabled: cover.radius > 0
         layer.smooth: true
+        layer.textureSize: Qt.size(Math.max(1, Math.ceil(cover.width * Screen.devicePixelRatio * cover.detail)),
+                                   Math.max(1, Math.ceil(cover.height * Screen.devicePixelRatio * cover.detail)))
 
         Rectangle {
             anchors.fill: parent
@@ -56,8 +64,8 @@ Item {
             // pixel of the picture to one of the screen. Any larger and it
             // has to be shrunk again as it is drawn, which softens it; the
             // album art in a card is small, and every pixel of it shows.
-            sourceSize.width: Math.max(1, Math.round(cover.width * Screen.devicePixelRatio))
-            sourceSize.height: Math.max(1, Math.round(cover.height * Screen.devicePixelRatio))
+            sourceSize.width: Math.max(1, Math.round(cover.width * Screen.devicePixelRatio * cover.detail))
+            sourceSize.height: Math.max(1, Math.round(cover.height * Screen.devicePixelRatio * cover.detail))
         }
     }
 
@@ -69,6 +77,8 @@ Item {
         visible: false
         layer.enabled: true
         layer.smooth: true
+        layer.textureSize: Qt.size(Math.max(1, Math.ceil(cover.width * Screen.devicePixelRatio * cover.detail)),
+                                   Math.max(1, Math.ceil(cover.height * Screen.devicePixelRatio * cover.detail)))
     }
 
     MultiEffect {

@@ -369,6 +369,31 @@ void LyricsViewModel::setAvailableArea(const QRectF& area) {
     emit availableAreaChanged();
 }
 
+QVariantList LyricsViewModel::artworkPalette() const {
+    if (m_paletteTurn == m_artworkTurn + 1) {
+        return m_palette;
+    }
+    m_paletteTurn = m_artworkTurn + 1;
+    m_palette.clear();
+
+    const QString where = m_source.state().artworkPath;
+    if (where.isEmpty()) {
+        return m_palette;
+    }
+
+    // Read small, as the wallpaper's colour is: a palette needs a few
+    // thousand pixels.
+    QImageReader reader(where);
+    const QSize full = reader.size();
+    if (full.isValid() && full.width() > 128) {
+        reader.setScaledSize(full.scaled(128, 128, Qt::KeepAspectRatio));
+    }
+    for (const QColor& colour : style::paletteFromArtwork(reader.read())) {
+        m_palette.append(QVariant::fromValue(colour));
+    }
+    return m_palette;
+}
+
 QUrl LyricsViewModel::artworkUrl() const {
     const QString where = m_source.state().artworkPath;
     if (where.isEmpty()) {

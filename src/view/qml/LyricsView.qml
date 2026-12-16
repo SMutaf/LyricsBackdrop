@@ -825,9 +825,14 @@ Item {
                 look: modelData
                 artwork: root.lyrics.artworkUrl
                 accent: root.lyrics.accentColor
+                palette: root.lyrics.artworkPalette
+                notesMove: root.words.cardNotesMove !== false
+                hypnotic: root.words.cardHypnotic !== false
                 radius: root.words.cardRadiusPx
                 tint: root.words.cardTint
                 bare: root.words.cardBare === true
+                blend: root.words.cardBlend === true
+                wallpaper: root.lyrics.wallpaperColor
                 colourChoice: root.words.cardColour !== undefined ? root.words.cardColour : "own"
                 colourSource: root.words.cardColourFrom !== undefined ? root.words.cardColourFrom : "album"
                 customColour: ["vinyl", "glass", "terminal", "brutal", "tape", "player"].indexOf(root.cardLook) >= 0

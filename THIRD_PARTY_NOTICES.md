@@ -626,3 +626,35 @@ its own.
 **Upstream:** Caveat Brush, copyright 2015 Google Inc., designed by Impallari
 Type, https://github.com/google/fonts/tree/main/ofl/caveatbrush, as published
 on Google Fonts.
+
+## Poster and stage faces (fonts)
+
+**Used in:** `src/view/qml/fonts/`, the faces the festival poster, backstage
+pass, marquee, letterpress poster, jukebox, zine, psychedelic poster,
+7-inch single, VU meter and sheet-music cards are set in.
+
+**What was taken:** the font files, unchanged and compiled into the
+application; each licence's text is beside its font. All may be bundled and
+used freely, but not sold on their own.
+
+- **Abril Fatface**, copyright 2011 TypeTogether, SIL OFL 1.1
+  (`AbrilFatface-OFL.txt`).
+- **Archivo Black**, copyright 2017 The Archivo Black Project Authors, SIL OFL
+  1.1 (`ArchivoBlack-OFL.txt`).
+- **Bungee**, copyright 2023 The Bungee Project Authors, SIL OFL 1.1
+  (`Bungee-OFL.txt`).
+- **Monoton**, copyright 2011 Vernon Adams, SIL OFL 1.1 (`Monoton-OFL.txt`).
+- **Oswald**, copyright 2016 The Oswald Project Authors, SIL OFL 1.1
+  (`Oswald-OFL.txt`), the variable font.
+- **Playfair Display**, copyright 2017 The Playfair Display Project Authors,
+  SIL OFL 1.1 with the Reserved Font Name "Playfair Display"
+  (`PlayfairDisplay-OFL.txt`), the variable font, unmodified.
+- **Shrikhand**, copyright 2015 Jonny Pinhorn, SIL OFL 1.1
+  (`Shrikhand-OFL.txt`).
+- **Space Mono**, copyright 2016 The Space Mono Project Authors, SIL OFL 1.1
+  (`SpaceMono-OFL.txt`).
+- **Special Elite**, by Astigmatic, Apache License 2.0
+  (`SpecialElite-LICENSE.txt`).
+
+**Upstream:** each as published on Google Fonts,
+https://github.com/google/fonts (folders `ofl/` and `apache/`).

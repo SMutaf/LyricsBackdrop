@@ -36,7 +36,7 @@ Item {
     }
 
     function px(n) {
-        return Math.max(1, n * look.u);
+        return Math.max(1, Math.round(n * look.u));
     }
 
     CardLevel {
@@ -142,7 +142,9 @@ Item {
                 anchors.fill: parent
                 source: look.card !== null ? look.card.artwork : ""
                 fillMode: Image.PreserveAspectCrop
-                sourceSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2))
+                // Decoded at the size it is drawn at, as CardCover does.
+                sourceSize: Qt.size(Math.max(1, Math.round(width * Screen.devicePixelRatio)),
+                                    Math.max(1, Math.round(height * Screen.devicePixelRatio)))
                 asynchronous: true
                 smooth: true
             }

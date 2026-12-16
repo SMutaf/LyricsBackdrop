@@ -32,7 +32,7 @@ Item {
     }
 
     function px(n) {
-        return Math.max(1, n * look.u);
+        return Math.max(1, Math.round(n * look.u));
     }
 
     // The tape runs past the heads at one speed, so a hub turns the faster

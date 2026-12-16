@@ -39,6 +39,11 @@ void registerQmlTypes() {
         QFontDatabase::addApplicationFont(QStringLiteral(":/lw/view/fonts/Micro5-Regular.ttf"));
         // The marker the setlist is written in, there on every system.
         QFontDatabase::addApplicationFont(QStringLiteral(":/lw/view/fonts/CaveatBrush-Regular.ttf"));
+        // And the faces the posters, passes and signs are set in. The two
+        // variable ones carry every weight in one file.
+        for (const char* face : {"AbrilFatface-Regular.ttf", "ArchivoBlack-Regular.ttf", "Bungee-Regular.ttf", "Monoton-Regular.ttf", "Oswald-Variable.ttf", "PlayfairDisplay-Variable.ttf", "Shrikhand-Regular.ttf", "SpaceMono-Regular.ttf", "SpaceMono-Bold.ttf", "SpecialElite-Regular.ttf"}) {
+            QFontDatabase::addApplicationFont(QStringLiteral(":/lw/view/fonts/") + QLatin1String(face));
+        }
     }
 
     qmlRegisterType<StringsItem>(kModule, 1, 0, "LyricStrings");

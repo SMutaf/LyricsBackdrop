@@ -2,6 +2,7 @@
 
 #include <QByteArray>
 #include <QColor>
+#include <QList>
 
 class QImage;
 
@@ -38,5 +39,11 @@ inline constexpr int kMinimumLightness = 150;
 // The same, from whatever image format the platform handed over. An invalid
 // colour also covers bytes that are not an image at all.
 [[nodiscard]] QColor accentFromArtwork(const QByteArray& imageData);
+
+// The colours a cover is made of, as a painter would mix them to copy it:
+// up to `count` of the most used, each as it is in the picture -- darks and
+// greys included, unlike the accent -- no two alike, from the lightest to
+// the darkest. Empty for a picture that is not there.
+[[nodiscard]] QList<QColor> paletteFromArtwork(const QImage& artwork, int count = 5);
 
 }  // namespace lw::style

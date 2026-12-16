@@ -23,7 +23,7 @@ Item {
     readonly property color red: "#b8261d"
 
     function px(n) {
-        return Math.max(1, n * look.u);
+        return Math.max(1, Math.round(n * look.u));
     }
 
     // The same few marks on every sheet, but not in a pattern the eye

@@ -339,12 +339,37 @@ const QStringList& easings() {
             QStringLiteral("player"),
             QStringLiteral("deck"),
             QStringLiteral("setlist"),
-            QStringLiteral("capsule")};
+            QStringLiteral("capsule"),
+            QStringLiteral("festival"),
+            QStringLiteral("pass"),
+            QStringLiteral("swiss"),
+            QStringLiteral("float"),
+            QStringLiteral("marquee"),
+            QStringLiteral("letterpress"),
+            QStringLiteral("jukebox"),
+            QStringLiteral("zine"),
+            QStringLiteral("psych"),
+            QStringLiteral("palette"),
+            QStringLiteral("seven"),
+            QStringLiteral("vu"),
+            QStringLiteral("sheet")};
 }
 
 [[nodiscard]] QStringList withCards() {
     QStringList styles = cardStyles();
     styles.removeAll(QStringLiteral("none"));
+    return styles;
+}
+
+// The cards that can blend with the desktop. Not the screens and lamps,
+// which give light rather than catch it, nor glass, which shows what is
+// behind it already, nor the hard-edged graphic one; LyricCard.qml keeps the
+// same list.
+[[nodiscard]] QStringList withBlending() {
+    QStringList styles = withCards();
+    for (const char* own : {"terminal", "cyber", "led", "glass", "brutal"}) {
+        styles.removeAll(QString::fromLatin1(own));
+    }
     return styles;
 }
 
@@ -385,7 +410,14 @@ const QStringList& easings() {
             QStringLiteral("brutal"),
             QStringLiteral("tape"),
             QStringLiteral("player"),
-            QStringLiteral("capsule")};
+            QStringLiteral("capsule"),
+            QStringLiteral("festival"),
+            QStringLiteral("pass"),
+            QStringLiteral("swiss"),
+            QStringLiteral("float"),
+            QStringLiteral("jukebox"),
+            QStringLiteral("palette"),
+            QStringLiteral("seven")};
 }
 
 [[nodiscard]] QStringList albumOrChosen() {
@@ -479,6 +511,12 @@ const QStringList& easings() {
         onlyFor(integer("cardRadiusPx", "Corners", kGroupCards, 14, 0, 64, 1, "px"),
                 "cardStyle",
                 withRoundCorners()),
+        // The card's shadow, light and accent taken from the wallpaper, and
+        // a frosted pane under a card with no frame, so the card looks as if
+        // it lies on this desktop and no other.
+        onlyFor(boolean("cardBlend", "Blend with the desktop", kGroupCards, true),
+                "cardStyle",
+                withBlending()),
         onlyFor(real("cardTint", "Cover colour", kGroupCards, 0.85, 0.0, 1.0, 0.05),
                 "cardStyle",
                 withCoverTint()),
@@ -500,6 +538,13 @@ const QStringList& easings() {
                         {QStringLiteral("custom")}),
                 "cardStyle",
                 withAlbumColour()),
+
+        // The sheet music's notes stepping along with the song, and the
+        // psychedelic poster's rings flowing; either may be stilled.
+        onlyFor(boolean("cardNotesMove", "Moving notes", kGroupCards, true), "cardStyle",
+                {QStringLiteral("sheet")}),
+        onlyFor(boolean("cardHypnotic", "Moving rings", kGroupCards, true), "cardStyle",
+                {QStringLiteral("psych")}),
 
         // An LED board with no frame and no dark lamps: only the lit ones,
         // so the desktop itself is the board.
@@ -1377,6 +1422,12 @@ QString lyricStyleLabel(const QString& id) {
     return names.value(id, id);
 }
 
+QStringList demoCardStyles() {
+    return {QStringLiteral("letter"), QStringLiteral("cd"),   QStringLiteral("note"),
+            QStringLiteral("holo"),   QStringLiteral("hifi"), QStringLiteral("deck"),
+            QStringLiteral("vu")};
+}
+
 QString cardStyleLabel(const QString& id) {
     static const QHash<QString, QString> names = {
         {QStringLiteral("none"), QStringLiteral("No card")},
@@ -1407,6 +1458,19 @@ QString cardStyleLabel(const QString& id) {
         {QStringLiteral("deck"), QStringLiteral("Hi-fi deck")},
         {QStringLiteral("setlist"), QStringLiteral("Setlist")},
         {QStringLiteral("capsule"), QStringLiteral("Capsule")},
+        {QStringLiteral("festival"), QStringLiteral("Festival poster")},
+        {QStringLiteral("pass"), QStringLiteral("Backstage pass")},
+        {QStringLiteral("swiss"), QStringLiteral("Swiss poster")},
+        {QStringLiteral("float"), QStringLiteral("Floating")},
+        {QStringLiteral("marquee"), QStringLiteral("Marquee")},
+        {QStringLiteral("letterpress"), QStringLiteral("Letterpress")},
+        {QStringLiteral("jukebox"), QStringLiteral("Jukebox")},
+        {QStringLiteral("zine"), QStringLiteral("Zine")},
+        {QStringLiteral("psych"), QStringLiteral("Psychedelic")},
+        {QStringLiteral("palette"), QStringLiteral("Palette print")},
+        {QStringLiteral("seven"), QStringLiteral("7-inch single")},
+        {QStringLiteral("vu"), QStringLiteral("VU meter")},
+        {QStringLiteral("sheet"), QStringLiteral("Sheet music")},
     };
 
     return names.value(id, id);

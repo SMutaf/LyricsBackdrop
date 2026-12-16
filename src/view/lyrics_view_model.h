@@ -10,6 +10,7 @@
 #include <QList>
 #include <QObject>
 #include <QTimer>
+#include <QVariantList>
 #include <QRectF>
 #include <QString>
 #include <QStringList>
@@ -123,6 +124,8 @@ class LyricsViewModel : public QObject {
     // when there is none. A file rather than a picture: the application may
     // be at the other end of a socket.
     Q_PROPERTY(QUrl artworkUrl READ artworkUrl NOTIFY artworkChanged)
+    // The colours the cover is made of, lightest first. Empty without one.
+    Q_PROPERTY(QVariantList artworkPalette READ artworkPalette NOTIFY artworkChanged)
 
     // The look, as the document the view renders.
     Q_PROPERTY(lw::style::StyleModel* style READ style CONSTANT)
@@ -191,6 +194,7 @@ public:
 
     [[nodiscard]] QColor accentColor() const;
     [[nodiscard]] QUrl artworkUrl() const;
+    [[nodiscard]] QVariantList artworkPalette() const;
 
     [[nodiscard]] QRectF availableArea() const;
     void setAvailableArea(const QRectF& area);
@@ -256,6 +260,10 @@ private:
 
     // Counts the pictures, to tell apart two at the same address.
     quint64 m_artworkTurn = 0;
+    // The cover's palette, read once for each picture the first time it
+    // is asked for.
+    mutable quint64 m_paletteTurn = 0;
+    mutable QVariantList m_palette;
     QColor m_wallpaperColor = Qt::transparent;
     QColor m_desktopColor = Qt::transparent;
 

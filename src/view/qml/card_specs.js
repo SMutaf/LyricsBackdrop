@@ -10,7 +10,8 @@ var looks = ["vinyl", "glass", "polaroid", "letter", "minimal", "cd",
              "ticket", "cinema", "cyber", "note",
              "cassette", "receipt", "booklet", "aura", "led", "terminal",
              "pocket", "holo", "strip", "brutal", "hifi", "newspaper",
-             "tape", "player", "deck", "setlist", "capsule"];
+             "tape", "player", "deck", "setlist", "capsule",
+             "festival", "pass", "swiss", "float", "marquee", "letterpress", "jukebox", "zine", "psych", "palette", "seven", "vu", "sheet"];
 
 // Everything about a look that does not depend on its size.
 //
@@ -164,7 +165,62 @@ var styles = {
     // cover, in the system's own type.
     capsule:  { aspect: 4.615, share: 0.42, family: "",            weight: 600, align: "left",
                 ink: "#f4f5f8", quiet: Qt.rgba(0.95, 0.96, 0.97, 0.5), around: 0, effect: "none", fade: 0.3, rows: 1,
-                layout: "fade" }
+                layout: "fade" },
+
+    // Posters, passes and things of the stage, each drawn on a plate of its
+    // own units: see Card<Name>.qml.
+    // A festival's line-up poster: the line sung across the dark ground at its foot.
+    festival: { aspect: 0.732, share: 1.0, family: "Playfair Display", weight: 400, align: "center",
+                ink: "#f2e3c6", quiet: Qt.rgba(0.95, 0.89, 0.78, 0.5), around: 0, effect: "none", fade: 0.4,
+                layout: "list" },
+    // A laminated backstage pass: the words printed on it, a line either side.
+    pass:     { aspect: 0.697, share: 1.0, family: "", weight: 600, align: "left",
+                ink: "#111111", quiet: "#8a8a8a", around: 1, effect: "none", fade: 0.8,
+                layout: "list" },
+    // A Swiss concert poster: the line set as a block of heavy type at its foot.
+    swiss:    { aspect: 0.732, share: 1.0, family: "", weight: 900, align: "left",
+                ink: "#111111", quiet: "#9a958c", around: 1, effect: "none", fade: 0.5,
+                layout: "composition" },
+    // No card: the line large on the wallpaper itself, edged so it reads on any.
+    float:    { aspect: 1.923, share: 0.7, family: "", weight: 900, align: "left",
+                ink: "#ffffff", quiet: Qt.rgba(1, 1, 1, 0.55), around: 0, effect: "shadow", fade: 0.3,
+                layout: "list" },
+    // A theatre's marquee: the line put up in letters under the rule.
+    marquee:  { aspect: 1.81, share: 0.62, family: "Oswald", weight: 700, align: "center",
+                ink: "#111111", quiet: "#777777", around: 0, effect: "none", fade: 0.3,
+                layout: "list" },
+    // A hand-set show poster: the line between its double rules.
+    letterpress:{ aspect: 0.707, share: 1.0, family: "Playfair Display", weight: 400, align: "center",
+                ink: "#1c2a44", quiet: "#8a8270", around: 0, effect: "none", fade: 0.3,
+                layout: "list" },
+    // A jukebox's title strips: the line on the strip of the song playing.
+    jukebox:  { aspect: 1.143, share: 0.7, family: "Oswald", weight: 700, align: "center",
+                ink: "#222222", quiet: "#8a8a8a", around: 0, effect: "none", fade: 0.3,
+                layout: "list" },
+    // A photocopied fanzine: the words typed under the picture as they are sung.
+    zine:     { aspect: 0.725, share: 1.0, family: "Special Elite", weight: 400, align: "left",
+                ink: "#111111", quiet: "#6b6b6b", around: 1, effect: "none", fade: 0.6,
+                layout: "typewriter", caret: false },
+    // A sixties ballroom poster: the line on the rounded band at its foot.
+    psych:    { aspect: 0.707, share: 1.0, family: "Shrikhand", weight: 400, align: "center",
+                ink: "#ffd23f", quiet: Qt.rgba(1, 0.82, 0.25, 0.5), around: 0, effect: "none", fade: 0.3,
+                layout: "list" },
+    // A minimal album print: the line under the cover and its swatches.
+    palette:  { aspect: 0.683, share: 1.0, family: "", weight: 600, align: "left",
+                ink: "#111111", quiet: "#8a8a8a", around: 0, effect: "none", fade: 0.3,
+                layout: "list" },
+    // A single out of its sleeve, with no card round it: the line under them.
+    seven:    { aspect: 1.3, share: 0.75, family: "", weight: 800, align: "center",
+                ink: "#ffffff", quiet: Qt.rgba(1, 1, 1, 0.55), around: 0, effect: "shadow", fade: 0.3,
+                layout: "list" },
+    // A level meter: the line beside the cover under its face.
+    vu:       { aspect: 1.435, share: 0.62, family: "", weight: 600, align: "left",
+                ink: "#f3dfa6", quiet: Qt.rgba(0.95, 0.87, 0.65, 0.45), around: 0, effect: "none", fade: 0.3,
+                layout: "list" },
+    // An old sheet-music cover: the line under the bar of the tune.
+    sheet:    { aspect: 0.707, share: 1.0, family: "Playfair Display", weight: 400, align: "center",
+                ink: "#2d2418", quiet: "#8a7a5c", around: 0, effect: "none", fade: 0.3,
+                layout: "list" }
 };
 
 function style(look) {
@@ -224,6 +280,19 @@ function fontPx(look, w, h) {
     case "deck":     px = h * 0.095; break;
     case "setlist":  px = w * 0.066; break;
     case "capsule":  px = h * 0.2; break;
+    case "festival":  px = w * 0.05; break;
+    case "pass":      px = w * 0.052; break;
+    case "swiss":     px = w * 0.075; break;
+    case "float":     px = h * 0.11; break;
+    case "marquee":   px = h * 0.085; break;
+    case "letterpress":px = w * 0.058; break;
+    case "jukebox":   px = w * 0.042; break;
+    case "zine":      px = w * 0.05; break;
+    case "psych":     px = w * 0.048; break;
+    case "palette":   px = w * 0.042; break;
+    case "seven":     px = w * 0.042; break;
+    case "vu":        px = h * 0.055; break;
+    case "sheet":     px = w * 0.046; break;
     default:         px = w * 0.048; break;
     }
     return Math.max(9, Math.round(px));
@@ -381,6 +450,32 @@ function wordsArea(look, w, h) {
         return Qt.rect(w * 56 / 720, h * 335 / 1000, w * 608 / 720, h * 530 / 1000);
     case "capsule":
         return Qt.rect(w * 268 / 1200, h * 120 / 260, w * 702 / 1200, h * 110 / 260);
+    case "festival":
+        return Qt.rect(w * 30 / 600, h * 700 / 820, w * 540 / 600, h * 110 / 820);
+    case "pass":
+        return Qt.rect(w * 24 / 460, h * 392 / 660, w * 412 / 460, h * 150 / 660);
+    case "swiss":
+        return Qt.rect(w * 36 / 600, h * 600 / 820, w * 528 / 600, h * 190 / 820);
+    case "float":
+        return Qt.rect(w * 0 / 1000, h * 160 / 520, w * 1000 / 1000, h * 230 / 520);
+    case "marquee":
+        return Qt.rect(w * 60 / 760, h * 226 / 420, w * 640 / 760, h * 124 / 420);
+    case "letterpress":
+        return Qt.rect(w * 40 / 580, h * 522 / 820, w * 500 / 580, h * 164 / 820);
+    case "jukebox":
+        return Qt.rect(w * 130 / 640, h * 142 / 560, w * 476 / 640, h * 114 / 560);
+    case "zine":
+        return Qt.rect(w * 36 / 580, h * 500 / 800, w * 500 / 580, h * 190 / 800);
+    case "psych":
+        return Qt.rect(w * 64 / 580, h * 672 / 820, w * 452 / 580, h * 112 / 820);
+    case "palette":
+        return Qt.rect(w * 36 / 560, h * 744 / 820, w * 488 / 560, h * 66 / 820);
+    case "seven":
+        return Qt.rect(w * 10 / 780, h * 440 / 600, w * 760 / 780, h * 150 / 600);
+    case "vu":
+        return Qt.rect(w * 170 / 660, h * 308 / 460, w * 466 / 660, h * 88 / 460);
+    case "sheet":
+        return Qt.rect(w * 60 / 580, h * 636 / 820, w * 460 / 580, h * 130 / 820);
     default:
         top = p.artTop + p.artSide + p.pad * 0.7;
         return Qt.rect(p.pad, top, w - p.pad * 2, Math.max(1, h - top - p.footHeight - p.pad * 1.6));

@@ -107,7 +107,8 @@ Item {
     property string colourChoice: "own"
     property string colourSource: "album"
     readonly property bool ownColour: ["cyber", "led", "hifi", "deck", "cassette"].indexOf(card.look) >= 0
-    readonly property bool albumColour: ["vinyl", "glass", "terminal", "brutal", "tape", "player", "capsule"].indexOf(card.look) >= 0
+    readonly property bool albumColour: ["vinyl", "glass", "terminal", "brutal", "tape", "player", "capsule",
+                                                   "festival", "pass", "swiss", "float", "jukebox", "palette", "seven"].indexOf(card.look) >= 0
     readonly property string colourMode: card.ownColour ? card.colourChoice
                                        : card.albumColour && card.colourSource === "custom" ? "custom" : "own"
     property color customColour: "#e2794f"
@@ -116,7 +117,59 @@ Item {
 
     // The colour the cards that take the cover's colour take: the cover's,
     // unless one was chosen.
-    readonly property color base: card.colourMode === "custom" ? card.customColour : card.album
+    readonly property color base: card.colourMode === "custom" ? card.customColour
+                                : card.blending ? card.harmonized(card.album) : card.album
+
+    // --- blending with the desktop ---------------------------------------------
+
+    // Asked for, and the wallpaper's colour, when there is one to blend with.
+    property bool blend: false
+
+    // The colours the cover is made of, lightest first, for the cards that
+    // show them.
+    property var palette: []
+    // The sheet music's notes marching with the song, and the
+    // psychedelic poster's rings turning; both may be stilled.
+    property bool notesMove: true
+    property bool hypnotic: true
+    property color wallpaper: "transparent"
+    readonly property bool blending: card.blend && card.wallpaper.a > 0 && !card.ownLight
+
+    // The looks that blending leaves alone: screens and lamps, which give
+    // light rather than catch the room's; glass, which already shows what
+    // is behind it; and the flat, hard-edged graphic one, whose whole point
+    // is that nothing about it is soft or lit. The settings keep the same
+    // list, in property_schema.cpp, to offer the switch only where it works.
+    readonly property bool ownLight: ["terminal", "cyber", "led", "glass", "brutal"].indexOf(card.look) >= 0
+
+    // The wallpaper's hue, in turns, and how much colour it has.
+    readonly property real wallHue: Math.max(0, card.wallpaper.hslHue)
+    readonly property real wallSaturation: card.wallpaper.hslSaturation
+
+    // A colour turned towards the wallpaper's hue: half the way, and never
+    // more than fifteen degrees, so the cover's colour stays itself but
+    // looks lit by the same room. A grey has no hue to turn.
+    function harmonized(colour) {
+        if (colour.hslSaturation < 0.08 || card.wallSaturation < 0.08) {
+            return colour;
+        }
+        let gap = card.wallHue - colour.hslHue;
+        gap -= Math.round(gap);
+        const turn = Math.max(-15 / 360, Math.min(15 / 360, gap / 2));
+        let hue = colour.hslHue + turn;
+        hue -= Math.floor(hue);
+        return Qt.hsla(hue, colour.hslSaturation, colour.hslLightness, colour.a);
+    }
+
+    // The shadow in the wallpaper's own darkest colour, not in black: a
+    // shadow on a blue wall is a darker blue.
+    readonly property color shadowTone: card.blending
+                                        ? Qt.hsla(card.wallHue, Math.min(0.7, card.wallSaturation + 0.15), 0.08, 1)
+                                        : "black"
+    // The room's light falling on the card.
+    readonly property color roomLight: card.blending
+                                       ? Qt.hsla(card.wallHue, Math.min(0.85, card.wallSaturation + 0.2), 0.68, 1)
+                                       : "transparent"
 
     // A colour a card is drawn in of its own -- an LED's amber, a deck's
     // lamps -- as the colour setting has it: as drawn; in the cover's hue,
@@ -190,6 +243,10 @@ Item {
                                    || card.look === "minimal" || card.look === "note"
                                    || card.look === "booklet" || card.look === "strip"
                                    || card.look === "newspaper" || card.look === "setlist"
+                                   || card.look === "festival" || card.look === "swiss"
+                                   || card.look === "letterpress" || card.look === "zine"
+                                   || card.look === "psych" || card.look === "palette"
+                                   || card.look === "sheet"
                                    ? Math.min(card.radius, 4)
                                    : card.look === "brutal" || card.look === "receipt" ? 0
                                    : card.look === "cd" || card.look === "terminal"
@@ -202,6 +259,11 @@ Item {
                                    : card.look === "player" ? Math.round(card.width * 0.05)
                                    // A pill: its ends half circles.
                                    : card.look === "capsule" ? card.height / 2
+                                   : card.look === "pass" ? Math.round(card.width * 0.04)
+                                   : card.look === "marquee" || card.look === "jukebox" || card.look === "vu"
+                                   ? Math.min(card.radius, 10)
+                                   // Nothing round them to round.
+                                   : card.look === "float" || card.look === "seven" ? 0
                                    : card.look === "deck" ? Math.min(card.radius, Math.round(card.width * 0.008))
                                    // A screen in a dark room: its edge is square.
                                    : card.look === "cinema" ? 0
@@ -209,10 +271,15 @@ Item {
 
     // A note stuck on slightly crooked, and a strip from a booth the other way.
     rotation: card.look === "note" ? -1.6 : card.look === "strip" ? 1.4
-            : card.look === "setlist" ? -1.2 : 0
+            : card.look === "setlist" ? -1.2 : card.look === "pass" ? -3
+            : card.look === "zine" ? 2 : 0
 
     // Neo-brutalism throws no soft shadow but a hard block of black.
     readonly property bool hardShadow: card.look === "brutal"
+
+    // The looks that are not a card but things lying on the wallpaper, each
+    // casting its own shadow: no card's shadow round them.
+    readonly property bool frameless: card.look === "float" || card.look === "seven"
 
     // --- the shadow ------------------------------------------------------------
 
@@ -234,16 +301,162 @@ Item {
     MultiEffect {
         anchors.fill: parent
 
-        visible: card.shadow > 0 && !card.hardShadow
+        visible: card.shadow > 0 && !card.hardShadow && !card.frameless
         opacity: card.bareBoard ? 0 : 1
         source: shadowShape
         autoPaddingEnabled: true
 
         shadowEnabled: true
-        shadowColor: "black"
-        shadowOpacity: card.shadow * 0.8
+        shadowColor: card.shadowTone
+        shadowOpacity: card.shadow * (card.blending ? 0.95 : 0.8)
         shadowBlur: 1.0
         shadowVerticalOffset: Math.round(card.height * 0.02)
+    }
+
+    // Blending: where the card touches the desktop, a tight, darker shadow
+    // under the soft one, so it sits on the wallpaper rather than over it.
+    MultiEffect {
+        anchors.fill: parent
+
+        visible: card.blending && card.shadow > 0 && !card.hardShadow && !card.frameless
+        source: shadowShape
+        autoPaddingEnabled: true
+
+        shadowEnabled: true
+        shadowColor: card.shadowTone
+        shadowOpacity: 0.7
+        shadowBlur: 0.18
+        shadowVerticalOffset: Math.max(1, Math.round(card.height * 0.004))
+    }
+
+    // Blending, under a card with no frame: a pane of frosted glass made of
+    // the wallpaper itself -- what is behind, blurred, greyed a little and
+    // darkened in its own colour -- so the words read on any wallpaper and
+    // the pane is plainly part of this desktop.
+    Item {
+        id: mica
+
+        readonly property real margin: Math.round(card.height * 0.06)
+
+        x: -margin
+        y: -margin
+        width: card.width + margin * 2
+        height: card.height + margin * 2
+        visible: card.blending && card.frameless
+
+        Item {
+            id: micaCopy
+
+            anchors.fill: parent
+            visible: false
+
+            Repeater {
+                model: mica.visible ? card.behind : []
+
+                ShaderEffectSource {
+                    required property Item modelData
+
+                    readonly property rect place: {
+                        void (card.x + card.y + card.width + card.height);
+                        const at = card.mapToItem(modelData, -mica.margin, -mica.margin);
+                        return Qt.rect(at.x, at.y, mica.width, mica.height);
+                    }
+
+                    anchors.fill: parent
+                    sourceItem: modelData
+                    sourceRect: place
+                    hideSource: false
+                    live: true
+                    smooth: true
+                }
+            }
+        }
+
+        Item {
+            id: micaLook
+
+            anchors.fill: parent
+            visible: false
+            layer.enabled: true
+
+            MultiEffect {
+                anchors.fill: parent
+                source: micaCopy
+                blurEnabled: true
+                blur: 1.0
+                blurMax: 64
+                saturation: -0.6
+            }
+            Rectangle {
+                anchors.fill: parent
+                color: Qt.hsla(card.wallHue, Math.min(0.35, card.wallSaturation), 0.12, 1)
+                opacity: 0.62
+            }
+            // The light from above, on the top of the pane.
+            Rectangle {
+                anchors.fill: parent
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.07) }
+                    GradientStop { position: 0.4; color: "transparent" }
+                }
+            }
+        }
+
+        Item {
+            id: micaShape
+
+            anchors.fill: parent
+            visible: false
+            layer.enabled: true
+
+            Rectangle {
+                anchors.fill: parent
+                radius: Math.round(card.height * 0.09)
+            }
+        }
+
+        // Its shadow: a soft dark copy of its shape in the wallpaper's own
+        // darkest colour, a little below it.
+        Item {
+            id: micaShadowShape
+
+            anchors.fill: parent
+            visible: false
+
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: mica.margin * 0.6
+                radius: Math.round(card.height * 0.09)
+                color: card.shadowTone
+            }
+        }
+        MultiEffect {
+            y: Math.round(card.height * 0.03)
+            width: parent.width
+            height: parent.height
+            source: micaShadowShape
+            blurEnabled: true
+            blur: 1.0
+            blurMax: 48
+            opacity: 0.7
+        }
+        MultiEffect {
+            anchors.fill: parent
+            source: micaLook
+            maskEnabled: true
+            maskSource: micaShape
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 1.0
+        }
+
+        // A hairline round it, lit at the top.
+        Rectangle {
+            anchors.fill: parent
+            radius: Math.round(card.height * 0.09)
+            color: "transparent"
+            border.width: 1
+            border.color: Qt.rgba(1, 1, 1, 0.14)
+        }
     }
 
     Rectangle {
@@ -663,12 +876,45 @@ Item {
                     player: "CardPlayer.qml",
                     deck: "CardDeck.qml",
                     setlist: "CardSetlist.qml",
-                    capsule: "CardCapsule.qml"
+                    capsule: "CardCapsule.qml",
+                    festival: "CardFestival.qml",
+                    pass: "CardPass.qml",
+                    swiss: "CardSwiss.qml",
+                    float: "CardFloat.qml",
+                    marquee: "CardMarquee.qml",
+                    letterpress: "CardLetterpress.qml",
+                    jukebox: "CardJukebox.qml",
+                    zine: "CardZine.qml",
+                    psych: "CardPsych.qml",
+                    palette: "CardPalette.qml",
+                    seven: "CardSeven.qml",
+                    vu: "CardVu.qml",
+                    sheet: "CardSheet.qml"
                 })
 
                 active: files[card.look] !== undefined
                 source: active ? files[card.look] : ""
                 onLoaded: item.card = card
+            }
+
+            // Blending: the room's light on the card, from the top and
+            // fading down, and a little shade gathering at its foot, the
+            // way light falls on paper lying on a desk.
+            Rectangle {
+                anchors.fill: parent
+                visible: card.blending && !card.frameless
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Qt.rgba(card.roomLight.r, card.roomLight.g, card.roomLight.b, 0.28) }
+                    GradientStop { position: 0.5; color: "transparent" }
+                    GradientStop { position: 1.0; color: Qt.rgba(card.shadowTone.r, card.shadowTone.g, card.shadowTone.b, 0.14) }
+                }
+            }
+            // And the edge that faces the light, catching it.
+            Rectangle {
+                width: parent.width
+                height: 1
+                visible: card.blending && !card.frameless
+                color: Qt.rgba(1, 1, 1, 0.5)
             }
         }
     }
