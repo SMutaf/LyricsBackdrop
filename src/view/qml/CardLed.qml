@@ -175,7 +175,13 @@ Item {
         }
 
         pitch: look.pitch
-        off: look.bare ? "transparent" : Qt.rgba(1.0, 0.69, 0.24, 0.07)
+        off: look.card !== null ? look.card.unlit : Qt.rgba(1.0, 0.69, 0.24, 0.07)
+        against: look.card !== null ? look.card.against : 0
+        behind: look.card !== null && look.card.against > 0 ? look.card.behindLamps : source
+        within: look.card !== null && look.card.width > 0
+                ? Qt.rect((x + look.x) / look.card.width, (y + look.y) / look.card.height,
+                          width / look.card.width, height / look.card.height)
+                : Qt.rect(0, 0, 1, 1)
         hole: Qt.rect(look.words.x - look.p.ledPanelX, look.words.y - look.p.ledPanelY,
                       look.words.width, look.words.height)
     }

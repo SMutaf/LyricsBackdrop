@@ -10,7 +10,7 @@ var looks = ["vinyl", "glass", "polaroid", "letter", "minimal", "cd",
              "ticket", "cinema", "cyber", "note",
              "cassette", "receipt", "booklet", "aura", "led", "terminal",
              "pocket", "holo", "strip", "brutal", "hifi", "newspaper",
-             "tape", "player", "deck", "setlist", "capsule",
+             "tape", "tapeclear", "tapepocket", "player", "deck", "setlist", "capsule",
              "festival", "pass", "swiss", "float", "marquee", "letterpress", "jukebox", "zine", "psych", "palette", "seven", "vu", "sheet"];
 
 // Everything about a look that does not depend on its size.
@@ -143,9 +143,19 @@ var styles = {
     // hi-fi deck's faceplate.
     //
     // The label written down, a line at a time, its counter counting them.
-    tape:     { aspect: 1.857, share: 0.62, family: "Georgia",    weight: 400, align: "left",
-                ink: "#2a2119", quiet: "#75664f", around: 1, effect: "none", fade: 1.4,
+    // Three ways, chosen in the tape card's settings. A modern deck's
+    // window: white words on dark glass.
+    tape:     { aspect: 1.576, share: 0.68, family: "Segoe UI Variable Display", weight: 600, align: "left",
+                ink: "#ffffff", quiet: Qt.rgba(1, 1, 1, 0.45), around: 1, effect: "none", fade: 1.4,
                 layout: "list" },
+    // A clear cassette: the words on its paper label.
+    tapeclear: { aspect: 1.576, share: 0.68, family: "Segoe UI", weight: 600, align: "left",
+                 ink: "#222222", quiet: "#8b867c", around: 1, effect: "none", fade: 1.4,
+                 layout: "list" },
+    // A pocket player: the words on its green screen.
+    tapepocket: { aspect: 1.576, share: 0.68, family: "Space Mono", weight: 400, align: "left",
+                  ink: "#d9ffe6", quiet: "#6f9f82", around: 1, effect: "none", fade: 1.2,
+                  layout: "list", rows: 3 },
     // The screen with its ring round the line being sung: that line sharp,
     // the one before and the one after softer either side of it.
     player:   { aspect: 0.968, share: 0.85, family: "Segoe UI Variable Display", weight: 600, align: "left",
@@ -275,7 +285,9 @@ function fontPx(look, w, h) {
     case "brutal":   px = w * 0.06; break;
     case "hifi":     px = h * 0.064; break;
     case "newspaper": px = w * 0.05; break;
-    case "tape":     px = h * 0.075; break;
+    case "tape":     px = h * 0.058; break;
+    case "tapeclear": px = h * 0.05; break;
+    case "tapepocket": px = h * 0.034; break;
     case "player":   px = w * 0.052; break;
     case "deck":     px = h * 0.095; break;
     case "setlist":  px = w * 0.066; break;
@@ -440,7 +452,11 @@ function wordsArea(look, w, h) {
         return Qt.rect(w * 0.08, w * 1.0, w * 0.84, w * 0.3);
     // On each plate, in its units: see CardTape, CardPlayer and CardDeck.
     case "tape":
-        return Qt.rect(w * 104 / 1040, h * 134 / 560, w * 892 / 1040, h * 282 / 560);
+        return Qt.rect(w * 60 / 1040, h * 424 / 660, w * 920 / 1040, h * 180 / 660);
+    case "tapeclear":
+        return Qt.rect(w * 88 / 1040, h * 126 / 660, w * 750 / 1040, h * 150 / 660);
+    case "tapepocket":
+        return Qt.rect(w * 696 / 1040, h * 200 / 660, w * 272 / 1040, h * 214 / 660);
     case "player":
         return Qt.rect(w * 52 / 600, h * 182 / 620, w * 496 / 600, h * 262 / 620);
     case "deck":

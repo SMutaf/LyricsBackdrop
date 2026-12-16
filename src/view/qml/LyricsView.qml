@@ -227,7 +227,10 @@ Item {
 
     // The card's look: one there is, or the first for one there is not -- a
     // theme saved with a card that has since gone still gets one.
-    readonly property string cardLook: CardSpecs.looks.indexOf(words.cardStyle) >= 0
+    readonly property string cardLook: words.cardStyle === "tape"
+                                       ? (words.cardTapeLook === "clear" ? "tapeclear"
+                                          : words.cardTapeLook === "pocket" ? "tapepocket" : "tape")
+                                       : CardSpecs.looks.indexOf(words.cardStyle) >= 0
                                        ? words.cardStyle : "vinyl"
 
     // What the card is, from the table it draws itself to: known before it
@@ -833,11 +836,14 @@ Item {
                 radius: root.words.cardRadiusPx
                 tint: root.words.cardTint
                 bare: root.words.cardBare === true
+                ledContrast: root.words.cardLedContrast === true
+                unlitColour: root.words.cardUnlitColour !== undefined ? root.words.cardUnlitColour : "#ffb03d"
+                unlitStrength: root.words.cardUnlitStrength !== undefined ? root.words.cardUnlitStrength : 0.07
                 blend: root.words.cardBlend === true
                 wallpaper: root.lyrics.wallpaperColor
                 colourChoice: root.words.cardColour !== undefined ? root.words.cardColour : "own"
                 colourSource: root.words.cardColourFrom !== undefined ? root.words.cardColourFrom : "album"
-                customColour: ["vinyl", "glass", "terminal", "brutal", "tape", "player"].indexOf(root.cardLook) >= 0
+                customColour: ["vinyl", "glass", "terminal", "brutal", "tape", "tapeclear", "tapepocket", "player"].indexOf(root.cardLook) >= 0
                               ? (root.words.cardPickedColour !== undefined ? root.words.cardPickedColour : "#e2794f")
                               : (root.words.cardCustomColour !== undefined ? root.words.cardCustomColour : "#e2794f")
                 spinning: root.lyrics.playing && root.moving
@@ -950,7 +956,20 @@ Item {
 
                 DotMatrix {
                     pitch: CardSpecs.parts(root.cardLook, root.cardWidth, root.cardHeight).ledPitch
-                    off: root.words.cardBare === true ? "transparent" : Qt.rgba(1.0, 0.69, 0.24, 0.07)
+                    off: root.card !== null ? root.card.unlit : Qt.rgba(1.0, 0.69, 0.24, 0.07)
+                    // Lit words standing out from the wallpaper as the board
+                    // does: where the box is on the card, as shares of it.
+                    against: root.card !== null ? root.card.against : 0
+                    behind: root.card !== null && root.card.against > 0 ? root.card.behindLamps : source
+                    within: {
+                        if (root.card === null || root.card.width <= 0) {
+                            return Qt.rect(0, 0, 1, 1);
+                        }
+                        void (root.boxX + root.boxY + root.boxWidth + root.boxHeight + root.card.x + root.card.y);
+                        const at = box.mapToItem(root.card, 0, 0);
+                        return Qt.rect(at.x / root.card.width, at.y / root.card.height,
+                                       box.width / root.card.width, box.height / root.card.height);
+                    }
                 }
             }
 

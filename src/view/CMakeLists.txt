@@ -75,6 +75,9 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/CardBands.qml
         qml/CardLevel.qml
         qml/CardTape.qml
+        qml/CardTapeClear.qml
+        qml/CardTapePocket.qml
+        qml/CardReel.qml
         qml/CardPlayer.qml
         qml/CardDeck.qml
         qml/CardSetlist.qml

@@ -15,6 +15,12 @@ ShaderEffect {
     // A part of the item to leave dark, for lamps drawn by something else.
     property rect hole: Qt.rect(0, 0, 0, 0)
 
+    // What is behind it on the desktop, and where it is in that picture,
+    // for lit lamps to stand out from: against at 0, it is not looked at.
+    property real against: 0
+    property var behind: source
+    property rect within: Qt.rect(0, 0, 1, 1)
+
     readonly property size size: Qt.size(width, height)
 
     fragmentShader: "qrc:/lw/view/dot_matrix.frag.qsb"

@@ -39,10 +39,13 @@ Item {
         return Math.max(1, Math.round(n * look.u));
     }
 
-    CardLevel {
-        id: level
+    // The status bar's four bars, each its own part of the spectrum, from
+    // the bass up: up at once, down slowly, as a player's meter does.
+    CardBands {
+        id: bands
         rhythm: look.card !== null ? look.card.rhythm : null
         on: look.playing
+        count: 4
     }
 
     // --- the body --------------------------------------------------------------
@@ -101,12 +104,12 @@ Item {
             spacing: look.px(3)
 
             Repeater {
-                model: [0.55, 1.0, 0.75, 0.45]
+                model: 4
                 Rectangle {
-                    required property real modelData
+                    required property int index
                     readonly property real full: look.px(16)
                     width: look.px(4)
-                    height: Math.max(look.px(3), full * Math.min(1, 0.15 + level.value * modelData * 1.1))
+                    height: Math.max(look.px(3), Math.round(full * Math.min(1, 0.12 + 0.88 * bands.at(index))))
                     y: full - height
                     radius: 1
                     color: look.accent

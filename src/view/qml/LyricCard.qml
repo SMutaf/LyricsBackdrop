@@ -104,10 +104,21 @@ Item {
     property bool bare: false
     readonly property bool bareBoard: card.bare && card.look === "led"
 
+    // An LED board's lamps: lit ones standing out from the wallpaper behind
+    // each, and the unlit ones' colour and strength.
+    property bool ledContrast: false
+    property color unlitColour: "#ffb03d"
+    property real unlitStrength: 0.07
+    readonly property color unlit: card.bareBoard ? "transparent"
+                                   : Qt.rgba(card.unlitColour.r, card.unlitColour.g, card.unlitColour.b,
+                                             card.unlitStrength)
+    readonly property bool standsOut: card.ledContrast && card.look === "led" && card.behind.length > 0
+
     property string colourChoice: "own"
     property string colourSource: "album"
     readonly property bool ownColour: ["cyber", "led", "hifi", "deck", "cassette"].indexOf(card.look) >= 0
-    readonly property bool albumColour: ["vinyl", "glass", "terminal", "brutal", "tape", "player", "capsule",
+    readonly property bool albumColour: ["vinyl", "glass", "terminal", "brutal", "tape", "tapeclear", "tapepocket",
+                                         "player", "capsule",
                                                    "festival", "pass", "swiss", "float", "jukebox", "palette", "seven"].indexOf(card.look) >= 0
     readonly property string colourMode: card.ownColour ? card.colourChoice
                                        : card.albumColour && card.colourSource === "custom" ? "custom" : "own"
@@ -265,7 +276,9 @@ Item {
                                    : card.look === "cassette" ? Math.min(card.radius, Math.round(card.width * 0.018))
                                    : card.look === "holo" ? Math.min(card.radius, Math.round(card.width * 0.045))
                                    : card.look === "pocket" ? Math.round(card.width * 0.1)
-                                   : card.look === "tape" ? Math.min(card.radius, Math.round(card.width * 0.014))
+                                   : card.look === "tape" ? Math.round(card.width * 0.04)
+                                   : card.look === "tapeclear" ? Math.round(card.width * 0.035)
+                                   : card.look === "tapepocket" ? Math.round(card.width * 0.05)
                                    : card.look === "player" ? Math.round(card.width * 0.05)
                                    // A pill: its ends half circles.
                                    : card.look === "capsule" ? card.height / 2
@@ -290,6 +303,55 @@ Item {
     // The looks that are not a card but things lying on the wallpaper, each
     // casting its own shadow: no card's shadow round them.
     readonly property bool frameless: card.look === "float" || card.look === "seven"
+
+    // --- what is behind -------------------------------------------------------
+
+    // What is on the desktop exactly where the card is, for an LED board
+    // whose lamps stand out from it: the things behind, copied in order.
+    Item {
+        id: behindExact
+
+        width: card.width
+        height: card.height
+        visible: false
+
+        Repeater {
+            model: card.standsOut ? card.behind : []
+
+            ShaderEffectSource {
+                required property Item modelData
+
+                // Where the card is on it. Read again whenever the card
+                // moves or changes size.
+                readonly property rect place: {
+                    void (card.x + card.y + card.width + card.height);
+                    const at = card.mapToItem(modelData, 0, 0);
+                    return Qt.rect(at.x, at.y, card.width, card.height);
+                }
+
+                anchors.fill: parent
+                sourceItem: modelData
+                sourceRect: place
+                hideSource: false
+                live: true
+                smooth: true
+            }
+        }
+    }
+    ShaderEffectSource {
+        id: behindPicture
+
+        width: card.width
+        height: card.height
+        visible: false
+        sourceItem: card.standsOut ? behindExact : null
+        hideSource: false
+        live: true
+        smooth: true
+    }
+    // For the lamps: the picture, and how far they stand out from it.
+    readonly property var behindLamps: behindPicture
+    readonly property real against: card.standsOut ? 1 : 0
 
     // --- the shadow ------------------------------------------------------------
 
@@ -933,6 +995,8 @@ Item {
                     hifi: "CardHifi.qml",
                     newspaper: "CardNewspaper.qml",
                     tape: "CardTape.qml",
+                    tapeclear: "CardTapeClear.qml",
+                    tapepocket: "CardTapePocket.qml",
                     player: "CardPlayer.qml",
                     deck: "CardDeck.qml",
                     setlist: "CardSetlist.qml",

@@ -549,6 +549,14 @@ const QStringList& easings() {
         // Where the festival poster puts the cover, shown as pictures: over
         // the whole poster under a dark veil, a round sun, a photo stuck on,
         // or a band across the middle.
+        // How the tape card is drawn, shown as pictures: a modern deck's
+        // window, a clear cassette, or a pocket player.
+        onlyFor(shownAs(choice("cardTapeLook", "Look", kGroupCards, "deck",
+                               {QStringLiteral("deck"), QStringLiteral("clear"),
+                                QStringLiteral("pocket")}),
+                        "pictures:tape-looks"),
+                "cardStyle",
+                {QStringLiteral("tape")}),
         onlyFor(shownAs(choice("cardFestivalCover", "Cover", kGroupCards, "backdrop",
                                {QStringLiteral("backdrop"), QStringLiteral("sun"),
                                 QStringLiteral("photo"), QStringLiteral("band")}),
@@ -559,6 +567,17 @@ const QStringList& easings() {
         // An LED board with no frame and no dark lamps: only the lit ones,
         // so the desktop itself is the board.
         onlyFor(boolean("cardBare", "Lit lamps only", kGroupCards, false), "cardStyle",
+                {QStringLiteral("led")}),
+        // Each lit lamp in the colour that stands out most from what is
+        // behind it there, so the board reads on any wallpaper.
+        onlyFor(boolean("cardLedContrast", "Stand out from the wallpaper", kGroupCards, false),
+                "cardStyle",
+                {QStringLiteral("led")}),
+        // The unlit lamps' colour, and how much they show.
+        onlyFor(color("cardUnlitColour", "Unlit lamps", kGroupCards, "#ffb03d"), "cardStyle",
+                {QStringLiteral("led")}),
+        onlyFor(real("cardUnlitStrength", "Unlit lamps' strength", kGroupCards, 0.07, 0.0, 0.6, 0.01),
+                "cardStyle",
                 {QStringLiteral("led")}),
 
         // Position: where the box of words sits.
