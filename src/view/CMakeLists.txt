@@ -76,6 +76,8 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/CardLevel.qml
         qml/CardTape.qml
         qml/CardTapeClear.qml
+        qml/CardCyberShard.qml
+        qml/CardCyberSign.qml
         qml/CardTapePocket.qml
         qml/CardReel.qml
         qml/CardPlayer.qml
@@ -258,6 +260,7 @@ if(TARGET Qt6::ShaderTools)
             shaders/bloom_blur.frag
             shaders/bloom_add.frag
             shaders/card_glass.frag
+            shaders/soft_dim.frag
             shaders/dot_matrix.frag
             shaders/halftone.frag
             shaders/holo_foil.frag

@@ -227,7 +227,10 @@ Item {
 
     // The card's look: one there is, or the first for one there is not -- a
     // theme saved with a card that has since gone still gets one.
-    readonly property string cardLook: words.cardStyle === "tape"
+    readonly property string cardLook: words.cardStyle === "cyber"
+                                       ? (words.cardCyberLook === "shard" ? "cybershard"
+                                          : words.cardCyberLook === "sign" ? "cybersign" : "cyber")
+                                       : words.cardStyle === "tape"
                                        ? (words.cardTapeLook === "clear" ? "tapeclear"
                                           : words.cardTapeLook === "pocket" ? "tapepocket" : "tape")
                                        : CardSpecs.looks.indexOf(words.cardStyle) >= 0
@@ -672,15 +675,14 @@ Item {
 
     // The dim area that makes the text readable over any wallpaper, light or
     // dark. It covers the box and a little around it, so the wallpaper is
-    // still the wallpaper, and it fades at both ends so it has no visible
-    // edge.
-    Rectangle {
+    // still the wallpaper, and it fades out towards every side alike, so it
+    // has no visible edge anywhere.
+    ShaderEffect {
         id: dim
 
         readonly property real pad: root.backdrop.dimPadPx
 
-        // Never completely square: a feather of nothing would leave a stop at
-        // the same position as the one before it, which is not a gradient.
+        // Never completely square: a fade over nothing would be an edge.
         readonly property real feather: Math.max(0.0005,
                                                 Math.min(0.5, root.backdrop.dimFeather))
 
@@ -689,18 +691,38 @@ Item {
         width: root.boxWidth + pad * 2
         height: root.boxHeight + pad * 2
 
-        // A card is its own ground for the words.
         // Not under a card: the card is what the words read against, and the
         // dim would only show as a box round it -- through it, for glass.
-        visible: root.backdrop.enabled && root.backdrop.dimOpacity > 0 && root.presence > 0
-                 && !root.carded
-                 && !root.carded
+        readonly property bool wanted: root.backdrop.enabled && root.backdrop.dimOpacity > 0
+                                       && root.presence > 0 && !root.carded
+        // Where nothing can run a shader, the plain dim below instead.
+        readonly property bool shaded: GraphicsInfo.api !== GraphicsInfo.Software
+
+        visible: dim.wanted && dim.shaded
         opacity: root.backdrop.dimOpacity * root.presence
+
+        property color colour: root.backdrop.dimColor
+        // The fade reaches as far in from the sides as from the top and
+        // bottom, in pixels, as long as the box is wide enough to hold it.
+        property real featherY: dim.feather
+        property real featherX: Math.min(0.5, dim.feather * dim.height / Math.max(1, dim.width))
+
+        fragmentShader: "qrc:/lw/view/soft_dim.frag.qsb"
+    }
+
+    // The same dim drawn without a shader, softened at the top and bottom.
+    Rectangle {
+        x: dim.x
+        y: dim.y
+        width: dim.width
+        height: dim.height
+        visible: dim.wanted && !dim.shaded
+        opacity: dim.opacity
 
         gradient: Gradient {
             GradientStop { position: 0.0; color: "transparent" }
-            GradientStop { position: dim.feather; color: root.backdrop.dimColor }
-            GradientStop { position: 1.0 - dim.feather; color: root.backdrop.dimColor }
+            GradientStop { position: dim.feather; color: dim.colour }
+            GradientStop { position: 1.0 - dim.feather; color: dim.colour }
             GradientStop { position: 1.0; color: "transparent" }
         }
     }

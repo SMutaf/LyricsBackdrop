@@ -116,7 +116,7 @@ Item {
 
     property string colourChoice: "own"
     property string colourSource: "album"
-    readonly property bool ownColour: ["cyber", "led", "hifi", "deck", "cassette"].indexOf(card.look) >= 0
+    readonly property bool ownColour: ["cyber", "cybershard", "cybersign", "led", "hifi", "deck", "cassette"].indexOf(card.look) >= 0
     readonly property bool albumColour: ["vinyl", "glass", "terminal", "brutal", "tape", "tapeclear", "tapepocket",
                                          "player", "capsule",
                                                    "festival", "pass", "swiss", "float", "jukebox", "palette", "seven"].indexOf(card.look) >= 0
@@ -161,7 +161,7 @@ Item {
     // is behind it; and the flat, hard-edged graphic one, whose whole point
     // is that nothing about it is soft or lit. The settings keep the same
     // list, in property_schema.cpp, to offer the switch only where it works.
-    readonly property bool ownLight: ["terminal", "cyber", "led", "glass", "brutal"].indexOf(card.look) >= 0
+    readonly property bool ownLight: ["terminal", "cyber", "cybershard", "cybersign", "led", "glass", "brutal"].indexOf(card.look) >= 0
 
     // The wallpaper's hue, in turns, and how much colour it has.
     readonly property real wallHue: Math.max(0, card.wallpaper.hslHue)
@@ -290,6 +290,7 @@ Item {
                                    : card.look === "deck" ? Math.min(card.radius, Math.round(card.width * 0.008))
                                    // A screen in a dark room: its edge is square.
                                    : card.look === "cinema" ? 0
+                                   : card.look === "cybersign" ? Math.round(card.width * 0.02)
                                    : card.radius
 
     // A note stuck on slightly crooked, and a strip from a booth the other way.
@@ -815,6 +816,19 @@ Item {
                     property real sheen: 1.0
                     property real shade: 0.18
                     property real rim: 0.85
+                    property real lens: 0.55
+                    property real split: 0.35
+                    property real film: 1.0
+                    // The rim's colours run once round the card in half a
+                    // minute while it plays.
+                    property real filmTurn: 0
+                    NumberAnimation on filmTurn {
+                        from: 0
+                        to: 1
+                        duration: 30000
+                        loops: Animation.Infinite
+                        running: card.seesThrough && card.spinning
+                    }
 
                     fragmentShader: "qrc:/lw/view/card_glass.frag.qsb"
                 }
@@ -981,6 +995,8 @@ Item {
                     ticket: "CardTicket.qml",
                     cinema: "CardCinema.qml",
                     cyber: "CardCyber.qml",
+                    cybershard: "CardCyberShard.qml",
+                    cybersign: "CardCyberSign.qml",
                     note: "CardNote.qml",
                     cassette: "CardCassette.qml",
                     receipt: "CardReceipt.qml",

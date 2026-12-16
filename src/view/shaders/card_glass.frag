@@ -24,6 +24,15 @@
 //   faint black one on the very edge, so the glass holds against any
 //   wallpaper, light or dark.
 //
+// - Like the glass of a phone's newer system panels, the bevel is a lens:
+//   what is behind is bent most where the bevel is steepest, over a wider
+//   band than the pull at the very edge, so pictures near the rim stretch
+//   and slide as the glass moves over them; and the bend splits the light a
+//   little, red bent less and blue more, so there is a faint rainbow fringe
+//   along the rim where what is behind has edges.
+// - A thin film of colour plays along the rim on the side facing the light,
+//   its colours running slowly round the card.
+//
 // Everything is worked out from the distance to the card's rounded edge, in
 // pixels. Colours come in and go out premultiplied.
 
@@ -61,6 +70,13 @@ layout(std140, binding = 0) uniform buf {
     float sheen;
     float shade;
     float rim;
+
+    // How much the bevel bends and splits the light, and the film of colour
+    // on the rim: how strong, and how far its colours have run round, 0 to 1.
+    float lens;
+    float split;
+    float film;
+    float filmTurn;
 };
 
 layout(binding = 1) uniform sampler2D backdrop;
@@ -147,10 +163,27 @@ void main() {
     vec2 towardsMiddle = -normalize(p + vec2(1e-4));
     vec2 seenAt = p + towardsMiddle * bend * pull;
 
+    // The bevel as a lens: bent along its slope, across the whole bevel,
+    // the most where it is steepest. The slope of a quarter circle rising
+    // from the edge.
+    float slope = clamp((1.0 - t) / max(h, 0.05), 0.0, 4.0) * 0.25;
+    vec2 lensShift = out_ * slope * lens * bevel;
+    seenAt += lensShift;
+
     // Frosted in the middle, clearer towards the rim, where the bend is
-    // what shows.
+    // what shows. Near the rim, the three colours are bent by different
+    // amounts.
     float clearer = pow(clamp(1.0 - depth / bevel, 0.0, 1.0), 1.3);
-    vec3 glass = frosted(seenAt, frost * mix(1.0, 0.3, clearer));
+    float sigma = frost * mix(1.0, 0.3, clearer);
+    vec3 glass;
+    if (split > 0.0 && slope > 0.01) {
+        vec2 apart = (towardsMiddle * bend * pull + lensShift) * split;
+        glass = vec3(frosted(seenAt - apart, sigma).r,
+                     frosted(seenAt, sigma).g,
+                     frosted(seenAt + apart, sigma).b);
+    } else {
+        glass = frosted(seenAt, sigma);
+    }
 
     // Half as vivid again, then the tint.
     float grey = dot(glass, vec3(0.2126, 0.7152, 0.0722));
@@ -190,6 +223,14 @@ void main() {
     float rimLine = 1.0 - smoothstep(0.0, rimWidth * 1.6, abs(d + rimWidth * 1.8));
     float glint = pow(tilt, 6.0);
     glass += vec3(1.0) * (rimLine * aimed + glint * facing * 0.6) * rim;
+
+    // The film of colour on the rim: its hue running round the card with the
+    // angle, and slowly round as it plays, on the side facing the light and
+    // on the steep part of the bevel.
+    float angle = atan(p.y, p.x) / kTau;
+    vec3 hue = clamp(abs(fract(angle + filmTurn + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
+    float onRim = exp(-pow((depth - bevel * 0.12) / (bevel * 0.1), 2.0));
+    glass += (hue - 0.35) * onRim * (0.35 + facing * 0.65) * film * 0.35;
 
     // A white line at under half strength just inside the edge, and a faint
     // black one on the very edge.

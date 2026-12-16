@@ -7,7 +7,7 @@
 // even made -- one table, so the two cannot disagree.
 
 var looks = ["vinyl", "glass", "polaroid", "letter", "minimal", "cd",
-             "ticket", "cinema", "cyber", "note",
+             "ticket", "cinema", "cyber", "cybershard", "cybersign", "note",
              "cassette", "receipt", "booklet", "aura", "led", "terminal",
              "pocket", "holo", "strip", "brutal", "hifi", "newspaper",
              "tape", "tapeclear", "tapepocket", "player", "deck", "setlist", "capsule",
@@ -71,9 +71,19 @@ var styles = {
                 ink: "#ffd75e", quiet: Qt.rgba(1, 0.84, 0.37, 0.5), around: 0, effect: "outline",
                 layout: "subtitle" },
     // Neon on near black: the line lit as a sign that strikes.
-    cyber:    { aspect: 0.78, share: 1.0,  family: "Bahnschrift", weight: 700, align: "left",
+    // Three ways, chosen in the cyberpunk card's settings. A netrunner's
+    // HUD panel: white words beside the hexagon.
+    cyber:    { aspect: 1.53, share: 0.7,  family: "Bahnschrift", weight: 700, align: "left",
                 ink: "#f2f6ff", quiet: Qt.rgba(0.55, 0.8, 0.88, 0.55), around: 1, effect: "none",
                 layout: "neon" },
+    // A data shard: pale words on the black chip.
+    cybershard: { aspect: 1.53, share: 0.7, family: "Segoe UI", weight: 700, align: "left",
+                  ink: "#f2ffe0", quiet: "#6d7a5e", around: 1, effect: "none",
+                  layout: "list" },
+    // A neon sign: white words with a blue glow under it.
+    cybersign: { aspect: 1.53, share: 0.7, family: "Segoe UI", weight: 600, align: "left",
+                 ink: "#ffffff", quiet: "#6c6888", around: 1, effect: "none",
+                 layout: "neon" },
     // A sticky note: the words written on it in pen as they are sung.
     note:     { aspect: 0.92, share: 1.0,  family: "Ink Free",    weight: 700, align: "left",
                 ink: "#1f3a8a", quiet: "#7f8fb8", around: 1, effect: "none",
@@ -271,7 +281,9 @@ function fontPx(look, w, h) {
     case "polaroid": px = w * 0.05; break;
     case "minimal":  px = w * 0.066; break;
     case "cd":       px = w * 0.048; break;
-    case "cyber":    px = w * 0.05; break;
+    case "cyber":    px = h * 0.05; break;
+    case "cybershard": px = h * 0.05; break;
+    case "cybersign": px = h * 0.052; break;
     case "note":     px = w * 0.058; break;
     case "cassette": px = h * 0.052; break;
     case "receipt":  px = w * 0.05; break;
@@ -352,7 +364,8 @@ function parts(look, w, h) {
     p.bar = Math.round(h * 0.13);
 
     // The cyberpunk card: its cut corners and the frame inside them.
-    p.cut = Math.round(w * 0.08);
+    p.cut = look === "cybershard" ? Math.round(h * 0.16)
+          : look === "cyber" ? Math.round(h * 0.07) : Math.round(w * 0.08);
     p.frame = Math.round(w * 0.05);
     p.cyberHead = Math.round(w * 0.075);
     p.cyberTitle = Math.round(p.font * 1.55);
@@ -410,10 +423,14 @@ function wordsArea(look, w, h) {
     case "cinema":
         // One line, like a subtitle: the box holds only the line being sung.
         return Qt.rect(w * 0.08, h * 0.6, w * 0.84, p.font * 2.7);
+    // On each plate, in its units: see CardCyber, CardCyberShard and
+    // CardCyberSign.
     case "cyber":
-        top = p.frame + p.cyberHead + w * 0.05 + p.cyberTitle + p.font * 1.6;
-        return Qt.rect(p.frame + w * 0.05, top, w - (p.frame + w * 0.05) * 2,
-                       Math.max(1, h - top - p.frame - p.cyberFoot - w * 0.04));
+        return Qt.rect(w * 416 / 1040, h * 250 / 680, w * 580 / 1040, h * 240 / 680);
+    case "cybershard":
+        return Qt.rect(w * 140 / 1040, h * 430 / 680, w * 800 / 1040, h * 160 / 680);
+    case "cybersign":
+        return Qt.rect(w * 56 / 1040, h * 466 / 680, w * 920 / 1040, h * 180 / 680);
     case "note":
         top = p.notePad + p.notePhoto + w * 0.08;
         return Qt.rect(p.notePad, top, w - p.notePad * 2, Math.max(1, h - top - p.notePad * 1.2));

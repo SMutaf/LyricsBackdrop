@@ -549,6 +549,14 @@ const QStringList& easings() {
         // Where the festival poster puts the cover, shown as pictures: over
         // the whole poster under a dark veil, a round sun, a photo stuck on,
         // or a band across the middle.
+        // How the cyberpunk card is drawn, shown as pictures: a netrunner's
+        // HUD panel, a data shard, or a neon sign.
+        onlyFor(shownAs(choice("cardCyberLook", "Look", kGroupCards, "hud",
+                               {QStringLiteral("hud"), QStringLiteral("shard"),
+                                QStringLiteral("sign")}),
+                        "pictures:cyber-looks"),
+                "cardStyle",
+                {QStringLiteral("cyber")}),
         // How the tape card is drawn, shown as pictures: a modern deck's
         // window, a clear cassette, or a pocket player.
         onlyFor(shownAs(choice("cardTapeLook", "Look", kGroupCards, "deck",
@@ -1454,7 +1462,8 @@ QString lyricStyleLabel(const QString& id) {
 QStringList demoCardStyles() {
     return {QStringLiteral("letter"), QStringLiteral("cd"),   QStringLiteral("note"),
             QStringLiteral("holo"),   QStringLiteral("hifi"), QStringLiteral("deck"),
-            QStringLiteral("vu"),     QStringLiteral("pass"), QStringLiteral("setlist")};
+            QStringLiteral("vu"),     QStringLiteral("pass"), QStringLiteral("setlist"),
+            QStringLiteral("cassette"), QStringLiteral("receipt")};
 }
 
 QString cardStyleLabel(const QString& id) {

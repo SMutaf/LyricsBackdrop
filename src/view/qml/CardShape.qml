@@ -20,6 +20,7 @@ Item {
     property real cut: 0
 
     readonly property bool drawn: outline.look === "ticket" || outline.look === "cyber"
+                                  || outline.look === "cybershard"
                                   || outline.look === "receipt"
 
     // A till roll's torn ends. Torn against the printer's serrated bar, a
@@ -151,7 +152,7 @@ Item {
 
     Shape {
         anchors.fill: parent
-        visible: outline.look === "cyber"
+        visible: outline.look === "cyber" || outline.look === "cybershard"
         preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
