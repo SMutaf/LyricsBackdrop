@@ -43,6 +43,9 @@ class ThemeModel : public QAbstractListModel {
     Q_PROPERTY(QString suggestedName READ suggestedName NOTIFY currentChanged)
 
 public:
+    // The built-in themes the gallery leaves out for now, by file name.
+    [[nodiscard]] static QStringList demoThemes();
+
     enum Role {
         NameRole = Qt::UserRole + 1,
 

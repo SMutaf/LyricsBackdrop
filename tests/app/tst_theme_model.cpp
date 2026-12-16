@@ -128,9 +128,13 @@ void TestThemeModel::offersACardForEveryTheme() {
     const Isolated world;
 
     // A theme is what moves to the music, so the themes of words alone are
-    // not among them; the words are chosen apart. First comes having none.
+    // not among them; the words are chosen apart, and the built-in ones
+    // held back for now are not offered. First comes having none.
     int withScene = 0;
     for (const ThemeLibrary::Theme& theme : world.library.themes()) {
+        if (!theme.yours && ThemeModel::demoThemes().contains(theme.fileName)) {
+            continue;
+        }
         if (sceneOf(theme.document)) {
             ++withScene;
         }

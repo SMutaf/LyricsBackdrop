@@ -120,6 +120,14 @@ QHash<int, QByteArray> ThemeModel::roleNames() const {
     };
 }
 
+QStringList ThemeModel::demoThemes() {
+    // Themes not ready to be offered: still drawn for anyone using one, but
+    // left out of the gallery until they have been thought over again.
+    return {QStringLiteral("synthwave_horizon"), QStringLiteral("ridgelines"),
+            QStringLiteral("retro_tv"), QStringLiteral("deep_sea"),
+            QStringLiteral("cymatic_sand")};
+}
+
 void ThemeModel::refresh() {
     beginResetModel();
 
@@ -143,7 +151,12 @@ void ThemeModel::refresh() {
     none.document = plain;
     m_themes.append(none);
 
+    const QStringList demos = demoThemes();
+
     for (const ThemeLibrary::Theme& theme : all) {
+        if (!theme.yours && demos.contains(theme.fileName)) {
+            continue;
+        }
         if (theme.yours || hasScene(theme.document)) {
             m_themes.append(theme);
         }
