@@ -44,6 +44,10 @@ Item {
     // these maps, so a property added to the schema is readable here the
     // moment it exists.
     readonly property var words: style.lyrics
+    // What is drawn under everything else, for a style that shows it
+    // through its letters. Named apart from the item itself so that a
+    // property called ground can be bound to it without reading itself.
+    readonly property Item groundLayer: ground
     readonly property var backdrop: style.background
 
     // Everything stops when the desktop is covered or the user has hidden the
@@ -1030,6 +1034,8 @@ Item {
                 lineHeight: root.lineHeight
                 rowHeight: root.rowHeight
                 visibleLines: root.visibleLines
+
+                ground: root.groundLayer
             }
         }
 

@@ -304,7 +304,52 @@ const QStringList& easings() {
             QStringLiteral("chat"),
             QStringLiteral("poster"),
             QStringLiteral("flap"),
-            QStringLiteral("neon")};
+            QStringLiteral("neon"),
+            QStringLiteral("slab"),
+            QStringLiteral("tower"),
+            QStringLiteral("keyword"),
+            QStringLiteral("cutout"),
+            QStringLiteral("rail"),
+            QStringLiteral("wall"),
+            QStringLiteral("swiss"),
+            QStringLiteral("credits"),
+            QStringLiteral("inverted"),
+            QStringLiteral("split"),
+            QStringLiteral("ransom"),
+            QStringLiteral("ghost"),
+            QStringLiteral("redacted"),
+            QStringLiteral("highlighter"),
+            QStringLiteral("echo")};
+}
+
+// The styles that change only when a line starts and are drawn in colours
+// of their own besides the words': an accent, a paper and a dark panel.
+// They never say which word is being sung, because the lyrics say when a
+// line starts and nothing more.
+[[nodiscard]] QStringList lineStyles() {
+    return {QStringLiteral("slab"),     QStringLiteral("tower"),   QStringLiteral("keyword"),
+            QStringLiteral("cutout"),   QStringLiteral("rail"),    QStringLiteral("wall"),
+            QStringLiteral("swiss"),    QStringLiteral("credits"), QStringLiteral("inverted"),
+            QStringLiteral("split"),    QStringLiteral("ransom"),  QStringLiteral("ghost"),
+            QStringLiteral("redacted"), QStringLiteral("highlighter"), QStringLiteral("echo")};
+}
+
+// Of those, the ones with a paper: a block, a sheet or the scraps of one.
+[[nodiscard]] QStringList withPaper() {
+    return {QStringLiteral("slab"), QStringLiteral("ransom"), QStringLiteral("highlighter")};
+}
+
+// And the ones with a dark panel: a block, a plate or a band.
+[[nodiscard]] QStringList withPanel() {
+    return {QStringLiteral("slab"), QStringLiteral("cutout"), QStringLiteral("redacted"),
+            QStringLiteral("ransom")};
+}
+
+// The line styles that show other lines beside the current one, and so
+// answer how those look.
+[[nodiscard]] QStringList lineStylesWithOtherLines() {
+    return {QStringLiteral("rail"), QStringLiteral("wall"), QStringLiteral("swiss"),
+            QStringLiteral("ghost")};
 }
 
 // The cards the words can sit in, with the album art beside them: none, or
@@ -625,7 +670,17 @@ const QStringList& easings() {
         // Colours.
         onlyFor(color("activeColor", "Active line", kGroupColors, "#ffffff"), "cardStyle", withoutCard()),
         alsoFor(onlyFor(color("inactiveColor", "Other lines", kGroupColors, "#e6e6e6"), "lyricStyle",
-                withOtherLines()), "cardStyle", withoutCard()),
+                withOtherLines() + lineStylesWithOtherLines()), "cardStyle", withoutCard()),
+        // The line styles' own colours. The accent is what the posters
+        // print in red by default; it can follow the album art instead.
+        alsoFor(onlyFor(color("accentColor", "Accent", kGroupColors, "#e3120b"), "lyricStyle",
+                lineStyles()), "cardStyle", withoutCard()),
+        alsoFor(onlyFor(boolean("accentFromAlbum", "Accent from the album art", kGroupColors, false),
+                "lyricStyle", lineStyles()), "cardStyle", withoutCard()),
+        alsoFor(onlyFor(color("paperColor", "Paper", kGroupColors, "#f4f1ea"), "lyricStyle",
+                withPaper()), "cardStyle", withoutCard()),
+        alsoFor(onlyFor(color("panelColor", "Panel", kGroupColors, "#0b0b0b"), "lyricStyle",
+                withPanel()), "cardStyle", withoutCard()),
         color("statusColor", "Status text", kGroupColors, "#f0f0f0"),
         // Taking the colour from the album art is a choice about colour, so
         // it sits with the colours rather than off on its own.
@@ -655,7 +710,7 @@ const QStringList& easings() {
         onlyFor(integer("edgeFadePx", "Edge fade", kGroupLayout, 48, 0, 400, 4, "px"),
                 "lyricStyle", {QStringLiteral("list"), QStringLiteral("depth"), QStringLiteral("chat")}),
         onlyFor(real("inactiveOpacity", "Other lines fade", kGroupLayout, 0.45, 0.0, 1.0),
-                "lyricStyle", withOtherLines()),
+                "lyricStyle", withOtherLines() + lineStylesWithOtherLines()),
         real("pausedOpacity", "When paused", kGroupLayout, 0.55, 0.0, 1.0),
     };
     return layer;
@@ -1454,6 +1509,21 @@ QString lyricStyleLabel(const QString& id) {
         {QStringLiteral("poster"), QStringLiteral("Poster")},
         {QStringLiteral("flap"), QStringLiteral("Split-flap")},
         {QStringLiteral("neon"), QStringLiteral("Neon")},
+        {QStringLiteral("slab"), QStringLiteral("Slab")},
+        {QStringLiteral("tower"), QStringLiteral("Word tower")},
+        {QStringLiteral("keyword"), QStringLiteral("Keyword")},
+        {QStringLiteral("cutout"), QStringLiteral("Cut-out")},
+        {QStringLiteral("rail"), QStringLiteral("Side rail")},
+        {QStringLiteral("wall"), QStringLiteral("Wall of words")},
+        {QStringLiteral("swiss"), QStringLiteral("Swiss grid")},
+        {QStringLiteral("credits"), QStringLiteral("Film credits")},
+        {QStringLiteral("inverted"), QStringLiteral("Inverted")},
+        {QStringLiteral("split"), QStringLiteral("Split")},
+        {QStringLiteral("ransom"), QStringLiteral("Ransom note")},
+        {QStringLiteral("ghost"), QStringLiteral("Outline next")},
+        {QStringLiteral("redacted"), QStringLiteral("Redacted")},
+        {QStringLiteral("highlighter"), QStringLiteral("Highlighter")},
+        {QStringLiteral("echo"), QStringLiteral("Echo")},
     };
 
     return names.value(id, id);

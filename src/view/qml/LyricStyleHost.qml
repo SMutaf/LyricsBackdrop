@@ -37,6 +37,28 @@ Item {
     required property real rowHeight
     required property int visibleLines
 
+    // What is drawn behind the words: the wallpaper and anything under it.
+    // The styles that show it through their letters, or turn it inside out
+    // there, read it from here. Null where there is nothing to read.
+    property Item ground: null
+
+    // The line styles' own colours, read once here so that every one of
+    // them agrees on what "the accent" is. The accent can follow the album
+    // art; with no art it stays the one chosen.
+    readonly property color accentColor: host.words.accentFromAlbum === true
+                                         && host.lyrics.accentColor.a > 0
+                                         ? host.lyrics.accentColor
+                                         : (host.words.accentColor !== undefined
+                                            ? host.words.accentColor : "#e3120b")
+    readonly property color paperColor: host.words.paperColor !== undefined
+                                        ? host.words.paperColor : "#f4f1ea"
+    readonly property color panelColor: host.words.panelColor !== undefined
+                                        ? host.words.panelColor : "#0b0b0b"
+
+    // Movement is left out when the system asks for less of it, as well as
+    // whenever nothing is being shown.
+    readonly property bool moves: host.animationsEnabled && host.lyrics.reduceMotion !== true
+
     // The styles this build knows. The id is what the document holds.
     readonly property var known: ({
         "list": "lyricstyles/ListStyle.qml",
@@ -55,7 +77,22 @@ Item {
         "chat": "lyricstyles/ChatStyle.qml",
         "poster": "lyricstyles/PosterStyle.qml",
         "flap": "lyricstyles/FlapStyle.qml",
-        "neon": "lyricstyles/NeonStyle.qml"
+        "neon": "lyricstyles/NeonStyle.qml",
+        "slab": "lyricstyles/SlabStyle.qml",
+        "tower": "lyricstyles/TowerStyle.qml",
+        "keyword": "lyricstyles/KeywordStyle.qml",
+        "cutout": "lyricstyles/CutoutStyle.qml",
+        "rail": "lyricstyles/RailStyle.qml",
+        "wall": "lyricstyles/WallStyle.qml",
+        "swiss": "lyricstyles/SwissStyle.qml",
+        "credits": "lyricstyles/CreditsStyle.qml",
+        "inverted": "lyricstyles/InvertedStyle.qml",
+        "split": "lyricstyles/SplitStyle.qml",
+        "ransom": "lyricstyles/RansomStyle.qml",
+        "ghost": "lyricstyles/GhostStyle.qml",
+        "redacted": "lyricstyles/RedactedStyle.qml",
+        "highlighter": "lyricstyles/HighlighterStyle.qml",
+        "echo": "lyricstyles/EchoStyle.qml"
     })
 
     // Which one is actually drawn.

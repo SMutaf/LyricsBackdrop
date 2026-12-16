@@ -144,6 +144,25 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/lyricstyles/PosterStyle.qml
         qml/lyricstyles/FlapStyle.qml
         qml/lyricstyles/NeonStyle.qml
+        qml/lyricstyles/linestyle.js
+        qml/lyricstyles/StretchedText.qml
+        qml/lyricstyles/ThroughText.qml
+        qml/lyricstyles/OutlineText.qml
+        qml/lyricstyles/SlabStyle.qml
+        qml/lyricstyles/TowerStyle.qml
+        qml/lyricstyles/KeywordStyle.qml
+        qml/lyricstyles/CutoutStyle.qml
+        qml/lyricstyles/RailStyle.qml
+        qml/lyricstyles/WallStyle.qml
+        qml/lyricstyles/SwissStyle.qml
+        qml/lyricstyles/CreditsStyle.qml
+        qml/lyricstyles/InvertedStyle.qml
+        qml/lyricstyles/SplitStyle.qml
+        qml/lyricstyles/RansomStyle.qml
+        qml/lyricstyles/GhostStyle.qml
+        qml/lyricstyles/RedactedStyle.qml
+        qml/lyricstyles/HighlighterStyle.qml
+        qml/lyricstyles/EchoStyle.qml
         qml/images/cassette_shell.jpg
         qml/fonts/Jersey10-Regular.ttf
         qml/fonts/Micro5-Regular.ttf
@@ -264,6 +283,8 @@ if(TARGET Qt6::ShaderTools)
             shaders/dot_matrix.frag
             shaders/halftone.frag
             shaders/holo_foil.frag
+            shaders/text_through.frag
+            shaders/text_outline.frag
             shaders/shadertoy.vert
     )
     # The particles' points read which point they are and fetch it from a
