@@ -34,7 +34,7 @@
             "name": "Spectrum",
             "properties": {
                 "x": 0.5,
-                "y": 0.96,
+                "y": 1.0,
                 "bars": 64,
                 "height": 0.17,
                 "sideMargin": 0.0,
