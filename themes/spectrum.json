@@ -49,7 +49,7 @@
                 "colorMode": "gradient",
                 "color": "#4cc9ff",
                 "colorTo": "#ff5cc8",
-                "reflection": 0.15,
+                "reflection": 0.0,
                 "opacity": 0.85,
                 "glow": 0.55
             }
