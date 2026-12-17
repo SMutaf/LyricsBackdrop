@@ -24,6 +24,12 @@ vec3 palette(float speed) {
     return c;
 }
 
+float fieldHash(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec2 uv = fragCoord / iResolution.xy;
     vec2 texel = 1.0 / iChannelResolution[0].xy;
@@ -56,8 +62,16 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     colour += palette(glowSpeed) * haze * 0.35;
     colour += palette(speed) * bright * (0.85 + 0.6 * smoothstep(0.1, 0.4, speed));
 
-    // A kick lifts everything a little.
-    colour *= 1.0 + 0.25 * kick;
+    // A kick lifts everything a little: a lift, not a flash.
+    colour *= 1.0 + 0.12 * kick;
 
-    fragColor = vec4(colour, 1.0);
+    // Drawn see-through, the dark between the particles is the
+    // wallpaper's: coverage from how bright it is. Dithered, so the haze
+    // does not band.
+    float n = fieldHash(fragCoord) + fieldHash(fragCoord + 17.31) - 1.0;
+    float lum = dot(colour, vec3(0.2126, 0.7152, 0.0722));
+    float a = clamp(smoothstep(0.06, 0.45, lum) * 0.95 + n * 3.0 / 255.0, 0.0, 1.0);
+    colour += n / 255.0;
+    fragColor = vec4(lw_seeThrough > 0.5 ? clamp(colour / max(a, 0.02), 0.0, 1.0) : colour,
+                     lw_seeThrough > 0.5 ? a : 1.0);
 }

@@ -25,11 +25,12 @@
             "name": "Flow",
             "properties": {
                 "shader": "builtin:flow",
-                "features": "speed",
+                "features": "speed,seeThrough",
+                "seeThrough": true,
                 "bufferA": "builtin:flow_sim",
                 "speed": 1.0,
                 "renderScale": 0.5,
-                "fps": 60,
+                "fps": 30,
                 "opacity": 1.0
             }
         },

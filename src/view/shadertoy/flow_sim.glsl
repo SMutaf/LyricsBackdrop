@@ -14,6 +14,10 @@
 // pushes the flow faster; the snare turns the colours faster; the treble
 // stirs the warp.
 //
+// Everything it does a frame -- the zoom, the turn, the fading, the colour
+// turning -- is scaled by how long the frame was, so its trails last as
+// long in seconds at 30 frames a second as at 60.
+//
 // iChannel0 is the sound; iChannel1 is this buffer as it was last frame;
 // iChannel3 is the song's cover, whose colours the drawing takes when there
 // is one.
@@ -79,9 +83,16 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         return;
     }
 
-    float bass = band(0.002, 0.03);
-    float mid = band(0.03, 0.14);
-    float treble = band(0.14, 0.45);
+    // The row is linear in frequency, about 43 Hz a texel: 40-160 Hz,
+    // 250 Hz-2 kHz and 2-8 kHz.
+    float bass = band(40.0 / 22050.0, 160.0 / 22050.0);
+    float mid = band(250.0 / 22050.0, 2000.0 / 22050.0);
+    float treble = band(2000.0 / 22050.0, 8000.0 / 22050.0);
+
+    // How many sixtieths of a second this frame stands for, so that what
+    // happens every frame happens at the same pace in seconds at any frame
+    // rate: at 30 a frame does twice what it does at 60.
+    float steps = clamp(iTimeDelta * 60.0, 0.25, 4.0);
 
     float kick = lw_drums.x;
     float snare = lw_drums.y;
@@ -96,10 +107,10 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     // turned slowly one way and then the other; and stirred by a field of
     // slow swirls the treble makes livelier.
     vec2 q = (uv - 0.5) * aspect;
-    float zoom = 0.985 - 0.03 * bass - 0.025 * kick;
-    float angle = 0.005 * sin(iTime * 0.11) + 0.01 * (mid - 0.25) + 0.004 * sin(iTime * 0.37);
+    float zoom = pow(0.985 - 0.03 * bass - 0.025 * kick, steps);
+    float angle = (0.005 * sin(iTime * 0.11) + 0.01 * (mid - 0.25) + 0.004 * sin(iTime * 0.37)) * steps;
     q = turn(angle) * q * zoom;
-    float stir = 0.0025 + 0.006 * treble;
+    float stir = (0.0025 + 0.006 * treble) * steps;
     q += stir * vec2(sin(q.y * 7.0 + iTime * 0.8), cos(q.x * 6.0 - iTime * 0.6));
     q += 0.0015 * vec2(sin(length(q) * 18.0 - iTime * 2.0), 0.0) * (0.5 + bass);
     vec2 from = q / aspect + 0.5;
@@ -108,11 +119,11 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
 
     // Darker each frame, so a trail fades in about a second, and its
     // colour turned a little round the wheel.
-    last *= 0.935;
-    last = max(hueTurn(last, 0.006 + 0.05 * snare), 0.0);
+    last *= pow(0.935, steps);
+    last = max(hueTurn(last, (0.006 + 0.05 * snare) * steps), 0.0);
     // And kept vivid: mixed together by the warp, colours drift to grey.
     float grey = dot(last, vec3(0.299, 0.587, 0.114));
-    last = max(mix(vec3(grey), last, 1.06), 0.0);
+    last = max(mix(vec3(grey), last, pow(1.06, steps)), 0.0);
 
     // --- what the sound draws over it, fresh ------------------------------
     vec2 p = (uv - 0.5) * aspect;

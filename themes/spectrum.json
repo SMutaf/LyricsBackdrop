@@ -34,14 +34,14 @@
             "name": "Spectrum",
             "properties": {
                 "x": 0.5,
-                "y": 1.0,
+                "y": 0.96,
                 "bars": 64,
                 "height": 0.17,
                 "sideMargin": 0.0,
-                "gapRatio": 0.3,
+                "gapRatio": 0.18,
                 "look": "neon",
                 "barStyle": "soft",
-                "peaks": false,
+                "peaks": true,
                 "mirrored": false,
                 "riseMs": 60,
                 "fallMs": 320,
@@ -49,7 +49,7 @@
                 "colorMode": "gradient",
                 "color": "#4cc9ff",
                 "colorTo": "#ff5cc8",
-                "reflection": 0.35,
+                "reflection": 0.15,
                 "opacity": 0.85,
                 "glow": 0.55
             }

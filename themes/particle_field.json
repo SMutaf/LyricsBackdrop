@@ -25,7 +25,8 @@
             "name": "Particles",
             "properties": {
                 "shader": "builtin:field",
-                "features": "speed",
+                "features": "speed,seeThrough",
+                "seeThrough": true,
                 "bufferA": "builtin:field_sim",
                 "particles": 1024,
                 "speed": 1.0,

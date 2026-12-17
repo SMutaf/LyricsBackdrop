@@ -345,13 +345,15 @@ commercial, and share a changed version under the same licence.
 **Used in:** `src/view/shadertoy/galaxy.glsl`, which the Galaxy theme
 (`themes/galaxy.json`) draws through its `shadertoy` layer.
 
-**What was taken:** the whole shader, with its own comments, changed only
-in how it answers the music. It reads four bands of the music's spectrum
-and colours two drifting fractal layers with them. Changed: it also reads
-what the music has been doing from a buffer of this application's own
-(`beat_state.glsl`, GPL), so it is as bright as the song is far into its
-own loud part and flares on a kick, its drift surges on the beat, and its
-stars twinkle with the hi-hat. The file lists the changes in its header. It is a version of CBS's Simplicity Galaxy, which was inspired
+**What was taken:** the shader's two drifting fractal layers and its
+stars. Changed: it reads what the music has been doing from a buffer of
+this application's own (`beat_state.glsl`, GPL), so its drift surges on
+the beat; it reads the spectrum in bands given in hertz; it colours both
+layers from one palette under a soft shoulder rather than driving red,
+green and blue from a band each; its fractal no longer jitters and it no
+longer flares on a kick; and it gives its coverage as alpha, so the
+wallpaper shows through, quieter by the desktop's icons and behind the
+words, dithered. The file lists the changes in its header. It is a version of CBS's Simplicity Galaxy, which was inspired
 by JoshP's Simplicity (<https://www.shadertoy.com/view/lslGWr>); its
 comments also credit a formula from a Fractal Forums thread and star noise
 from a GLSL Sandbox piece.
