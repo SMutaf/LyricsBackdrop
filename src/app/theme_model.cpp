@@ -125,7 +125,7 @@ QStringList ThemeModel::demoThemes() {
     // left out of the gallery until they have been thought over again.
     return {QStringLiteral("synthwave_horizon"), QStringLiteral("ridgelines"),
             QStringLiteral("retro_tv"), QStringLiteral("deep_sea"),
-            QStringLiteral("cymatic_sand")};
+            QStringLiteral("cymatic_sand"), QStringLiteral("vinyl")};
 }
 
 void ThemeModel::refresh() {
