@@ -72,7 +72,6 @@ qt_add_resources(lw_app "lw_app_qml"
         qml/MainWindow.qml
         qml/WelcomeOverlay.qml
         qml/EditorPalette.qml
-        qml/EditorPulsar.qml
         qml/EditorModeSwitch.qml
         qml/EditorLed.qml
         qml/EditorLcd.qml

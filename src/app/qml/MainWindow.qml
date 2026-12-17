@@ -173,22 +173,21 @@ Item {
             }
         }
 
-        // The sound lines, moving with the placeholder song while the
-        // preview plays it, and a still picture of it otherwise.
-        EditorPulsar {
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 1
-            x: Math.max(260, Math.round(parent.width * 0.36))
+        // What the preview is hearing: the placeholder song's levels, beat
+        // and tempo, moving while the preview plays it.
+        EditorMeter {
+            anchors.verticalCenter: parent.verticalCenter
+            // Beside the name, the way the desk had it.
+            x: 250
 
-            // Narrower rather than under the buttons in a small window.
-            width: Math.max(0, Math.min(220, headerActions.x - x - 24))
-            visible: width > 60
+            segments: 16
+            visible: root.looking && headerActions.x - x - width > 16
 
             live: root.looking && root.onScreen && preview.rhythm.active
-            bass: preview.rhythm.bass
-            mid: preview.rhythm.mid
-            treble: preview.rhythm.treble
+            levelLeft: Math.min(1, preview.rhythm.bass * 1.1)
+            levelRight: Math.min(1, (preview.rhythm.mid + preview.rhythm.treble) * 0.7)
+            beat: preview.rhythm.beatStrength
+            tempo: preview.rhythm.tempoBpm
         }
 
         Row {

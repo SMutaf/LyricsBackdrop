@@ -58,7 +58,8 @@ QtObject {
 
     // Kept for the few places that still mean a state rather than a mode.
     readonly property color ledGreen: dark ? "#5be38c" : "#1f9d55"
-    readonly property color ledRed: "#ff4d4d"
+    readonly property color ledAmber: dark ? "#ffc23d" : "#d99a06"
+    readonly property color ledRed: dark ? "#ff5f56" : "#e0443a"
     readonly property color ledOff: dark ? "#4a4945" : "#d6d6d2"
 
     // The value readouts: no longer little displays, just the field colour
