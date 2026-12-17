@@ -92,7 +92,8 @@ Item {
         "ghost": "lyricstyles/GhostStyle.qml",
         "redacted": "lyricstyles/RedactedStyle.qml",
         "highlighter": "lyricstyles/HighlighterStyle.qml",
-        "echo": "lyricstyles/EchoStyle.qml"
+        "echo": "lyricstyles/EchoStyle.qml",
+        "fold": "lyricstyles/FoldStyle.qml"
     })
 
     // Which one is actually drawn.

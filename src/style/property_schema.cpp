@@ -319,7 +319,8 @@ const QStringList& easings() {
             QStringLiteral("ghost"),
             QStringLiteral("redacted"),
             QStringLiteral("highlighter"),
-            QStringLiteral("echo")};
+            QStringLiteral("echo"),
+            QStringLiteral("fold")};
 }
 
 // The styles that change only when a line starts and are drawn in colours
@@ -331,12 +332,14 @@ const QStringList& easings() {
             QStringLiteral("cutout"),   QStringLiteral("rail"),    QStringLiteral("wall"),
             QStringLiteral("swiss"),    QStringLiteral("credits"), QStringLiteral("inverted"),
             QStringLiteral("split"),    QStringLiteral("ransom"),  QStringLiteral("ghost"),
-            QStringLiteral("redacted"), QStringLiteral("highlighter"), QStringLiteral("echo")};
+            QStringLiteral("redacted"), QStringLiteral("highlighter"), QStringLiteral("echo"),
+            QStringLiteral("fold")};
 }
 
 // Of those, the ones with a paper: a block, a sheet or the scraps of one.
 [[nodiscard]] QStringList withPaper() {
-    return {QStringLiteral("slab"), QStringLiteral("ransom"), QStringLiteral("highlighter")};
+    return {QStringLiteral("slab"), QStringLiteral("ransom"), QStringLiteral("highlighter"),
+            QStringLiteral("fold")};
 }
 
 // And the ones with a dark panel: a block, a plate or a band.
@@ -1625,6 +1628,7 @@ QString lyricStyleLabel(const QString& id) {
         {QStringLiteral("redacted"), QStringLiteral("Redacted")},
         {QStringLiteral("highlighter"), QStringLiteral("Highlighter")},
         {QStringLiteral("echo"), QStringLiteral("Echo")},
+        {QStringLiteral("fold"), QStringLiteral("Folded newspaper")},
     };
 
     return names.value(id, id);

@@ -163,6 +163,7 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/lyricstyles/RedactedStyle.qml
         qml/lyricstyles/HighlighterStyle.qml
         qml/lyricstyles/EchoStyle.qml
+        qml/lyricstyles/FoldStyle.qml
         qml/images/cassette_shell.jpg
         qml/fonts/Jersey10-Regular.ttf
         qml/fonts/Micro5-Regular.ttf
