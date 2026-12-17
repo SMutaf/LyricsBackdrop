@@ -4,6 +4,8 @@
 
 #include <QVariantMap>
 
+#include <utility>
+
 namespace lw::app {
 
 StyleEditor::StyleEditor(QObject* parent) : QObject(parent) {
@@ -29,6 +31,7 @@ void StyleEditor::setDocument(const style::StyleDocument& document) {
 
     m_style.setDocument(m_document);
     m_properties.rebuild(m_document, m_category);
+    rebuildGroupModels();
 
     emit historyChanged();
     emit documentChanged();
@@ -115,6 +118,23 @@ QAbstractItemModel* StyleEditor::properties() {
     return &m_properties;
 }
 
+StylePropertyModel* StyleEditor::propertiesFor(const QString& group) {
+    if (StylePropertyModel* known = m_groupModels.value(group, nullptr)) {
+        return known;
+    }
+
+    auto* model = new StylePropertyModel(this);
+    model->rebuild(m_document, group);
+    m_groupModels.insert(group, model);
+    return model;
+}
+
+void StyleEditor::rebuildGroupModels() {
+    for (auto it = m_groupModels.cbegin(); it != m_groupModels.cend(); ++it) {
+        it.value()->rebuild(m_document, it.key());
+    }
+}
+
 bool StyleEditor::canUndo() const {
     return m_position > 0;
 }
@@ -137,6 +157,9 @@ void StyleEditor::apply() {
     // The values are taken again; the rows are not. A control the user is
     // dragging has to survive its own effect.
     m_properties.refresh(m_document);
+    for (StylePropertyModel* model : std::as_const(m_groupModels)) {
+        model->refresh(m_document);
+    }
 
     emit documentChanged();
     emit previewRequested(m_document);
@@ -197,6 +220,37 @@ void StyleEditor::setValue(const QString& layerId, const QString& key, const QVa
 
 void StyleEditor::resetValue(const QString& layerId, const QString& key) {
     if (!m_document.resetValue(layerId, key)) {
+        return;
+    }
+
+    apply();
+    push();
+}
+
+void StyleEditor::resetGroup(const QString& group) {
+    bool changed = false;
+
+    for (const style::StyleLayer& layer : m_document.layers()) {
+        const style::LayerSchema* schema = style::styleSchema().layer(layer.type);
+        if (schema == nullptr) {
+            continue;
+        }
+
+        const QVariantMap values = m_document.resolved(layer.id);
+        for (const style::PropertySpec& spec : schema->properties) {
+            // Only what the section shows as rows: a setting it does not
+            // offer just now, or one picked from the gallery or dragged on
+            // the preview, is not the user's to have reset without seeing it.
+            if (spec.group != group || !spec.appliesTo(values) ||
+                spec.controlFor(values) == QStringLiteral("canvas") ||
+                spec.controlFor(values) == QStringLiteral("cards")) {
+                continue;
+            }
+            changed = m_document.resetValue(layer.id, spec.key) || changed;
+        }
+    }
+
+    if (!changed) {
         return;
     }
 

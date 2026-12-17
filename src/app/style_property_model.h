@@ -25,6 +25,12 @@ namespace lw::app {
 class StylePropertyModel : public QAbstractListModel {
     Q_OBJECT
 
+    // What a closed section says about itself: how many of its settings
+    // have been changed, and their names, so a section can be left shut
+    // without hiding what is in it.
+    Q_PROPERTY(int changedCount READ changedCount NOTIFY summaryChanged)
+    Q_PROPERTY(QString summary READ summary NOTIFY summaryChanged)
+
 public:
     enum Role {
         // Where the value lives, which is what a control sends back.
@@ -53,6 +59,9 @@ public:
         // False once the user has changed it, which is when offering to put
         // it back is worth anything.
         IsDefaultRole,
+        // True for the first row under a heading of its own, which is where
+        // that heading is drawn.
+        StartsHeadingRole,
     };
 
     explicit StylePropertyModel(QObject* parent = nullptr);
@@ -70,6 +79,12 @@ public:
     // whatever the user is doing to it.
     void refresh(const style::StyleDocument& document);
 
+    [[nodiscard]] int changedCount() const;
+    [[nodiscard]] QString summary() const;
+
+signals:
+    void summaryChanged();
+
 private:
     struct Row {
         QString layerId;
@@ -85,6 +100,7 @@ private:
         qreal step = 0.0;
         QVariant value;
         bool isDefault = true;
+        bool startsHeading = false;
     };
 
     [[nodiscard]] QStringList keysFor(const style::StyleDocument& document) const;

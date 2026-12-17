@@ -29,6 +29,12 @@ Item {
     required property var value
     required property bool isDefault
 
+    // The heading of the run of rows this one starts, if it starts one: the
+    // record and the sleeve, say, inside a section that has both.
+    required property string layerLabel
+    required property bool startsHeading
+    readonly property int headingHeight: root.startsHeading && !root.onTheCanvas ? 30 : 0
+
     // A property with no row of its own: a shape that is edited by being
     // dragged on the preview, or a choice made from cards above these
     // settings rather than from a row of names.
@@ -36,7 +42,7 @@ Item {
                                         || root.control === "cards"
 
     visible: !root.onTheCanvas
-    implicitHeight: root.onTheCanvas ? 0 : header.height + 6 + controlLoader.height + 18
+    implicitHeight: root.onTheCanvas ? 0 : root.headingHeight + header.height + 6 + controlLoader.height + 18
 
     EditorPalette { id: ui }
 
@@ -64,9 +70,34 @@ Item {
         return Number(amount).toFixed(2);
     }
 
+    Text {
+        visible: root.headingHeight > 0
+        y: 8
+
+        text: root.layerLabel
+        color: ui.textDim
+        font.family: ui.monoFont
+        font.pixelSize: 10
+        font.capitalization: Font.AllUppercase
+        font.letterSpacing: ui.labelSpacing
+    }
+
+    // A changed setting is marked down its left edge, so a section can be
+    // scanned for what has been touched.
+    Rectangle {
+        x: -10
+        y: root.headingHeight + 2
+        width: 2
+        height: Math.max(0, parent.height - root.headingHeight - 14)
+        radius: 1
+        color: ui.accent
+        visible: !root.isDefault && !root.onTheCanvas
+    }
+
     Item {
         id: header
 
+        y: root.headingHeight
         width: parent.width
         height: 22
 
@@ -136,7 +167,7 @@ Item {
         id: controlLoader
 
         width: parent.width
-        y: header.height + 6
+        y: header.y + header.height + 6
 
         sourceComponent: {
             // A property may ask for a better control than its type alone

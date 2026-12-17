@@ -20,6 +20,27 @@ Item {
                                             (height - ui.pad * 2 - caption.height - 10)
                                             / screenHeight)
 
+    // A soft shadow under the screen, so it sits on the stage rather than
+    // being cut out of it. Three widening veils rather than a blur: a blur
+    // would be redrawn under a preview that never stops moving.
+    Repeater {
+        model: 3
+
+        delegate: Rectangle {
+            required property int index
+
+            readonly property int spread: 6 + index * 8
+
+            x: frame.x - spread
+            y: frame.y - spread + 10
+            width: frame.width + spread * 2
+            height: frame.height + spread * 2
+            radius: spread + 4
+            color: "#000000"
+            opacity: 0.16 - index * 0.045
+        }
+    }
+
     Rectangle {
         id: frame
 
@@ -33,7 +54,7 @@ Item {
         clip: true
 
         border.width: 1
-        border.color: ui.line
+        border.color: "#1affffff"
 
         Loader {
             id: view

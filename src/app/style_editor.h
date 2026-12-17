@@ -4,6 +4,7 @@
 #include "style/style_document.h"
 #include "style/style_model.h"
 
+#include <QHash>
 #include <QList>
 #include <QObject>
 #include <QString>
@@ -68,6 +69,11 @@ public:
     void setCategory(const QString& category);
     [[nodiscard]] QAbstractItemModel* properties();
 
+    // The controls for any one category, for a panel that shows several at
+    // once. Made the first time it is asked for and kept, and kept up to
+    // date like the one above.
+    Q_INVOKABLE lw::app::StylePropertyModel* propertiesFor(const QString& group);
+
     [[nodiscard]] bool canUndo() const;
     [[nodiscard]] bool canRedo() const;
     [[nodiscard]] bool isDefault() const;
@@ -77,6 +83,9 @@ public:
     Q_INVOKABLE void setValue(const QString& layerId, const QString& key, const QVariant& value);
     Q_INVOKABLE void resetValue(const QString& layerId, const QString& key);
     Q_INVOKABLE void resetAll();
+
+    // Every setting in one category back to its default, as one step.
+    Q_INVOKABLE void resetGroup(const QString& group);
 
     // A whole look at once, which is what choosing a theme is. One step in
     // the history like any other, so a preset tried and disliked is one
@@ -112,6 +121,9 @@ private:
     style::StyleDocument m_document = style::StyleDocument::defaults();
     style::StyleModel m_style;
     StylePropertyModel m_properties;
+    QHash<QString, StylePropertyModel*> m_groupModels;
+
+    void rebuildGroupModels();
 
     QString m_category;
 

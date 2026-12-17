@@ -38,9 +38,11 @@ QtObject {
     readonly property color field: dark ? "#1f1e1d" : "#f0f0ed"
     readonly property color line: dark ? "#3a3936" : "#e2e2de"
 
-    // Round the preview: a plain grey with no tint in it, so the colours on
-    // the wallpaper read as what they are whichever mode the window is in.
-    readonly property color surround: dark ? "#333333" : "#a9a9a7"
+    // The stage: the preview and the gallery under it, one room a shade
+    // darker than the window so what is on show stands out of it. Nearly
+    // free of tint, so the colours on the wallpaper read as what they are.
+    readonly property color stage: dark ? "#1b1a19" : "#e4e3df"
+    readonly property color surround: stage
 
     // The track a slider runs along. Dark enough against the panel to be
     // seen as a control, not as decoration.

@@ -89,6 +89,7 @@ qt_add_resources(lw_app "lw_app_qml"
         qml/EditorTextField.qml
         qml/EditorPropertyRow.qml
         qml/EditorPropertyPanel.qml
+        qml/EditorPropertySection.qml
         qml/EditorCategoryRow.qml
         qml/EditorSidebar.qml
         qml/EditorSidebarHeading.qml

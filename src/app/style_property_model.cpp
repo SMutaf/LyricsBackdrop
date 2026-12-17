@@ -68,6 +68,8 @@ QVariant StylePropertyModel::data(const QModelIndex& index, int role) const {
         return row.value;
     case IsDefaultRole:
         return row.isDefault;
+    case StartsHeadingRole:
+        return row.startsHeading;
     default:
         return {};
     }
@@ -88,6 +90,7 @@ QHash<int, QByteArray> StylePropertyModel::roleNames() const {
         {StepRole, QByteArrayLiteral("step")},
         {ValueRole, QByteArrayLiteral("value")},
         {IsDefaultRole, QByteArrayLiteral("isDefault")},
+        {StartsHeadingRole, QByteArrayLiteral("startsHeading")},
     };
 }
 
@@ -159,7 +162,48 @@ void StylePropertyModel::rebuild(const style::StyleDocument& document, const QSt
         row.layerLabel = heading;
     }
 
+    // A heading over the first row of each run that has one, and only where
+    // there is more than one run: a section that is all one thing needs no
+    // heading inside it.
+    QStringList headings;
+    for (const Row& row : m_rows) {
+        if (!row.layerLabel.isEmpty() && !headings.contains(row.layerLabel)) {
+            headings.append(row.layerLabel);
+        }
+    }
+    QString previous;
+    for (Row& row : m_rows) {
+        row.startsHeading = headings.size() > 1 && !row.layerLabel.isEmpty() && row.layerLabel != previous;
+        previous = row.layerLabel;
+    }
+
     endResetModel();
+    emit summaryChanged();
+}
+
+int StylePropertyModel::changedCount() const {
+    int changed = 0;
+    for (const Row& row : m_rows) {
+        // What is picked from the gallery or dragged on the preview has no
+        // row here, so it is not counted as a change the section holds.
+        if (!row.isDefault && row.control != QStringLiteral("canvas") &&
+            row.control != QStringLiteral("cards")) {
+            ++changed;
+        }
+    }
+    return changed;
+}
+
+QString StylePropertyModel::summary() const {
+    QStringList names;
+    for (const Row& row : m_rows) {
+        if (row.control == QStringLiteral("canvas") || row.control == QStringLiteral("cards") ||
+            names.contains(row.label)) {
+            continue;
+        }
+        names.append(row.label);
+    }
+    return names.join(QStringLiteral(" · "));
 }
 
 // Which properties belong in the open category, for the document as it is
@@ -203,6 +247,7 @@ void StylePropertyModel::refresh(const style::StyleDocument& document) {
         return;
     }
 
+    bool anyChanged = false;
     for (int index = 0; index < m_rows.size(); ++index) {
         Row& row = m_rows[index];
 
@@ -212,11 +257,16 @@ void StylePropertyModel::refresh(const style::StyleDocument& document) {
             continue;
         }
 
+        anyChanged = anyChanged || row.isDefault != isDefault;
         row.value = value;
         row.isDefault = isDefault;
 
         const QModelIndex changed = this->index(index);
         emit dataChanged(changed, changed, {ValueRole, IsDefaultRole});
+    }
+
+    if (anyChanged) {
+        emit summaryChanged();
     }
 }
 

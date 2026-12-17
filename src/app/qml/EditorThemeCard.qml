@@ -39,7 +39,7 @@ Item {
 
     readonly property real factor: width / root.screenWidth
 
-    implicitHeight: thumbnail.height + strip.height + 2
+    implicitHeight: thumbnail.height + 2
 
     EditorPalette { id: ui }
 
@@ -47,14 +47,7 @@ Item {
         anchors.fill: parent
         radius: ui.radius
 
-        color: area.containsMouse ? ui.hover : ui.raised
-
-        border.width: root.isCurrent ? 2 : 1
-        border.color: root.isCurrent ? ui.accent : ui.line
-
-        Behavior on color {
-            ColorAnimation { duration: 90 }
-        }
+        color: "#000000"
     }
 
     Rectangle {
@@ -223,41 +216,77 @@ Item {
         }
     }
 
-    Item {
+    // The name, inside the picture: a band of shade along the bottom with
+    // the name on it, low enough to stay clear of the words, which the view
+    // keeps to the middle of the screen. In front of the picture, under the
+    // frame, so the ring of the one in use is never covered.
+    Rectangle {
         id: strip
 
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: thumbnail.bottom
-        anchors.leftMargin: 12
-        anchors.rightMargin: 12
-        height: 34
+        x: thumbnail.x
+        width: thumbnail.width
+        height: Math.max(26, Math.round(thumbnail.height * 0.3))
+        anchors.bottom: thumbnail.bottom
+
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: "#00000000" }
+            GradientStop { position: 0.5; color: "#73000000" }
+            GradientStop { position: 1.0; color: "#c7000000" }
+        }
 
         Text {
-            id: title
-
             anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
-            width: Math.max(0, parent.width - tag.width - 8)
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.leftMargin: 10
+            anchors.rightMargin: 10
+            anchors.bottomMargin: 7
 
             text: root.name
             elide: Text.ElideRight
-            color: ui.text
-            font.pixelSize: ui.fontSize
+            color: "#ffffff"
+            font.pixelSize: ui.smallFontSize + 1
+            font.weight: Font.DemiBold
         }
+    }
+
+    // Which of the two things worth knowing about a card: that it is the
+    // look in use, or that it is one the user saved. A small tag in the
+    // corner rather than words beside the name.
+    Rectangle {
+        anchors.top: thumbnail.top
+        anchors.right: thumbnail.right
+        anchors.margins: 7
+
+        width: tag.implicitWidth + 14
+        height: 18
+        radius: 9
+        visible: root.isCurrent || root.yours
+
+        color: root.isCurrent ? "#f5f4ef" : "#99000000"
 
         Text {
             id: tag
 
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-
-            // Which of the two things worth knowing about a card: that it is
-            // the look in use, or that it is one the user saved.
-            text: root.isCurrent ? qsTr("in use") : (root.yours ? qsTr("yours") : "")
-            color: root.isCurrent ? ui.accent : ui.textDim
-            font.pixelSize: ui.smallFontSize
+            anchors.centerIn: parent
+            text: root.isCurrent ? qsTr("In use") : qsTr("Yours")
+            color: root.isCurrent ? "#1b1a19" : "#ffffff"
+            font.family: ui.monoFont
+            font.pixelSize: 9
+            font.capitalization: Font.AllUppercase
+            font.letterSpacing: 1
         }
+    }
+
+    // The frame, over everything: a hairline, or the ink round the one in
+    // use.
+    Rectangle {
+        anchors.fill: parent
+        radius: ui.radius
+        color: "transparent"
+
+        border.width: root.isCurrent ? 2 : 1
+        border.color: root.isCurrent ? ui.accent : (area.containsMouse ? ui.textDim : ui.line)
     }
 
     MouseArea {

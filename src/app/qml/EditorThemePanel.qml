@@ -32,7 +32,7 @@ Item {
         readonly property int across: Math.max(1, Math.floor(width / 230))
 
         cellWidth: Math.floor(width / across)
-        cellHeight: (cellWidth - 12) * Math.max(1, preview.screenSize.height) / Math.max(1, preview.screenSize.width) + 48
+        cellHeight: (cellWidth - 12) * Math.max(1, preview.screenSize.height) / Math.max(1, preview.screenSize.width) + 12
 
         clip: true
         boundsBehavior: Flickable.StopAtBounds

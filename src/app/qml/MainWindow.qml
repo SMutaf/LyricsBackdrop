@@ -98,6 +98,9 @@ Item {
                 }
             }
             editor.category = root.section;
+            if (mixerPanel.item !== null) {
+                mixerPanel.item.reveal(root.section);
+            }
             return;
         } else {
             return;
@@ -334,8 +337,16 @@ Item {
                         label: modelData.id === "lyricStyle" ? qsTr("Basics")
                                                              : (modelData.id === "cards" ? qsTr("Card")
                                                                                          : modelData.label)
-                        current: root.looking && editor.category === modelData.id
-                        onClicked: root.section = modelData.id
+                        // Lit for the section at the top of the column: the
+                        // names are a way along it now, not doors.
+                        current: root.looking && mixerPanel.item !== null
+                                 && mixerPanel.item.topGroup === modelData.id
+                        onClicked: {
+                            root.section = modelData.id;
+                            if (mixerPanel.item !== null) {
+                                mixerPanel.item.reveal(modelData.id);
+                            }
+                        }
                     }
                 }
             }
@@ -352,11 +363,12 @@ Item {
             }
 
             Loader {
+                id: mixerPanel
+
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: tabRule.bottom
                 anchors.bottom: parent.bottom
-                anchors.topMargin: 4
 
                 active: root.looking
                 sourceComponent: propertyPanel
@@ -382,7 +394,15 @@ Item {
             anchors.bottom: parent.bottom
             anchors.rightMargin: 1
 
+            // One room for what is on show: the preview and, under it,
+            // what can be picked, on the same darker ground with nothing
+            // drawn between them.
             Rectangle {
+                anchors.fill: parent
+                color: ui.stage
+            }
+
+            Item {
                 id: monitor
 
                 anchors.left: parent.left
@@ -390,18 +410,8 @@ Item {
                 anchors.top: parent.top
                 height: Math.round(parent.height * 0.52)
 
-                color: ui.surround
-
                 EditorPreviewPane {
                     anchors.fill: parent
-                }
-
-                Rectangle {
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.bottom: parent.bottom
-                    height: 1
-                    color: ui.line
                 }
             }
 
@@ -413,18 +423,34 @@ Item {
                 anchors.top: monitor.bottom
                 anchors.bottom: parent.bottom
 
-                EditorSidebarHeading {
+                Row {
                     id: rackHeading
 
                     anchors.left: parent.left
-                    anchors.right: parent.right
+                    anchors.leftMargin: ui.pad + 4
                     anchors.top: parent.top
-                    anchors.leftMargin: ui.pad
-                    anchors.rightMargin: ui.pad
+                    anchors.topMargin: 8
+                    height: 26
+                    spacing: 10
 
-                    label: root.main === "themes" ? qsTr("Themes")
-                                                  : (root.main === "cards" ? qsTr("Cards")
-                                                                           : qsTr("Lyric styles"))
+                    Text {
+                        anchors.baseline: parent.bottom
+                        anchors.baselineOffset: -8
+                        text: root.main === "themes" ? qsTr("Themes")
+                                                     : (root.main === "cards" ? qsTr("Cards")
+                                                                              : qsTr("Lyric styles"))
+                        color: ui.text
+                        font.pixelSize: ui.fontSize
+                        font.weight: Font.DemiBold
+                    }
+
+                    Text {
+                        anchors.baseline: parent.bottom
+                        anchors.baselineOffset: -8
+                        text: qsTr("Hover over one to see it move")
+                        color: ui.textDim
+                        font.pixelSize: ui.smallFontSize
+                    }
                 }
 
                 // The cards are live views, and the ones nobody is looking
@@ -436,6 +462,7 @@ Item {
                     anchors.right: parent.right
                     anchors.top: rackHeading.bottom
                     anchors.bottom: parent.bottom
+                    anchors.leftMargin: 4
 
                     active: root.looking
                     sourceComponent: {
@@ -454,7 +481,9 @@ Item {
         Component {
             id: propertyPanel
 
-            EditorPropertyPanel {}
+            EditorPropertyPanel {
+                groups: root.tabs
+            }
         }
 
         Component {

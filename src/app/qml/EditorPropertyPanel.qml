@@ -1,77 +1,122 @@
 import QtQuick
 
-// The controls for whichever category is open.
+// The controls for whatever is open on the wallpaper, as one column.
 //
-// It is a list of whatever the editor says belongs to that category, grouped
-// by the layer each property is on. Nothing here knows the name of a single
-// property.
+// Every category the look has is a section in it, one under the other, so
+// nothing is out of sight behind a tab nobody opens. The first two are open
+// to begin with, which is where most people stop; the rest are shut but say
+// what is in them, and Advanced is shut until somebody wants it. Nothing here
+// knows the name of a single property.
 Item {
     id: root
 
     objectName: "propertyPanel"
 
+    // The categories to show, in order, as [{id, label}].
+    property var groups: []
+
+    // The section at the top of the view, for the row of names above to
+    // light up as the column is scrolled.
+    readonly property string topGroup: {
+        const y = flick.contentY + 8;
+        let found = root.groups.length > 0 ? root.groups[0].id : "";
+        for (let index = 0; index < sections.count; ++index) {
+            const section = sections.itemAt(index);
+            if (section !== null && section.y <= y) {
+                found = section.group;
+            }
+        }
+        return found;
+    }
+
     EditorPalette { id: ui }
 
-    ListView {
-        id: list
+    // Which sections the user has opened or shut, by category, kept while
+    // the window is open so going from the words to a theme and back does
+    // not undo it.
+    property var opened: ({})
+
+    function isOpen(group, index) {
+        if (root.opened[group] !== undefined) {
+            return root.opened[group];
+        }
+        return group !== "advanced" && index < 2;
+    }
+
+    function setOpen(group, open) {
+        const next = Object.assign({}, root.opened);
+        next[group] = open;
+        root.opened = next;
+    }
+
+    // Brings a section into view, opening it if it was shut: what picking
+    // its name above does.
+    function reveal(group) {
+        for (let index = 0; index < sections.count; ++index) {
+            const section = sections.itemAt(index);
+            if (section !== null && section.group === group) {
+                root.setOpen(group, true);
+                flick.contentY = Math.max(0, Math.min(section.y, flick.contentHeight - flick.height));
+                return;
+            }
+        }
+    }
+
+    function titleOf(group) {
+        if (group.id === "lyricStyle") {
+            return qsTr("Basics");
+        }
+        if (group.id === "cards") {
+            return qsTr("Card");
+        }
+        return group.label;
+    }
+
+    Flickable {
+        id: flick
 
         anchors.fill: parent
-        anchors.leftMargin: ui.pad
-        anchors.rightMargin: ui.pad
-        anchors.topMargin: 4
         anchors.bottomMargin: ui.pad
 
+        contentWidth: width
+        contentHeight: column.height + ui.pad
         clip: true
-        spacing: 0
         boundsBehavior: Flickable.StopAtBounds
 
-        model: editor.properties
+        Behavior on contentY {
+            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+        }
 
-        section.property: "layerLabel"
-        section.criteria: ViewSection.FullString
-        section.delegate: Item {
-            id: heading
+        Column {
+            id: column
 
-            required property string section
+            width: flick.width
 
-            width: list.width
-            height: heading.section === "" ? 0 : 34
-            visible: heading.section !== ""
+            Repeater {
+                id: sections
 
-            Text {
-                anchors.left: parent.left
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: 8
+                model: root.groups
 
-                text: heading.section
-                color: ui.textDim
-                font.pixelSize: ui.smallFontSize
-                font.capitalization: Font.AllUppercase
-                font.letterSpacing: 1
-            }
+                delegate: EditorPropertySection {
+                    required property var modelData
+                    required property int index
 
-            Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: 2
-                height: 1
-                color: ui.line
+                    width: column.width
+                    group: modelData.id
+                    title: root.titleOf(modelData)
+                    open: root.isOpen(modelData.id, index)
+                    onToggled: root.setOpen(modelData.id, !open)
+                }
             }
         }
+    }
 
-        delegate: EditorPropertyRow {
-            width: list.width
-        }
-
-        // Nothing to say rather than an empty panel, for a category whose
-        // properties are all on a layer this document does not have.
-        Text {
-            anchors.centerIn: parent
-            visible: list.count === 0 || list.contentHeight < 2
-            text: qsTr("Nothing to change here")
-            color: ui.textDim
-            font.pixelSize: ui.fontSize
-        }
+    // Nothing to say rather than an empty panel.
+    Text {
+        anchors.centerIn: parent
+        visible: root.groups.length === 0
+        text: qsTr("Nothing to change here")
+        color: ui.textDim
+        font.pixelSize: ui.fontSize
     }
 }
