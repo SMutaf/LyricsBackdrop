@@ -1,7 +1,6 @@
 import QtQuick
 
-// A button, drawn as the square keys on a desk: dark and raised, or for the
-// one a row is for, amber.
+// A button: a thin outline, or for the one a row is for, filled with the ink.
 Item {
     id: root
 
@@ -22,23 +21,13 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: 4
+        radius: ui.radius
 
-        border.width: 1
-        border.color: root.primary ? Qt.darker(ui.accent, 1.5) : "#0b0e12"
+        color: root.primary ? (area.pressed ? Qt.darker(ui.accent, 1.2) : ui.accent)
+                            : (area.pressed ? ui.selected : (area.containsMouse ? ui.hover : "transparent"))
 
-        gradient: Gradient {
-            GradientStop {
-                position: 0.0
-                color: root.primary ? (area.pressed ? "#e0a52a" : "#ffd36b")
-                                    : (area.pressed ? "#1b212b" : (area.containsMouse ? "#344052" : "#2a3340"))
-            }
-            GradientStop {
-                position: 1.0
-                color: root.primary ? (area.pressed ? "#c98f1c" : ui.accent)
-                                    : (area.pressed ? "#222a36" : "#1c222c")
-            }
-        }
+        border.width: root.primary ? 0 : 1
+        border.color: ui.line
     }
 
     Text {
@@ -47,10 +36,9 @@ Item {
         anchors.centerIn: parent
 
         text: root.label
-        color: root.primary ? "#1a1406" : ui.text
+        color: root.primary ? ui.onAccent : ui.text
         font.pixelSize: 12
-        font.weight: Font.DemiBold
-        font.letterSpacing: 0.5
+        font.weight: root.primary ? Font.DemiBold : Font.Normal
     }
 
     MouseArea {

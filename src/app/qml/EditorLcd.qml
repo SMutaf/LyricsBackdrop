@@ -1,7 +1,7 @@
 import QtQuick
 
-// A small display a value is read from, in green on black like the readouts
-// on a desk.
+// The field a value is read from: the number in the monospaced face, on a
+// quiet ground, so a column of them lines up digit under digit.
 Rectangle {
     id: root
 
@@ -12,8 +12,6 @@ Rectangle {
 
     radius: 3
     color: ui.lcd
-    border.width: 1
-    border.color: "#000000"
 
     EditorPalette { id: ui }
 
@@ -24,6 +22,6 @@ Rectangle {
         text: root.text
         color: ui.lcdText
         font.family: ui.lcdFont
-        font.pixelSize: 12
+        font.pixelSize: 11
     }
 }

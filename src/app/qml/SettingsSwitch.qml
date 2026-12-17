@@ -32,7 +32,7 @@ Item {
             Text {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                width: Math.max(0, parent.width - 66)
+                width: Math.max(0, parent.width - 46)
 
                 text: root.label
                 elide: Text.ElideRight
@@ -43,7 +43,6 @@ Item {
             EditorToggle {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                width: 54
 
                 checked: root.checked
                 onToggled: function(state) { root.toggled(state); }

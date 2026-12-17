@@ -70,7 +70,6 @@ Item {
         width: parent.width
         height: 22
 
-        // Silk-screened, as the name over a knob is.
         Text {
             anchors.left: parent.left
             anchors.right: readout.left
@@ -80,13 +79,10 @@ Item {
             text: root.label
             elide: Text.ElideRight
             color: root.isDefault ? ui.textDim : ui.text
-            font.pixelSize: ui.smallFontSize
-            font.capitalization: Font.AllUppercase
-            font.letterSpacing: 1
-            font.weight: Font.DemiBold
+            font.pixelSize: 12
         }
 
-        // The value, read from a little display.
+        // The value, in figures that line up.
         EditorLcd {
             id: readout
 

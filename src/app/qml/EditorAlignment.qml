@@ -29,9 +29,9 @@ Item {
 
                 width: 46
                 height: 34
-                radius: 6
+                radius: ui.radius
 
-                color: button.current ? ui.accentDim : (area.containsMouse ? ui.hover : ui.raised)
+                color: button.current ? ui.selected : (area.containsMouse ? ui.hover : "transparent")
                 border.width: 1
                 border.color: button.current ? ui.accent : ui.line
 

@@ -105,6 +105,7 @@ void TestSettings::startsOnTheDefaults() {
     QVERIFY(settings.notificationsEnabled());
     QVERIFY(settings.mutedArtists().isEmpty());
     QVERIFY(settings.lyricsVisible());
+    QCOMPARE(settings.editorMode(), QStringLiteral("system"));
 
     // Never on by default: an application that adds itself to a login
     // uninvited is one the user has to go and find out how to remove.
@@ -135,6 +136,7 @@ void TestSettings::survivesARoundTrip() {
     original.setStartOnLogin(true);
     original.setLyricsVisible(false);
     original.setFirstRunComplete(true);
+    original.setEditorMode(QStringLiteral("light"));
 
     QVERIFY(original.save());
 
@@ -153,6 +155,11 @@ void TestSettings::survivesARoundTrip() {
     QVERIFY(restored.startOnLogin());
     QVERIFY(!restored.lyricsVisible());
     QVERIFY(restored.firstRunComplete());
+    QCOMPARE(restored.editorMode(), QStringLiteral("light"));
+
+    // A mode this build does not know is the desktop's, not an error.
+    restored.setEditorMode(QStringLiteral("sepia"));
+    QCOMPARE(restored.editorMode(), QStringLiteral("system"));
 }
 
 void TestSettings::reportsEveryChange() {

@@ -28,6 +28,10 @@ class Settings : public QObject {
     // shows as the current one.
     Q_PROPERTY(QString themeName READ themeName WRITE setThemeName NOTIFY changed)
 
+    // How the window itself is drawn: "light", "dark", or "system" to follow
+    // whatever the desktop is set to. Nothing to do with the lyrics.
+    Q_PROPERTY(QString editorMode READ editorMode WRITE setEditorMode NOTIFY changed)
+
     // Sync. Positive means the lyrics should be shown later.
     Q_PROPERTY(qint64 manualOffsetMs READ manualOffsetMs WRITE setManualOffsetMs NOTIFY changed)
 
@@ -139,6 +143,10 @@ public:
     [[nodiscard]] bool firstRunComplete() const;
     void setFirstRunComplete(bool complete);
 
+    // Anything but "light" or "dark" is taken as "system".
+    [[nodiscard]] QString editorMode() const;
+    void setEditorMode(const QString& mode);
+
 signals:
     // One signal for all of them: the settings window applies live, so every
     // change is handled the same way by whoever is listening.
@@ -155,6 +163,7 @@ private:
     bool m_readOnly = false;
 
     QString m_themeName;
+    QString m_editorMode = QStringLiteral("system");
 
     style::StyleDocument m_style = style::StyleDocument::defaults();
     bool m_hasStyle = false;

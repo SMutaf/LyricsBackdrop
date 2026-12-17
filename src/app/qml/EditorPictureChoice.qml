@@ -39,10 +39,10 @@ Item {
 
                 width: (grid.width - grid.spacing) / 2
                 height: picture.height + caption.height + 10
-                radius: 5
-                color: area.containsMouse && !tile.current ? "#232b36" : "#1b212b"
+                radius: ui.radius
+                color: area.containsMouse && !tile.current ? ui.hover : "transparent"
                 border.width: tile.current ? 2 : 1
-                border.color: tile.current ? ui.accent : "#0b0e12"
+                border.color: tile.current ? ui.accent : ui.line
 
                 Image {
                     id: picture

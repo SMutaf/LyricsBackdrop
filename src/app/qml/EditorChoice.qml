@@ -35,37 +35,21 @@ Item {
 
                 readonly property bool current: key.modelData === root.value
 
-                width: text.implicitWidth + 30
+                width: text.implicitWidth + 22
                 height: 26
-                radius: 4
+                radius: ui.radius
 
-                border.width: 1
-                border.color: key.current ? Qt.darker(ui.accent, 1.6) : "#0b0e12"
-
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: key.current ? "#4a3d1c" : (area.containsMouse ? "#323c4c" : "#2a3340") }
-                    GradientStop { position: 1.0; color: key.current ? "#2f2714" : "#1b212b" }
-                }
-
-                EditorLed {
-                    anchors.left: parent.left
-                    anchors.leftMargin: 8
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 6
-                    height: 6
-                    on: key.current
-                    colour: ui.accent
-                }
+                color: key.current ? ui.accent : (area.containsMouse ? ui.hover : "transparent")
+                border.width: key.current ? 0 : 1
+                border.color: ui.line
 
                 Text {
                     id: text
 
-                    anchors.left: parent.left
-                    anchors.leftMargin: 20
-                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.centerIn: parent
 
                     text: key.modelData
-                    color: key.current ? ui.accent : ui.textDim
+                    color: key.current ? ui.onAccent : ui.textDim
                     font.pixelSize: ui.smallFontSize
                     font.weight: key.current ? Font.DemiBold : Font.Normal
                 }

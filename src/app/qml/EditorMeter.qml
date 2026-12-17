@@ -1,7 +1,6 @@
 import QtQuick
 
-// A pair of level meters, the stack of lamps a desk shows its output on:
-// green, then amber, then red at the top. Fed from the placeholder song's
+// A pair of level meters, in the ink. Fed from the placeholder song's
 // rhythm, so they move with the preview.
 Item {
     id: root
@@ -44,10 +43,7 @@ Item {
                         height: 6
                         radius: 1
 
-                        color: {
-                            const hue = at > 0.86 ? ui.ledRed : (at > 0.64 ? ui.accent : ui.ledGreen);
-                            return lit ? hue : ui.ledOff;
-                        }
+                        color: lit ? ui.accent : ui.ledOff
                     }
                 }
             }

@@ -1,7 +1,8 @@
 import QtQuick
 
-// One key across the top of the mixer, picking which group of controls is
-// on it: Text, Colours, Animation and so on.
+// One tab across the top of the controls, picking which group of them is
+// shown: Text, Colours, Animation and so on. A small monospaced label, and a
+// rule under the one that is open.
 Item {
     id: root
 
@@ -12,47 +13,34 @@ Item {
 
     signal clicked()
 
-    implicitWidth: name.implicitWidth + 32
-    implicitHeight: 28
+    implicitWidth: name.implicitWidth + 16
+    implicitHeight: 30
 
     EditorPalette { id: ui }
-
-    Rectangle {
-        anchors.fill: parent
-        radius: 4
-
-        border.width: 1
-        border.color: root.current ? Qt.darker(ui.accent, 1.6) : "#0b0e12"
-
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: root.current ? "#4a3d1c" : (area.containsMouse ? "#323c4c" : "#2a3340") }
-            GradientStop { position: 1.0; color: root.current ? "#2f2714" : "#1b212b" }
-        }
-    }
-
-    EditorLed {
-        anchors.left: parent.left
-        anchors.leftMargin: 8
-        anchors.verticalCenter: parent.verticalCenter
-        width: 6
-        height: 6
-        on: root.current
-        colour: ui.accent
-    }
 
     Text {
         id: name
 
-        anchors.left: parent.left
-        anchors.leftMargin: 20
-        anchors.verticalCenter: parent.verticalCenter
+        anchors.centerIn: parent
+        anchors.verticalCenterOffset: -1
 
         text: root.label
-        color: root.current ? ui.accent : ui.textDim
+        color: root.current || area.containsMouse ? ui.text : ui.textDim
+        font.family: ui.monoFont
         font.pixelSize: 11
         font.capitalization: Font.AllUppercase
-        font.letterSpacing: 1
-        font.weight: Font.DemiBold
+        font.letterSpacing: ui.labelSpacing
+    }
+
+    Rectangle {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: 8
+        anchors.rightMargin: 8
+        height: 2
+        color: ui.accent
+        visible: root.current
     }
 
     MouseArea {

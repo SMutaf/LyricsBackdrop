@@ -1,7 +1,7 @@
 import QtQuick
 
-// One row of the strip down the left: a key on the desk with its lamp, lit
-// for the one that is open.
+// One row of the strip down the left, with a short rule in the ink beside
+// the one that is open.
 Item {
     id: root
 
@@ -21,33 +21,25 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: 5
-
-        border.width: 1
-        border.color: root.current ? Qt.darker(ui.accent, 1.8) : (area.containsMouse ? ui.line : "transparent")
-
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: root.current ? "#2e3442" : (area.containsMouse ? "#212834" : "transparent") }
-            GradientStop { position: 1.0; color: root.current ? "#232935" : (area.containsMouse ? "#1b212b" : "transparent") }
-        }
+        radius: ui.radius
+        color: root.current ? ui.selected : (area.containsMouse ? ui.hover : "transparent")
     }
 
-    EditorLed {
+    Rectangle {
         id: lamp
 
         anchors.left: parent.left
-        anchors.leftMargin: 12
         anchors.verticalCenter: parent.verticalCenter
-        width: 7
-        height: 7
-
-        on: root.current
-        colour: ui.ledGreen
+        width: 2
+        height: parent.height - 18
+        radius: 1
+        color: ui.accent
+        visible: root.current
     }
 
     Column {
         anchors.left: lamp.right
-        anchors.leftMargin: 12
+        anchors.leftMargin: 10
         anchors.right: parent.right
         anchors.rightMargin: 8
         anchors.verticalCenter: parent.verticalCenter

@@ -37,7 +37,7 @@ Item {
 
         color: ui.lcd
         border.width: 1
-        border.color: field.activeFocus ? ui.accent : "#000000"
+        border.color: field.activeFocus ? ui.accent : ui.line
 
         TextInput {
             id: field
@@ -48,11 +48,11 @@ Item {
             verticalAlignment: TextInput.AlignVCenter
 
             text: root.value
-            color: ui.lcdText
-            font.family: ui.lcdFont
+            color: ui.text
             font.pixelSize: 13
             selectByMouse: true
-            selectionColor: "#1f5a35"
+            selectionColor: ui.accentDim
+            selectedTextColor: ui.text
 
             onEditingFinished: {
                 if (field.text !== root.value) {
@@ -70,8 +70,7 @@ Item {
 
             visible: field.text === ""
             text: root.placeholder
-            color: "#3f6b4d"
-            font.family: ui.lcdFont
+            color: ui.textDim
             font.pixelSize: 13
         }
     }

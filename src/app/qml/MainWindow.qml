@@ -142,10 +142,7 @@ Item {
         anchors.top: parent.top
         height: 58
 
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: "#1d2430" }
-            GradientStop { position: 1.0; color: "#141920" }
-        }
+        color: ui.window
 
         Row {
             anchors.left: parent.left
@@ -155,59 +152,58 @@ Item {
 
             Column {
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 1
+                spacing: 3
 
                 Text {
                     text: "LYRICS  ·  WALLPAPER"
                     color: ui.text
-                    font.pixelSize: 14
-                    font.weight: Font.Bold
-                    font.letterSpacing: 2
+                    font.family: ui.monoFont
+                    font.pixelSize: 12
+                    font.letterSpacing: 3
                 }
 
                 Text {
                     text: root.looking ? editor.styleName : qsTr("Settings")
-                    color: ui.accent
+                    color: ui.textDim
                     font.pixelSize: ui.smallFontSize
-                    font.letterSpacing: 1
                 }
-            }
-
-            Rectangle {
-                width: 1
-                height: 30
-                anchors.verticalCenter: parent.verticalCenter
-                color: ui.line
-                visible: root.looking
-            }
-
-            // The output meters, moving with the placeholder song while
-            // the preview plays it.
-            EditorMeter {
-                anchors.verticalCenter: parent.verticalCenter
-                visible: root.looking
-                segments: 16
-
-                levelLeft: root.looking && preview.rhythm.active ? Math.min(1, preview.rhythm.bass * 1.1) : 0
-                levelRight: root.looking && preview.rhythm.active
-                       ? Math.min(1, (preview.rhythm.mid + preview.rhythm.treble) * 0.7) : 0
-            }
-
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                visible: root.looking
-                text: "L\nR"
-                color: ui.textDim
-                font.pixelSize: 8
-                lineHeight: 0.95
             }
         }
 
+        // The sound lines, moving with the placeholder song while the
+        // preview plays it, and a still picture of it otherwise.
+        EditorPulsar {
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 1
+            x: Math.max(260, Math.round(parent.width * 0.36))
+
+            // Narrower rather than under the buttons in a small window.
+            width: Math.max(0, Math.min(220, headerActions.x - x - 24))
+            visible: width > 60
+
+            live: root.looking && root.onScreen && preview.rhythm.active
+            bass: preview.rhythm.bass
+            mid: preview.rhythm.mid
+            treble: preview.rhythm.treble
+        }
+
         Row {
+            id: headerActions
+
             anchors.right: parent.right
             anchors.rightMargin: ui.pad
             anchors.verticalCenter: parent.verticalCenter
             spacing: 6
+
+            EditorModeSwitch {
+                anchors.verticalCenter: parent.verticalCenter
+            }
+
+            Item {
+                width: 6
+                height: 1
+            }
 
             // Only the look has a history. A setting takes effect as it is
             // made and is its own undo.
@@ -249,7 +245,7 @@ Item {
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             height: 1
-            color: "#000000"
+            color: ui.line
         }
     }
 
@@ -275,7 +271,7 @@ Item {
         anchors.top: header.bottom
         anchors.bottom: parent.bottom
         width: 1
-        color: "#000000"
+        color: ui.line
     }
 
     // --- The look: the monitor and its rack, and the mixer -----------------
@@ -303,7 +299,7 @@ Item {
             anchors.bottom: parent.bottom
             width: 350
 
-            color: ui.strip
+            color: ui.panel
 
             EditorSidebarHeading {
                 id: mixerHeading
@@ -372,7 +368,7 @@ Item {
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             width: 1
-            color: "#000000"
+            color: ui.line
         }
 
         // --- the monitor, and the rack under it ---
@@ -394,7 +390,7 @@ Item {
                 anchors.top: parent.top
                 height: Math.round(parent.height * 0.52)
 
-                color: ui.panel
+                color: ui.surround
 
                 EditorPreviewPane {
                     anchors.fill: parent
@@ -405,7 +401,7 @@ Item {
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
                     height: 1
-                    color: "#000000"
+                    color: ui.line
                 }
             }
 

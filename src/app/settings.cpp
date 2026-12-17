@@ -21,6 +21,15 @@ Q_LOGGING_CATEGORY(logSettings, "lw.app.settings")
 
 const QString kVersionKey = QStringLiteral("schemaVersion");
 
+// The window's own mode, with anything this build does not know read as
+// following the desktop.
+QString normalisedEditorMode(const QString& mode) {
+    if (mode == QStringLiteral("light") || mode == QStringLiteral("dark")) {
+        return mode;
+    }
+    return QStringLiteral("system");
+}
+
 // Carries a file forward from the version it was written at.
 //
 // Nothing is rewritten here. Version 1 kept the look in five appearance
@@ -147,6 +156,7 @@ bool Settings::saveTo(const QString& filePath) const {
 QJsonObject Settings::toJson() const {
     QJsonObject appearance;
     appearance.insert(QStringLiteral("theme"), m_themeName);
+    appearance.insert(QStringLiteral("editorMode"), m_editorMode);
 
     QJsonObject sync;
     sync.insert(QStringLiteral("manualOffsetMs"), static_cast<double>(m_manualOffsetMs));
@@ -192,6 +202,7 @@ QJsonObject Settings::toJson() const {
 void Settings::fromJson(const QJsonObject& object) {
     const QJsonObject appearance = object.value(QStringLiteral("appearance")).toObject();
     m_themeName = appearance.value(QStringLiteral("theme")).toString();
+    m_editorMode = normalisedEditorMode(appearance.value(QStringLiteral("editorMode")).toString());
 
     const QJsonValue style = object.value(QStringLiteral("style"));
     m_hasStyle = style.isObject();
@@ -411,6 +422,14 @@ bool Settings::firstRunComplete() const {
 
 void Settings::setFirstRunComplete(bool complete) {
     assign(m_firstRunComplete, complete);
+}
+
+QString Settings::editorMode() const {
+    return m_editorMode;
+}
+
+void Settings::setEditorMode(const QString& mode) {
+    assign(m_editorMode, normalisedEditorMode(mode));
 }
 
 }  // namespace lw::app

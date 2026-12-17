@@ -7,8 +7,8 @@ import QtQuick
 // shown is always the one in the document, so undoing a drag moves the cap
 // back without anything here having to know that an undo happened.
 //
-// Drawn like the fader on a desk: a dark slot with a scale beside it, lit up
-// to where the cap is, and a ridged cap to take hold of.
+// Drawn as a hairline track lit up to where the knob is, and a small disc to
+// take hold of.
 Item {
     id: root
 
@@ -22,7 +22,7 @@ Item {
     signal gestureEnded()
     signal moved(real value)
 
-    implicitHeight: 30
+    implicitHeight: 24
 
     EditorPalette { id: ui }
 
@@ -51,94 +51,44 @@ Item {
         }
     }
 
-    // The scale: a long mark every quarter, short ones between.
-    Repeater {
-        model: 21
-
-        delegate: Rectangle {
-            required property int index
-
-            readonly property bool major: index % 5 === 0
-
-            x: cap.width / 2 + root.travel * index / 20
-            y: major ? 1 : 3
-            width: 1
-            height: major ? 6 : 3
-            color: ui.textDim
-            opacity: major ? 0.6 : 0.3
-        }
-    }
-
-    // The slot, and the light along it up to the cap.
+    // The track, lit in the ink up to the knob.
     Rectangle {
         id: slot
 
         x: cap.width / 2
         width: root.travel
-        height: 6
-        radius: 3
+        height: 2
+        radius: 1
         anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: 4
 
-        color: ui.groove
-        border.width: 1
-        border.color: "#000000"
+        color: ui.track
 
         Rectangle {
-            x: 1
-            y: 1
-            width: Math.max(0, (parent.width - 2) * root.fraction)
-            height: parent.height - 2
-            radius: height / 2
-
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: "#2f6b45" }
-                GradientStop { position: 1.0; color: ui.ledGreen }
-            }
-            opacity: 0.85
+            width: parent.width * root.fraction
+            height: parent.height
+            radius: 1
+            color: ui.accent
         }
     }
 
-    // The cap: light grey, ridged, with the line across its middle that the
-    // eye reads the position from.
+    // The knob: a small disc in the ink, ringed with the panel so it stands
+    // off the track, and a little larger while it is held.
     Rectangle {
         id: cap
 
-        width: 16
-        height: 24
-        radius: 3
+        width: 12
+        height: 12
+        radius: 6
         x: root.travel * root.fraction
         anchors.verticalCenter: slot.verticalCenter
 
-        border.width: 1
-        border.color: "#0b0e12"
+        color: ui.accent
+        border.width: 3
+        border.color: ui.panel
+        scale: area.pressed ? 1.25 : (area.containsMouse ? 1.1 : 1.0)
 
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: area.pressed ? "#ffe29a" : "#f1f3f6" }
-            GradientStop { position: 0.48; color: area.pressed ? "#f3c24f" : "#c9ced6" }
-            GradientStop { position: 0.52; color: "#9aa1ab" }
-            GradientStop { position: 1.0; color: area.pressed ? "#d9a52d" : "#b8bec7" }
-        }
-
-        Rectangle {
-            anchors.centerIn: parent
-            width: 2
-            height: parent.height - 6
-            color: "#1b1f25"
-            opacity: 0.8
-        }
-
-        // A little shadow under it, so it stands on the desk.
-        Rectangle {
-            z: -1
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: parent.height - 2
-            width: parent.width - 2
-            height: 4
-            radius: 2
-            color: "#000000"
-            opacity: 0.45
+        Behavior on scale {
+            NumberAnimation { duration: 90 }
         }
     }
 
@@ -148,7 +98,7 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         preventStealing: true
-        cursorShape: Qt.SizeHorCursor
+        cursorShape: Qt.PointingHandCursor
 
         onPressed: function(mouse) {
             root.gestureStarted();

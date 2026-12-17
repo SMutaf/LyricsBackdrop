@@ -51,9 +51,9 @@ Item {
 
                 width: root.cell
                 height: root.cell * 0.62
-                radius: 6
+                radius: ui.radius
 
-                color: cell.current ? ui.accentDim : (area.containsMouse ? ui.hover : ui.raised)
+                color: cell.current ? ui.selected : (area.containsMouse ? ui.hover : "transparent")
                 border.width: 1
                 border.color: cell.current ? ui.accent : ui.line
 

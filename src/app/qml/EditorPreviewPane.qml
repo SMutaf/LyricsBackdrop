@@ -192,7 +192,7 @@ Item {
         spacing: 8
 
         EditorToggle {
-            width: 54
+            width: 34
             anchors.verticalCenter: parent.verticalCenter
 
             checked: preview.showWallpaper
@@ -214,7 +214,7 @@ Item {
         }
 
         EditorToggle {
-            width: 54
+            width: 34
             anchors.verticalCenter: parent.verticalCenter
             visible: desktopIcons.any
 
