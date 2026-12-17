@@ -95,6 +95,27 @@ Item {
                 required property int index
 
                 readonly property bool heavy: row.index % 2 === 0
+                // The spacing between the letters, as a share of their size,
+                // so that it shrinks with them: kept to the row's height, it
+                // stayed as wide when a row was shrunk to fit a narrow box,
+                // and the row ran out past the sides.
+                readonly property real spread: row.heavy ? -0.009 : 0.036
+
+                TextMetrics {
+                    id: hundred
+                    text: row.modelData
+                    font.family: row.font.family
+                    font.weight: row.font.weight
+                    font.capitalization: Font.AllUppercase
+                    font.pixelSize: 100
+                    font.letterSpacing: 100 * row.spread
+                }
+
+                // As large as the row's height allows, and no wider than the
+                // box.
+                readonly property int size: Math.max(8, Math.min(Math.round(row.height * 1.1),
+                                                                 Math.floor(100 * row.width * 0.97
+                                                                            / Math.max(1, hundred.advanceWidth))))
 
                 width: poster.width
                 height: poster.slot * (row.heavy ? 1.0 : 0.82)
@@ -108,11 +129,11 @@ Item {
 
                 fontSizeMode: Text.Fit
                 minimumPixelSize: 8
-                font.pixelSize: Math.round(height * 1.1)
+                font.pixelSize: row.size
                 font.family: root.words.fontFamily === "" ? Qt.application.font.family : root.words.fontFamily
                 font.weight: row.heavy ? Font.Black : Font.Light
                 font.capitalization: Font.AllUppercase
-                font.letterSpacing: row.heavy ? -height * 0.01 : height * 0.04
+                font.letterSpacing: row.size * row.spread
 
                 style: root.words.textEffect === "outline" ? Text.Outline
                        : (root.words.textEffect === "shadow" ? Text.Raised : Text.Normal)

@@ -92,7 +92,25 @@ struct PropertySpec {
     // usual case, means it always applies.
     QString needsFeature;
 
+    // A heading of its own inside the group, for a group that holds more
+    // than one kind of thing: the size of the words, then their colours.
+    // Empty, the usual case, puts the property under its layer's name.
+    QString section;
+
+    // Another name, and another control, while a property on the same
+    // layer holds one of a few values: the colour of the line being sung is
+    // the colour of the words where there is only ever one line, and the
+    // lines under it are the height of a box that shows one line alone.
+    QString variantKey;
+    QStringList variantValues;
+    QString variantLabel;
+    QString variantControl;
+
     [[nodiscard]] bool isNumeric() const;
+
+    // The name and control for a layer holding those values.
+    [[nodiscard]] QString labelFor(const QVariantMap& values) const;
+    [[nodiscard]] QString controlFor(const QVariantMap& values) const;
 
     // True when this property applies to a layer holding those values.
     [[nodiscard]] bool appliesTo(const QVariantMap& values) const;

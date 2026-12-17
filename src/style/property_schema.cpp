@@ -487,6 +487,20 @@ const QStringList& easings() {
     return spec;
 }
 
+[[nodiscard]] PropertySpec under(PropertySpec spec, const char* section) {
+    spec.section = QString::fromUtf8(section);
+    return spec;
+}
+
+[[nodiscard]] PropertySpec otherwiseFor(PropertySpec spec, const char* key, const QStringList& values,
+                                        const char* label, const char* control = "") {
+    spec.variantKey = QString::fromUtf8(key);
+    spec.variantValues = values;
+    spec.variantLabel = QString::fromUtf8(label);
+    spec.variantControl = QString::fromUtf8(control);
+    return spec;
+}
+
 // How much the words that pop in move as they arrive.
 // The styles that draw words at all.
 [[nodiscard]] QStringList withWords() {
@@ -501,6 +515,51 @@ const QStringList& easings() {
     return {QStringLiteral("list"), QStringLiteral("karaoke"), QStringLiteral("typewriter"),
             QStringLiteral("composition"), QStringLiteral("depth"), QStringLiteral("spotlight"),
             QStringLiteral("twoline"), QStringLiteral("stack"), QStringLiteral("chat")};
+}
+
+// The styles that draw the line being sung and the others around it in
+// colours of their own, so both can be chosen.
+[[nodiscard]] QStringList withTwoColours() {
+    return {QStringLiteral("list"),    QStringLiteral("karaoke"), QStringLiteral("typewriter"),
+            QStringLiteral("composition"), QStringLiteral("depth"), QStringLiteral("spotlight"),
+            QStringLiteral("twoline"), QStringLiteral("stack"),   QStringLiteral("rail"),
+            QStringLiteral("swiss"),   QStringLiteral("ghost")};
+}
+
+// The styles whose words are drawn in a colour that can be chosen. The rest
+// are colours of their own the words cannot be pulled out of without
+// spoiling them: the chat's bubbles, the scraps of a ransom note, a block
+// printed in two colours, letters cut through a panel, ink picked to read
+// on the paper under it, the wall's one lit line.
+[[nodiscard]] QStringList withTextColour() {
+    QStringList styles = withWords();
+    for (const char* own : {"chat", "slab", "ransom", "cutout", "highlighter", "wall"}) {
+        styles.removeAll(QString::fromLatin1(own));
+    }
+    return styles;
+}
+
+[[nodiscard]] QStringList withOneColour() {
+    QStringList styles = withTextColour();
+    for (const QString& both : withTwoColours()) {
+        styles.removeAll(both);
+    }
+    return styles;
+}
+
+// The styles that keep lines above and below the one being sung in the box,
+// so are made taller by saying how many. The rest show a line at a time,
+// and the box is simply so many rows tall.
+[[nodiscard]] QStringList withLinesAround() {
+    return {QStringLiteral("list"), QStringLiteral("depth"), QStringLiteral("chat")};
+}
+
+[[nodiscard]] QStringList withoutLinesAround() {
+    QStringList styles = withWords();
+    for (const QString& around : withLinesAround()) {
+        styles.removeAll(around);
+    }
+    return styles;
 }
 
 // The styles that animate a line arriving, over a duration and an easing.
@@ -527,22 +586,50 @@ const QStringList& easings() {
     layer.properties = {
         // How the words are shown, which is chosen apart from the theme:
         // any look can be drawn in any of these.
-        shownAs(choice("lyricStyle", "Style", kGroupLyricStyle, "list", lyricStyles()), "cards"),
+        under(shownAs(choice("lyricStyle", "Style", kGroupLyricStyle, "list", lyricStyles()), "cards"), "Size"),
+
+        // What is changed most, first and together: how big the words are
+        // and what colour. The box is as wide as a share of the screen and
+        // as tall as so many rows of text, which is what the handles on the
+        // preview drag too; a style that keeps lines above and below the
+        // one being sung is made taller by how many of each.
+        under(onlyFor(real("widthFraction", "Width", kGroupLyricStyle, 0.62, 0.1, 1.0), "cardStyle",
+                      withoutCard()), "Size"),
+        under(alsoFor(onlyFor(integer("linesAbove", "Lines above", kGroupLyricStyle, 3, 0, 12), "lyricStyle",
+                              withLinesAround()), "cardStyle", withoutCard()), "Size"),
+        under(otherwiseFor(alsoFor(onlyFor(integer("linesBelow", "Lines below", kGroupLyricStyle, 4, 0, 12),
+                                           "lyricStyle", withWords()), "cardStyle", withoutCard()),
+                           "lyricStyle", withoutLinesAround(), "Height", "rows"), "Size"),
+        under(onlyFor(integer("fontSizePx", "Text size", kGroupLyricStyle, 48, 8, 400, 1, "px"), "cardStyle",
+                      withoutCard()), "Size"),
+
+        // The line being sung, and the others where there are others; a
+        // style with only ever one line has one colour, its words'.
+        under(otherwiseFor(alsoFor(onlyFor(color("activeColor", "Active line", kGroupLyricStyle, "#ffffff"),
+                                           "lyricStyle", withTextColour()), "cardStyle", withoutCard()),
+                           "lyricStyle", withOneColour(), "Text colour"), "Colour"),
+        under(alsoFor(onlyFor(color("inactiveColor", "Other lines", kGroupLyricStyle, "#ffffff"), "lyricStyle",
+                              withTwoColours()), "cardStyle", withoutCard()), "Colour"),
+        // Taking the colour from the album art is a choice about colour, so
+        // it sits with the colours rather than off on its own.
+        under(alsoFor(onlyFor(boolean("useAlbumArtColor", "Colour from the album art", kGroupLyricStyle, false),
+                              "lyricStyle", withTextColour()), "cardStyle", withoutCard()), "Colour"),
+
         // The song's name and singer above the words, whichever layout they
         // are in. A card shows its own, so this is for words without one.
-        onlyFor(boolean("showTrackLine", "Song name and artist", kGroupLyricStyle, false), "cardStyle",
-                withoutCard()),
+        under(onlyFor(boolean("showTrackLine", "Song name and artist", kGroupLyricStyle, false), "cardStyle",
+                      withoutCard()), "Options"),
 
         // What each of them adds. A setting shown for every style would be
         // a setting that does nothing in most of them, so these are few and
         // each belongs to one: the caret to the typewriter, the bounce to
         // the words that pop in.
-        onlyFor(boolean("showCaret", "Caret", kGroupLyricStyle, true),
-                "lyricStyle",
-                {QStringLiteral("typewriter")}),
-        onlyFor(choice("bounce", "Bounce", kGroupLyricStyle, "subtle", bounces()),
-                "lyricStyle",
-                {QStringLiteral("pop")}),
+        under(onlyFor(boolean("showCaret", "Caret", kGroupLyricStyle, true),
+                      "lyricStyle",
+                      {QStringLiteral("typewriter")}), "Options"),
+        under(onlyFor(choice("bounce", "Bounce", kGroupLyricStyle, "subtle", bounces()),
+                      "lyricStyle",
+                      {QStringLiteral("pop")}), "Options"),
 
         // The card the words sit in, under the album art, chosen from cards
         // of its own; and, with one, how tall it is against the screen, how
@@ -641,7 +728,6 @@ const QStringList& easings() {
         // own: it stopped a box that still had screen left to cross.
         real("offsetX", "Nudge across", kGroupPosition, 0.0, -2.0, 2.0, 0.005),
         real("offsetY", "Nudge down", kGroupPosition, 0.0, -2.0, 2.0, 0.005),
-        real("widthFraction", "Box width", kGroupPosition, 0.62, 0.1, 1.0),
 
         // A scene with a record in it usually wants the words under it,
         // following it wherever it is dragged. Unlinking them puts them
@@ -651,16 +737,18 @@ const QStringList& easings() {
         // box can be dragged past it, to the edge of the screen.
         integer("marginPx", "Screen margin", kGroupPosition, 72, 0, 2000, 4, "px"),
 
-        // Text.
+        // Text. Large and firm enough to read at a glance across the room,
+        // about a twentieth of a 1080p screen's height; the other lines are
+        // the same colour, set apart only by being fainter and a little
+        // smaller, so the line being sung is the one thing that stands out.
         onlyFor(shownAs(text("fontFamily", "Font", kGroupText, ""), "fontFamily"), "cardStyle", withoutCard()),
-        onlyFor(integer("fontSizePx", "Text size", kGroupText, 34, 8, 400, 1, "px"), "cardStyle", withoutCard()),
-        onlyFor(integer("fontWeight", "Weight", kGroupText, 500, 100, 900, 100), "cardStyle", withoutCard()),
+        onlyFor(integer("fontWeight", "Weight", kGroupText, 600, 100, 900, 100), "cardStyle", withoutCard()),
         onlyFor(shownAs(choice("textAlignment", "Alignment", kGroupText, "center", alignments()),
                         "alignment"),
                 "cardStyle", withoutCard()),
         alsoFor(onlyFor(real("activeScale", "Active line size", kGroupText, 1.0, 0.5, 2.0), "lyricStyle",
                 withWords()), "cardStyle", withoutCard()),
-        alsoFor(onlyFor(real("inactiveScale", "Other lines size", kGroupText, 0.84, 0.2, 2.0), "lyricStyle",
+        alsoFor(onlyFor(real("inactiveScale", "Other lines size", kGroupText, 0.92, 0.2, 2.0), "lyricStyle",
                 withOtherLines()), "cardStyle", withoutCard()),
         alsoFor(onlyFor(integer("lineSpacingPx", "Line spacing", kGroupText, 14, 0, 200, 1, "px"),
                 "lyricStyle", withOtherLines()), "cardStyle", withoutCard()),
@@ -668,9 +756,6 @@ const QStringList& easings() {
 
 
         // Colours.
-        onlyFor(color("activeColor", "Active line", kGroupColors, "#ffffff"), "cardStyle", withoutCard()),
-        alsoFor(onlyFor(color("inactiveColor", "Other lines", kGroupColors, "#e6e6e6"), "lyricStyle",
-                withOtherLines() + lineStylesWithOtherLines()), "cardStyle", withoutCard()),
         // The line styles' own colours. The accent is what the posters
         // print in red by default; it can follow the album art instead.
         alsoFor(onlyFor(color("accentColor", "Accent", kGroupColors, "#e3120b"), "lyricStyle",
@@ -682,14 +767,10 @@ const QStringList& easings() {
         alsoFor(onlyFor(color("panelColor", "Panel", kGroupColors, "#0b0b0b"), "lyricStyle",
                 withPanel()), "cardStyle", withoutCard()),
         color("statusColor", "Status text", kGroupColors, "#f0f0f0"),
-        // Taking the colour from the album art is a choice about colour, so
-        // it sits with the colours rather than off on its own.
-        onlyFor(boolean("useAlbumArtColor", "Colour from the album art", kGroupColors, false), "cardStyle",
-                withoutCard()),
 
         onlyFor(choice("textEffect", "Edge", kGroupColors, "shadow", textEffects()), "cardStyle", withoutCard()),
         onlyFor(color("shadowColor", "Edge colour", kGroupColors, "#000000"), "cardStyle", withoutCard()),
-        onlyFor(real("shadowOpacity", "Edge strength", kGroupColors, 0.7, 0.0, 1.0), "cardStyle", withoutCard()),
+        onlyFor(real("shadowOpacity", "Edge strength", kGroupColors, 0.5, 0.0, 1.0), "cardStyle", withoutCard()),
         onlyFor(integer("shadowOffsetPx", "Shadow offset", kGroupColors, 2, 0, 40, 1, "px"), "cardStyle",
                 withoutCard()),
 
@@ -703,13 +784,9 @@ const QStringList& easings() {
         integer("fadeDurationMs", "Fade in and out", kGroupAnimation, 700, 0, 5000, 50, "ms"),
 
         // Layout: how tall the box is and how it ends.
-        alsoFor(onlyFor(integer("linesAbove", "Lines above", kGroupLayout, 3, 0, 12), "lyricStyle",
-                {QStringLiteral("list"), QStringLiteral("depth"), QStringLiteral("chat")}), "cardStyle", withoutCard()),
-        alsoFor(onlyFor(integer("linesBelow", "Lines below", kGroupLayout, 4, 0, 12), "lyricStyle",
-                {QStringLiteral("list"), QStringLiteral("depth"), QStringLiteral("chat")}), "cardStyle", withoutCard()),
         onlyFor(integer("edgeFadePx", "Edge fade", kGroupLayout, 48, 0, 400, 4, "px"),
                 "lyricStyle", {QStringLiteral("list"), QStringLiteral("depth"), QStringLiteral("chat")}),
-        onlyFor(real("inactiveOpacity", "Other lines fade", kGroupLayout, 0.45, 0.0, 1.0),
+        onlyFor(real("inactiveOpacity", "Other lines fade", kGroupLayout, 0.3, 0.0, 1.0),
                 "lyricStyle", withOtherLines() + lineStylesWithOtherLines()),
         real("pausedOpacity", "When paused", kGroupLayout, 0.55, 0.0, 1.0),
     };
@@ -1695,6 +1772,22 @@ QVariant PropertySpec::coerce(const QVariant& value) const {
     }
 
     return {};
+}
+
+QString PropertySpec::labelFor(const QVariantMap& values) const {
+    if (!variantKey.isEmpty() && !variantLabel.isEmpty() &&
+        variantValues.contains(values.value(variantKey).toString())) {
+        return variantLabel;
+    }
+    return label;
+}
+
+QString PropertySpec::controlFor(const QVariantMap& values) const {
+    if (!variantKey.isEmpty() && !variantControl.isEmpty() &&
+        variantValues.contains(values.value(variantKey).toString())) {
+        return variantControl;
+    }
+    return control;
 }
 
 const PropertySpec* LayerSchema::property(const QString& key) const {

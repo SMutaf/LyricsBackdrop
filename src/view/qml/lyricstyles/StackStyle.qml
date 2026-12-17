@@ -93,6 +93,7 @@ Item {
                 text: card.modelData
                 color: card.back === 0 ? root.host.activeColor : root.words.inactiveColor
                 pixelSize: root.fontPx
+                room: root.cardHeight - root.fontPx * 0.3
 
                 // The lines further back keep their words only as long as
                 // they can still be read.

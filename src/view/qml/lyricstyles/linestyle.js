@@ -87,3 +87,89 @@ function escaped(text) {
 function padded(number) {
     return number < 10 ? "0" + number : String(number);
 }
+
+// The largest type size, no larger than `base`, at which `text` set in the
+// font `measure` holds (a FontMetrics at size `base`) fits a box: broken at
+// spaces the way a text breaks it, into no more than `rows` rows, with no
+// word wider than the box -- a word cannot be broken, so one too long runs
+// out past the side -- and the rows no taller than it.
+//
+// `gap` is the room between words as a share of the type size, for words
+// laid out as pieces of their own; the space of the font otherwise.
+// `padAcross` and `padDown` are the padding round the words, as a share of
+// the type size, both sides together, for a style whose panel grows with the
+// type. `lineHeight` is the text's own. A box so small that nothing fits is
+// given `smallest`, and the text's own eliding takes care of the rest.
+function fitSize(measure, text, base, box) {
+    const width = box.width;
+    const height = box.height === undefined ? Infinity : box.height;
+    const rows = box.rows === undefined ? 1000 : Math.max(1, box.rows);
+    const lineHeight = box.lineHeight === undefined ? 1.0 : box.lineHeight;
+    const padAcross = box.padAcross === undefined ? 0 : box.padAcross;
+    const padDown = box.padDown === undefined ? 0 : box.padDown;
+    const smallest = Math.min(base, box.smallest === undefined ? 10 : box.smallest);
+    // The room between words, as a share of the type size, for words laid
+    // out as pieces of their own rather than as one text.
+    const gap = box.gap;
+
+    const all = wordsOf(text);
+    if (all.length === 0 || width <= 0 || base <= 0) {
+        return base;
+    }
+    const widths = all.map(word => measure.advanceWidth(word));
+    const space = gap === undefined ? measure.advanceWidth(" ") : gap * base;
+    const rowHeight = measure.height * lineHeight;
+
+    let size = base;
+    for (let tries = 0; tries < 60; ++tries) {
+        const k = size / base;
+        const across = width - padAcross * size;
+        const down = height - padDown * size;
+        let count = 1;
+        let used = 0;
+        let fits = across > 0 && down > 0;
+        for (let i = 0; fits && i < widths.length; ++i) {
+            const word = widths[i] * k;
+            if (word > across) {
+                fits = false;
+            } else if (used === 0) {
+                used = word;
+            } else if (used + space * k + word <= across) {
+                used += space * k + word;
+            } else {
+                count += 1;
+                used = word;
+            }
+        }
+        fits = fits && count <= rows && count * rowHeight * k <= down;
+        if (fits || size <= smallest) {
+            break;
+        }
+        size = Math.max(smallest, size * 0.94);
+    }
+    return Math.max(smallest, Math.floor(size));
+}
+
+// The longest piece of the text between spaces, punctuation and all: the
+// part a text that breaks only between words can never make narrower.
+function longestPiece(text) {
+    let best = "";
+    for (const word of wordsOf(text)) {
+        if (word.length > best.length) {
+            best = word;
+        }
+    }
+    return best;
+}
+
+// The largest type size, no larger than `size`, at which a word measuring
+// `hundred` across at a size of a hundred fits in `width`. What keeps a text
+// that shrinks to fit its box from running out past the side of it: its
+// fitting only ever breaks between words, so a word wider than the box at
+// the smallest size it allows stayed wider than the box.
+function wordCap(size, hundred, width) {
+    if (hundred <= 0 || width <= 0) {
+        return size;
+    }
+    return Math.max(1, Math.min(size, Math.floor(100 * width * 0.98 / hundred)));
+}

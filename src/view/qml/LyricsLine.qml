@@ -1,4 +1,5 @@
 import QtQuick
+import "lyricstyles/linestyle.js" as LineStyle
 
 // One lyric line.
 //
@@ -47,7 +48,7 @@ Item {
 
     // Full in the middle of the box, nothing once past an edge.
     readonly property real edgeOpacity: {
-        const centre = y + height / 2;
+        const centre = y + lag + height / 2;
 
         let factor = 1.0;
         if (fadeTopPx > 0) {
@@ -61,6 +62,54 @@ Item {
     }
 
     readonly property real lineOpacity: isActive ? 1.0 : words.inactiveOpacity
+
+    // How far this line still has to go to catch up with the column. When the
+    // list moves, each line sets off a moment after the one nearer the line
+    // being sung, so the list settles like a ripple rather than a block.
+    property real lag: 0
+
+    // How tall the line may be, or nought for no limit: the box it scrolls
+    // in. A line is set smaller where it would otherwise not fit -- a word
+    // wider than a narrow box, or more rows than a short box holds -- and at
+    // the size asked for everywhere else.
+    property real room: 0
+
+    FontMetrics {
+        id: measure
+
+        font.family: label.font.family
+        font.weight: root.words.fontWeight
+        font.pixelSize: Math.max(1, root.words.fontSizePx)
+    }
+
+    // The line is scaled as well as set, so what has to fit is the line at
+    // the larger of its two scales.
+    readonly property real largest: Math.max(0.01, root.words.activeScale, root.words.inactiveScale)
+    readonly property int fittedPx: LineStyle.fitSize(measure, root.lineText, root.words.fontSizePx,
+                                                      {width: root.width / root.largest,
+                                                       height: root.room > 0 ? root.room / root.largest : undefined,
+                                                       rows: root.words.maxWrappedRows})
+
+    function follow(delta, duration) {
+        settle.stop();
+        root.lag -= delta;
+        settle.from = root.lag;
+        settle.duration = duration;
+        settle.start();
+    }
+
+    NumberAnimation {
+        id: settle
+
+        target: root
+        property: "lag"
+        to: 0
+        // Quick to leave and slow to arrive.
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: [0.05, 0.7, 0.1, 1, 1, 1]
+    }
+
+    transform: Translate { y: root.lag }
 
     width: parent ? parent.width : 0
     height: label.height
@@ -137,7 +186,7 @@ Item {
         font.family: root.words.fontFamily === ""
                      ? Qt.application.font.family
                      : root.words.fontFamily
-        font.pixelSize: root.words.fontSizePx
+        font.pixelSize: root.fittedPx
         font.weight: root.words.fontWeight
 
         horizontalAlignment: root.words.textAlignment === "left"

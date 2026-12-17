@@ -82,6 +82,7 @@ Item {
         pixelSize: Math.round(root.words.fontSizePx * Math.max(1.0, root.words.activeScale * 1.6))
 
         fitsWidth: true
+        room: root.height
         smallestPixelSize: Math.max(10, Math.round(root.words.fontSizePx * 0.6))
 
         // The scale rides on the same swap, so a line grows in as it fades

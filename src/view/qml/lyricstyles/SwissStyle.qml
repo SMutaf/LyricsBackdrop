@@ -80,7 +80,19 @@ Item {
             maximumLineCount: 4
             fontSizeMode: Text.Fit
             minimumPixelSize: 8
-            font.pixelSize: Math.max(8, Math.round(height * 0.45))
+            // No larger than lets the longest word fit across: the text's
+            // fitting only breaks between words, so a word wider than the
+            // box ran out past its side.
+            TextMetrics {
+                id: mainWidest
+                text: LineStyle.longestPiece(root.currentText)
+                font.family: main.font.family
+                font.weight: main.font.weight
+                font.capitalization: main.font.capitalization
+                font.letterSpacing: main.font.letterSpacing
+                font.pixelSize: 100
+            }
+            font.pixelSize: LineStyle.wordCap(Math.max(8, Math.round(height * 0.45)), mainWidest.advanceWidth, width)
             font.family: root.words.fontFamily !== "" ? root.words.fontFamily : "Archivo Black"
             lineHeight: 0.95
             horizontalAlignment: Text.AlignLeft
@@ -96,6 +108,8 @@ Item {
             text: root.nextText
             color: root.words.inactiveColor
             opacity: root.words.inactiveOpacity
+            // Left out where the box has no room for it under the line.
+            visible: main.height + page.spacing + implicitHeight <= root.height
             elide: Text.ElideRight
             font.pixelSize: Math.max(10, Math.round(main.fontInfo.pixelSize * 0.28))
             font.family: root.words.fontFamily !== "" ? root.words.fontFamily : Qt.application.font.family

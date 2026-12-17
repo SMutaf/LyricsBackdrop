@@ -21,30 +21,32 @@ Item {
     readonly property var items: LineStyle.wordsOf(root.currentText)
     readonly property real step: Math.min(60, 420 / Math.max(1, root.items.length))
 
-    property real size: 20
+    readonly property int basePx: Math.max(12, Math.round(root.host.lineHeight * 1.1))
 
-    function fit() {
-        root.size = Math.max(12, root.host.lineHeight * 1.1);
-        Qt.callLater(root.shrink);
+    FontMetrics {
+        id: measure
+        font.family: root.words.fontFamily !== "" ? root.words.fontFamily : "Space Mono"
+        font.weight: Font.Bold
+        font.pixelSize: root.basePx
     }
 
-    function shrink() {
-        if (page.height > root.height * 0.94 && root.size > 8) {
-            root.size = root.size * 0.88;
-            Qt.callLater(root.shrink);
-        }
-    }
-
-    onCurrentTextChanged: root.fit()
-    onWidthChanged: root.fit()
-    onHeightChanged: root.fit()
-    Component.onCompleted: root.fit()
+    // As large as fits: worked out from the words' own widths rather than
+    // by shrinking until the laid-out page looked small enough, which was
+    // measured before the page was laid out and cut it at the top and foot.
+    // A row is a word and a fifth high and the rows are a gap apart.
+    readonly property real size: LineStyle.fitSize(measure, root.currentText, root.basePx,
+                                                   {width: root.width - 8, height: root.height * 0.96,
+                                                    gap: 0.55,
+                                                    lineHeight: 1.2 + 0.55 * root.basePx / Math.max(1, measure.height),
+                                                    smallest: 8})
 
     Flow {
         id: page
 
         anchors.verticalCenter: parent.verticalCenter
-        width: parent.width
+        // Kept in from the sides by the bars' overhang.
+        x: 4
+        width: parent.width - 8
         spacing: root.size * 0.55
 
         Repeater {

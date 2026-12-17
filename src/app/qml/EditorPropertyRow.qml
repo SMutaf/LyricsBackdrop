@@ -40,6 +40,21 @@ Item {
 
     EditorPalette { id: ui }
 
+    // A box that shows one line at a time is as tall as so many rows, and
+    // those are the rows above the line and below it together: the one
+    // number is written as the two the box is measured in.
+    readonly property bool asRows: root.control === "rows"
+    readonly property int rowsAbove: root.asRows && editor.style.lyrics.linesAbove !== undefined
+                                     ? Number(editor.style.lyrics.linesAbove) : 0
+    readonly property int rows: root.rowsAbove + 1 + Number(root.value)
+
+    function setRows(amount) {
+        const total = Math.max(1, Math.round(amount));
+        const above = Math.floor((total - 1) / 2);
+        editor.setValue(root.layerId, "linesAbove", above);
+        editor.setValue(root.layerId, root.key, total - 1 - above);
+    }
+
     // Whole numbers as they are, fractions to two places, so a readout does
     // not turn 0.38 into 0.3800000000000001.
     function readable(amount) {
@@ -81,7 +96,9 @@ Item {
 
             visible: root.type === "int" || root.type === "real"
             width: visible ? implicitWidth : 0
-            text: root.readable(root.value) + (root.unit === "" ? "" : " " + root.unit)
+            text: root.asRows ? root.rows + " " + (root.rows === 1 ? qsTr("row") : qsTr("rows"))
+                              : root.key === "widthFraction" ? Math.round(Number(root.value) * 100) + " %"
+                              : root.readable(root.value) + (root.unit === "" ? "" : " " + root.unit)
         }
 
         // Offered only once there is something to put back, so a panel of
@@ -109,7 +126,12 @@ Item {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: editor.resetValue(root.layerId, root.key)
+                onClicked: {
+                    if (root.asRows) {
+                        editor.resetValue(root.layerId, "linesAbove");
+                    }
+                    editor.resetValue(root.layerId, root.key);
+                }
             }
         }
     }
@@ -129,6 +151,7 @@ Item {
             case "anchorGrid": return anchorGrid;
             case "alignment": return alignment;
             case "fontFamily": return fontFamily;
+            case "rows": return rowSlider;
             }
 
             // A choice shown as pictures of itself, from the folder named
@@ -189,6 +212,21 @@ Item {
             onGestureStarted: editor.beginGesture()
             onGestureEnded: editor.endGesture()
             onMoved: function(amount) { editor.setValue(root.layerId, root.key, amount); }
+        }
+    }
+
+    Component {
+        id: rowSlider
+
+        EditorSlider {
+            from: 1
+            to: 25
+            stepSize: 1
+            value: root.rows
+
+            onGestureStarted: editor.beginGesture()
+            onGestureEnded: editor.endGesture()
+            onMoved: function(amount) { root.setRows(amount); }
         }
     }
 

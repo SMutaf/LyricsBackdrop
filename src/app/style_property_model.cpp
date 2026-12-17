@@ -122,11 +122,13 @@ void StylePropertyModel::rebuild(const style::StyleDocument& document, const QSt
 
             Row row;
             row.layerId = layer.id;
-            row.layerLabel = schema->label;
+            // A heading of the property's own where the group has more
+            // than one kind of thing in it, else the layer it is on.
+            row.layerLabel = spec.section.isEmpty() ? schema->label : spec.section;
             row.key = spec.key;
             row.type = nameOfType(spec.type);
-            row.control = spec.control;
-            row.label = spec.label;
+            row.control = spec.controlFor(values);
+            row.label = spec.labelFor(values);
             row.unit = spec.unit;
             row.options = spec.options;
             row.minimum = spec.minimum;
@@ -136,6 +138,25 @@ void StylePropertyModel::rebuild(const style::StyleDocument& document, const QSt
             row.isDefault = document.isDefault(layer.id, spec.key);
             m_rows.append(row);
         }
+    }
+
+    // A property with no row of its own -- chosen from cards, or dragged on
+    // the preview -- goes under the heading of the next one that has a row,
+    // so it never leaves a heading over nothing; with none at all, under no
+    // heading.
+    for (int index = static_cast<int>(m_rows.size()) - 1; index >= 0; --index) {
+        Row& row = m_rows[index];
+        if (row.control != QStringLiteral("cards") && row.control != QStringLiteral("canvas")) {
+            continue;
+        }
+        QString heading;
+        for (int next = index + 1; next < m_rows.size(); ++next) {
+            if (m_rows.at(next).layerId == row.layerId) {
+                heading = m_rows.at(next).layerLabel;
+                break;
+            }
+        }
+        row.layerLabel = heading;
     }
 
     endResetModel();
@@ -156,7 +177,8 @@ QStringList StylePropertyModel::keysFor(const style::StyleDocument& document) co
 
         for (const style::PropertySpec& spec : schema->properties) {
             if (spec.group == m_group && spec.appliesTo(values)) {
-                keys.append(layer.id + QLatin1Char('.') + spec.key);
+                keys.append(layer.id + QLatin1Char('.') + spec.key + QLatin1Char('|') + spec.labelFor(values) +
+                            QLatin1Char('|') + spec.controlFor(values));
             }
         }
     }
@@ -167,11 +189,13 @@ QStringList StylePropertyModel::keysFor(const style::StyleDocument& document) co
 void StylePropertyModel::refresh(const style::StyleDocument& document) {
     // The rows are kept across an edit so that a control being dragged
     // survives its own effect. That holds only while the same rows belong:
-    // choosing a style the caret does not apply to takes a row away.
+    // choosing a style the caret does not apply to takes a row away, and
+    // one with a single line renames the colour of the line being sung.
     QStringList held;
     held.reserve(m_rows.size());
     for (const Row& row : m_rows) {
-        held.append(row.layerId + QLatin1Char('.') + row.key);
+        held.append(row.layerId + QLatin1Char('.') + row.key + QLatin1Char('|') + row.label + QLatin1Char('|') +
+                    row.control);
     }
 
     if (held != keysFor(document)) {

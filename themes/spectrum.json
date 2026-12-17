@@ -18,7 +18,7 @@
             "properties": {
                 "anchor": "center",
                 "offsetY": -0.06,
-                "fontSizePx": 32,
+                "fontSizePx": 42,
                 "linesAbove": 2,
                 "linesBelow": 2,
                 "widthFraction": 0.56,

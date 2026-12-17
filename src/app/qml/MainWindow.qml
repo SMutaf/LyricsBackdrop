@@ -335,7 +335,7 @@ Item {
                     delegate: EditorMixerTab {
                         required property var modelData
 
-                        label: modelData.id === "lyricStyle" ? qsTr("Style")
+                        label: modelData.id === "lyricStyle" ? qsTr("Basics")
                                                              : (modelData.id === "cards" ? qsTr("Card")
                                                                                          : modelData.label)
                         current: root.looking && editor.category === modelData.id

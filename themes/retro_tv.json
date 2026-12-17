@@ -39,7 +39,7 @@
             "properties": {
                 "anchor": "top",
                 "offsetY": 0.07,
-                "fontSizePx": 32,
+                "fontSizePx": 42,
                 "linesAbove": 1,
                 "linesBelow": 1,
                 "widthFraction": 0.56,

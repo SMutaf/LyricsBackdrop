@@ -78,6 +78,8 @@ Item {
             text: line.modelData
             color: line.distance === 0 ? root.host.activeColor : root.words.inactiveColor
             pixelSize: Math.round(root.words.fontSizePx * 1.3 * root.words.activeScale)
+            // The line in the light is never taller than the box.
+            room: root.height
             weight: line.distance === 0 ? Math.min(900, root.words.fontWeight + 100) : root.words.fontWeight
 
             onHeightChanged: root.measured += 1

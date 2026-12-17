@@ -1,11 +1,14 @@
 import QtQuick
 
-// The line being sung, filled in as it is sung, with the next one under it.
+// The line being sung, lit, with the next one waiting under it -- the way a
+// karaoke screen keeps the next words in sight before they are sung.
 //
-// Each word changes colour as it arrives rather than the whole line changing
-// at once, which is what lets somebody sing along with it. Where the file
-// says when each word is sung, that is followed; where it does not, the
-// timing is worked out from the room the line has.
+// Only when a line is sung is known, not when each of its words is, so the
+// whole line lights at once rather than word by word: a fill guessed across
+// the words would drift from the singing. What moves is the hand-over: when
+// the song reaches the waiting line it rises into the lit place and comes up
+// to full strength, and the line after it fades in underneath -- one short
+// movement a line, and nothing at all between lines.
 Item {
     id: root
 
@@ -17,85 +20,40 @@ Item {
     visible: host !== null
     clip: true
 
-    // Where the song is, asked once a frame rather than sent sixty times a
-    // second. It stands still with everything else when nothing is playing.
-    property real nowMs: 0
-
-    // Right the moment it is created rather than at the first frame: a
-    // style built while a song is halfway through a line starts halfway
-    // through the line.
-    Component.onCompleted: root.nowMs = root.lyrics.positionNowMs()
-
-    FrameAnimation {
-        running: root.host !== null && root.host.animationsEnabled && root.lyrics.playing
-        onTriggered: root.nowMs = root.lyrics.positionNowMs()
+    function lineAt(index) {
+        return root.lyrics && index >= 0 && index < root.lyrics.lines.length ? root.lyrics.lines[index] : "";
     }
 
-    // A line arriving, a pause or a seek has to be right at once rather than
-    // at the next frame.
-    Connections {
-        target: root.lyrics
+    readonly property int activeIndex: root.lyrics ? Math.max(0, root.lyrics.activeLineIndex) : 0
+    readonly property string currentText: root.lineAt(root.activeIndex)
+    readonly property string nextText: root.lyrics && root.lyrics.activeLineIndex >= 0
+                                       ? root.lineAt(root.activeIndex + 1) : root.lineAt(1)
 
-        function onActiveLineChanged() {
-            root.nowMs = root.lyrics.positionNowMs();
-        }
+    // How far the lit line has still to rise, from where the waiting line
+    // was (one) to its own place (nought).
+    property real rise: 0
+    // How far the line after it has come up, out of nothing.
+    property real arrive: 1
 
-        function onPlaybackChanged() {
-            root.nowMs = root.lyrics.positionNowMs();
+    onActiveIndexChanged: {
+        if (root.host.moves && root.words.durationMs > 0) {
+            handOver.restart();
         }
     }
 
-    // The current line with each word coloured for whether it has been sung.
-    // Markup rather than one item per word, so that the line wraps and is
-    // aligned exactly as every other line of words in this application is.
-    readonly property string filledLine: {
-        if (!lyrics) {
-            return "";
+    ParallelAnimation {
+        id: handOver
+
+        NumberAnimation {
+            target: root; property: "rise"; from: 1; to: 0
+            duration: Math.max(240, Math.min(520, root.words.durationMs))
+            easing.type: Easing.BezierSpline; easing.bezierCurve: [0.05, 0.7, 0.1, 1, 1, 1]
         }
-
-        const sung = colorOf(root.host.activeColor);
-        const waiting = colorOf(root.words.inactiveColor);
-
-        let markup = "";
-        for (const word of lyrics.activeWords) {
-            const color = root.nowMs >= word.startMs ? sung : waiting;
-            markup += "<font color=\"" + color + "\">" + escaped(word.text) + "</font> ";
+        NumberAnimation {
+            target: root; property: "arrive"; from: 0; to: 1
+            duration: Math.max(240, Math.min(520, root.words.durationMs))
+            easing.type: Easing.OutCubic
         }
-
-        return markup;
-    }
-
-    // As #rrggbb, worked out rather than cut from the colour's own text:
-    // that text drops its alpha when the colour is opaque, and cutting it
-    // as though it had one turned a dark ink into a nearly clear one.
-    function colorOf(color) {
-        function hex(part) {
-            const value = Math.max(0, Math.min(255, Math.round(part * 255)));
-            return (value < 16 ? "0" : "") + value.toString(16);
-        }
-        return "#" + hex(color.r) + hex(color.g) + hex(color.b);
-    }
-
-    // The words are somebody's lyrics, not markup: a line with an ampersand
-    // or an angle bracket in it is a line, not a broken tag.
-    function escaped(text) {
-        return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    }
-
-    readonly property string currentText: {
-        if (!lyrics || lyrics.activeLineIndex < 0
-                || lyrics.activeLineIndex >= lyrics.lines.length) {
-            return "";
-        }
-        return lyrics.lines[lyrics.activeLineIndex];
-    }
-
-    readonly property string nextText: {
-        if (!lyrics) {
-            return "";
-        }
-        const next = lyrics.activeLineIndex + 1;
-        return next > 0 && next < lyrics.lines.length ? lyrics.lines[next] : "";
     }
 
     Column {
@@ -111,22 +69,35 @@ Item {
         spacing: root.words ? root.words.lineSpacingPx : 0
 
         StyledLine {
+            id: current
+
             width: parent.width
             visible: root.currentText !== ""
 
             words: root.words
             text: root.currentText
-            markup: root.filledLine
+            // The host's, which is the album's colour when that is asked for.
+            color: root.host.activeColor
 
             pixelSize: Math.round(root.words.fontSizePx * root.words.activeScale)
+
+            // On its way up it is still partly the waiting line: lower, and
+            // as dim and as small as that was.
+            opacity: 1 - root.rise * (1 - root.words.inactiveOpacity)
+            transformOrigin: root.words.textAlignment === "left" ? Item.Left
+                             : root.words.textAlignment === "right" ? Item.Right : Item.Center
+            scale: 1 - root.rise * (1 - root.words.inactiveScale / Math.max(0.01, root.words.activeScale))
+            transform: Translate { y: root.rise * (current.height + lines.spacing) }
         }
 
         // And what is coming, so the next line is never a surprise.
         StyledLine {
+            id: next
+
             width: parent.width
 
             visible: root.nextText !== ""
-            opacity: root.words.inactiveOpacity
+            opacity: root.words.inactiveOpacity * root.arrive
 
             words: root.words
             text: root.nextText

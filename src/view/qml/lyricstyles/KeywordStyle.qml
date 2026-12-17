@@ -25,6 +25,22 @@ Item {
     readonly property color edgeColor: Qt.rgba(root.words.shadowColor.r, root.words.shadowColor.g,
                                                root.words.shadowColor.b, root.words.shadowOpacity)
 
+    readonly property int smallBase: Math.max(12, Math.round(root.host.lineHeight * 0.6))
+
+    FontMetrics {
+        id: measure
+        font.family: small.font.family
+        font.weight: Font.DemiBold
+        font.pixelSize: root.smallBase
+    }
+
+    // The line above the word gets what the word leaves of the box, less
+    // the gap between them: at the size asked for, two rows of it in a
+    // short box pushed the word out past the foot.
+    readonly property int smallPx: LineStyle.fitSize(measure, root.currentText, root.smallBase,
+                                                     {width: root.width, height: root.height * 0.34, rows: 2,
+                                                      smallest: 8})
+
     onIndexChanged: {
         if (root.host.moves) {
             punch.restart();
@@ -46,7 +62,7 @@ Item {
             wrapMode: Text.WordWrap
             maximumLineCount: 2
             elide: Text.ElideRight
-            font.pixelSize: Math.max(12, Math.round(root.host.lineHeight * 0.6))
+            font.pixelSize: root.smallPx
             font.family: root.words.fontFamily !== "" ? root.words.fontFamily : Qt.application.font.family
             font.weight: Font.DemiBold
             horizontalAlignment: root.align

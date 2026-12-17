@@ -107,6 +107,7 @@ Item {
             text: pane.text
             color: root.host.activeColor
             pixelSize: Math.round(root.words.fontSizePx * root.words.activeScale * 1.2)
+            room: root.height
 
             layer.enabled: pane.softness > 0.01 && pane.opacity > 0.01
             layer.effect: MultiEffect {

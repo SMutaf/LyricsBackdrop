@@ -198,7 +198,7 @@ void TestStyleEditor::buildsTheControlsFromTheSchema() {
     }
 
     QCOMPARE(model->rowCount(), expected);
-    QVERIFY(keysOnOffer(*model).contains(QStringLiteral("fontSizePx")));
+    QVERIFY(keysOnOffer(*model).contains(QStringLiteral("fontWeight")));
 }
 
 void TestStyleEditor::everyPropertyInTheSchemaCanBeReached() {
@@ -300,6 +300,7 @@ void TestStyleEditor::onlyAsksForControlsTheEditorCanBuild() {
         QStringLiteral("anchorGrid"),
         QStringLiteral("alignment"),
         QStringLiteral("fontFamily"),
+        QStringLiteral("rows"),
 
         // Shown as nothing at all: the points of a path are dragged on the
         // preview rather than typed into a panel, and the lyric style is
@@ -311,6 +312,11 @@ void TestStyleEditor::onlyAsksForControlsTheEditorCanBuild() {
 
     for (const LayerSchema& layer : styleSchema().layers()) {
         for (const PropertySpec& spec : layer.properties) {
+            if (!spec.variantControl.isEmpty()) {
+                QVERIFY2(known.contains(spec.variantControl),
+                         qPrintable(layer.type + QLatin1Char('.') + spec.key + QStringLiteral(" asks for \"") +
+                                    spec.variantControl + QStringLiteral("\", which the editor cannot build")));
+            }
             if (spec.control.isEmpty()) {
                 continue;
             }
@@ -345,8 +351,8 @@ void TestStyleEditor::changingCategoryRebuildsTheControls() {
     editor.setCategory(QString::fromUtf8(lw::style::kGroupColors));
 
     QCOMPARE(spy.count(), 1);
-    QVERIFY(keysOnOffer(*editor.properties()).contains(QStringLiteral("activeColor")));
-    QVERIFY(!keysOnOffer(*editor.properties()).contains(QStringLiteral("fontSizePx")));
+    QVERIFY(keysOnOffer(*editor.properties()).contains(QStringLiteral("statusColor")));
+    QVERIFY(!keysOnOffer(*editor.properties()).contains(QStringLiteral("fontWeight")));
 }
 
 void TestStyleEditor::bringsTheWordsBackWithACard() {
@@ -429,7 +435,7 @@ void TestStyleEditor::refusesAValueTheSchemaWouldNotTake() {
 
 void TestStyleEditor::leavesTheControlsInPlaceWhileAValueChanges() {
     StyleEditor editor;
-    editor.setCategory(QString::fromUtf8(lw::style::kGroupText));
+    editor.setCategory(QString::fromUtf8(lw::style::kGroupLyricStyle));
 
     QAbstractItemModel* model = editor.properties();
     QSignalSpy rebuilt(model, &QAbstractItemModel::modelReset);
@@ -461,7 +467,7 @@ void TestStyleEditor::makesOneStepOutOfAWholeDrag() {
     QCOMPARE(editor.document().value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 60);
 
     editor.undo();
-    QCOMPARE(editor.document().value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 34);
+    QCOMPARE(editor.document().value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 48);
 }
 
 void TestStyleEditor::makesNoStepAtAllOutOfADragThatWentNowhere() {
@@ -470,7 +476,7 @@ void TestStyleEditor::makesNoStepAtAllOutOfADragThatWentNowhere() {
 
     editor.beginGesture();
     editor.setValue(kLyrics, QStringLiteral("fontSizePx"), 52);
-    editor.setValue(kLyrics, QStringLiteral("fontSizePx"), 34);
+    editor.setValue(kLyrics, QStringLiteral("fontSizePx"), 48);
     editor.endGesture();
 
     // Picked up and put down again where it was. There is nothing to undo
@@ -545,7 +551,7 @@ void TestStyleEditor::cutsOffWhatWasAheadWhenEditedOver() {
 
     // There is no going forward to somewhere this history no longer leads.
     QVERIFY(!editor.canRedo());
-    QCOMPARE(editor.document().value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 34);
+    QCOMPARE(editor.document().value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 48);
 }
 
 void TestStyleEditor::hasNowhereToGoAtTheStart() {
@@ -586,7 +592,7 @@ void TestStyleEditor::putsOnePropertyBack() {
 
     editor.resetValue(kLyrics, QStringLiteral("fontSizePx"));
 
-    QCOMPARE(editor.document().value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 34);
+    QCOMPARE(editor.document().value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 48);
     QCOMPARE(editor.document().value(kLyrics, QStringLiteral("linesAbove")).toInt(), 1);
 }
 

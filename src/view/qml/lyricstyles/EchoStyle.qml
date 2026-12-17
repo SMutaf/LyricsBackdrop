@@ -76,7 +76,19 @@ Item {
         maximumLineCount: 3
         fontSizeMode: Text.Fit
         minimumPixelSize: 8
-        font.pixelSize: Math.max(8, Math.round(height * 0.6))
+        // No larger than lets the longest word fit across: the text's
+        // fitting only breaks between words, so a word wider than the
+        // box ran out past its side.
+        TextMetrics {
+            id: mainWidest
+            text: LineStyle.longestPiece(root.currentText)
+            font.family: main.font.family
+            font.weight: main.font.weight
+            font.capitalization: main.font.capitalization
+            font.letterSpacing: main.font.letterSpacing
+            font.pixelSize: 100
+        }
+        font.pixelSize: LineStyle.wordCap(Math.max(8, Math.round(height * 0.6)), mainWidest.advanceWidth, width)
         font.family: root.family
         font.weight: Font.Bold
         font.capitalization: Font.AllUppercase

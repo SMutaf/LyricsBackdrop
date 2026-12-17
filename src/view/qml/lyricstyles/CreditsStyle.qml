@@ -17,7 +17,26 @@ Item {
 
     readonly property int index: root.lyrics ? root.lyrics.activeLineIndex : -1
     readonly property string currentText: LineStyle.lineAt(root.lyrics, root.index)
-    readonly property real size: Math.max(12, Math.round(root.host.lineHeight * 0.9))
+    readonly property real baseSize: Math.max(12, Math.round(root.host.lineHeight * 0.9))
+
+    FontMetrics {
+        id: measure
+        font.family: root.words.fontFamily !== "" ? root.words.fontFamily : "Playfair Display"
+        font.weight: Font.Medium
+        font.capitalization: Font.AllUppercase
+        font.letterSpacing: root.baseSize * 0.18
+        font.pixelSize: root.baseSize
+    }
+
+    // The size the card is set at. The text's own fitting shrinks a card to
+    // its rows but never for a word wider than the band, which in a narrow
+    // box ran out past its sides; nor did it take the spacing between the
+    // letters down with the letters.
+    function sizeFor(text) {
+        return LineStyle.fitSize(measure, text, root.baseSize,
+                                 {width: band.width * 0.9, height: band.height * 0.8, rows: 3,
+                                  lineHeight: 1.3, smallest: 8});
+    }
 
     // Two cards that take turns, so that one can fade in while the other
     // fades out.
@@ -78,6 +97,7 @@ Item {
 
                     required property int index
                     readonly property bool shown: (index === 0) === root.showsFirst
+                    readonly property int size: root.sizeFor(text)
 
                     anchors.centerIn: parent
                     width: band.width * 0.9
@@ -89,11 +109,11 @@ Item {
                     maximumLineCount: 3
                     fontSizeMode: Text.Fit
                     minimumPixelSize: 8
-                    font.pixelSize: root.size
+                    font.pixelSize: size
                     font.family: root.words.fontFamily !== "" ? root.words.fontFamily : "Playfair Display"
                     font.weight: Font.Medium
                     font.capitalization: Font.AllUppercase
-                    font.letterSpacing: root.size * 0.18
+                    font.letterSpacing: size * 0.18
                     lineHeight: 1.3
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter

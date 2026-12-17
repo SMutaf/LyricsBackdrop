@@ -28,7 +28,9 @@ Item {
         id: letters
 
         anchors.fill: parent
-        transform: Translate { id: shift }
+        // The slide in is followed too, so the letters are right over what
+        // they cross on the way rather than catching up when they land.
+        transform: Translate { id: shift; onXChanged: letters.measure() }
 
         text: root.currentText
         ground: root.host.ground

@@ -41,6 +41,18 @@ Item {
         return parts.join(" ");
     }
 
+    // The same lines without their markup, for measuring the words.
+    readonly property string plain: {
+        if (!root.lyrics || root.index < 0) {
+            return "";
+        }
+        const parts = [];
+        for (let i = root.first; i < root.first + 4; ++i) {
+            parts.push(LineStyle.lineAt(root.lyrics, i));
+        }
+        return parts.join(" ");
+    }
+
     onFirstChanged: {
         if (root.host.animationsEnabled) {
             refresh.restart();
@@ -57,7 +69,19 @@ Item {
         wrapMode: Text.WordWrap
         fontSizeMode: Text.Fit
         minimumPixelSize: 8
-        font.pixelSize: Math.max(8, Math.round(root.height * 0.3))
+        // No larger than lets the longest word fit across: the text's
+        // fitting only breaks between words, so a word wider than the
+        // box ran out past its side.
+        TextMetrics {
+            id: blockWidest
+            text: LineStyle.longestPiece(root.plain)
+            font.family: block.font.family
+            font.weight: block.font.weight
+            font.capitalization: block.font.capitalization
+            font.letterSpacing: block.font.letterSpacing
+            font.pixelSize: 100
+        }
+        font.pixelSize: LineStyle.wordCap(Math.max(8, Math.round(root.height * 0.3)), blockWidest.advanceWidth, width)
         font.family: root.words.fontFamily !== "" ? root.words.fontFamily : "Oswald"
         font.weight: Font.Bold
         font.capitalization: Font.AllUppercase

@@ -17,7 +17,24 @@ Item {
     clip: true
 
     readonly property int index: root.lyrics ? root.lyrics.activeLineIndex : -1
-    readonly property var items: LineStyle.wordsOf(LineStyle.lineAt(root.lyrics, root.index))
+    readonly property var words_: LineStyle.wordsOf(LineStyle.lineAt(root.lyrics, root.index))
+
+    // A word a storey, or a few to a storey when the box is too short for
+    // so many: a storey thinner than the smallest type ran out past the
+    // top and the foot of the box.
+    readonly property var items: {
+        const all = root.words_;
+        const storeys = Math.max(1, Math.min(all.length, Math.floor(root.height / 14)));
+        if (storeys >= all.length) {
+            return all;
+        }
+        const out = [];
+        const each = all.length / storeys;
+        for (let i = 0; i < storeys; ++i) {
+            out.push(all.slice(Math.round(i * each), Math.round((i + 1) * each)).join(" "));
+        }
+        return out;
+    }
     readonly property string family: root.words.fontFamily !== "" ? root.words.fontFamily : "Oswald"
     readonly property int edge: root.words.textEffect === "outline" ? Text.Outline
                                 : (root.words.textEffect === "shadow" ? Text.Raised : Text.Normal)

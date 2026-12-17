@@ -1,10 +1,13 @@
 import QtQuick
 
-// The line typed out as it is sung, with the line before it fading above.
+// The line typed out when it starts, with the line before it fading above.
 //
-// How far through the line the typing is comes from the same word timing
-// everything else uses, counted in characters, so the words appear at the
-// speed they are sung rather than at a speed of their own.
+// Only when a line is sung is known, not when each of its words is, so the
+// typing does not pretend to follow the singing: it starts with the line
+// and runs at a typist's speed, about forty characters a second and never
+// more than a little over a second, so the line is whole on the screen long
+// before it is done being sung. The caret holds while it types, blinks a few
+// times when it is done and goes, so nothing on the desktop blinks all day.
 Item {
     id: root
 
@@ -16,28 +19,31 @@ Item {
     visible: host !== null
     clip: true
 
-    property real revealed: 0.0
+    property real revealed: 1.0
 
-    // Right the moment it is created rather than at the first frame: a
-    // style built while a song is halfway through a line starts halfway
-    // through the line.
-    Component.onCompleted: root.revealed = root.lyrics.sungFractionNow()
+    // How long the line takes to type: twenty-five milliseconds a character,
+    // between a quarter of a second and one and a quarter.
+    readonly property int typingMs: Math.max(250, Math.min(1250, root.currentText.length * 25))
 
-    FrameAnimation {
-        running: root.host !== null && root.host.animationsEnabled && root.lyrics.playing
-        onTriggered: root.revealed = root.lyrics.sungFractionNow()
+    onCurrentTextChanged: {
+        if (!root.host || !root.host.moves || root.currentText === "") {
+            typing_.stop();
+            root.revealed = 1.0;
+            root.blinking = false;
+            return;
+        }
+        typing_.restart();
     }
 
-    Connections {
-        target: root.lyrics
+    // Whether the caret is in its last few blinks, after the typing.
+    property bool blinking: false
 
-        function onActiveLineChanged() {
-            root.revealed = root.lyrics.sungFractionNow();
-        }
+    SequentialAnimation {
+        id: typing_
 
-        function onPlaybackChanged() {
-            root.revealed = root.lyrics.sungFractionNow();
-        }
+        ScriptAction { script: root.blinking = false }
+        NumberAnimation { target: root; property: "revealed"; from: 0; to: 1; duration: root.typingMs }
+        ScriptAction { script: root.blinking = true }
     }
 
     readonly property string currentText: {
@@ -90,10 +96,10 @@ Item {
             pixelSize: Math.round(root.words.fontSizePx * root.words.inactiveScale)
 
             Behavior on opacity {
-                enabled: root.host.animationsEnabled && root.words.durationMs > 0
+                enabled: root.host.moves && root.words.durationMs > 0
                 NumberAnimation {
                     duration: root.words.durationMs
-                    easing.type: root.host.easingType
+                    easing.type: Easing.OutCubic
                 }
             }
         }
@@ -148,15 +154,28 @@ Item {
                 // wrapped would sit on the wrong row.
                 visible: root.words.showCaret && root.currentText !== ""
                          && typed.width <= parent.width
+                         && (root.revealed < 1 || root.blinking)
 
                 color: root.host.activeColor
 
+                // Steady while it types; then three blinks, and gone.
                 SequentialAnimation on opacity {
-                    running: caret.visible && root.host.animationsEnabled
-                    loops: Animation.Infinite
+                    running: root.blinking && root.host.moves
+                    loops: 1
 
-                    NumberAnimation { to: 0.15; duration: 480; easing.type: Easing.InOutQuad }
-                    NumberAnimation { to: 1.0; duration: 480; easing.type: Easing.InOutQuad }
+                    NumberAnimation { to: 0.0; duration: 120 }
+                    PauseAnimation { duration: 410 }
+                    NumberAnimation { to: 1.0; duration: 120 }
+                    PauseAnimation { duration: 410 }
+                    NumberAnimation { to: 0.0; duration: 120 }
+                    PauseAnimation { duration: 410 }
+                    NumberAnimation { to: 1.0; duration: 120 }
+                    PauseAnimation { duration: 410 }
+                    NumberAnimation { to: 0.0; duration: 120 }
+                    PauseAnimation { duration: 410 }
+                    NumberAnimation { to: 1.0; duration: 120 }
+                    PauseAnimation { duration: 410 }
+                    ScriptAction { script: { root.blinking = false; caret.opacity = 1.0; } }
                 }
             }
         }

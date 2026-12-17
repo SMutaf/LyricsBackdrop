@@ -1,4 +1,5 @@
 import QtQuick
+import "linestyle.js" as LineStyle
 
 // Words drawn as their edge alone, hollow, with the wallpaper showing
 // through them (text_outline.frag). Where nothing can run the shader they are
@@ -33,7 +34,19 @@ Item {
         maximumLineCount: outline.rows
         fontSizeMode: Text.Fit
         minimumPixelSize: 8
-        font.pixelSize: Math.max(8, Math.round(height * 0.9))
+        // No larger than lets the longest word fit across: the text's
+        // fitting only breaks between words, so a word wider than the
+        // box ran out past its side.
+        TextMetrics {
+            id: labelWidest
+            text: LineStyle.longestPiece(outline.text)
+            font.family: label.font.family
+            font.weight: label.font.weight
+            font.capitalization: label.font.capitalization
+            font.letterSpacing: label.font.letterSpacing
+            font.pixelSize: 100
+        }
+        font.pixelSize: LineStyle.wordCap(Math.max(8, Math.round(height * 0.9)), labelWidest.advanceWidth, width)
         font.family: outline.family
         font.weight: outline.weight
         font.capitalization: Font.AllUppercase

@@ -36,6 +36,79 @@ Item {
     // run over the next line or out of the card.
     readonly property bool cardRow: root.words.fitRow === true
 
+    // How tall the line may be, or nought for as tall as it likes. A style
+    // that gives the line a box of its own says how much of it there is, and
+    // the words are then set no larger than fits: a box dragged down to one
+    // row cut a line that broke over three in half.
+    property real room: 0
+
+    // The words measured at the size asked for, to work out what fits.
+    FontMetrics {
+        id: measure
+
+        font.family: label.font.family
+        font.weight: root.weight
+        font.pixelSize: Math.max(1, root.pixelSize)
+    }
+
+    // The largest size, no larger than the one asked for, at which the line
+    // breaks into no more than `most` rows of the width, no word on its own
+    // is wider than the width -- a word cannot be broken, so one too long
+    // ran out past the side of a narrow box -- and the rows are no taller
+    // than the room. Worked out from the words' own widths, broken the way
+    // the text will break them, rather than by trying sizes on the text.
+    function fittedSize(most) {
+        const base = Math.max(1, root.pixelSize);
+        const width = root.width;
+        if (width <= 0 || root.text.trim() === "") {
+            return base;
+        }
+        const all = root.text.trim().split(/\s+/);
+        const widths = all.map(word => measure.advanceWidth(word));
+        const space = measure.advanceWidth(" ");
+        const rowHeight = measure.height;
+        // Smaller than a style's own smallest where the box is too short
+        // for that: small words are better than words cut in half.
+        const smallest = Math.min(base, root.room > 0 ? 8 : root.smallestPixelSize);
+
+        let size = base;
+        for (let tries = 0; tries < 60; ++tries) {
+            const k = size / base;
+            let rows = 1;
+            let used = 0;
+            let fits = true;
+            for (const w of widths) {
+                const word = w * k;
+                if (word > width) {
+                    fits = false;
+                    break;
+                }
+                if (used === 0) {
+                    used = word;
+                } else if (used + space * k + word <= width) {
+                    used += space * k + word;
+                } else {
+                    rows += 1;
+                    used = word;
+                }
+            }
+            fits = fits && rows <= Math.max(1, most)
+                   && (root.room <= 0 || rows * rowHeight * k <= root.room);
+            if (fits || size <= smallest) {
+                return Math.max(smallest, Math.floor(size));
+            }
+            size = Math.max(smallest, size * 0.94);
+        }
+        return Math.max(smallest, Math.floor(size));
+    }
+
+    // One row as large as the room lets it be.
+    readonly property int roomPixelSize: root.room > 0 && measure.height > 0
+                                         ? Math.max(Math.min(8, root.pixelSize),
+                                                    Math.min(root.pixelSize,
+                                                             Math.floor(root.pixelSize * root.room / measure.height)))
+                                         : root.pixelSize
+
     TextMetrics {
         id: natural
 
@@ -88,6 +161,11 @@ Item {
         wrapMode: label.wrapMode
         maximumLineCount: label.maximumLineCount
         elide: label.elide
+
+        // Shrunk to fit the same way as the words, or it is drawn at the
+        // full size behind them and runs out past the box.
+        fontSizeMode: label.fontSizeMode
+        minimumPixelSize: label.minimumPixelSize
     }
 
     Text {
@@ -112,7 +190,9 @@ Item {
         font.family: root.words.fontFamily === ""
                      ? Qt.application.font.family
                      : root.words.fontFamily
-        font.pixelSize: root.tooLong ? root.brokenPixelSize : root.pixelSize
+        font.pixelSize: root.cardRow ? root.pixelSize
+                        : root.oneRow ? root.roomPixelSize
+                        : root.fittedSize(root.tooLong ? Math.max(2, root.rows) : root.rows)
         font.weight: root.weight
 
         horizontalAlignment: root.words.textAlignment === "left"

@@ -32,7 +32,11 @@ Item {
     // line being sung the later.
     function place(animated) {
         const item = repeater.count > 0 ? repeater.itemAt(Math.min(root.activeIndex, repeater.count - 1)) : null;
-        const target = item ? root.holdAt - item.y : root.holdAt;
+        // Never so low that the line being sung runs out past the foot of
+        // the box, whatever room the lines above it were promised.
+        const hold = item ? Math.min(root.holdAt, Math.max(0, root.height - item.height * root.words.activeScale))
+                          : root.holdAt;
+        const target = item ? hold - item.y : hold;
         const delta = target - column.y;
         column.y = target;
         if (!animated || Math.abs(delta) < 0.5) {
@@ -48,6 +52,7 @@ Item {
 
     onActiveIndexChanged: root.place(root.moving)
     onHoldAtChanged: root.place(false)
+    onHeightChanged: root.place(false)
     Component.onCompleted: root.place(false)
 
     Column {
@@ -130,6 +135,7 @@ Item {
                     words: root.words
                     text: row.modelData
                     color: row.distance === 0 ? root.host.activeColor : root.words.inactiveColor
+                    room: root.height / Math.max(1, root.words.activeScale)
 
                     transformOrigin: root.words.textAlignment === "left" ? Item.Left
                                      : (root.words.textAlignment === "right" ? Item.Right : Item.Center)

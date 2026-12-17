@@ -96,6 +96,7 @@ Item {
         color: root.host.activeColor
 
         pixelSize: Math.round(root.words.fontSizePx * root.words.activeScale)
+        room: root.height
 
         // Hidden while the blur is drawing it instead, so the words are
         // never drawn twice over each other.

@@ -46,6 +46,7 @@ Item {
                 clip: true
 
                 Text {
+                    id: ghostLine
                     objectName: "lineLabel"
 
                     width: root.width
@@ -56,7 +57,19 @@ Item {
                     maximumLineCount: 3
                     fontSizeMode: Text.Fit
                     minimumPixelSize: 8
-                    font.pixelSize: Math.max(8, Math.round(height * 0.5))
+                    // No larger than lets the longest word fit across: the text's
+                    // fitting only breaks between words, so a word wider than the
+                    // box ran out past its side.
+                    TextMetrics {
+                        id: ghostLineWidest
+                        text: LineStyle.longestPiece(root.currentText)
+                        font.family: ghostLine.font.family
+                        font.weight: ghostLine.font.weight
+                        font.capitalization: ghostLine.font.capitalization
+                        font.letterSpacing: ghostLine.font.letterSpacing
+                        font.pixelSize: 100
+                    }
+                    font.pixelSize: LineStyle.wordCap(Math.max(8, Math.round(height * 0.5)), ghostLineWidest.advanceWidth, width)
                     font.family: root.family
                     font.capitalization: Font.AllUppercase
                     lineHeight: 1.02

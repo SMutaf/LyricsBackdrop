@@ -27,6 +27,33 @@ Item {
     // How many messages are kept on the screen.
     readonly property int kept: 8
 
+    FontMetrics {
+        id: measure
+
+        font.family: root.words.fontFamily === "" ? Qt.application.font.family : root.words.fontFamily
+        font.pixelSize: Math.max(1, root.fontPx)
+        font.weight: root.words.fontWeight
+    }
+
+    // The size a message is set at: the size asked for, or less when its
+    // longest word would not fit in a bubble -- a word cannot be broken, so
+    // in a narrow box it ran out past the bubble's side -- or the bubble at
+    // its tallest would not fit in the box.
+    function fittedSize(text) {
+        const base = root.fontPx;
+        if (text.trim() === "" || root.width <= 0) {
+            return base;
+        }
+        let longest = 0;
+        for (const word of text.trim().split(/\s+/)) {
+            longest = Math.max(longest, measure.advanceWidth(word));
+        }
+        const across = root.width * 0.78 / Math.max(1, longest + base * 1.1);
+        const rows = Math.max(1, root.words.maxWrappedRows);
+        const down = root.height * 0.95 / Math.max(1, rows * measure.height + base * 0.72);
+        return Math.max(8, Math.floor(base * Math.min(1, across, down)));
+    }
+
     // The right-hand bubbles' colour: the album's, deep enough for white
     // words, or a plain blue.
     readonly property color mine: {
@@ -60,6 +87,8 @@ Item {
 
                 readonly property int age: root.activeIndex - message.index
                 readonly property bool onRight: message.index % 2 === 0
+                readonly property real size: root.fittedSize(message.modelData)
+                readonly property real pad: message.size * 0.55
 
                 // Only what has been sung, and only the last few.
                 visible: message.age >= 0 && message.age < root.kept
@@ -80,13 +109,13 @@ Item {
                     readonly property real most: root.width * 0.78
 
                     x: message.onRight ? root.width - width : 0
-                    width: Math.min(bubble.most, label.implicitWidth + root.pad * 2)
-                    height: label.height + root.pad * 1.3
+                    width: Math.min(bubble.most, label.implicitWidth + message.pad * 2)
+                    height: label.height + message.pad * 1.3
 
                     color: message.onRight ? root.mine : Qt.rgba(0.22, 0.23, 0.27, 0.92)
-                    radius: root.fontPx * 0.85
-                    bottomRightRadius: message.onRight ? root.fontPx * 0.2 : root.fontPx * 0.85
-                    bottomLeftRadius: message.onRight ? root.fontPx * 0.85 : root.fontPx * 0.2
+                    radius: message.size * 0.85
+                    bottomRightRadius: message.onRight ? message.size * 0.2 : message.size * 0.85
+                    bottomLeftRadius: message.onRight ? message.size * 0.85 : message.size * 0.2
 
                     transformOrigin: message.onRight ? Item.BottomRight : Item.BottomLeft
                     scale: 1.0
@@ -119,9 +148,9 @@ Item {
                         id: label
                         objectName: "lineLabel"
 
-                        x: root.pad
+                        x: message.pad
                         anchors.verticalCenter: parent.verticalCenter
-                        width: Math.min(implicitWidth, bubble.most - root.pad * 2)
+                        width: Math.min(implicitWidth, bubble.most - message.pad * 2)
 
                         text: message.modelData
                         color: "#ffffff"
@@ -130,7 +159,7 @@ Item {
                         elide: Text.ElideRight
 
                         font.family: root.words.fontFamily === "" ? Qt.application.font.family : root.words.fontFamily
-                        font.pixelSize: root.fontPx
+                        font.pixelSize: message.size
                         font.weight: root.words.fontWeight
                     }
                 }

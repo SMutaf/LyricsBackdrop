@@ -44,7 +44,8 @@ Item {
     property real lit: 1
 
     onCurrentTextChanged: {
-        if (!root.host.animationsEnabled || root.words.durationMs <= 0) {
+        if (!root.host.moves || root.words.durationMs <= 0) {
+            strike.stop();
             root.shown = root.currentText;
             root.lit = 1;
             return;
@@ -54,25 +55,33 @@ Item {
 
     Component.onCompleted: root.shown = root.currentText
 
+    // Out, a moment dark with the new tubes there unlit, then the strike: a
+    // couple of uneven catches, and then it holds. A sign that is working
+    // does not flicker once it is lit, so this is the only movement it has.
     SequentialAnimation {
         id: strike
 
-        NumberAnimation { target: root; property: "lit"; to: 0; duration: 120; easing.type: Easing.InQuad }
+        NumberAnimation { target: root; property: "lit"; to: 0; duration: 110; easing.type: Easing.InQuad }
         ScriptAction { script: root.shown = root.currentText }
-        PauseAnimation { duration: Math.max(80, Math.round(root.words.durationMs * 0.35)) }
-        PropertyAction { target: root; property: "lit"; value: 0.85 }
-        PauseAnimation { duration: 60 }
-        PropertyAction { target: root; property: "lit"; value: 0.1 }
-        PauseAnimation { duration: 90 }
-        PropertyAction { target: root; property: "lit"; value: 1 }
+        PauseAnimation { duration: Math.max(80, Math.round(root.words.durationMs * 0.3)) }
+        PropertyAction { target: root; property: "lit"; value: 0.7 }
         PauseAnimation { duration: 50 }
-        PropertyAction { target: root; property: "lit"; value: 0.35 }
+        PropertyAction { target: root; property: "lit"; value: 0.05 }
+        PauseAnimation { duration: 110 }
+        PropertyAction { target: root; property: "lit"; value: 0.9 }
+        PauseAnimation { duration: 40 }
+        PropertyAction { target: root; property: "lit"; value: 0.3 }
         PauseAnimation { duration: 70 }
-        NumberAnimation { target: root; property: "lit"; to: 1; duration: 140 }
+        NumberAnimation { target: root; property: "lit"; to: 1; duration: 200; easing.type: Easing.OutQuad }
     }
 
+    // A tube is a heavier stroke than type: the gas needs something to glow
+    // in.
     readonly property var tubeWords: root.words
-                                     ? Object.assign({}, root.words, { textEffect: "none" }) : null
+                                     ? Object.assign({}, root.words, {
+                                         textEffect: "none",
+                                         fontWeight: Math.max(650, root.words.fontWeight)
+                                     }) : null
 
     // The glass.
     StyledLine {
@@ -82,22 +91,30 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         words: root.tubeWords
         text: root.shown
-        color: root.onPaper ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(0.75, 0.75, 0.8, 0.16)
+        weight: root.tubeWords.fontWeight
+        color: root.onPaper ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(0.75, 0.75, 0.8, 0.14)
         pixelSize: Math.round(root.words.fontSizePx * root.words.activeScale * 1.15)
+        // Room for the glow round the letters as well as the letters.
+        room: root.height * 0.82
     }
 
-    // The gas, lit.
+    // The gas, lit: the core, the gas gone almost white where it is
+    // brightest. Drawn only through the light below.
     StyledLine {
         id: tube
 
         anchors.fill: glass
         words: root.tubeWords
         text: root.shown
-        color: root.onPaper ? Qt.hsla(root.gas.hslHue, 0.85, 0.42, 1) : Qt.tint(root.gas, Qt.rgba(1, 1, 1, 0.55))
+        weight: root.tubeWords.fontWeight
+        color: root.onPaper ? Qt.hsla(root.gas.hslHue, 0.85, 0.42, 1) : Qt.tint(root.gas, Qt.rgba(1, 1, 1, 0.7))
         pixelSize: glass.pixelSize
+        room: glass.room
         visible: false
     }
 
+    // The core, with the glow on the glass close round it: strong, and the
+    // gas's own colour.
     MultiEffect {
         anchors.fill: tube
         source: tube
@@ -106,19 +123,19 @@ Item {
 
         shadowEnabled: true
         shadowColor: root.gas
-        shadowBlur: 1.0
+        shadowBlur: 0.35
         shadowOpacity: 1.0
         shadowHorizontalOffset: 0
         shadowVerticalOffset: 0
         autoPaddingEnabled: true
     }
 
-    // A second, wider glow for the haze round the sign.
+    // The haze round the sign: wide and fainter.
     MultiEffect {
         anchors.fill: tube
         source: tube
         z: -1
-        opacity: root.lit * 0.55
+        opacity: root.lit * 0.6
         visible: root.lit > 0.01
 
         blurEnabled: true

@@ -19,6 +19,22 @@ Item {
     readonly property string currentText: LineStyle.lineAt(root.lyrics, root.index)
     readonly property real pad: line.font.pixelSize * 0.45
 
+    readonly property int basePx: Math.max(14, Math.round(root.host.lineHeight))
+
+    FontMetrics {
+        id: measure
+        font.family: line.font.family
+        font.weight: Font.Medium
+        font.pixelSize: root.basePx
+    }
+
+    // As large as the paper and its rows fit in the box at: a long word in
+    // a narrow box ran out past the paper, and three rows in a short one
+    // were cut at the top and the foot.
+    readonly property int fittedPx: LineStyle.fitSize(measure, root.currentText, root.basePx,
+                                                      {width: root.width, height: root.height, rows: 3,
+                                                       lineHeight: 1.25, padAcross: 0.9, padDown: 0.9})
+
     // Dark words on a light paper, light ones on a dark.
     readonly property color ink: (0.299 * root.host.paperColor.r + 0.587 * root.host.paperColor.g
                                   + 0.114 * root.host.paperColor.b) > 0.5 ? "#1a1a1a" : "#f4f1ea"
@@ -49,7 +65,7 @@ Item {
         x: root.words.textAlignment === "left" ? 0
            : (root.words.textAlignment === "right" ? root.width - paper.width : (root.width - paper.width) / 2)
         width: Math.min(root.width, line.contentWidth + root.pad * 2)
-        height: line.contentHeight + root.pad * 2
+        height: Math.min(root.height, line.contentHeight + root.pad * 2)
         visible: root.currentText !== ""
         color: Qt.rgba(root.host.paperColor.r, root.host.paperColor.g, root.host.paperColor.b, 0.93)
 
@@ -80,14 +96,17 @@ Item {
             wrapMode: Text.WordWrap
             maximumLineCount: 3
             elide: Text.ElideRight
-            font.pixelSize: Math.max(14, Math.round(root.host.lineHeight))
+            font.pixelSize: root.fittedPx
             font.family: root.words.fontFamily !== "" ? root.words.fontFamily : "Playfair Display"
             font.weight: Font.Medium
             lineHeight: 1.25
 
             onLineLaidOut: row => {
                 const width = row.implicitWidth !== undefined ? row.implicitWidth : row.width;
-                const rows = root.laidOut.slice();
+                // A fresh layout starts at its first row: rows left from an
+                // earlier one, at a larger size, would be marked where
+                // there are no longer any words.
+                const rows = row.number === 0 ? [] : root.laidOut.slice();
                 rows[row.number] = { "x": row.x, "y": row.y, "width": width, "height": row.height };
                 root.laidOut = rows;
                 Qt.callLater(root.publish);

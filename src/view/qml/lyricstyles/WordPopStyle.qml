@@ -1,11 +1,13 @@
 import QtQuick
 
-// The words of the line arriving one at a time, each with a small lift.
+// The words of the line arriving one after another, each with a small lift.
 //
-// Every word appears at the moment it is sung and settles immediately; how
-// far it travels on the way in is the one setting this style has. Nothing
-// moves once the line is in place, so a line that has arrived costs nothing
-// to leave on screen.
+// Only when a line is sung is known, not when each of its words is, so the
+// words do not wait for their own moments: they come in one after another
+// as the line starts, a few hundredths of a second apart and all of them in
+// within about a third of a second, so the line is whole before its first
+// word is done. Each grows the last few per cent into place with a touch of
+// overshoot. Nothing moves once the line is in.
 Item {
     id: root
 
@@ -17,28 +19,37 @@ Item {
     visible: host !== null
     clip: true
 
-    property real nowMs: 0
+    // Set here rather than bound, after the count is put back to none, so
+    // the new words are made already waiting rather than already in.
+    property var lineWords: []
 
-    // Right the moment it is created rather than at the first frame: a
-    // style built while a song is halfway through a line starts halfway
-    // through the line.
-    Component.onCompleted: root.nowMs = root.lyrics.positionNowMs()
+    // How many of the words have come in. Counted up across the arrival,
+    // which the words follow each with an animation of its own.
+    property real arrivedCount: 1000
 
-    FrameAnimation {
-        running: root.host !== null && root.host.animationsEnabled && root.lyrics.playing
-        onTriggered: root.nowMs = root.lyrics.positionNowMs()
+    onCurrentTextChanged: {
+        const moving = root.host && root.host.moves && root.words.durationMs > 0;
+        arrival.stop();
+        root.arrivedCount = moving ? 0 : 1000;
+        root.lineWords = root.currentText.trim().split(/\s+/).filter(word => word.length > 0);
+        if (moving) {
+            arrival.restart();
+        }
+    }
+    Component.onCompleted: {
+        root.lineWords = root.currentText.trim().split(/\s+/).filter(word => word.length > 0);
     }
 
-    Connections {
-        target: root.lyrics
+    NumberAnimation {
+        id: arrival
 
-        function onActiveLineChanged() {
-            root.nowMs = root.lyrics.positionNowMs();
-        }
-
-        function onPlaybackChanged() {
-            root.nowMs = root.lyrics.positionNowMs();
-        }
+        target: root
+        property: "arrivedCount"
+        from: 0
+        to: root.lineWords.length
+        // Fifty milliseconds a word, and the last of them in by a third of a
+        // second whatever the length of the line.
+        duration: Math.min(320, root.lineWords.length * 50)
     }
 
     readonly property real lift: {
@@ -84,14 +95,15 @@ Item {
                             ? Item.Right : Item.Center)
 
         Repeater {
-            model: root.lyrics ? root.lyrics.activeWords : []
+            model: root.lineWords
 
             delegate: Item {
                 id: word
 
-                required property var modelData
+                required property string modelData
+                required property int index
 
-                readonly property bool arrived: root.nowMs >= modelData.startMs
+                readonly property bool arrived: index < root.arrivedCount
 
                 width: piece.width
                 height: piece.height
@@ -100,7 +112,7 @@ Item {
                     id: piece
 
                     words: root.words
-                    text: word.modelData.text + " "
+                    text: word.modelData + " "
 
                     restColor: root.host.activeColor
                     fillColor: root.host.activeColor
@@ -108,30 +120,34 @@ Item {
                     pixelSize: Math.round(root.words.fontSizePx * root.words.activeScale)
 
                     opacity: word.arrived ? 1.0 : 0.0
-                    scale: word.arrived ? 1.0 : (1.0 - root.lift * 0.25)
+                    scale: word.arrived ? 1.0 : (1.0 - root.lift * 0.55)
                     y: word.arrived ? 0 : root.lift * piece.height * 0.5
 
                     Behavior on opacity {
-                        enabled: root.host.animationsEnabled && root.words.durationMs > 0
+                        enabled: root.host.moves && root.words.durationMs > 0
                         NumberAnimation {
-                            duration: Math.min(260, root.words.durationMs)
-                            easing.type: root.host.easingType
+                            duration: 120
+                            easing.type: Easing.OutCubic
                         }
                     }
 
+                    // A few per cent past full size and back: the overshoot of
+                    // a word that has landed, not a bounce.
                     Behavior on scale {
-                        enabled: root.host.animationsEnabled && root.lift > 0
+                        enabled: root.host.moves && root.lift > 0
                         NumberAnimation {
-                            duration: Math.min(260, root.words.durationMs)
+                            duration: 300
                             easing.type: Easing.OutBack
+                            easing.overshoot: 1.2
                         }
                     }
 
                     Behavior on y {
-                        enabled: root.host.animationsEnabled && root.lift > 0
+                        enabled: root.host.moves && root.lift > 0
                         NumberAnimation {
-                            duration: Math.min(260, root.words.durationMs)
-                            easing.type: Easing.OutCubic
+                            duration: 300
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: [0.05, 0.7, 0.1, 1, 1, 1]
                         }
                     }
                 }

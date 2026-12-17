@@ -35,7 +35,8 @@ Item {
             required property string section
 
             width: list.width
-            height: 34
+            height: heading.section === "" ? 0 : 34
+            visible: heading.section !== ""
 
             Text {
                 anchors.left: parent.left
@@ -67,7 +68,7 @@ Item {
         // properties are all on a layer this document does not have.
         Text {
             anchors.centerIn: parent
-            visible: list.count === 0
+            visible: list.count === 0 || list.contentHeight < 2
             text: qsTr("Nothing to change here")
             color: ui.textDim
             font.pixelSize: ui.fontSize

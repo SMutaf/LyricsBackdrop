@@ -64,9 +64,28 @@ Item {
 
                     text: slot.line
                     color: slot.index === 0 ? root.host.activeColor : root.words.inactiveColor
+                    // Broken over rows down the column when the box is too
+                    // short for the line on one, even at the smallest size,
+                    // rather than running out past the top of the box; and
+                    // no larger than lets its longest word fit along it.
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideRight
                     fontSizeMode: Text.Fit
-                    minimumPixelSize: 8
-                    font.pixelSize: Math.max(8, Math.round(height * 1.25))
+                    minimumPixelSize: Math.min(8, font.pixelSize)
+
+                    TextMetrics {
+                        id: widest
+                        text: LineStyle.longestPiece(slot.line)
+                        font.family: root.family
+                        font.weight: Font.DemiBold
+                        font.capitalization: Font.AllUppercase
+                        font.pixelSize: 100
+                    }
+                    // The letters are a pixel apart at every size, so that
+                    // pixel a letter is taken off the room rather than
+                    // scaled with them.
+                    font.pixelSize: LineStyle.wordCap(Math.max(8, Math.round(height * 1.25)), widest.advanceWidth,
+                                                      width - widest.text.length)
                     font.family: root.family
                     font.weight: Font.DemiBold
                     font.capitalization: Font.AllUppercase

@@ -9,6 +9,9 @@
 #include "view/qml_types.h"
 
 #include <QImage>
+#include <QQmlProperty>
+#include <QRectF>
+#include <QVariantMap>
 #include <QList>
 #include <QObject>
 #include <QQuickItem>
@@ -39,6 +42,41 @@ const QString kStyleKey = QStringLiteral("lyricStyle");
         {4000, QStringLiteral("Third line")},
     });
 }
+
+// Lines made to be hard to fit: one long word, and one line long enough to
+// need several rows wherever the box is narrow. Invented, like the rest.
+[[nodiscard]] lw::core::LyricsDocument awkwardSong() {
+    return lw::core::LyricsDocument::synced({
+        {0, QStringLiteral("Over the quiet harbour lights")},
+        {2000, QStringLiteral("Wandering through electromagnetic avenues tonight, singing everything we remember")},
+        {4000, QStringLiteral("Third line")},
+    });
+}
+
+// The line being sung in that song.
+const QString kAwkwardLine =
+    QStringLiteral("Wandering through electromagnetic avenues tonight, singing everything we remember");
+
+// The sizes a box is dragged to in the settings, from a sliver to the whole
+// screen, with the type from small to very large.
+struct BoxSize {
+    const char* name;
+    double widthFraction;
+    int fontSizePx;
+    int linesAbove;
+    int linesBelow;
+};
+
+constexpr BoxSize kBoxSizes[] = {
+    {"usual", 0.62, 48, 3, 4},
+    {"narrow", 0.15, 48, 3, 4},
+    {"narrow-short", 0.2, 48, 0, 0},
+    {"short", 0.62, 48, 0, 0},
+    {"large-type", 0.62, 120, 1, 1},
+    {"narrow-large-type", 0.3, 110, 0, 0},
+    {"wide-short", 1.0, 72, 0, 0},
+    {"small-type", 0.4, 14, 1, 1},
+};
 
 [[nodiscard]] QStringList everyStyle() {
     const lw::style::LayerSchema* layer =
@@ -81,8 +119,12 @@ private slots:
     void keepsTheWordsInsideTheBox_data();
     void keepsTheWordsInsideTheBox();
 
+    void cutsNoLetterAtAnySize_data();
+    void cutsNoLetterAtAnySize();
+
 private:
-    void show(const QString& style, bool synced = true);
+    void show(const QString& style, bool synced = true, const QVariantMap& values = {},
+              const lw::core::LyricsDocument& song = placeholderSong());
     [[nodiscard]] QQuickItem* box() const;
     [[nodiscard]] QList<QQuickItem*> labels() const;
     [[nodiscard]] QStringList drawnText() const;
@@ -116,12 +158,19 @@ void TestLyricStyles::cleanup() {
     m_publisher.reset();
 }
 
-void TestLyricStyles::show(const QString& style, bool synced) {
+void TestLyricStyles::show(const QString& style, bool synced, const QVariantMap& values,
+                           const lw::core::LyricsDocument& song) {
     StyleDocument document = StyleDocument::defaults();
     QVERIFY(document.setValue(kLyrics, kStyleKey, style) || style == QStringLiteral("list"));
+    for (auto it = values.cbegin(); it != values.cend(); ++it) {
+        // False when the value is already the default, which is fine.
+        document.setValue(kLyrics, it.key(), it.value());
+        QVERIFY2(qAbs(document.resolved(kLyrics).value(it.key()).toDouble() - it.value().toDouble()) < 1e-6,
+                 qPrintable(it.key()));
+    }
 
     if (synced) {
-        m_publisher->setLyrics(placeholderSong());
+        m_publisher->setLyrics(song);
 
         // Most of the way through the second line, so that a style which
         // draws the words as they arrive has drawn nearly all of them.
@@ -277,6 +326,159 @@ void TestLyricStyles::keepsTheWordsInsideTheBox() {
         QVERIFY2(topLeft.y() > -box()->height() && topLeft.y() < box()->height() * 2,
                  qPrintable(style + QLatin1String(": y ") + QString::number(topLeft.y())));
     }
+}
+
+void TestLyricStyles::cutsNoLetterAtAnySize_data() {
+    QTest::addColumn<QString>("style");
+    QTest::addColumn<QVariantMap>("values");
+
+    for (const QString& style : everyStyle()) {
+        for (const BoxSize& size : kBoxSizes) {
+            QTest::newRow(qPrintable(style + QLatin1Char('/') + QLatin1String(size.name)))
+                << style
+                << QVariantMap{{QStringLiteral("widthFraction"), size.widthFraction},
+                               {QStringLiteral("fontSizePx"), size.fontSizePx},
+                               {QStringLiteral("linesAbove"), size.linesAbove},
+                               {QStringLiteral("linesBelow"), size.linesBelow}};
+        }
+    }
+}
+
+namespace {
+
+// How visible an item is once everything it sits in is counted.
+[[nodiscard]] qreal shownOpacity(QQuickItem* item, QQuickItem* upTo) {
+    qreal opacity = 1.0;
+    for (QQuickItem* at = item; at != nullptr && at != upTo; at = at->parentItem()) {
+        if (!at->isVisible()) {
+            return 0.0;
+        }
+        opacity *= at->opacity();
+    }
+    return opacity;
+}
+
+// Where a text's letters are, rather than the item round them, which is
+// often as wide as the box whatever it holds.
+[[nodiscard]] QRectF letters(QQuickItem* text) {
+    const qreal width = text->property("contentWidth").toReal();
+    const qreal height = text->property("contentHeight").toReal();
+    const int horizontal = text->property("effectiveHorizontalAlignment").toInt();
+    const int vertical = text->property("verticalAlignment").toInt();
+
+    qreal x = 0;
+    if (horizontal & Qt::AlignRight) {
+        x = text->width() - width;
+    } else if (horizontal & Qt::AlignHCenter) {
+        x = (text->width() - width) / 2;
+    }
+    qreal y = 0;
+    if (vertical & Qt::AlignBottom) {
+        y = text->height() - height;
+    } else if (vertical & Qt::AlignVCenter) {
+        y = (text->height() - height) / 2;
+    }
+    return {x, y, width, height};
+}
+
+// What can be seen to be cut: words, and the scraps, tiles and panels
+// they are drawn on. Anything as large as the box is a background and is
+// meant to fill it.
+void collectTexts(QQuickItem* item, QList<QQuickItem*>& found) {
+    if (item == nullptr) {
+        return;
+    }
+    if (item->inherits("QQuickText")) {
+        found.append(item);
+    } else if (item->inherits("QQuickRectangle")) {
+        const QColor fill = item->property("color").value<QColor>();
+        if (fill.alpha() > 12 && item->width() > 2 && item->height() > 2) {
+            found.append(item);
+        }
+    }
+    for (QQuickItem* child : item->childItems()) {
+        collectTexts(child, found);
+    }
+}
+
+}  // namespace
+
+void TestLyricStyles::cutsNoLetterAtAnySize() {
+    QFETCH(QString, style);
+    QFETCH(QVariantMap, values);
+
+    show(style, true, values, awkwardSong());
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+
+    // Whatever moves when a line arrives has finished moving.
+    QTest::qWait(1600);
+    (void)m_view->grabWindow();
+
+    QQuickItem* const frame = box();
+    const QRectF room(0, 0, frame->width(), frame->height());
+
+    QList<QQuickItem*> texts;
+    collectTexts(frame, texts);
+
+    QStringList cut;
+    for (QQuickItem* text : texts) {
+        const bool isText = text->inherits("QQuickText");
+        const QString words = isText ? text->property("text").toString().trimmed() : QString{};
+        if ((isText && words.isEmpty()) || shownOpacity(text, frame) < 0.05) {
+            continue;
+        }
+        // Only the line being sung has to be whole: the lines either side
+        // of it slide out past the edges on purpose in the styles that show
+        // them.
+        if (isText && !kAwkwardLine.contains(words, Qt::CaseInsensitive)) {
+            continue;
+        }
+        // A text stretched to its ink fits its letters, not the line box
+        // round them, to the slot: the box is meant to be larger than that.
+        if (isText && text->parentItem() != nullptr && text->parentItem()->property("inkBox").isValid()) {
+            continue;
+        }
+        const QRectF own = isText ? letters(text) : QRectF(0, 0, text->width(), text->height());
+        if (!isText && own.width() >= room.width() * 0.98 && own.height() >= room.height() * 0.5) {
+            continue;
+        }
+
+        // Cut down by anything between it and the box that clips on
+        // purpose, as a split-flap tile clips half a letter.
+        QRectF drawn = text->mapRectToItem(frame, own);
+        for (QQuickItem* at = text->parentItem(); at != nullptr && at != frame; at = at->parentItem()) {
+            if (at->clip()) {
+                // A style's own frame clips at the box too, which is the
+                // very cut being looked for: only something smaller counts.
+                const QRectF clipped = at->mapRectToItem(frame, QRectF(0, 0, at->width(), at->height()));
+                if (!clipped.adjusted(-1.5, -1.5, 1.5, 1.5).contains(room)) {
+                    drawn = drawn.intersected(clipped);
+                }
+            }
+        }
+        if (drawn.isEmpty()) {
+            continue;
+        }
+
+        // Grace for rounding and for a shadow a couple of pixels off the
+        // words, which nobody sees cut.
+        if (!room.adjusted(-3, -3, 3, 3).contains(drawn)) {
+            cut.append(QStringLiteral("'%1' at %2,%3 %4x%5 in %6x%7")
+                           .arg(isText ? text->property("text").toString().left(24)
+                                       : QStringLiteral("[%1 %2]").arg(QString::fromUtf8(text->metaObject()->className()).left(14),
+                                                                       text->objectName()))
+                           .arg(drawn.x(), 0, 'f', 0)
+                           .arg(drawn.y(), 0, 'f', 0)
+                           .arg(drawn.width(), 0, 'f', 0)
+                           .arg(drawn.height(), 0, 'f', 0)
+                           .arg(room.width(), 0, 'f', 0)
+                           .arg(room.height(), 0, 'f', 0));
+        }
+    }
+
+    QVERIFY2(cut.isEmpty(), qPrintable(cut.join(QStringLiteral("; "))));
 }
 
 QTEST_MAIN(TestLyricStyles)

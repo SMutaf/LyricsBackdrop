@@ -17,7 +17,7 @@
             "enabled": true,
             "properties": {
                 "anchor": "center",
-                "fontSizePx": 30,
+                "fontSizePx": 40,
                 "linesAbove": 1,
                 "linesBelow": 2,
                 "widthFraction": 0.5,

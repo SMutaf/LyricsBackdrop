@@ -41,7 +41,10 @@ Item {
                 above += line.height + column.spacing;
             }
         }
-        return Math.max(rows, Math.min(above, root.height - current.height));
+        // Never so low that the line being sung runs out past the foot of
+        // the box, whatever room the lines above it were promised.
+        return Math.min(Math.max(rows, Math.min(above, root.height - current.height)),
+                        Math.max(0, root.height - current.height));
     }
 
     // There is something above or below only when the column reaches past the
@@ -82,14 +85,30 @@ Item {
             return column.activeItem ? root.holdAt - column.activeItem.y : root.holdAt;
         }
 
-        Behavior on y {
-            enabled: root.host && root.host.animationsEnabled && root.host.movesColumn
-                     && root.words.durationMs > 0
-            NumberAnimation {
-                duration: root.words.durationMs
-                easing.type: root.host.easingType
+        // The column itself goes straight to its place; the lines follow it
+        // there, each from where it was, the nearer the line being sung the
+        // sooner -- forty milliseconds a line, four lines at the most, so
+        // the whole list is in place a sixth of a second after the line
+        // sung is. With less motion asked for, nothing scrolls: the lines
+        // change where they stand.
+        readonly property bool moving: root.host !== null && root.host.moves && root.host.movesColumn
+                                       && root.words.durationMs > 0
+        property real placed: 0
+
+        onYChanged: {
+            const delta = column.y - column.placed;
+            column.placed = column.y;
+            if (!column.moving || Math.abs(delta) < 0.5) {
+                return;
+            }
+            for (let i = 0; i < repeater.count; ++i) {
+                const line = repeater.itemAt(i);
+                if (line && line.withinWindow) {
+                    line.follow(delta, root.words.durationMs + Math.min(4, Math.abs(line.distance)) * 40);
+                }
             }
         }
+        Component.onCompleted: column.placed = column.y
 
         Repeater {
             id: repeater
@@ -117,6 +136,7 @@ Item {
                               : index <= root.host.visibleLines
 
                 words: root.words
+                room: root.height
                 activeColor: root.host.activeColor
                 animationsEnabled: root.host.animationsEnabled
                 fadesWords: root.host.fadesWords
