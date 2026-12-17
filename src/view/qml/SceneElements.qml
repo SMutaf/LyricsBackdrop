@@ -312,7 +312,9 @@ Item {
 
                 levels: meter.here && !meter.light ? piece.it.levels : []
                 peaks: meter.here && !meter.light ? piece.it.peakAt : []
-                peaksShown: meter.here && piece.it.peaks === true
+                // Marks over the bars only in the looks drawn as light: over
+                // the plain bars they read as stray lines.
+                peaksShown: meter.here && meter.light && piece.it.peaks === true
 
                 barStyle: meter.here ? piece.it.barStyle : "soft"
                 gapRatio: meter.here ? piece.it.gapRatio : 0.3

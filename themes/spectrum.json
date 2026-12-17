@@ -41,7 +41,7 @@
                 "gapRatio": 0.18,
                 "look": "neon",
                 "barStyle": "soft",
-                "peaks": false,
+                "peaks": true,
                 "mirrored": false,
                 "riseMs": 60,
                 "fallMs": 320,

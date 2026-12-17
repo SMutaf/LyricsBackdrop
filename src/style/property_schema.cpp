@@ -1062,7 +1062,11 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
 
         onlyFor(choice("barStyle", "Bars", kGroupShape, "soft", barStyles()), "look",
                 {QStringLiteral("bars")}),
-        boolean("peaks", "Peak marks", kGroupShape, false),
+        // A mark held over each bar's last height belongs to the looks
+        // drawn as light; over the plain bars it reads as a stray line.
+        onlyFor(boolean("peaks", "Peak marks", kGroupShape, false), "look",
+                {QStringLiteral("neon"), QStringLiteral("led"), QStringLiteral("wave"),
+                 QStringLiteral("curtain")}),
         boolean("mirrored", "Bass in the middle", kGroupShape, false),
 
         // What it does with what it hears.
