@@ -42,6 +42,10 @@ Item {
     // there, read it from here. Null where there is nothing to read.
     property Item ground: null
 
+    // The card the words are in, for a style that is the whole of its card
+    // and blends with the desktop as the card would. Null without one.
+    property Item card: null
+
     // The line styles' own colours, read once here so that every one of
     // them agrees on what "the accent" is. The accent can follow the album
     // art; with no art it stays the one chosen.

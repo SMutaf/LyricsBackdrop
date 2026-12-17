@@ -46,7 +46,7 @@ Draw "default" "themes\none.jpg" @("--no-words")
 Write-Host "cards"
 foreach ($card in "none", "vinyl", "glass", "polaroid", "letter", "minimal", "cd", "ticket",
                   "cinema", "cyber", "note", "cassette", "receipt", "booklet", "aura", "led",
-                  "terminal", "pocket", "holo", "strip", "brutal", "hifi", "newspaper",
+                  "terminal", "pocket", "holo", "strip", "brutal", "hifi", "newspaper", "fold",
                   "tape", "player", "deck", "setlist", "capsule",
                   "festival", "pass", "swiss", "float", "marquee", "letterpress", "jukebox", "zine", "psych", "palette", "seven", "vu", "sheet") {
     # Glass is seen through, so it is drawn over a theme with something to see.

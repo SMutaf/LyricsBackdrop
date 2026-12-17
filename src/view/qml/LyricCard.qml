@@ -286,7 +286,7 @@ Item {
                                    : card.look === "marquee" || card.look === "jukebox" || card.look === "vu"
                                    ? Math.min(card.radius, 10)
                                    // Nothing round them to round.
-                                   : card.look === "float" || card.look === "seven" ? 0
+                                   : card.look === "float" || card.look === "seven" || card.look === "fold" ? 0
                                    : card.look === "deck" ? Math.min(card.radius, Math.round(card.width * 0.008))
                                    // A screen in a dark room: its edge is square.
                                    : card.look === "cinema" ? 0
@@ -303,7 +303,7 @@ Item {
 
     // The looks that are not a card but things lying on the wallpaper, each
     // casting its own shadow: no card's shadow round them.
-    readonly property bool frameless: card.look === "float" || card.look === "seven"
+    readonly property bool frameless: card.look === "float" || card.look === "seven" || card.look === "fold"
 
     // --- what is behind -------------------------------------------------------
 
@@ -455,7 +455,8 @@ Item {
         y: -margin
         width: card.width + margin * 2
         height: card.height + margin * 2
-        visible: card.blending && card.frameless
+        // Not under the folded newspaper, which lies on the desktop itself.
+        visible: card.blending && card.frameless && card.look !== "fold"
 
         Item {
             id: micaCopy

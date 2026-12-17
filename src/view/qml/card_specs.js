@@ -9,7 +9,7 @@
 var looks = ["vinyl", "glass", "polaroid", "letter", "minimal", "cd",
              "ticket", "cinema", "cyber", "cybershard", "cybersign", "note",
              "cassette", "receipt", "booklet", "aura", "led", "terminal",
-             "pocket", "holo", "strip", "brutal", "hifi", "newspaper",
+             "pocket", "holo", "strip", "brutal", "hifi", "newspaper", "fold",
              "tape", "tapeclear", "tapepocket", "player", "deck", "setlist", "capsule",
              "festival", "pass", "swiss", "float", "marquee", "letterpress", "jukebox", "zine", "psych", "palette", "seven", "vu", "sheet"];
 
@@ -147,6 +147,12 @@ var styles = {
     newspaper:{ aspect: 0.7,  share: 1.0,  family: "Georgia",     weight: 400, align: "center",
                 ink: "#1a1814", quiet: "#8a8170", around: 1, effect: "none", fade: 0.5,
                 layout: "composition" },
+    // A newspaper folded shut, picked up and opened again for every line,
+    // the line its headline. No card round it: the sheet is the card, and
+    // its own lyric layout draws it, paper and all.
+    fold:     { aspect: 1.55, share: 0.72, family: "Abril Fatface", weight: 400, align: "center",
+                ink: "#16130f", quiet: "#8a8170", around: 0, effect: "none", fade: 0, rows: 3,
+                layout: "fold" },
 
     // Three of one family, each a piece of music hardware with the words made
     // the larger part of it: a tape's label, a pocket player's screen, and a
@@ -297,6 +303,7 @@ function fontPx(look, w, h) {
     case "brutal":   px = w * 0.06; break;
     case "hifi":     px = h * 0.064; break;
     case "newspaper": px = w * 0.05; break;
+    case "fold":     px = h * 0.1; break;
     case "tape":     px = h * 0.058; break;
     case "tapeclear": px = h * 0.05; break;
     case "tapepocket": px = h * 0.034; break;
@@ -467,6 +474,9 @@ function wordsArea(look, w, h) {
         return Qt.rect(p.dialX + h * 0.06, p.dialY + h * 0.07, w * 0.56, h * 0.15);
     case "newspaper":
         return Qt.rect(w * 0.08, w * 1.0, w * 0.84, w * 0.3);
+    // The whole of it: the sheet is drawn by the words' own layout.
+    case "fold":
+        return Qt.rect(0, 0, w, h);
     // On each plate, in its units: see CardTape, CardPlayer and CardDeck.
     case "tape":
         return Qt.rect(w * 60 / 1040, h * 424 / 660, w * 920 / 1040, h * 180 / 660);

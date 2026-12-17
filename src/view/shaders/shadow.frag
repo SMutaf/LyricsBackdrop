@@ -25,6 +25,9 @@ layout(std140, binding = 0) uniform buf {
     // How round the corners of the thing standing in front of it are, as a
     // share of its width. Half of it is a disc.
     float corner;
+
+    // Its colour.
+    vec4 tone;
 };
 
 // How far outside a rounded square a point is, from its middle.
@@ -55,5 +58,5 @@ void main() {
 
     float alpha = clamp(dark, 0.0, 1.0) * qt_Opacity;
 
-    fragColor = vec4(0.0, 0.0, 0.0, alpha);
+    fragColor = vec4(tone.rgb * alpha, alpha);
 }

@@ -351,6 +351,29 @@ Item {
 
             // The same row drawn as light, which is how it looks unless the
             // plain bars are asked for: neon, lamps, a wave or a curtain.
+            // --- a spectrum device ---------------------------------------
+
+            // A small desktop device: knobs and a board of lamps lit by a
+            // row of bars, standing by its middle where it is put, as tall
+            // as its size asks.
+            SpectrumDevice {
+                readonly property bool here: piece.it.type === "spectrumDevice"
+
+                visible: here
+                height: here ? piece.it.size * root.height : 0
+                width: implicitWidth
+                x: here ? piece.it.x * root.width - width / 2 : 0
+                y: here ? piece.it.y * root.height - height / 2 : 0
+                rotation: here ? piece.it.rotation : 0
+
+                levels: here ? piece.it.levels : []
+                peaks: here ? piece.it.peakAt : []
+                peaksShown: here && piece.it.peaks === true
+                color: here ? piece.tint : "#ffd23f"
+                colorTo: here ? root.shifted(piece.it.colorTo, piece.it.hueShift) : "#c06bff"
+                wallpaper: root.wallpaperColor
+            }
+
             SpectrumLight {
                 visible: meter.here && meter.light
 

@@ -3,7 +3,8 @@ import QtQuick
 import lw.view
 import ".."
 
-// The line printed as the headline inside a folded newspaper.
+// The folded newspaper card's words: the line printed as the headline inside
+// a newspaper that folds shut and opens again.
 //
 // When a line starts, the sheet folds shut, bottom half up and then right
 // half over, is picked up and dropped a little way off, and opens again
@@ -20,8 +21,22 @@ import ".."
 // It takes as long as the line gives it: the turn-over is fitted into a
 // little over half of the time until the next line, and a line too quick
 // for that is swapped in place with no fold at all. Where the renderer can
-// draw no texture of an item, or movement is turned down, the open page is
-// shown as it is and the line changes on it.
+// draw no texture of an item, or nothing is being shown, the open page is
+// shown as it is and the line changes on it. The fold is the whole of this
+// card, so it moves even where the system asks for less movement, as a
+// record on the vinyl card turns.
+//
+// Its edges: the sheet lies a little crooked and its halves turn in depth,
+// and drawn straight to the screen their edges step from one row of pixels
+// to the next. As the turned cards are, it is drawn at twice the size and
+// smoothed down, so every edge comes out soft.
+//
+// Its shadow is the cards' own: a soft one as far as the card's Shadow
+// setting asks, and, blended, a tight darker one where the paper meets the
+// desktop, both in the wallpaper's own darkest tone. They are cast by the
+// part of the sheet lying flat on the desktop. Blended, the room's light also falls on
+// it from the top, and the red of its print is turned a little towards the
+// wallpaper's hue.
 Item {
     id: root
 
@@ -37,11 +52,21 @@ Item {
                                           && root.index < root.lyrics.lines.length
                                           ? root.lyrics.lines[root.index].trim() : ""
 
-    readonly property bool folds: Renderer.allowed && root.host !== null && root.host.moves
+    readonly property bool folds: Renderer.allowed && root.host !== null && root.host.animationsEnabled
+
+    // The card it is the words of, for blending with the desktop.
+    readonly property Item card: root.host !== null && root.host.card !== undefined ? root.host.card : null
+    readonly property bool blending: root.card !== null && root.card.blending === true
 
     readonly property color paper: root.host ? root.host.paperColor : "#f4f1ea"
     readonly property color ink: "#16130f"
-    readonly property color accent: root.host ? root.host.accentColor : "#e3120b"
+    readonly property color accent: {
+        const own = root.host ? root.host.accentColor : "#e3120b";
+        return root.blending ? root.card.harmonized(own) : own;
+    }
+    readonly property color shadowTone: root.blending ? root.card.shadowTone : "black"
+    readonly property real shadowAmount: root.card !== null ? root.card.shadow : 0.6
+    readonly property color roomLight: root.blending ? root.card.roomLight : "transparent"
 
     // The page is laid out at this size and scaled to the box.
     readonly property real pageW: 620
@@ -190,6 +215,16 @@ Item {
     // The sheet
     // ---------------------------------------------------------------
     Item {
+        id: table
+
+        anchors.fill: parent
+        layer.enabled: root.folds
+        layer.smooth: true
+        layer.mipmap: true
+        layer.textureSize: Qt.size(Math.max(1, Math.ceil(table.width * Screen.devicePixelRatio * 2)),
+                                   Math.max(1, Math.ceil(table.height * Screen.devicePixelRatio * 2)))
+
+    Item {
         id: sheet
 
         width: root.pageW
@@ -201,13 +236,37 @@ Item {
 
         // What is not folded away lies on the table and casts a shadow.
         Item {
+            id: footprint
             width: root.qw * (1 + Math.max(0, Math.cos(root.foldB * Math.PI / 180)))
             height: root.qh * (1 + Math.max(0, Math.cos(root.foldA * Math.PI / 180)))
+            // The cards' own shadow, made as LyricCard makes it, by the
+            // paper lying flat. It is kept at the size of the whole sheet
+            // and squeezed to the part still lying flat, since it cannot be
+            // made again at every step of a fold. Lifted, it falls further
+            // and pales.
+            CardShadow {
+                visible: root.folds
+                width: root.pageW
+                height: root.pageH
+                transform: Scale {
+                    xScale: footprint.width / root.pageW
+                    yScale: footprint.height / root.pageH
+                }
+                y: root.lift * root.pageH * 0.04
+                opacity: 1 - root.lift * 0.35
+                tone: root.shadowTone
+                amount: root.shadowAmount
+                blending: root.blending
+                basis: root.pageH
+            }
+            // Where nothing can be blurred, a plain soft shadow.
             SoftShadow {
                 anchors.fill: parent
-                strength: 0.32 - root.lift * 0.1
-                spread: 0.025 + root.lift * 0.02
-                drop: 0.02 + root.lift * 0.02
+                visible: !root.folds
+                tone: root.shadowTone
+                strength: root.shadowAmount * 0.6
+                spread: 0.06
+                drop: 0.03
             }
         }
 
@@ -234,6 +293,7 @@ Item {
         }
         Panel {
             x: 0; y: root.qh
+            row: 1
             width: root.qw; height: root.qh
             front: Qt.rect(0, root.qh, root.qw, root.qh)
             back: Qt.rect(0, root.qh, root.qw, root.qh)
@@ -270,6 +330,7 @@ Item {
             }
             Panel {
                 x: 0; y: root.qh
+                row: 1
                 z: 1
                 width: root.qw; height: root.qh
                 front: Qt.rect(root.qw, root.qh, root.qw, root.qh)
@@ -284,6 +345,8 @@ Item {
                 }
             }
         }
+
+    }
     }
 
     // ---------------------------------------------------------------
@@ -303,10 +366,13 @@ Item {
         property int backFlip: 0
         property bool showFront: true
         property real shade: 0
+        // Which half of the sheet it is, top or bottom, for the room's
+        // light falling from the top.
+        property int row: 0
 
         // Sharp at the size the sheet is drawn, not the size it is laid out.
-        readonly property size sharp: Qt.size(Math.ceil(panel.width * root.fit * 1.5),
-                                              Math.ceil(panel.height * root.fit * 1.5))
+        readonly property size sharp: Qt.size(Math.ceil(panel.width * root.fit * Screen.devicePixelRatio * 2),
+                                              Math.ceil(panel.height * root.fit * Screen.devicePixelRatio * 2))
 
         visible: root.folds
 
@@ -332,6 +398,24 @@ Item {
                 origin.y: panel.height / 2
                 xScale: panel.backFlip === 1 ? -1 : 1
                 yScale: panel.backFlip === 2 ? -1 : 1
+            }
+        }
+        // Blended: the room's light on it, falling from the top of the
+        // sheet and fading down, and a little shade gathering at the foot.
+        Rectangle {
+            anchors.fill: parent
+            visible: root.blending
+            gradient: Gradient {
+                GradientStop {
+                    position: 0.0
+                    color: panel.row === 0 ? Qt.rgba(root.roomLight.r, root.roomLight.g, root.roomLight.b, 0.24)
+                                           : Qt.rgba(root.roomLight.r, root.roomLight.g, root.roomLight.b, 0.04)
+                }
+                GradientStop {
+                    position: 1.0
+                    color: panel.row === 0 ? Qt.rgba(root.roomLight.r, root.roomLight.g, root.roomLight.b, 0.06)
+                                           : Qt.rgba(root.shadowTone.r, root.shadowTone.g, root.shadowTone.b, 0.12)
+                }
             }
         }
         Rectangle {

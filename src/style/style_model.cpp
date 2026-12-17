@@ -30,6 +30,12 @@ constexpr int kEarliestStepMs = 4;
 // asked to. Minutes rather than seconds: this is a wallpaper.
 constexpr qreal kColourTurnSeconds = 120.0;
 
+// The kinds that are a row of bars measured from the spectrum: the row
+// itself, and the device whose board of lamps it lights.
+[[nodiscard]] bool isRowOfBars(const QString& type) {
+    return type == QString::fromUtf8(kSpectrumType) || type == QString::fromUtf8(kSpectrumDeviceType);
+}
+
 }  // namespace
 
 // The settings a set of strings is made of, as the document has them this
@@ -83,7 +89,7 @@ void StyleModel::configureStrings() {
         if (layer.type == QString::fromUtf8(kRecordType)) {
             turning.append(layer.id);
         }
-        if (layer.type == QString::fromUtf8(kSpectrumType)) {
+        if (isRowOfBars(layer.type)) {
             rows.append(layer.id);
         }
     }
@@ -108,7 +114,7 @@ void StyleModel::configureSpectra() {
     QStringList wanted;
 
     for (const StyleLayer& layer : m_document.layers()) {
-        if (layer.type != QString::fromUtf8(kSpectrumType)) {
+        if (!isRowOfBars(layer.type)) {
             continue;
         }
 
@@ -278,6 +284,26 @@ QVariantMap StyleModel::recordPlace() const {
         // in front of the words, and a backdrop in front of the words is a
         // backdrop over the words.
         where.insert(QStringLiteral("backdrop"), values.value(QStringLiteral("backdrop")));
+        where.insert(QStringLiteral("id"), layer.id);
+        return where;
+    }
+
+    // With no record, a spectrum device is the thing to drag and size: by
+    // its middle and its height, and 2.8 times as wide as that, which is
+    // what a record pulled 1.8 of the way out of its sleeve measures.
+    for (const StyleLayer& layer : m_document.layers()) {
+        if (layer.type != QString::fromUtf8(kSpectrumDeviceType) || !layer.enabled) {
+            continue;
+        }
+
+        const QVariantMap values = m_document.resolved(layer.id);
+
+        where.insert(QStringLiteral("present"), true);
+        where.insert(QStringLiteral("x"), values.value(QStringLiteral("x")));
+        where.insert(QStringLiteral("y"), values.value(QStringLiteral("y")));
+        where.insert(QStringLiteral("size"), values.value(QStringLiteral("size")));
+        where.insert(QStringLiteral("slideOut"), 1.8);
+        where.insert(QStringLiteral("backdrop"), false);
         where.insert(QStringLiteral("id"), layer.id);
         return where;
     }
@@ -766,7 +792,7 @@ bool StyleModel::areRingsAtRest() const {
 
 void StyleModel::advanceSpectra(const core::RhythmFrame& frame, bool active, int elapsedMs) {
     for (const StyleLayer& layer : m_document.layers()) {
-        if (layer.type != QString::fromUtf8(kSpectrumType)) {
+        if (!isRowOfBars(layer.type)) {
             continue;
         }
 
@@ -909,7 +935,7 @@ void StyleModel::rebuild() {
             element.insert(QStringLiteral("drawnPoints"), drawnPoints);
         }
 
-        if (layer.type == QString::fromUtf8(kSpectrumType)) {
+        if (isRowOfBars(layer.type)) {
             const auto found = m_spectra.constFind(layer.id);
 
             // How tall each bar is and where its mark rests, as two plain

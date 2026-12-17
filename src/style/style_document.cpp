@@ -271,6 +271,7 @@ bool StyleDocument::followsTheMusic() const {
     // The kinds that listen on their own rather than through a binding.
     const QStringList listeners = {QString::fromUtf8(kStringsType),
                                    QString::fromUtf8(kSpectrumType),
+                                   QString::fromUtf8(kSpectrumDeviceType),
                                    QString::fromUtf8(kParticlesType),
                                    QString::fromUtf8(kInkType),
                                    QString::fromUtf8(kLightsType),

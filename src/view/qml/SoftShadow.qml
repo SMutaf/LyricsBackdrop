@@ -24,6 +24,9 @@ Item {
     // How dark it is, from nothing at all to as dark as it goes.
     property real strength: 0.5
 
+    // Its colour: black, or a dark tone of what it falls on.
+    property color tone: "black"
+
     // How far past the edges it reaches, as a share of the width, and how
     // far down it falls.
     property real spread: 0.07
@@ -60,6 +63,7 @@ Item {
         property real spread: root.spread / (1 + 2 * root.spread)
         property real drop: root.drop
         property real corner: root.corner
+        property color tone: root.tone
     }
 
     Repeater {
@@ -80,7 +84,7 @@ Item {
 
             radius: root.corner * width
 
-            color: Qt.rgba(0, 0, 0, root.strength * 0.14)
+            color: Qt.rgba(root.tone.r, root.tone.g, root.tone.b, root.strength * 0.14)
         }
     }
 }

@@ -123,6 +123,8 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/SceneElements.qml
         qml/InkBeatMeter.qml
         qml/SoftShadow.qml
+        qml/SpectrumDevice.qml
+        qml/CardShadow.qml
         qml/StatusOverlay.qml
         qml/LyricStyleHost.qml
         qml/lyricstyles/StyledLine.qml
@@ -221,6 +223,7 @@ qt_add_resources(lw_view "lw_view_themes"
         "${PROJECT_SOURCE_DIR}/themes/three-lines.json"
         "${PROJECT_SOURCE_DIR}/themes/vinyl.json"
         "${PROJECT_SOURCE_DIR}/themes/spectrum.json"
+        "${PROJECT_SOURCE_DIR}/themes/spectrum_device.json"
         "${PROJECT_SOURCE_DIR}/themes/filaments.json"
         "${PROJECT_SOURCE_DIR}/themes/pixel_heart.json"
         "${PROJECT_SOURCE_DIR}/themes/deep_sea.json"
@@ -282,6 +285,7 @@ if(TARGET Qt6::ShaderTools)
             shaders/card_glass.frag
             shaders/soft_dim.frag
             shaders/dot_matrix.frag
+            shaders/led_board.frag
             shaders/halftone.frag
             shaders/holo_foil.frag
             shaders/text_through.frag

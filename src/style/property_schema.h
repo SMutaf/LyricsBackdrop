@@ -200,6 +200,10 @@ inline constexpr const char* kImageType = "image";
 inline constexpr const char* kStringsType = "strings";
 inline constexpr const char* kRecordType = "record";
 inline constexpr const char* kSpectrumType = "spectrum";
+// The spectrum as a small device with knobs and a board of lamps: a row of
+// bars like the one above, measured the same way, drawn as a thing that
+// stands somewhere on the screen.
+inline constexpr const char* kSpectrumDeviceType = "spectrumDevice";
 inline constexpr const char* kParticlesType = "particles";
 inline constexpr const char* kInkType = "ink";
 inline constexpr const char* kLightsType = "lights";

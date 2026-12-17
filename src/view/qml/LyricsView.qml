@@ -953,7 +953,9 @@ Item {
             width: root.boxWidth
             height: root.boxHeight
 
-            clip: true
+            // Not round the folded newspaper, which is the whole card and
+            // whose shadow falls past it.
+            clip: !(root.carded && root.cardLook === "fold")
             visible: root.words.enabled && root.presence > 0
             // A holo card's words go with the white and come back with the
             // card.
@@ -1036,6 +1038,7 @@ Item {
                 visibleLines: root.visibleLines
 
                 ground: root.groundLayer
+                card: root.carded ? root.card : null
             }
         }
 

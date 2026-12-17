@@ -319,8 +319,7 @@ const QStringList& easings() {
             QStringLiteral("ghost"),
             QStringLiteral("redacted"),
             QStringLiteral("highlighter"),
-            QStringLiteral("echo"),
-            QStringLiteral("fold")};
+            QStringLiteral("echo")};
 }
 
 // The styles that change only when a line starts and are drawn in colours
@@ -332,14 +331,12 @@ const QStringList& easings() {
             QStringLiteral("cutout"),   QStringLiteral("rail"),    QStringLiteral("wall"),
             QStringLiteral("swiss"),    QStringLiteral("credits"), QStringLiteral("inverted"),
             QStringLiteral("split"),    QStringLiteral("ransom"),  QStringLiteral("ghost"),
-            QStringLiteral("redacted"), QStringLiteral("highlighter"), QStringLiteral("echo"),
-            QStringLiteral("fold")};
+            QStringLiteral("redacted"), QStringLiteral("highlighter"), QStringLiteral("echo")};
 }
 
 // Of those, the ones with a paper: a block, a sheet or the scraps of one.
 [[nodiscard]] QStringList withPaper() {
-    return {QStringLiteral("slab"), QStringLiteral("ransom"), QStringLiteral("highlighter"),
-            QStringLiteral("fold")};
+    return {QStringLiteral("slab"), QStringLiteral("ransom"), QStringLiteral("highlighter")};
 }
 
 // And the ones with a dark panel: a block, a plate or a band.
@@ -383,6 +380,7 @@ const QStringList& easings() {
             QStringLiteral("brutal"),
             QStringLiteral("hifi"),
             QStringLiteral("newspaper"),
+            QStringLiteral("fold"),
             QStringLiteral("tape"),
             QStringLiteral("player"),
             QStringLiteral("deck"),
@@ -1103,6 +1101,40 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
     return layer;
 }
 
+// The spectrum as a small desktop device: knobs for bass, mid and treble,
+// and a board of lamps lit by the bars. Placed and sized as the record is,
+// by its middle and its height, and dragged about the preview the same way.
+[[nodiscard]] LayerSchema spectrumDeviceLayer() {
+    LayerSchema layer;
+    layer.type = QString::fromUtf8(kSpectrumDeviceType);
+    layer.label = QStringLiteral("Spectrum device");
+    layer.properties = {
+        // How tall it is, of the screen's height; it is 2.8 times that across.
+        real("size", "Size", kGroupShape, 0.2, 0.06, 0.6, 0.005),
+
+        // Columns of lamps on its board.
+        integer("bars", "Columns", kGroupShape, 32, 12, 48),
+        boolean("peaks", "Peak lamps", kGroupShape, true),
+        boolean("mirrored", "Bass in the middle", kGroupShape, false),
+
+        integer("riseMs", "Rise", kGroupAnimation, 50, 0, 600, 10, "ms"),
+        integer("fallMs", "Fall", kGroupAnimation, 280, 40, 3000, 10, "ms"),
+        real("smoothness", "Smoothness", kGroupAnimation, 0.1, 0.0, 1.0, 0.05),
+
+        // The lamps run from the colour at the floor to this at the top.
+        color("colorTo", "Top colour", kGroupColors, "#c06bff"),
+    };
+
+    appendCommon(layer);
+
+    startsAt(layer, "color", QStringLiteral("#ffd23f"));
+    startsAt(layer, "opacity", 1.0);
+    startsAt(layer, "x", 0.78);
+    startsAt(layer, "y", 0.8);
+
+    return layer;
+}
+
 // A record on a turntable, turning while something is playing.
 //
 // One element rather than a disc, a label and a needle: they are one thing,
@@ -1581,6 +1613,7 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
     schema.addLayer(stringsLayer());
     schema.addLayer(recordLayer());
     schema.addLayer(spectrumLayer());
+    schema.addLayer(spectrumDeviceLayer());
     schema.addLayer(particlesLayer());
     schema.addLayer(inkLayer());
     schema.addLayer(lightsLayer());
@@ -1628,7 +1661,6 @@ QString lyricStyleLabel(const QString& id) {
         {QStringLiteral("redacted"), QStringLiteral("Redacted")},
         {QStringLiteral("highlighter"), QStringLiteral("Highlighter")},
         {QStringLiteral("echo"), QStringLiteral("Echo")},
-        {QStringLiteral("fold"), QStringLiteral("Folded newspaper")},
     };
 
     return names.value(id, id);
@@ -1666,6 +1698,7 @@ QString cardStyleLabel(const QString& id) {
         {QStringLiteral("brutal"), QStringLiteral("Brutalist")},
         {QStringLiteral("hifi"), QStringLiteral("Hi-fi receiver")},
         {QStringLiteral("newspaper"), QStringLiteral("Newspaper")},
+        {QStringLiteral("fold"), QStringLiteral("Folded newspaper")},
         {QStringLiteral("tape"), QStringLiteral("Tape")},
         {QStringLiteral("player"), QStringLiteral("Player")},
         {QStringLiteral("deck"), QStringLiteral("Hi-fi deck")},
