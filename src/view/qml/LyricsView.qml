@@ -331,24 +331,15 @@ Item {
         return Math.min(root.height, area.y + area.height);
     }
 
-    // --- what the words sit under ------------------------------------------
+    // --- the song's name over the words -----------------------------------
 
-    // Where the record is, if there is one, in this screen's pixels.
+    // Where the scene's record, or the one thing in it that is moved about
+    // like one, is, for the preview to take hold of. The words do not follow
+    // it: they are placed on their own.
     readonly property var recordPlace: root.style.recordPlace
-    // A card is on its own on the screen, so there is no record to follow.
-    readonly property bool underARecord: words.followsRecord === true && !carded
-                                         && recordPlace !== undefined
-                                         && recordPlace.present === true
 
-    readonly property real recordSide: root.underARecord
-                                       ? Number(recordPlace.size) * height : 0
-    readonly property real recordMiddleX: root.underARecord
-                                          ? Number(recordPlace.x) * width : 0
-    readonly property real recordBottom: root.underARecord
-                                         ? Number(recordPlace.y) * height + recordSide / 2 : 0
-
-    // What is between the record and the words: a little air, and the
-    // song's name when it is being shown.
+    // What is between the song's name, when it is shown, and the words: a
+    // little air.
     readonly property real recordGap: Math.round(lineHeight * 0.5)
     readonly property bool showTrackLine: words.showTrackLine === true
                                           && (lyrics.trackTitle !== ""
@@ -359,28 +350,15 @@ Item {
     // to nothing else: where the words go is the user's business, and the
     // only place they are no use at all is off the edge.
     //
-    // Under a record the words follow the record instead: it is the thing
-    // on screen, and words that stayed where the anchor put them while it
-    // was dragged away would be two scenes rather than one.
-    readonly property real outerX: {
-        if (root.underARecord) {
-            return clamped(root.recordMiddleX - outerWidth / 2, 0, Math.max(0, width - outerWidth));
-        }
+    // The words are the words' own: whatever the theme draws, and wherever
+    // it is dragged, they stay where the anchor and the nudge put them.
+    readonly property real outerX: clamped(areaX + (areaWidth - outerWidth) * anchorX
+                                           + words.offsetX * areaWidth,
+                                           0, Math.max(0, width - outerWidth))
 
-        return clamped(areaX + (areaWidth - outerWidth) * anchorX + words.offsetX * areaWidth,
-                       0, Math.max(0, width - outerWidth));
-    }
-
-    readonly property real outerY: {
-        if (root.underARecord) {
-            const under = root.recordBottom + root.recordGap
-                          + (root.showTrackLine ? trackLine.height + root.recordGap : 0);
-            return clamped(under, 0, Math.max(0, height - outerHeight));
-        }
-
-        return clamped(areaY + (areaHeight - outerHeight) * anchorY + words.offsetY * areaHeight,
-                       0, Math.max(0, height - outerHeight));
-    }
+    readonly property real outerY: clamped(areaY + (areaHeight - outerHeight) * anchorY
+                                           + words.offsetY * areaHeight,
+                                           0, Math.max(0, height - outerHeight))
 
     readonly property real boxX: carded ? outerX + cardWords.x : outerX
     readonly property real boxY: carded ? outerY + cardWords.y : outerY

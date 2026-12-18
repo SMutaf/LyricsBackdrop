@@ -215,9 +215,8 @@ void Application::buildLyrics() {
     m_aggregator = std::make_unique<lyrics::ParallelAggregator>();
     for (core::ILyricsProvider* source : {static_cast<core::ILyricsProvider*>(m_lrclib.get()),
                                           static_cast<core::ILyricsProvider*>(m_netease.get())}) {
-        if (m_settings.isLyricsSourceEnabled(source->id())) {
-            m_aggregator->addSource(source);
-        }
+        m_aggregator->addSource(source);
+        m_aggregator->setSourceEnabled(source->id(), m_settings.isLyricsSourceEnabled(source->id()));
     }
 
     // The cache wraps the sources rather than sitting among them: only a
@@ -398,6 +397,13 @@ void Application::buildView() {
 
 void Application::applySettings() {
     m_offset->setOffsetMs(m_settings.manualOffsetMs());
+
+    // The sources asked for words, turned on and off as the switches are.
+    if (m_aggregator) {
+        for (const QString& source : {m_lrclib->id(), m_netease->id()}) {
+            m_aggregator->setSourceEnabled(source, m_settings.isLyricsSourceEnabled(source));
+        }
+    }
 
     m_notifications.setAlertsEnabled(m_settings.notificationsEnabled());
     m_notifications.setMutedArtists(m_settings.mutedArtists());

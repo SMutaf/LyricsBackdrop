@@ -23,8 +23,7 @@
                 "linesBelow": 2,
                 "widthFraction": 0.56,
                 "textAlignment": "center",
-                "textEffect": "shadow",
-                "followsRecord": false
+                "textEffect": "shadow"
             }
         },
         {

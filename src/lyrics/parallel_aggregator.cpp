@@ -68,6 +68,19 @@ int ParallelAggregator::sourceCount() const {
     return static_cast<int>(m_sources.size());
 }
 
+void ParallelAggregator::setSourceEnabled(const QString& sourceId, bool enabled) {
+    m_turnedOff.removeIf([&sourceId](const QString& each) {
+        return each.compare(sourceId, Qt::CaseInsensitive) == 0;
+    });
+    if (!enabled) {
+        m_turnedOff.append(sourceId);
+    }
+}
+
+bool ParallelAggregator::isSourceEnabled(const QString& sourceId) const {
+    return !m_turnedOff.contains(sourceId, Qt::CaseInsensitive);
+}
+
 void ParallelAggregator::setDeadlineMs(int deadlineMs) {
     m_deadlineMs = deadlineMs;
 }
@@ -83,7 +96,14 @@ QString ParallelAggregator::id() const {
 void ParallelAggregator::request(quint64 requestId, const core::TrackInfo& track) {
     cancel(requestId);
 
-    if (m_sources.isEmpty()) {
+    QList<core::ILyricsProvider*> asked;
+    for (core::ILyricsProvider* source : std::as_const(m_sources)) {
+        if (isSourceEnabled(source->id())) {
+            asked.append(source);
+        }
+    }
+
+    if (asked.isEmpty()) {
         // Every source turned off. Nothing looked, but nothing failed
         // either, so this is an answer rather than an outage.
         emit resultReady(requestId, core::LyricsResult::notFound(id()));
@@ -92,7 +112,7 @@ void ParallelAggregator::request(quint64 requestId, const core::TrackInfo& track
 
     auto attempt = std::make_unique<Attempt>();
     attempt->track = track;
-    attempt->outstanding = sourceCount();
+    attempt->outstanding = static_cast<int>(asked.size());
     attempt->best = core::LyricsResult::notFound(id());
 
     attempt->deadline.setSingleShot(true);
@@ -107,7 +127,7 @@ void ParallelAggregator::request(quint64 requestId, const core::TrackInfo& track
     // would otherwise find nothing to answer into.
     m_attempts.emplace(requestId, std::move(attempt));
 
-    for (core::ILyricsProvider* source : m_sources) {
+    for (core::ILyricsProvider* source : std::as_const(asked)) {
         source->request(requestId, track);
 
         if (m_attempts.find(requestId) == m_attempts.end()) {

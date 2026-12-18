@@ -6,6 +6,7 @@
 #include "core/track_info.h"
 
 #include <QList>
+#include <QStringList>
 #include <QObject>
 #include <QString>
 #include <QtGlobal>
@@ -52,6 +53,12 @@ public:
     void addSource(core::ILyricsProvider* source);
     [[nodiscard]] int sourceCount() const;
 
+    // A source can be turned off and on again while the program runs: one
+    // that is off is not asked, and the lookups already under way finish
+    // as they started. Matched by the source's id.
+    void setSourceEnabled(const QString& sourceId, bool enabled);
+    [[nodiscard]] bool isSourceEnabled(const QString& sourceId) const;
+
     // Replaceable so the deadline can be tested without waiting for it.
     void setDeadlineMs(int deadlineMs);
     [[nodiscard]] int deadlineMs() const;
@@ -70,6 +77,7 @@ private:
     void cancelSources(quint64 requestId);
 
     QList<core::ILyricsProvider*> m_sources;
+    QStringList m_turnedOff;
 
     // Move-only values, so not a QHash: every mutating call on a Qt container
     // may detach, and detaching copies.

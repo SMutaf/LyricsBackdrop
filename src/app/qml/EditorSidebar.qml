@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.Basic
 
 // The strip down the left, like the row of section keys on a desk.
 //
@@ -31,6 +32,7 @@ Item {
         contentHeight: column.height
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+        ScrollBar.vertical: EditorScrollBar {}
 
         Column {
             id: column

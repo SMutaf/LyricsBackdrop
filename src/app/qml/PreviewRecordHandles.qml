@@ -1,7 +1,8 @@
 import QtQuick
 
-// The record in the preview: dragged where it should go, and sized by the
-// handles on its edge.
+// The record in the preview, or the spectrum device: dragged where it should
+// go. Its size is set in the settings, as every theme's is; the knobs in the
+// preview are for the words alone.
 //
 // The same idea as the handles on the words. They are drawn in the preview's
 // own pixels so they stay the same size however far the preview is scaled
@@ -14,6 +15,14 @@ Item {
     // Null until the preview has built it.
     property var drawn: null
     property real factor: 1.0
+
+    // Whether a press at this point, in this item's pixels, is one on the
+    // words instead. The words win where the two overlap: they are the
+    // smaller thing, and the rest of the record is still there to grab.
+    property var isOnTheWords: function(x, y) { return false; }
+
+    // Taken hold of, for the preview to let go of anything else it had.
+    signal grabbed()
 
     readonly property bool here: root.drawn !== null && root.factor > 0
                                  && root.drawn.recordPlace !== undefined
@@ -44,30 +53,64 @@ Item {
 
     visible: root.here
 
-    EditorPalette { id: ui }
+    // Its outline, while it is pointed at or dragged, so it is plain what a
+    // press there takes hold of. Not while the pointer is on the words,
+    // which a press there would take instead.
+    Rectangle {
+        x: area.x
+        y: area.y
+        width: area.width
+        height: area.height
+
+        color: "transparent"
+        border.width: 1
+        border.color: "#ffffff"
+        radius: 2
+
+        opacity: area.holding
+                 || (area.containsMouse
+                     && !root.isOnTheWords(area.x + area.mouseX, area.y + area.mouseY))
+                 ? 0.45 : 0
+
+        Behavior on opacity {
+            NumberAnimation { duration: 140 }
+        }
+    }
 
     // Dragging it. The whole record is the handle, which is what a record
     // looks like it should be.
     MouseArea {
         id: area
 
-        x: root.middleX - root.wide / 2
-        y: root.middleY - root.side / 2
-        width: root.wide
-        height: root.side
+        // Never smaller than a fingertip, however small the record is made,
+        // so it can always be taken hold of.
+        width: Math.max(root.wide, 28)
+        height: Math.max(root.side, 28)
+        x: root.middleX - width / 2
+        y: root.middleY - height / 2
 
         hoverEnabled: true
         preventStealing: true
-
-        cursorShape: area.pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
 
         property real grabbedX: 0
         property real grabbedY: 0
         property real atGrabX: 0
         property real atGrabY: 0
 
+        property bool holding: false
+
+        // Over the words, the open hand is theirs.
+        cursorShape: area.holding ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+
         onPressed: function(mouse) {
             const at = mapToItem(root, mouse.x, mouse.y);
+            if (root.isOnTheWords(at.x, at.y)) {
+                mouse.accepted = false;
+                return;
+            }
+
+            holding = true;
+            root.grabbed();
             grabbedX = at.x;
             grabbedY = at.y;
 
@@ -79,7 +122,7 @@ Item {
         }
 
         onPositionChanged: function(mouse) {
-            if (!pressed || !root.here) {
+            if (!holding || !root.here) {
                 return;
             }
 
@@ -95,86 +138,13 @@ Item {
         }
 
         function finish() {
-            editor.endGesture();
+            if (holding) {
+                holding = false;
+                editor.endGesture();
+            }
         }
 
         onReleased: finish()
         onCanceled: finish()
-    }
-
-    // Sizing it, by the corner where a record has room beside it.
-    Repeater {
-        model: ["left", "right"]
-
-        delegate: Rectangle {
-            id: handle
-
-            required property string modelData
-
-            readonly property int way: handle.modelData === "left" ? -1 : 1
-
-            width: 12
-            height: 44
-            radius: 6
-
-            x: root.middleX + handle.way * root.wide / 2 - width / 2
-            y: root.middleY - height / 2
-
-            color: sizing.pressed ? ui.accent : (sizing.containsMouse ? ui.hover : ui.raised)
-            opacity: sizing.containsMouse || sizing.pressed ? 1.0 : 0.75
-
-            border.width: 1
-            border.color: sizing.pressed ? ui.accent : ui.line
-
-            Behavior on color {
-                ColorAnimation { duration: 90 }
-            }
-
-            MouseArea {
-                id: sizing
-
-                anchors.fill: parent
-                anchors.margins: -6
-
-                hoverEnabled: true
-                preventStealing: true
-                cursorShape: Qt.SizeHorCursor
-
-                property real grabbedX: 0
-                property real sizeAtGrab: 0
-
-                onPressed: function(mouse) {
-                    grabbedX = mapToItem(root, mouse.x, mouse.y).x;
-                    sizeAtGrab = Number(root.drawn.recordPlace.size);
-
-                    editor.beginGesture();
-                }
-
-                onPositionChanged: function(mouse) {
-                    if (!pressed || !root.here) {
-                        return;
-                    }
-
-                    const at = mapToItem(root, mouse.x, mouse.y);
-                    const acrossPx = (at.x - grabbedX) / root.factor;
-
-                    // Sized about its middle, so a record grows where it
-                    // stands rather than walking across the screen. The
-                    // edge being dragged is the composition's, which is
-                    // wider than the sleeve the size setting measures.
-                    const grew = handle.way * 2 * acrossPx
-                                 / (root.drawn.height * (1 + root.slide));
-
-                    editor.setValue(root.recordId, "size", sizeAtGrab + grew);
-                }
-
-                function finish() {
-                    editor.endGesture();
-                }
-
-                onReleased: finish()
-                onCanceled: finish()
-            }
-        }
     }
 }

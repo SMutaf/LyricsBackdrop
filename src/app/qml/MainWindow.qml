@@ -33,9 +33,26 @@ Item {
 
     // The groups each of the three puts on the mixer, in order. Advanced is
     // always last: it is there for the few who want it.
+    // How far the rack and the settings have come in after a move between
+    // the themes, the words and the cards: from a little below, fading up.
+    property real arrival: 1.0
+
+    NumberAnimation {
+        id: arriving
+
+        target: root
+        property: "arrival"
+        from: 0.0
+        to: 1.0
+        duration: 280
+        easing.type: Easing.OutCubic
+    }
+
+    onMainChanged: arriving.restart()
+
     readonly property var mixerGroups: ({
         "lyrics": ["lyricStyle", "text", "colors", "animation", "layout", "position"],
-        "themes": ["shape", "colors", "animation", "advanced"],
+        "themes": ["place", "shape", "colors", "animation", "advanced"],
         "cards": ["cards", "position"]
     })
 
@@ -51,7 +68,17 @@ Item {
 
     // The groups on the mixer just now: the ones the open section puts there
     // that this document has anything in.
+    // Whether the open section has a thing chosen to change: no card, no
+    // theme's scene, or no words at all leave nothing for the settings.
+    readonly property bool somethingChosen: root.main === "cards" ? editor.hasCard
+                                          : root.main === "themes" ? editor.hasScene
+                                          : root.main === "lyrics" ? editor.hasLyricStyle
+                                          : true
+
     readonly property var tabs: {
+        if (!root.somethingChosen) {
+            return [];
+        }
         const wanted = root.mixerGroups[root.main] || [];
         const groups = editor.categories;
         const shown = [];
@@ -209,16 +236,19 @@ Item {
 
             // Only the look has a history. A setting takes effect as it is
             // made and is its own undo.
-            EditorButton {
+            EditorHistoryButton {
                 visible: root.looking
-                label: qsTr("Undo")
+                anchors.verticalCenter: parent.verticalCenter
+                tip: qsTr("Undo (Ctrl+Z)")
                 enabled: editor.canUndo
                 onClicked: editor.undo()
             }
 
-            EditorButton {
+            EditorHistoryButton {
                 visible: root.looking
-                label: qsTr("Redo")
+                anchors.verticalCenter: parent.verticalCenter
+                forward: true
+                tip: qsTr("Redo (Ctrl+Y)")
                 enabled: editor.canRedo
                 onClicked: editor.redo()
             }
@@ -371,6 +401,8 @@ Item {
 
                 active: root.looking
                 sourceComponent: propertyPanel
+                opacity: root.arrival
+                transform: Translate { y: (1.0 - root.arrival) * 10 }
             }
         }
 
@@ -411,6 +443,11 @@ Item {
 
                 EditorPreviewPane {
                     anchors.fill: parent
+
+                    // How the things in the preview show they can be taken
+                    // hold of: the words' frame for the words, the card's
+                    // outline for a card, the scene's things on a theme.
+                    mode: root.main
                 }
             }
 
@@ -464,6 +501,8 @@ Item {
                     anchors.leftMargin: 4
 
                     active: root.looking
+                    opacity: root.arrival
+                    transform: Translate { y: (1.0 - root.arrival) * 16 }
                     sourceComponent: {
                         if (root.main === "themes") {
                             return themePanel;
@@ -482,6 +521,10 @@ Item {
 
             EditorPropertyPanel {
                 groups: root.tabs
+                emptyText: root.main === "cards" ? qsTr("Choose a card to change it")
+                         : root.main === "themes" ? qsTr("Choose a theme to change it")
+                         : root.main === "lyrics" ? qsTr("Choose a lyric style to change it")
+                         : qsTr("Nothing to change here")
             }
         }
 

@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.Basic
 
 // How the words themselves are shown, or which card they sit in: a card for
 // each way. What the chosen one has to be set is on the mixer beside it.
@@ -36,6 +37,7 @@ Item {
 
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+        ScrollBar.vertical: EditorScrollBar {}
 
         model: root.styles
 

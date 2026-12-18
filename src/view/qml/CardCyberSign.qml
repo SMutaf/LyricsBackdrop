@@ -197,13 +197,15 @@ Item {
         reach: look.px(2.5)
     }
 
-    // The trace: three blue strings side by side, one wave drawn three
-    // times, moving the way the strings of the strings scene do. Two waves of
-    // nearly the same length added together, so they beat into swells with
-    // quiet places between them, running slowly in opposite directions, and
-    // held still at both ends. How far they swing is how loud the guitar's
-    // part of the sound is, reached quickly and let go of slowly, so at
-    // silence they lie straight.
+    // The trace: three blue strings side by side, drawn the way the Three
+    // lines theme draws its line now. A steady wave runs along them, and
+    // how high it stands is the sound itself: the bass in the middle and
+    // the treble towards the ends, the whole outline blurred and made to
+    // fall from the middle outwards, so it is one smooth swell that opens
+    // out from the centre rather than crests jumping at random. Each part
+    // rises at once and settles slowly, the ends are held still, and at
+    // silence the strings lie straight. The outer two follow the middle one
+    // a little lower, as echoes of it.
     Item {
         id: trace
 
@@ -213,46 +215,114 @@ Item {
         height: look.px(76)
 
         readonly property int strings: 3
-        readonly property int steps: 72
-        readonly property real waves: 3.2
+        readonly property int steps: 96
+        readonly property real waves: 6
         readonly property real gap: look.px(7)
         readonly property real reach: trace.height / 2 - trace.gap - look.px(4)
 
-        property real phaseOne: 0
-        property real phaseTwo: 0
-        property real level: 0
+        // Points along half of it, middle to end.
+        readonly property int points: 24
+        property var outline: []
+        property real carrier: 0
+        property real loudest: 0.2
 
-        // The middle of the guitar's part of the spectrum.
-        readonly property real heard: (bands.at(5) + bands.at(6) + bands.at(7)
-                                       + bands.at(8) + bands.at(9) + bands.at(10)) / 6
+
+        // The outline as the bands have it now: middle to end, bass to
+        // treble, against the loudest of late, blurred and falling.
+        function wanted() {
+            const n = trace.points;
+            const heard = [];
+            let loud = 0;
+            for (let i = 0; i < n; ++i) {
+                const out = i / (n - 1);
+                const v = look.playing ? bands.at(Math.round(out * (bands.count - 1))) : 0;
+                heard.push(v);
+                loud = Math.max(loud, v);
+            }
+            trace.loudest = Math.max(loud, trace.loudest, 0.2);
+            const sigma = 1.6;
+            const shaped = [];
+            let falling = 1e9;
+            for (let i = 0; i < n; ++i) {
+                let sum = 0;
+                let weights = 0;
+                for (let k = -5; k <= 5; ++k) {
+                    const j = i + k;
+                    if (j < 0 || j >= n) {
+                        continue;
+                    }
+                    const w = Math.exp(-(k * k) / (2 * sigma * sigma));
+                    sum += heard[j] * w;
+                    weights += w;
+                }
+                const blurred = sum / weights / trace.loudest;
+                falling = Math.min(falling, blurred);
+                const hump = falling * 0.85 + blurred * 0.15;
+                const out = i / (n - 1);
+                shaped.push(Math.min(1, hump) * (1 - Math.pow(out, 6)));
+            }
+            shaped[n - 1] = 0;
+            return shaped;
+        }
+
+        // How high the wave stands at a place along it, from 0 to 1.
+        function heightAt(along) {
+            const n = trace.outline.length;
+            if (n < 2) {
+                return 0;
+            }
+            const out = Math.abs(2 * along - 1) * (n - 1);
+            const below = Math.min(Math.floor(out), n - 2);
+            let between = out - below;
+            between = between * between * (3 - 2 * between);
+            return trace.outline[below] * (1 - between) + trace.outline[below + 1] * between;
+        }
 
         // One string's points, the middle one through the middle.
         function path(string) {
             const points = [];
             const middle = trace.height / 2 + (string - 1) * trace.gap;
-            const swing = trace.reach * Math.min(1, trace.level * 1.6);
+            const echo = string === 1 ? 1 : 0.72;
             for (let i = 0; i <= trace.steps; ++i) {
                 const along = i / trace.steps;
-                const held = Math.pow(Math.sin(Math.PI * along), 1.6);
-                const first = Math.sin(2 * Math.PI * trace.waves * along + trace.phaseOne);
-                const second = Math.sin(2 * Math.PI * trace.waves * 1.12 * along + trace.phaseTwo);
-                points.push(Qt.point(trace.width * along, middle + swing * held * (first + second) / 2));
+                const wave = Math.cos(2 * Math.PI * trace.waves * (along - 0.5) - trace.carrier);
+                points.push(Qt.point(trace.width * along,
+                                     middle + trace.reach * echo * trace.heightAt(along) * wave));
             }
             return points;
         }
 
+        readonly property bool still: {
+            for (let i = 0; i < trace.outline.length; ++i) {
+                if (trace.outline[i] > 0.002) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
         FrameAnimation {
-            running: look.playing || trace.level > 0.002
+            running: look.playing || !trace.still
             onTriggered: {
                 const dt = Math.min(0.1, frameTime);
-                const turn = 2 * Math.PI * 0.11 * dt;
-                trace.phaseOne += turn;
-                trace.phaseTwo -= turn;
-                const want = look.playing ? trace.heard : 0;
-                // Up in about a tenth of a second, down in about half.
-                const rate = want > trace.level ? 1 - Math.exp(-dt * 1000 / 90)
-                                                : 1 - Math.exp(-dt * 1000 / 460);
-                trace.level += (want - trace.level) * rate;
+                const want = trace.wanted();
+                const was = trace.outline.length === want.length ? trace.outline : want.map(() => 0);
+                const next = [];
+                for (let i = 0; i < want.length; ++i) {
+                    // Up in a few hundredths of a second, down in a third.
+                    const rate = want[i] > was[i] ? 1 - Math.exp(-dt * 1000 / 30)
+                                                  : 1 - Math.exp(-dt * 1000 / 320);
+                    let v = was[i] + (want[i] - was[i]) * rate;
+                    if (v < 0.002 && want[i] < 0.002) {
+                        v = 0;
+                    }
+                    next.push(v);
+                }
+                trace.outline = next;
+
+                // The loudest of late, forgotten over a few seconds.
+                trace.loudest = Math.max(0.2, trace.loudest * Math.exp(-dt / 4));
+                trace.carrier = (trace.carrier + 2 * Math.PI * 0.25 * dt) % (2 * Math.PI);
             }
         }
 

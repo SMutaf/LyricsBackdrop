@@ -106,7 +106,7 @@ void TestStyleModel::startsOnTheDefaults() {
     const StyleModel model;
 
     QCOMPARE(model.name(), QStringLiteral("Default"));
-    QCOMPARE(model.lyrics().value(QStringLiteral("fontSizePx")).toInt(), 34);
+    QCOMPARE(model.lyrics().value(QStringLiteral("fontSizePx")).toInt(), 48);
 }
 
 void TestStyleModel::everyPropertyInTheSchemaReachesTheView() {
@@ -454,14 +454,14 @@ void TestStyleModel::reportsOneChangeForAWholeDocument() {
     QVERIFY(spy.isValid());
 
     StyleDocument document = StyleDocument::defaults();
-    QVERIFY(document.setValue(kLyrics, QStringLiteral("fontSizePx"), 48));
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("fontSizePx"), 34));
     QVERIFY(document.setValue(kLyrics, QStringLiteral("linesAbove"), 1));
     model.setDocument(document);
 
     // A style changes all at once or not at all, so the view relays out once
     // rather than once per setting.
     QCOMPARE(spy.count(), 1);
-    QCOMPARE(model.lyrics().value(QStringLiteral("fontSizePx")).toInt(), 48);
+    QCOMPARE(model.lyrics().value(QStringLiteral("fontSizePx")).toInt(), 34);
 }
 
 void TestStyleModel::saysNothingWhenTheDocumentIsUnchanged() {
@@ -511,13 +511,13 @@ void TestStyleModel::goesBackToTheDefaultsForNothingAtAll() {
     // Nothing at all is what a view sees before the application has said
     // anything, and the defaults are the right thing to draw then.
     model.setFromJson(QJsonObject{});
-    QCOMPARE(model.lyrics().value(QStringLiteral("fontSizePx")).toInt(), 34);
+    QCOMPARE(model.lyrics().value(QStringLiteral("fontSizePx")).toInt(), 48);
 }
 
 void TestStyleModel::readsOneValueOnItsOwn() {
     const StyleModel model;
 
-    QCOMPARE(model.value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 34);
+    QCOMPARE(model.value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 48);
     QVERIFY(!model.value(kLyrics, QStringLiteral("fontSizeInches")).isValid());
 }
 

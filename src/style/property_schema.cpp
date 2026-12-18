@@ -109,6 +109,12 @@ namespace {
 }
 
 // Says that a property is one only some shaders answer.
+// Offered, whatever it depends on, to a shader that places itself.
+[[nodiscard]] PropertySpec placedBy(PropertySpec spec) {
+    spec.enoughFeature = QStringLiteral("place|box");
+    return spec;
+}
+
 [[nodiscard]] PropertySpec ifShaderHas(PropertySpec spec, const char* feature) {
     spec.needsFeature = QString::fromUtf8(feature);
     return spec;
@@ -345,13 +351,6 @@ const QStringList& easings() {
             QStringLiteral("ransom")};
 }
 
-// The line styles that show other lines beside the current one, and so
-// answer how those look.
-[[nodiscard]] QStringList lineStylesWithOtherLines() {
-    return {QStringLiteral("rail"), QStringLiteral("wall"), QStringLiteral("swiss"),
-            QStringLiteral("ghost")};
-}
-
 // The cards the words can sit in, with the album art beside them: none, or
 // one of a few looks. Every one of them is drawn live -- the art of the song
 // that is playing and its words as they are sung -- and nothing of either
@@ -502,20 +501,54 @@ const QStringList& easings() {
     return spec;
 }
 
+// Which lyric styles read which of the words' settings, as their files do.
+// A setting is shown only for the styles that read it: one shown for a
+// style that ignores it would be a control that does nothing. Kept by
+// hand, from what each file under view/qml/lyricstyles reads, either
+// itself or through the lines it is built of; a style that starts or stops
+// reading one of these belongs in or out of its list here.
+[[nodiscard]] QStringList stylesReading(const char* key) {
+    static const QHash<QString, QStringList> readers = {
+        {QStringLiteral("fontFamily"),
+         {QStringLiteral("list"), QStringLiteral("karaoke"), QStringLiteral("typewriter"), QStringLiteral("single"), QStringLiteral("pop"), QStringLiteral("composition"), QStringLiteral("fade"), QStringLiteral("depth"), QStringLiteral("spotlight"), QStringLiteral("subtitle"), QStringLiteral("twoline"), QStringLiteral("focus"), QStringLiteral("stack"), QStringLiteral("chat"), QStringLiteral("poster"), QStringLiteral("neon"), QStringLiteral("slab"), QStringLiteral("tower"), QStringLiteral("keyword"), QStringLiteral("cutout"), QStringLiteral("rail"), QStringLiteral("wall"), QStringLiteral("swiss"), QStringLiteral("credits"), QStringLiteral("inverted"), QStringLiteral("split"), QStringLiteral("ghost"), QStringLiteral("redacted"), QStringLiteral("highlighter"), QStringLiteral("echo")}},
+        {QStringLiteral("fontWeight"),
+         {QStringLiteral("list"), QStringLiteral("karaoke"), QStringLiteral("typewriter"), QStringLiteral("single"), QStringLiteral("pop"), QStringLiteral("composition"), QStringLiteral("fade"), QStringLiteral("depth"), QStringLiteral("spotlight"), QStringLiteral("subtitle"), QStringLiteral("twoline"), QStringLiteral("focus"), QStringLiteral("stack"), QStringLiteral("chat"), QStringLiteral("neon")}},
+        {QStringLiteral("textAlignment"),
+         {QStringLiteral("list"), QStringLiteral("karaoke"), QStringLiteral("typewriter"), QStringLiteral("single"), QStringLiteral("pop"), QStringLiteral("composition"), QStringLiteral("fade"), QStringLiteral("depth"), QStringLiteral("spotlight"), QStringLiteral("twoline"), QStringLiteral("focus"), QStringLiteral("stack"), QStringLiteral("poster"), QStringLiteral("neon"), QStringLiteral("tower"), QStringLiteral("keyword"), QStringLiteral("inverted"), QStringLiteral("highlighter")}},
+        {QStringLiteral("activeScale"),
+         {QStringLiteral("list"), QStringLiteral("karaoke"), QStringLiteral("typewriter"), QStringLiteral("single"), QStringLiteral("pop"), QStringLiteral("composition"), QStringLiteral("fade"), QStringLiteral("depth"), QStringLiteral("spotlight"), QStringLiteral("subtitle"), QStringLiteral("twoline"), QStringLiteral("focus"), QStringLiteral("stack"), QStringLiteral("chat"), QStringLiteral("flap"), QStringLiteral("neon")}},
+        {QStringLiteral("inactiveScale"),
+         {QStringLiteral("list"), QStringLiteral("karaoke"), QStringLiteral("typewriter"), QStringLiteral("composition"), QStringLiteral("depth"), QStringLiteral("spotlight"), QStringLiteral("twoline")}},
+        {QStringLiteral("lineSpacingPx"),
+         {QStringLiteral("list"), QStringLiteral("karaoke"), QStringLiteral("typewriter"), QStringLiteral("composition"), QStringLiteral("depth"), QStringLiteral("spotlight"), QStringLiteral("twoline"), QStringLiteral("stack")}},
+        {QStringLiteral("maxWrappedRows"),
+         {QStringLiteral("list"), QStringLiteral("karaoke"), QStringLiteral("typewriter"), QStringLiteral("single"), QStringLiteral("composition"), QStringLiteral("fade"), QStringLiteral("depth"), QStringLiteral("spotlight"), QStringLiteral("twoline"), QStringLiteral("focus"), QStringLiteral("stack"), QStringLiteral("chat"), QStringLiteral("neon")}},
+        {QStringLiteral("textEffect"),
+         {QStringLiteral("list"), QStringLiteral("karaoke"), QStringLiteral("typewriter"), QStringLiteral("single"), QStringLiteral("pop"), QStringLiteral("composition"), QStringLiteral("fade"), QStringLiteral("depth"), QStringLiteral("spotlight"), QStringLiteral("twoline"), QStringLiteral("focus"), QStringLiteral("stack"), QStringLiteral("poster"), QStringLiteral("neon"), QStringLiteral("tower"), QStringLiteral("keyword"), QStringLiteral("rail"), QStringLiteral("wall"), QStringLiteral("swiss"), QStringLiteral("credits"), QStringLiteral("split"), QStringLiteral("ghost"), QStringLiteral("redacted"), QStringLiteral("echo")}},
+        {QStringLiteral("shadowColor"),
+         {QStringLiteral("list"), QStringLiteral("karaoke"), QStringLiteral("typewriter"), QStringLiteral("single"), QStringLiteral("pop"), QStringLiteral("composition"), QStringLiteral("fade"), QStringLiteral("depth"), QStringLiteral("spotlight"), QStringLiteral("twoline"), QStringLiteral("focus"), QStringLiteral("stack"), QStringLiteral("poster"), QStringLiteral("neon"), QStringLiteral("tower"), QStringLiteral("keyword"), QStringLiteral("rail"), QStringLiteral("wall"), QStringLiteral("swiss"), QStringLiteral("credits"), QStringLiteral("split"), QStringLiteral("ghost"), QStringLiteral("redacted"), QStringLiteral("echo")}},
+        {QStringLiteral("shadowOpacity"),
+         {QStringLiteral("list"), QStringLiteral("karaoke"), QStringLiteral("typewriter"), QStringLiteral("single"), QStringLiteral("pop"), QStringLiteral("composition"), QStringLiteral("fade"), QStringLiteral("depth"), QStringLiteral("spotlight"), QStringLiteral("twoline"), QStringLiteral("focus"), QStringLiteral("stack"), QStringLiteral("poster"), QStringLiteral("neon"), QStringLiteral("tower"), QStringLiteral("keyword"), QStringLiteral("rail"), QStringLiteral("wall"), QStringLiteral("swiss"), QStringLiteral("credits"), QStringLiteral("split"), QStringLiteral("ghost"), QStringLiteral("redacted"), QStringLiteral("echo")}},
+        {QStringLiteral("shadowOffsetPx"),
+         {QStringLiteral("list"), QStringLiteral("karaoke"), QStringLiteral("typewriter"), QStringLiteral("single"), QStringLiteral("pop"), QStringLiteral("composition"), QStringLiteral("fade"), QStringLiteral("depth"), QStringLiteral("spotlight"), QStringLiteral("twoline"), QStringLiteral("focus"), QStringLiteral("stack"), QStringLiteral("neon")}},
+        {QStringLiteral("durationMs"),
+         {QStringLiteral("list"), QStringLiteral("karaoke"), QStringLiteral("typewriter"), QStringLiteral("single"), QStringLiteral("pop"), QStringLiteral("composition"), QStringLiteral("fade"), QStringLiteral("depth"), QStringLiteral("spotlight"), QStringLiteral("twoline"), QStringLiteral("focus"), QStringLiteral("stack"), QStringLiteral("poster"), QStringLiteral("flap"), QStringLiteral("neon"), QStringLiteral("rail")}},
+        {QStringLiteral("easingType"),
+         {QStringLiteral("list"), QStringLiteral("single"), QStringLiteral("composition"), QStringLiteral("fade"), QStringLiteral("depth"), QStringLiteral("spotlight"), QStringLiteral("focus"), QStringLiteral("stack"), QStringLiteral("rail")}},
+        {QStringLiteral("edgeFadePx"),
+         {QStringLiteral("list"), QStringLiteral("depth"), QStringLiteral("chat")}},
+        {QStringLiteral("inactiveOpacity"),
+         {QStringLiteral("list"), QStringLiteral("karaoke"), QStringLiteral("typewriter"), QStringLiteral("composition"), QStringLiteral("depth"), QStringLiteral("spotlight"), QStringLiteral("twoline"), QStringLiteral("rail"), QStringLiteral("wall"), QStringLiteral("swiss"), QStringLiteral("ghost")}},
+    };
+    return readers.value(QString::fromLatin1(key));
+}
+
 // How much the words that pop in move as they arrive.
 // The styles that draw words at all.
 [[nodiscard]] QStringList withWords() {
     QStringList styles = lyricStyles();
     styles.removeAll(QStringLiteral("none"));
     return styles;
-}
-
-// The styles that show other lines beside the one being sung -- the rest
-// show it alone -- and so answer how the others look.
-[[nodiscard]] QStringList withOtherLines() {
-    return {QStringLiteral("list"), QStringLiteral("karaoke"), QStringLiteral("typewriter"),
-            QStringLiteral("composition"), QStringLiteral("depth"), QStringLiteral("spotlight"),
-            QStringLiteral("twoline"), QStringLiteral("stack"), QStringLiteral("chat")};
 }
 
 // The styles that draw the line being sung and the others around it in
@@ -560,14 +593,6 @@ const QStringList& easings() {
     for (const QString& around : withLinesAround()) {
         styles.removeAll(around);
     }
-    return styles;
-}
-
-// The styles that animate a line arriving, over a duration and an easing.
-// Karaoke does not: its words light as they are sung.
-[[nodiscard]] QStringList animated() {
-    QStringList styles = withWords();
-    styles.removeAll(QStringLiteral("karaoke"));
     return styles;
 }
 
@@ -730,10 +755,6 @@ const QStringList& easings() {
         real("offsetX", "Nudge across", kGroupPosition, 0.0, -2.0, 2.0, 0.005),
         real("offsetY", "Nudge down", kGroupPosition, 0.0, -2.0, 2.0, 0.005),
 
-        // A scene with a record in it usually wants the words under it,
-        // following it wherever it is dragged. Unlinking them puts them
-        // back where the anchor and the nudge say.
-        boolean("followsRecord", "Under the record", kGroupPosition, true),
         // Where the anchors lay the box out from. It is not a wall: the
         // box can be dragged past it, to the edge of the screen.
         integer("marginPx", "Screen margin", kGroupPosition, 72, 0, 2000, 4, "px"),
@@ -742,18 +763,22 @@ const QStringList& easings() {
         // about a twentieth of a 1080p screen's height; the other lines are
         // the same colour, set apart only by being fainter and a little
         // smaller, so the line being sung is the one thing that stands out.
-        onlyFor(shownAs(text("fontFamily", "Font", kGroupText, ""), "fontFamily"), "cardStyle", withoutCard()),
-        onlyFor(integer("fontWeight", "Weight", kGroupText, 600, 100, 900, 100), "cardStyle", withoutCard()),
-        onlyFor(shownAs(choice("textAlignment", "Alignment", kGroupText, "center", alignments()),
-                        "alignment"),
+        alsoFor(onlyFor(shownAs(text("fontFamily", "Font", kGroupText, ""), "fontFamily"), "lyricStyle",
+                        stylesReading("fontFamily")), "cardStyle", withoutCard()),
+        alsoFor(onlyFor(integer("fontWeight", "Weight", kGroupText, 600, 100, 900, 100), "lyricStyle",
+                        stylesReading("fontWeight")), "cardStyle", withoutCard()),
+        alsoFor(onlyFor(shownAs(choice("textAlignment", "Alignment", kGroupText, "center", alignments()),
+                                "alignment"),
+                        "lyricStyle", stylesReading("textAlignment")),
                 "cardStyle", withoutCard()),
         alsoFor(onlyFor(real("activeScale", "Active line size", kGroupText, 1.0, 0.5, 2.0), "lyricStyle",
-                withWords()), "cardStyle", withoutCard()),
+                stylesReading("activeScale")), "cardStyle", withoutCard()),
         alsoFor(onlyFor(real("inactiveScale", "Other lines size", kGroupText, 0.92, 0.2, 2.0), "lyricStyle",
-                withOtherLines()), "cardStyle", withoutCard()),
+                stylesReading("inactiveScale")), "cardStyle", withoutCard()),
         alsoFor(onlyFor(integer("lineSpacingPx", "Line spacing", kGroupText, 14, 0, 200, 1, "px"),
-                "lyricStyle", withOtherLines()), "cardStyle", withoutCard()),
-        onlyFor(integer("maxWrappedRows", "Rows per line", kGroupText, 3, 1, 6), "cardStyle", withoutCard()),
+                "lyricStyle", stylesReading("lineSpacingPx")), "cardStyle", withoutCard()),
+        alsoFor(onlyFor(integer("maxWrappedRows", "Rows per line", kGroupText, 3, 1, 6), "lyricStyle",
+                        stylesReading("maxWrappedRows")), "cardStyle", withoutCard()),
 
 
         // Colours.
@@ -769,26 +794,29 @@ const QStringList& easings() {
                 withPanel()), "cardStyle", withoutCard()),
         color("statusColor", "Status text", kGroupColors, "#f0f0f0"),
 
-        onlyFor(choice("textEffect", "Edge", kGroupColors, "shadow", textEffects()), "cardStyle", withoutCard()),
-        onlyFor(color("shadowColor", "Edge colour", kGroupColors, "#000000"), "cardStyle", withoutCard()),
-        onlyFor(real("shadowOpacity", "Edge strength", kGroupColors, 0.5, 0.0, 1.0), "cardStyle", withoutCard()),
-        onlyFor(integer("shadowOffsetPx", "Shadow offset", kGroupColors, 2, 0, 40, 1, "px"), "cardStyle",
-                withoutCard()),
+        alsoFor(onlyFor(choice("textEffect", "Edge", kGroupColors, "shadow", textEffects()), "lyricStyle",
+                        stylesReading("textEffect")), "cardStyle", withoutCard()),
+        alsoFor(onlyFor(color("shadowColor", "Edge colour", kGroupColors, "#000000"), "lyricStyle",
+                        stylesReading("shadowColor")), "cardStyle", withoutCard()),
+        alsoFor(onlyFor(real("shadowOpacity", "Edge strength", kGroupColors, 0.5, 0.0, 1.0), "lyricStyle",
+                        stylesReading("shadowOpacity")), "cardStyle", withoutCard()),
+        alsoFor(onlyFor(integer("shadowOffsetPx", "Shadow offset", kGroupColors, 2, 0, 40, 1, "px"),
+                        "lyricStyle", stylesReading("shadowOffsetPx")), "cardStyle", withoutCard()),
 
         // Animation.
         onlyFor(choice("transition", "Transition", kGroupAnimation, "scale", transitions()),
                 "lyricStyle", {QStringLiteral("list")}),
         onlyFor(integer("durationMs", "Duration", kGroupAnimation, 400, 0, 5000, 50, "ms"),
-                "lyricStyle", animated()),
+                "lyricStyle", stylesReading("durationMs")),
         onlyFor(choice("easing", "Easing", kGroupAnimation, "OutCubic", easings()), "lyricStyle",
-                animated()),
+                stylesReading("easingType")),
         integer("fadeDurationMs", "Fade in and out", kGroupAnimation, 700, 0, 5000, 50, "ms"),
 
         // Layout: how tall the box is and how it ends.
         onlyFor(integer("edgeFadePx", "Edge fade", kGroupLayout, 48, 0, 400, 4, "px"),
-                "lyricStyle", {QStringLiteral("list"), QStringLiteral("depth"), QStringLiteral("chat")}),
+                "lyricStyle", stylesReading("edgeFadePx")),
         onlyFor(real("inactiveOpacity", "Other lines fade", kGroupLayout, 0.3, 0.0, 1.0),
-                "lyricStyle", withOtherLines() + lineStylesWithOtherLines()),
+                "lyricStyle", stylesReading("inactiveOpacity")),
         real("pausedOpacity", "When paused", kGroupLayout, 0.55, 0.0, 1.0),
     };
     return layer;
@@ -817,6 +845,19 @@ void appendCommon(LayerSchema& layer) {
     });
 }
 
+// Takes away the common settings a type of element does not draw with:
+// a shape has no blending, an image no colour, a record turns itself. A
+// setting left in the panel for one of these would be a control that moves
+// nothing.
+void withoutCommon(LayerSchema& layer, std::initializer_list<const char*> keys) {
+    for (const char* key : keys) {
+        const QString name = QString::fromUtf8(key);
+        layer.properties.erase(std::remove_if(layer.properties.begin(), layer.properties.end(),
+                                              [&name](const PropertySpec& spec) { return spec.key == name; }),
+                               layer.properties.end());
+    }
+}
+
 [[nodiscard]] LayerSchema circleLayer() {
     LayerSchema layer;
     layer.type = QString::fromUtf8(kCircleType);
@@ -826,6 +867,7 @@ void appendCommon(LayerSchema& layer) {
     };
 
     appendCommon(layer);
+    withoutCommon(layer, {"blendMode"});
     return layer;
 }
 
@@ -839,6 +881,7 @@ void appendCommon(LayerSchema& layer) {
     };
 
     appendCommon(layer);
+    withoutCommon(layer, {"blendMode"});
     return layer;
 }
 
@@ -853,6 +896,7 @@ void appendCommon(LayerSchema& layer) {
     };
 
     appendCommon(layer);
+    withoutCommon(layer, {"blendMode"});
     return layer;
 }
 
@@ -878,6 +922,7 @@ void appendCommon(LayerSchema& layer) {
     };
 
     appendCommon(layer);
+    withoutCommon(layer, {"rotation", "blendMode"});
     return layer;
 }
 
@@ -892,6 +937,7 @@ void appendCommon(LayerSchema& layer) {
     };
 
     appendCommon(layer);
+    withoutCommon(layer, {"glow", "blendMode", "color", "hueShift"});
     return layer;
 }
 
@@ -975,8 +1021,18 @@ void appendCommon(LayerSchema& layer) {
         // The far end of a gradient, and the two switches that apply to
         // any of the modes.
         color("colorTo", "Second colour", kGroupColors, "#b7a4ff"),
-        boolean("perString", "A colour each", kGroupColors, false),
-        boolean("cycleColors", "Turn the colours", kGroupColors, false),
+        // Each string a little way round the wheel from the next: nothing
+        // to turn in white, and the palette gives each one its own already.
+        onlyFor(boolean("perString", "A colour each", kGroupColors, false),
+                "colorMode",
+                {QStringLiteral("single"), QStringLiteral("gradient"), QStringLiteral("album"),
+                 QStringLiteral("wallpaper")}),
+        // White has no hue to turn, so the switch is offered only with a
+        // colour.
+        onlyFor(boolean("cycleColors", "Turn the colours", kGroupColors, false),
+                "colorMode",
+                {QStringLiteral("single"), QStringLiteral("palette"), QStringLiteral("gradient"),
+                 QStringLiteral("album"), QStringLiteral("wallpaper")}),
     };
 
     appendCommon(layer);
@@ -1089,6 +1145,7 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
     };
 
     appendCommon(layer);
+    withoutCommon(layer, {"rotation", "blendMode"});
 
     // Along the bottom of the screen, above whatever the desktop keeps
     // there, and softer than everything else by default: a row of bars is
@@ -1126,6 +1183,7 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
     };
 
     appendCommon(layer);
+    withoutCommon(layer, {"glow", "blendMode"});
 
     startsAt(layer, "color", QStringLiteral("#ffd23f"));
     startsAt(layer, "opacity", 1.0);
@@ -1184,6 +1242,7 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
     };
 
     appendCommon(layer);
+    withoutCommon(layer, {"glow", "blendMode", "rotation"});
 
     // Vinyl, and all of it: a record you can see the wallpaper through is
     // not a record.
@@ -1236,6 +1295,7 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
     };
 
     appendCommon(layer);
+    withoutCommon(layer, {"glow", "blendMode"});
 
     // Smoke is light, so it starts where light starts rather than where a
     // shape does.
@@ -1356,6 +1416,7 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
     };
 
     appendCommon(layer);
+    withoutCommon(layer, {"glow", "blendMode"});
 
     // Ink is ink: it starts black, and the sheet it is on is most of the
     // picture rather than something laid faintly over the wallpaper.
@@ -1424,6 +1485,7 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
     };
 
     appendCommon(layer);
+    withoutCommon(layer, {"glow", "blendMode", "rotation"});
 
     // The colour is the one colour of the mono palette, and means nothing
     // to the others. Where the spot goes when nothing says where the words
@@ -1496,15 +1558,15 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
         // a sphere, a flower -- put where the place rows above say and as
         // big as this, a share of the screen's height.
         ifShaderHas(boolean("fillScreen", "Whole screen", kGroupPosition, true), "custom"),
-        ifShaderHas(onlyFor(real("size", "Size", kGroupPosition, 0.6, 0.05, 1.5, 0.01), "fillScreen",
+        placedBy(ifShaderHas(onlyFor(real("size", "Size", kGroupPosition, 0.6, 0.05, 1.5, 0.01), "fillScreen",
                             {"false"}),
-                    "custom|place|box"),
-        ifShaderHas(onlyFor(real("x", "Across", kGroupPosition, 0.5, -0.5, 1.5, 0.002), "fillScreen",
+                    "custom|place|box")),
+        placedBy(ifShaderHas(onlyFor(real("x", "Across", kGroupPosition, 0.5, -0.5, 1.5, 0.002), "fillScreen",
                             {"false"}),
-                    "custom|place|box"),
-        ifShaderHas(onlyFor(real("y", "Down", kGroupPosition, 0.5, -0.5, 1.5, 0.002), "fillScreen",
+                    "custom|place|box")),
+        placedBy(ifShaderHas(onlyFor(real("y", "Down", kGroupPosition, 0.5, -0.5, 1.5, 0.002), "fillScreen",
                             {"false"}),
-                    "custom|place|box"),
+                    "custom|place|box")),
         ifShaderHas(onlyFor(real("rotation", "Rotation", kGroupPosition, 0.0, -180.0, 180.0, 1.0),
                             "fillScreen", {"false"}),
                     "custom"),
@@ -1576,6 +1638,7 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
     };
 
     appendCommon(layer);
+    withoutCommon(layer, {"rotation", "blendMode"});
 
     // The glow every element has is a soft light behind it, in its own
     // colour.
@@ -1586,12 +1649,74 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
     return layer;
 }
 
+// Gathers what says where a thing in the scene is and how big and solid it
+// is into one tab, Place: whether it fills the screen, across, down, its
+// size, its turn and how solid it is -- each only where it means anything,
+// so a theme that covers the whole screen offers how solid it is and no
+// more. Things that sit somewhere on the screen get an anchor as well. They were spread over Position, Shape and Colours before, and the
+// position tab was not offered for the scene at all, so a thing could only
+// be moved by dragging it.
+[[nodiscard]] LayerSchema placed(LayerSchema layer, std::initializer_list<const char*> sizes,
+                                 bool movable = false) {
+    // Whether it covers the screen comes first, since it decides whether
+    // the rest are offered at all.
+    QStringList moved = {QStringLiteral("fillScreen"), QStringLiteral("x"), QStringLiteral("y")};
+    for (const char* size : sizes) {
+        moved.append(QString::fromUtf8(size));
+    }
+    moved.append(QStringLiteral("rotation"));
+    moved.append(QStringLiteral("opacity"));
+
+    QList<PropertySpec> place;
+    QList<PropertySpec> rest;
+    for (const PropertySpec& spec : layer.properties) {
+        (moved.contains(spec.key) ? place : rest).append(spec);
+    }
+    std::stable_sort(place.begin(), place.end(), [&moved](const PropertySpec& a, const PropertySpec& b) {
+        return moved.indexOf(a.key) < moved.indexOf(b.key);
+    });
+    for (PropertySpec& spec : place) {
+        spec.group = QString::fromUtf8(kGroupPlace);
+        spec.section.clear();
+    }
+    if (place.isEmpty()) {
+        return layer;
+    }
+
+    // A thing that sits somewhere on the screen can be put at one of nine
+    // places at once: choosing one sets across and down, and it can be
+    // dragged on from there. Offered wherever across is, and only there,
+    // so a shader that covers the screen has none.
+    if (movable) {
+        for (qsizetype at = 0; at < place.size(); ++at) {
+            const PropertySpec spec = place.at(at);
+            if (spec.key != QStringLiteral("x")) {
+                continue;
+            }
+            PropertySpec anchor =
+                shownAs(choice("anchor", "Anchor", kGroupPlace, "center", anchors()), "anchorGrid");
+            anchor.dependsOnKey = spec.dependsOnKey;
+            anchor.dependsOnValues = spec.dependsOnValues;
+            anchor.alsoDependsOnKey = spec.alsoDependsOnKey;
+            anchor.alsoDependsOnValues = spec.alsoDependsOnValues;
+            anchor.needsFeature = spec.needsFeature;
+            anchor.enoughFeature = spec.enoughFeature;
+            place.insert(at, anchor);
+            break;
+        }
+    }
+
+    layer.properties = place + rest;
+    return layer;
+}
+
 [[nodiscard]] StyleSchema buildSchema() {
     StyleSchema schema;
 
     schema.addGroup({QString::fromUtf8(kGroupLyricStyle), QStringLiteral("Lyric style")});
     schema.addGroup({QString::fromUtf8(kGroupCards), QStringLiteral("Cards")});
     schema.addGroup({QString::fromUtf8(kGroupPosition), QStringLiteral("Position")});
+    schema.addGroup({QString::fromUtf8(kGroupPlace), QStringLiteral("Place")});
     schema.addGroup({QString::fromUtf8(kGroupShape), QStringLiteral("Shape")});
     schema.addGroup({QString::fromUtf8(kGroupText), QStringLiteral("Text")});
     schema.addGroup({QString::fromUtf8(kGroupColors), QStringLiteral("Colours")});
@@ -1605,20 +1730,20 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
 
     // The kinds a scene can be built out of. None of them is in a scene
     // until somebody adds one.
-    schema.addLayer(circleLayer());
-    schema.addLayer(ringLayer());
-    schema.addLayer(rectangleLayer());
-    schema.addLayer(pathLayer());
-    schema.addLayer(imageLayer());
-    schema.addLayer(stringsLayer());
-    schema.addLayer(recordLayer());
-    schema.addLayer(spectrumLayer());
-    schema.addLayer(spectrumDeviceLayer());
-    schema.addLayer(particlesLayer());
-    schema.addLayer(inkLayer());
-    schema.addLayer(lightsLayer());
-    schema.addLayer(pixelHeartLayer());
-    schema.addLayer(shadertoyLayer());
+    schema.addLayer(placed(circleLayer(), {"radius"}, true));
+    schema.addLayer(placed(ringLayer(), {"radius"}, true));
+    schema.addLayer(placed(rectangleLayer(), {"width", "height"}, true));
+    schema.addLayer(placed(pathLayer(), {}));
+    schema.addLayer(placed(imageLayer(), {"width", "height"}, true));
+    schema.addLayer(placed(stringsLayer(), {"width"}));
+    schema.addLayer(placed(recordLayer(), {"size"}, true));
+    schema.addLayer(placed(spectrumLayer(), {"height"}));
+    schema.addLayer(placed(spectrumDeviceLayer(), {"size"}, true));
+    schema.addLayer(placed(particlesLayer(), {"radius"}, true));
+    schema.addLayer(placed(inkLayer(), {"width", "height"}));
+    schema.addLayer(placed(lightsLayer(), {}));
+    schema.addLayer(placed(pixelHeartLayer(), {"size"}, true));
+    schema.addLayer(placed(shadertoyLayer(), {"size"}, true));
     schema.addLayer(bloomLayer());
 
     return schema;
@@ -1739,6 +1864,16 @@ bool PropertySpec::appliesTo(const QVariantMap& values) const {
 
     if (dependsOnKey.isEmpty()) {
         return true;
+    }
+
+    if (!enoughFeature.isEmpty()) {
+        const QStringList features =
+            values.value(QStringLiteral("features")).toString().split(QLatin1Char(','), Qt::SkipEmptyParts);
+        for (const QString& feature : features) {
+            if (enoughFeature.split(QLatin1Char('|')).contains(feature.trimmed())) {
+                return true;
+            }
+        }
     }
 
     // A layer that says nothing about what this depends on is a layer the

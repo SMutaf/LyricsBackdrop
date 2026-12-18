@@ -343,7 +343,7 @@ void TestReactionEngine::ignoresAReactionOnSomethingThatIsNotANumber() {
     StyleDocument scene = sceneWithACircle(circle);
 
     Reaction reaction;
-    reaction.property = QStringLiteral("blendMode");
+    reaction.property = QStringLiteral("color");
     reaction.amount = 1.0;
     QVERIFY(scene.addReaction(circle, reaction));
 
@@ -352,8 +352,8 @@ void TestReactionEngine::ignoresAReactionOnSomethingThatIsNotANumber() {
 
     play(engine, playing(1.0), 300);
 
-    QCOMPARE(engine.resolved(circle).value(QStringLiteral("blendMode")).toString(),
-             QStringLiteral("normal"));
+    QCOMPARE(engine.resolved(circle).value(QStringLiteral("color")),
+             scene.resolved(circle).value(QStringLiteral("color")));
 }
 
 void TestReactionEngine::keepsIntegerPropertiesWhole() {
@@ -373,7 +373,7 @@ void TestReactionEngine::keepsIntegerPropertiesWhole() {
 
     const QVariant size = engine.resolved(lyrics).value(QStringLiteral("fontSizePx"));
     QCOMPARE(size.typeId(), QMetaType::Int);
-    QVERIFY2(size.toInt() >= 53 && size.toInt() <= 54, qPrintable(size.toString()));
+    QVERIFY2(size.toInt() >= 67 && size.toInt() <= 68, qPrintable(size.toString()));
 }
 
 void TestReactionEngine::forgetsEverythingWhenReset() {

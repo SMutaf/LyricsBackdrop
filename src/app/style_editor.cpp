@@ -62,6 +62,31 @@ QVariantList StyleEditor::categories() const {
     return listed;
 }
 
+bool StyleEditor::hasScene() const {
+    for (const style::StyleLayer& layer : m_document.layers()) {
+        if (layer.id != QString::fromUtf8(style::kLyricsLayerId) &&
+            layer.id != QString::fromUtf8(style::kBackgroundLayerId) &&
+            layer.type != QString::fromUtf8(style::kBloomType)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool StyleEditor::hasCard() const {
+    const QString card = m_document.resolved(QString::fromUtf8(style::kLyricsLayerId))
+                             .value(QStringLiteral("cardStyle"))
+                             .toString();
+    return !card.isEmpty() && card != QStringLiteral("none");
+}
+
+bool StyleEditor::hasLyricStyle() const {
+    const QString chosen = m_document.resolved(QString::fromUtf8(style::kLyricsLayerId))
+                               .value(QStringLiteral("lyricStyle"))
+                               .toString();
+    return !chosen.isEmpty() && chosen != QStringLiteral("none");
+}
+
 // Whether anything in this look belongs to that category.
 //
 // The schema declares every group there is; a look only has the elements it
@@ -74,8 +99,13 @@ bool StyleEditor::hasAnythingIn(const QString& group) const {
             continue;
         }
 
+        // Only a setting the panel would show as a row: one that applies to
+        // this layer as it is, and is not one moved on the preview instead.
+        // A shader that answers none of a group's settings has no group.
+        const QVariantMap values = m_document.resolved(layer.id);
         for (const style::PropertySpec& spec : schema->properties) {
-            if (spec.group == group) {
+            if (spec.group == group && spec.appliesTo(values) &&
+                spec.controlFor(values) != QStringLiteral("canvas")) {
                 return true;
             }
         }
@@ -185,6 +215,48 @@ void StyleEditor::push() {
 }
 
 void StyleEditor::setValue(const QString& layerId, const QString& key, const QVariant& value) {
+    // Choosing where something is anchored is choosing that place, as it
+    // is: the nudge it was dragged by from wherever it was anchored before
+    // is let go, in the same step, so that picking the middle again puts it
+    // in the middle rather than where it was last dragged to. Picking the
+    // place it is already anchored to puts it back there too.
+    if (key == QStringLiteral("anchor")) {
+        bool changed = m_document.setValue(layerId, key, value);
+        const QVariantMap values = m_document.resolved(layerId);
+        for (const char* nudge : {"offsetX", "offsetY"}) {
+            const QString name = QString::fromLatin1(nudge);
+            if (values.contains(name)) {
+                changed = m_document.setValue(layerId, name, 0.0) || changed;
+            }
+        }
+        // A thing in the scene has no nudge: it is where across and down
+        // say, so the anchor puts those at that place on the screen, a
+        // little in from the edges.
+        if (!values.contains(QStringLiteral("offsetX")) && values.contains(QStringLiteral("x")) &&
+            values.contains(QStringLiteral("y"))) {
+            static const QStringList places = {
+                QStringLiteral("topLeft"),    QStringLiteral("top"),    QStringLiteral("topRight"),
+                QStringLiteral("left"),       QStringLiteral("center"), QStringLiteral("right"),
+                QStringLiteral("bottomLeft"), QStringLiteral("bottom"), QStringLiteral("bottomRight"),
+            };
+            const qsizetype at = places.indexOf(value.toString());
+            if (at >= 0) {
+                static constexpr qreal kAcross[] = {0.18, 0.5, 0.82};
+                static constexpr qreal kDown[] = {0.2, 0.5, 0.8};
+                changed = m_document.setValue(layerId, QStringLiteral("x"), kAcross[at % 3]) || changed;
+                changed = m_document.setValue(layerId, QStringLiteral("y"), kDown[at / 3]) || changed;
+            }
+        }
+        if (!changed) {
+            return;
+        }
+        apply();
+        if (m_gestureDepth == 0) {
+            push();
+        }
+        return;
+    }
+
     if (!m_document.setValue(layerId, key, value)) {
         return;
     }

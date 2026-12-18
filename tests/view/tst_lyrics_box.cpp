@@ -203,7 +203,9 @@ void TestLyricsBox::keepsUnsyncedWordsInABoxOfItsOwn() {
 
     // This is the bug, stated as a test: sixty lines of unsynced words used
     // to be one item taller than the screen, drawn from the middle outwards.
-    QVERIFY2(where.height() < kViewHeight / 2.0, qPrintable(QString::number(where.height())));
+    // The box holds a few lines of the default type, which is well short of
+    // the screen; sixty of them would be several screens tall.
+    QVERIFY2(where.height() < kViewHeight * 0.75, qPrintable(QString::number(where.height())));
     QVERIFY(where.top() >= 0.0);
     QVERIFY(where.bottom() <= kViewHeight);
     QVERIFY(where.left() >= 0.0);

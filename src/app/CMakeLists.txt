@@ -72,6 +72,8 @@ qt_add_resources(lw_app "lw_app_qml"
         qml/MainWindow.qml
         qml/WelcomeOverlay.qml
         qml/EditorPalette.qml
+        qml/EditorScrollBar.qml
+        qml/EditorHistoryButton.qml
         qml/EditorModeSwitch.qml
         qml/EditorLed.qml
         qml/EditorLcd.qml
@@ -104,6 +106,7 @@ qt_add_resources(lw_app "lw_app_qml"
         qml/EditorPictureChoice.qml
         qml/PreviewIcons.qml
         qml/PreviewBoxHandles.qml
+        qml/PreviewKnob.qml
         qml/PreviewRecordHandles.qml
 )
 

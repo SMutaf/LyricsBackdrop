@@ -92,6 +92,11 @@ struct PropertySpec {
     // usual case, means it always applies.
     QString needsFeature;
 
+    // Features any one of which makes the setting apply whatever it
+    // depends on: a shader that places itself has its place offered
+    // without being told not to fill the screen.
+    QString enoughFeature;
+
     // A heading of its own inside the group, for a group that holds more
     // than one kind of thing: the size of the words, then their colours.
     // Empty, the usual case, puts the property under its layer's name.
@@ -223,6 +228,9 @@ inline constexpr const char* kBloomType = "bloom";
 inline constexpr const char* kGroupLyricStyle = "lyricStyle";
 inline constexpr const char* kGroupCards = "cards";
 inline constexpr const char* kGroupPosition = "position";
+// Where a thing in the scene is, how big and how solid: what is reached
+// for first, so a tab of its own.
+inline constexpr const char* kGroupPlace = "place";
 inline constexpr const char* kGroupText = "text";
 inline constexpr const char* kGroupColors = "colors";
 inline constexpr const char* kGroupAnimation = "animation";

@@ -41,9 +41,10 @@ Rectangle {
 
                 color: key.current ? ui.accent : (area.containsMouse ? ui.hover : "transparent")
 
-                // The sun and the moon, drawn rather than taken from a font
-                // that may not have them.
-                Canvas {
+                // The sun and the moon, built of plain shapes whose colour is
+                // bound rather than painted, so they are never left drawn in
+                // the colour of the mode before.
+                Item {
                     id: icon
 
                     anchors.centerIn: parent
@@ -52,37 +53,56 @@ Rectangle {
                     visible: key.modelData.label === ""
 
                     readonly property color ink: key.current ? ui.onAccent : ui.textDim
-                    onInkChanged: requestPaint()
 
-                    onPaint: {
-                        const ctx = getContext("2d");
-                        ctx.reset();
-                        ctx.strokeStyle = icon.ink;
-                        ctx.fillStyle = icon.ink;
-                        ctx.lineWidth = 1.4;
-                        ctx.lineCap = "round";
+                    // The sun: a ring and eight short rays.
+                    Rectangle {
+                        visible: key.modelData.id === "light"
+                        anchors.centerIn: parent
+                        width: 6.4
+                        height: 6.4
+                        radius: width / 2
+                        color: "transparent"
+                        border.width: 1.4
+                        border.color: icon.ink
+                    }
 
-                        if (key.modelData.id === "light") {
-                            ctx.beginPath();
-                            ctx.arc(7, 7, 2.8, 0, Math.PI * 2);
-                            ctx.stroke();
-                            for (let r = 0; r < 8; ++r) {
-                                const a = r * Math.PI / 4;
-                                ctx.beginPath();
-                                ctx.moveTo(7 + Math.cos(a) * 4.8, 7 + Math.sin(a) * 4.8);
-                                ctx.lineTo(7 + Math.cos(a) * 6.3, 7 + Math.sin(a) * 6.3);
-                                ctx.stroke();
+                    Repeater {
+                        model: key.modelData.id === "light" ? 8 : 0
+
+                        delegate: Rectangle {
+                            required property int index
+
+                            x: icon.width / 2 - width / 2
+                            y: icon.height / 2 - 6.6
+                            width: 1.4
+                            height: 2.0
+                            radius: 0.7
+                            color: icon.ink
+                            transform: Rotation {
+                                origin.x: 0.7
+                                origin.y: 6.6
+                                angle: index * 45
                             }
-                        } else {
-                            // A crescent: a disc with a disc taken out of it.
-                            ctx.beginPath();
-                            ctx.arc(7, 7, 5.5, 0, Math.PI * 2);
-                            ctx.fill();
-                            ctx.globalCompositeOperation = "destination-out";
-                            ctx.beginPath();
-                            ctx.arc(9.8, 4.6, 4.6, 0, Math.PI * 2);
-                            ctx.fill();
-                            ctx.globalCompositeOperation = "source-over";
+                        }
+                    }
+
+                    // The moon: a disc with another in the key's own colour
+                    // laid over one side of it.
+                    Rectangle {
+                        visible: key.modelData.id === "dark"
+                        anchors.centerIn: parent
+                        width: 11
+                        height: 11
+                        radius: width / 2
+                        color: icon.ink
+
+                        Rectangle {
+                            x: 4.3
+                            y: -2.4
+                            width: 9.2
+                            height: 9.2
+                            radius: width / 2
+                            color: key.color.a > 0 ? key.color : ui.window
                         }
                     }
                 }

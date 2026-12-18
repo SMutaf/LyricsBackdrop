@@ -108,11 +108,7 @@ void TestSceneElements::givesEveryDrawnElementTheSameCommonProperties() {
     static const QStringList common = {
         QStringLiteral("x"),
         QStringLiteral("y"),
-        QStringLiteral("rotation"),
-        QStringLiteral("color"),
         QStringLiteral("opacity"),
-        QStringLiteral("blendMode"),
-        QStringLiteral("glow"),
     };
 
     static const QStringList drawn = {

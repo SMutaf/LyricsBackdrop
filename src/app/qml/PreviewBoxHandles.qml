@@ -22,122 +22,124 @@ Item {
     readonly property real boxWide: root.drawn ? root.drawn.boxWidth * root.factor : 0
     readonly property real boxTall: root.drawn ? root.drawn.boxHeight * root.factor : 0
 
-    visible: root.drawn !== null && root.factor > 0
+    // Whether the pointer is over the words or one of them is being
+    // dragged. The frame and the knobs show only then, and stay a moment
+    // after, so they can be reached from the box; nothing is drawn over a
+    // preview nobody is pointing at.
+    property bool active: false
+    property bool anyKnob: false
+    readonly property bool shown: root.active || root.anyKnob || linger.running
 
-    EditorPalette { id: ui }
+    onActiveChanged: if (!root.active) linger.restart()
+    onAnyKnobChanged: if (!root.anyKnob) linger.restart()
+
+    Timer {
+        id: linger
+        interval: 700
+    }
+
+    visible: root.drawn !== null && root.factor > 0 && opacity > 0.01
+    opacity: root.shown ? 1 : 0
+
+    Behavior on opacity {
+        NumberAnimation { duration: 140 }
+    }
+
+    // A thin frame round the box, so it is plain what the knobs belong to.
+    Rectangle {
+        x: root.boxLeft
+        y: root.boxTop
+        width: root.boxWide
+        height: root.boxTall
+        color: "transparent"
+        border.width: 1
+        border.color: "#ffffff"
+        opacity: 0.35
+    }
 
     Repeater {
+        id: knobs
+
         model: ["left", "right", "top", "bottom"]
 
-        delegate: Rectangle {
+        // Whether any knob is pointed at or held.
+        function busy() {
+            for (let i = 0; i < knobs.count; ++i) {
+                const knob = knobs.itemAt(i);
+                if (knob !== null && (knob.hovered || knob.held)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        delegate: PreviewKnob {
             id: handle
 
             required property string modelData
 
-            readonly property bool sideways: handle.modelData === "left"
-                                             || handle.modelData === "right"
+            side: handle.modelData
+            frame: root
 
-            width: handle.sideways ? 12 : 44
-            height: handle.sideways ? 44 : 12
-            radius: 6
+            onHoveredChanged: root.anyKnob = knobs.busy()
+            onHeldChanged: root.anyKnob = knobs.busy()
+            edgeLength: handle.sideways ? root.boxTall : root.boxWide
+            edgeX: handle.modelData === "left" ? root.boxLeft
+                   : handle.modelData === "right" ? root.boxLeft + root.boxWide
+                   : root.boxLeft + root.boxWide / 2
+            edgeY: handle.modelData === "top" ? root.boxTop
+                   : handle.modelData === "bottom" ? root.boxTop + root.boxTall
+                   : root.boxTop + root.boxTall / 2
 
-            x: {
-                if (handle.modelData === "left") {
-                    return root.boxLeft - width / 2;
-                }
-                if (handle.modelData === "right") {
-                    return root.boxLeft + root.boxWide - width / 2;
-                }
-                return root.boxLeft + root.boxWide / 2 - width / 2;
+            property real grabX: 0
+            property real grabY: 0
+            property real startFraction: 0
+            property int startAbove: 0
+            property int startBelow: 0
+
+            onGrabbed: function(at) {
+                grabX = at.x;
+                grabY = at.y;
+
+                startFraction = Number(editor.style.lyrics.widthFraction);
+                startAbove = Number(editor.style.lyrics.linesAbove);
+                startBelow = Number(editor.style.lyrics.linesBelow);
+
+                // One step to undo for the whole drag.
+                editor.beginGesture();
             }
 
-            y: {
-                if (handle.modelData === "top") {
-                    return root.boxTop - height / 2;
+            onDragged: function(at) {
+                if (!root.drawn || root.factor <= 0) {
+                    return;
                 }
-                if (handle.modelData === "bottom") {
-                    return root.boxTop + root.boxTall - height / 2;
+
+                const acrossPx = (at.x - grabX) / root.factor;
+                const downPx = (at.y - grabY) / root.factor;
+
+                // How far the box's own edge moves when the box grows
+                // depends on what it is anchored by: a box held by its
+                // left edge grows only to the right.
+                const anchorX = Number(root.drawn.anchorX);
+                const screenWidth = Math.max(1, root.drawn.width);
+                const rowHeight = Math.max(1, Number(root.drawn.rowHeight));
+
+                if (handle.modelData === "left" && anchorX > 0.001) {
+                    editor.setValue("lyrics", "widthFraction",
+                                    startFraction - acrossPx / anchorX / screenWidth);
+                } else if (handle.modelData === "right" && anchorX < 0.999) {
+                    editor.setValue("lyrics", "widthFraction",
+                                    startFraction + acrossPx / (1 - anchorX) / screenWidth);
+                } else if (handle.modelData === "top") {
+                    editor.setValue("lyrics", "linesAbove",
+                                    startAbove + Math.round(-downPx / rowHeight));
+                } else if (handle.modelData === "bottom") {
+                    editor.setValue("lyrics", "linesBelow",
+                                    startBelow + Math.round(downPx / rowHeight));
                 }
-                return root.boxTop + root.boxTall / 2 - height / 2;
             }
 
-            color: area.pressed ? ui.accent : (area.containsMouse ? ui.hover : ui.raised)
-            opacity: area.containsMouse || area.pressed ? 1.0 : 0.75
-
-            border.width: 1
-            border.color: area.pressed ? ui.accent : ui.line
-
-            Behavior on color {
-                ColorAnimation { duration: 90 }
-            }
-
-            MouseArea {
-                id: area
-
-                anchors.fill: parent
-                anchors.margins: -6
-
-                hoverEnabled: true
-                preventStealing: true
-                cursorShape: handle.sideways ? Qt.SizeHorCursor : Qt.SizeVerCursor
-
-                property real grabX: 0
-                property real grabY: 0
-                property real startFraction: 0
-                property int startAbove: 0
-                property int startBelow: 0
-
-                onPressed: function(mouse) {
-                    const at = mapToItem(root, mouse.x, mouse.y);
-                    grabX = at.x;
-                    grabY = at.y;
-
-                    startFraction = Number(editor.style.lyrics.widthFraction);
-                    startAbove = Number(editor.style.lyrics.linesAbove);
-                    startBelow = Number(editor.style.lyrics.linesBelow);
-
-                    // One step to undo for the whole drag.
-                    editor.beginGesture();
-                }
-
-                onPositionChanged: function(mouse) {
-                    if (!pressed || !root.drawn || root.factor <= 0) {
-                        return;
-                    }
-
-                    const at = mapToItem(root, mouse.x, mouse.y);
-                    const acrossPx = (at.x - grabX) / root.factor;
-                    const downPx = (at.y - grabY) / root.factor;
-
-                    // How far the box's own edge moves when the box grows
-                    // depends on what it is anchored by: a box held by its
-                    // left edge grows only to the right.
-                    const anchorX = Number(root.drawn.anchorX);
-                    const screenWidth = Math.max(1, root.drawn.width);
-                    const rowHeight = Math.max(1, Number(root.drawn.rowHeight));
-
-                    if (handle.modelData === "left" && anchorX > 0.001) {
-                        editor.setValue("lyrics", "widthFraction",
-                                        startFraction - acrossPx / anchorX / screenWidth);
-                    } else if (handle.modelData === "right" && anchorX < 0.999) {
-                        editor.setValue("lyrics", "widthFraction",
-                                        startFraction + acrossPx / (1 - anchorX) / screenWidth);
-                    } else if (handle.modelData === "top") {
-                        editor.setValue("lyrics", "linesAbove",
-                                        startAbove + Math.round(-downPx / rowHeight));
-                    } else if (handle.modelData === "bottom") {
-                        editor.setValue("lyrics", "linesBelow",
-                                        startBelow + Math.round(downPx / rowHeight));
-                    }
-                }
-
-                function finish() {
-                    editor.endGesture();
-                }
-
-                onReleased: finish()
-                onCanceled: finish()
-            }
+            onLetGo: editor.endGesture()
         }
     }
 }

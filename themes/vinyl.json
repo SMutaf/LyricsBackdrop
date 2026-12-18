@@ -24,7 +24,6 @@
                 "textAlignment": "center",
                 "textEffect": "shadow",
                 "lyricStyle": "fade",
-                "followsRecord": true,
                 "showTrackLine": true
             }
         },

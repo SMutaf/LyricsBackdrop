@@ -119,14 +119,20 @@ void TestPropertySchema::offersAShaderOnlyTheSettingsItAnswers() {
     QVERIFY(!colour->appliesTo(plain));
     QVERIFY(speed->appliesTo(plain));
 
-    // Its size and place for one that places itself, and only once it no
-    // longer fills the screen.
+    // Its size and place for one that places itself, filling the screen
+    // or not: it is told where to draw whichever it does, and the switch
+    // for the whole screen is not offered to it.
     QVERIFY(!size->appliesTo(answers));
-    QVariantMap placed{{QStringLiteral("features"), QStringLiteral("place")},
-                       {QStringLiteral("fillScreen"), true}};
-    QVERIFY(!size->appliesTo(placed));
-    placed.insert(QStringLiteral("fillScreen"), false);
+    const QVariantMap placed{{QStringLiteral("features"), QStringLiteral("place")},
+                             {QStringLiteral("fillScreen"), true}};
     QVERIFY(size->appliesTo(placed));
+
+    // A shader of the user's own, only once it no longer fills the screen.
+    QVariantMap custom{{QStringLiteral("features"), QStringLiteral("custom")},
+                       {QStringLiteral("fillScreen"), true}};
+    QVERIFY(!size->appliesTo(custom));
+    custom.insert(QStringLiteral("fillScreen"), false);
+    QVERIFY(size->appliesTo(custom));
     const QVariantMap boxed{{QStringLiteral("features"), QStringLiteral("speed, box")},
                             {QStringLiteral("fillScreen"), false}};
     QVERIFY(size->appliesTo(boxed));

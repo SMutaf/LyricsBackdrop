@@ -79,8 +79,11 @@ Item {
             required property var element
 
             readonly property var it: piece.element
-            readonly property color tint: root.shifted(piece.it.color, piece.it.hueShift)
-            readonly property real glow: piece.it.glow
+            // Not every kind has a colour or a glow of its own: an image has
+            // neither, a record no glow.
+            readonly property color tint: root.shifted(piece.it.color !== undefined ? piece.it.color : "#ffffff",
+                                                       piece.it.hueShift || 0)
+            readonly property real glow: piece.it.glow || 0
 
             anchors.fill: parent
             visible: piece.it.enabled && piece.it.behindTheWords === root.behindTheWords
@@ -168,7 +171,7 @@ Item {
                 x: piece.it.x * root.width - width / 2
                 y: piece.it.y * root.height - height / 2
 
-                rotation: piece.it.rotation
+                rotation: piece.it.rotation || 0
                 transformOrigin: Item.Center
 
                 radius: {
@@ -220,7 +223,7 @@ Item {
                 x: piece.it.x * root.width - width / 2
                 y: piece.it.y * root.height - height / 2
 
-                rotation: piece.it.rotation
+                rotation: piece.it.rotation || 0
                 transformOrigin: Item.Center
 
                 strings: played.here ? piece.it.strings : []
@@ -364,7 +367,7 @@ Item {
                 width: implicitWidth
                 x: here ? piece.it.x * root.width - width / 2 : 0
                 y: here ? piece.it.y * root.height - height / 2 : 0
-                rotation: here ? piece.it.rotation : 0
+                rotation: here ? piece.it.rotation || 0 : 0
 
                 levels: here ? piece.it.levels : []
                 peaks: here ? piece.it.peakAt : []
@@ -414,7 +417,7 @@ Item {
                 x: piece.it.x * root.width - width / 2
                 y: piece.it.y * root.height - height / 2
 
-                rotation: piece.it.rotation
+                rotation: piece.it.rotation || 0
                 transformOrigin: Item.Center
 
                 // Light strands added to the wallpaper, or dark ones laid
@@ -905,7 +908,7 @@ Item {
                 x: piece.it.x * root.width - width / 2
                 y: piece.it.y * root.height - height / 2
 
-                rotation: piece.it.rotation
+                rotation: piece.it.rotation || 0
                 transformOrigin: Item.Center
 
                 // Every way of colouring it ends up as one colour, worked
@@ -1258,7 +1261,7 @@ Item {
                 x: piece.it.x * root.width - width / 2
                 y: piece.it.y * root.height - height / 2
 
-                rotation: piece.it.rotation
+                rotation: piece.it.rotation || 0
                 transformOrigin: Item.Center
 
                 source: piece.it.type === "image" && piece.it.source !== ""

@@ -285,6 +285,10 @@ void TestMainWindow::buildsEverySectionWithoutComplaining() {
 void TestMainWindow::offersTheLookAndTheSettingsInOneList() {
     show();
 
+    // The words' own section: the default theme has no scene to change, so
+    // the themes' section has no settings to offer until one is chosen.
+    openSection(QStringLiteral("lyricStyle"));
+
     QStringList rows;
     for (QQuickItem* row : itemsNamed(root(), QStringLiteral("categoryRow"))) {
         rows.append(row->property("label").toString());

@@ -89,10 +89,8 @@ private slots:
     void comesToAStopWhenNothingIs();
     void drawsNoRecordWhenTheSceneHasNone();
     void putsTheAlbumArtOnTheLabel();
-    void putsTheWordsUnderTheRecord();
-    void movesTheWordsWithTheRecord();
-    void leavesTheWordsWhereTheyWereWhenUnlinked();
-    void showsTheSongsNameBetweenThem();
+    void leavesTheWordsWhereTheyAreWhenTheRecordMoves();
+    void putsTheWordsWhereTheAnchorSaysWithARecord();
     void leavesThePaperLabelWhenThereIsNoArt();
     void slidesTheRecordOutOfItsSleeve();
     void slidesItTheOtherWayWhenAsked();
@@ -319,41 +317,7 @@ QQuickItem* TestRecordView::trackLine() const {
     return root == nullptr ? nullptr : root->findChild<QQuickItem*>(QStringLiteral("trackLine"));
 }
 
-void TestRecordView::putsTheWordsUnderTheRecord() {
-    StyleDocument document = StyleDocument::defaults();
-    const QString id = document.addElement(QString::fromUtf8(lw::style::kRecordType));
-    QVERIFY(document.setValue(id, QStringLiteral("y"), 0.25));
-    QVERIFY(document.setValue(id, QStringLiteral("size"), 0.3));
-
-    // A box small enough to fit under it: the screen is the one edge the
-    // words cannot be pushed past, and a tall box under a large record
-    // would be held back by it.
-    QVERIFY(document.setValue(QStringLiteral("lyrics"), QStringLiteral("linesAbove"), 0));
-    QVERIFY(document.setValue(QStringLiteral("lyrics"), QStringLiteral("linesBelow"), 1));
-
-    show(document, true);
-
-    QQuickItem* whole = composition();
-    QVERIFY(whole != nullptr);
-    QVERIFY(box() != nullptr);
-
-    // The words follow the whole composition rather than the disc inside
-    // it: the sleeve and the record together are the thing on screen.
-    const QPointF discAt = whole->mapToItem(nullptr, QPointF(0, 0));
-    const QPointF boxAt = box()->mapToItem(nullptr, QPointF(0, 0));
-
-    // Under it, not over it and not beside it.
-    const qreal bottom = discAt.y() + whole->height();
-    QVERIFY2(boxAt.y() >= bottom, qPrintable(QString::number(boxAt.y())));
-
-    // And on the same middle, so the two read as one thing.
-    const qreal recordMiddle = discAt.x() + whole->width() / 2;
-    const qreal wordsMiddle = boxAt.x() + box()->width() / 2;
-    QVERIFY2(std::abs(recordMiddle - wordsMiddle) < 1.0,
-             qPrintable(QString::number(wordsMiddle - recordMiddle)));
-}
-
-void TestRecordView::movesTheWordsWithTheRecord() {
+void TestRecordView::leavesTheWordsWhereTheyAreWhenTheRecordMoves() {
     StyleDocument document = StyleDocument::defaults();
     const QString id = document.addElement(QString::fromUtf8(lw::style::kRecordType));
     QVERIFY(document.setValue(id, QStringLiteral("x"), 0.3));
@@ -364,18 +328,19 @@ void TestRecordView::movesTheWordsWithTheRecord() {
 
     const qreal before = box()->x();
 
-    // Dragged across the screen, which is what the preview does to it.
+    // Dragged across the screen, which is what the preview does to it. The
+    // words are the words' own and do not go with it.
     QVERIFY(document.setValue(id, QStringLiteral("x"), 0.7));
     m_publisher->setStyle(document.toJson());
+    QTest::qWait(200);
 
-    QTRY_VERIFY(box()->x() > before + 100);
+    QCOMPARE(box()->x(), before);
 }
 
-void TestRecordView::leavesTheWordsWhereTheyWereWhenUnlinked() {
+void TestRecordView::putsTheWordsWhereTheAnchorSaysWithARecord() {
     StyleDocument document = StyleDocument::defaults();
     const QString id = document.addElement(QString::fromUtf8(lw::style::kRecordType));
     QVERIFY(document.setValue(id, QStringLiteral("y"), 0.3));
-    QVERIFY(document.setValue(QStringLiteral("lyrics"), QStringLiteral("followsRecord"), false));
 
     show(document, true);
 
@@ -383,45 +348,11 @@ void TestRecordView::leavesTheWordsWhereTheyWereWhenUnlinked() {
     QVERIFY(root != nullptr);
     QVERIFY(box() != nullptr);
 
-    // Unlinked, the words are back where the anchor and the nudge put
-    // them, which for the default look is the middle of the screen.
+    // A record on the screen changes nothing about the words: they are
+    // where the anchor and the nudge put them, which for the default look
+    // is the middle of the screen.
     QVERIFY2(std::abs(box()->y() + box()->height() / 2 - root->height() / 2) < 2.0,
              qPrintable(QString::number(box()->y())));
-}
-
-void TestRecordView::showsTheSongsNameBetweenThem() {
-    StyleDocument document = StyleDocument::defaults();
-    const QString id = document.addElement(QString::fromUtf8(lw::style::kRecordType));
-    QVERIFY(document.setValue(id, QStringLiteral("y"), 0.25));
-    QVERIFY(document.setValue(id, QStringLiteral("size"), 0.3));
-    QVERIFY(document.setValue(QStringLiteral("lyrics"), QStringLiteral("showTrackLine"), true));
-    QVERIFY(document.setValue(QStringLiteral("lyrics"), QStringLiteral("linesAbove"), 0));
-    QVERIFY(document.setValue(QStringLiteral("lyrics"), QStringLiteral("linesBelow"), 1));
-
-    lw::core::TrackInfo track;
-    track.title = QStringLiteral("Placeholder Song");
-    track.artist = QStringLiteral("Placeholder Artist");
-    m_publisher->setTrack(track);
-
-    show(document, true);
-
-    QQuickItem* line = trackLine();
-    QVERIFY(line != nullptr);
-    QVERIFY(line->isVisible());
-
-    const QString shown = line->property("text").toString();
-    QVERIFY2(shown.contains(track.title) && shown.contains(track.artist), qPrintable(shown));
-
-    // Between the record and the words, which is the only place for it.
-    QVERIFY(record() != nullptr);
-    QVERIFY(box() != nullptr);
-
-    const qreal recordBottom = record()->mapToItem(nullptr, QPointF(0, 0)).y() + record()->height();
-    const qreal lineTop = line->mapToItem(nullptr, QPointF(0, 0)).y();
-    const qreal boxTop = box()->mapToItem(nullptr, QPointF(0, 0)).y();
-
-    QVERIFY2(lineTop >= recordBottom, qPrintable(QString::number(lineTop)));
-    QVERIFY2(lineTop + line->height() <= boxTop + 1.0, qPrintable(QString::number(lineTop)));
 }
 
 void TestRecordView::drawsNoRecordWhenTheSceneHasNone() {

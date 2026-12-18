@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.Basic
 
 // Everything that is not about the look.
 //
@@ -43,6 +44,7 @@ Item {
         contentHeight: page.height + ui.pad * 3
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+        ScrollBar.vertical: EditorScrollBar {}
 
         Loader {
             id: page

@@ -13,6 +13,17 @@ Item {
 
     EditorPalette { id: ui }
 
+    // Which of the three is open: "lyrics", "cards" or "themes". The words
+    // are framed once clicked while their own section is open; a card shows
+    // its outline while it is pointed at; on a theme the words are left
+    // alone and the scene's things show theirs.
+    property string mode: "lyrics"
+
+    // The words, clicked on and so framed with their sizing knobs, until a
+    // press somewhere else.
+    property bool wordsPicked: false
+    onModeChanged: root.wordsPicked = false
+
     readonly property int screenWidth: Math.max(1, preview.screenSize.width)
     readonly property int screenHeight: Math.max(1, preview.screenSize.height)
 
@@ -114,11 +125,13 @@ Item {
                     return false;
                 }
 
-                const left = drawn.boxX * root.factor;
-                const top = drawn.boxY * root.factor;
-                return x >= left && y >= top
-                       && x <= left + drawn.boxWidth * root.factor
-                       && y <= top + drawn.boxHeight * root.factor;
+                // Never smaller than a fingertip, however small the box is
+                // made, so it can always be taken hold of.
+                const wide = Math.max(drawn.boxWidth * root.factor, 28);
+                const tall = Math.max(drawn.boxHeight * root.factor, 28);
+                const middleX = (drawn.boxX + drawn.boxWidth / 2) * root.factor;
+                const middleY = (drawn.boxY + drawn.boxHeight / 2) * root.factor;
+                return Math.abs(x - middleX) <= wide / 2 && Math.abs(y - middleY) <= tall / 2;
             }
 
             cursorShape: moving
@@ -127,10 +140,12 @@ Item {
 
             onPressed: function(mouse) {
                 if (!overTheBox(mouse.x, mouse.y)) {
+                    root.wordsPicked = false;
                     mouse.accepted = false;
                     return;
                 }
 
+                root.wordsPicked = root.mode === "lyrics";
                 moving = true;
                 grabbedX = mouse.x;
                 grabbedY = mouse.y;
@@ -184,18 +199,47 @@ Item {
         PreviewBoxHandles {
             anchors.fill: parent
 
+            enabled: root.mode === "lyrics"
+            active: root.mode === "lyrics" && (root.wordsPicked || dragArea.moving)
+
             drawn: view.item
             factor: root.factor
         }
 
-        // And the record, which is dragged and sized the same way. Above
-        // the words' handles because it is the thing you reach for first in
-        // a scene that has one.
+        // A card's outline, while it is pointed at or dragged.
+        Rectangle {
+            readonly property var drawn: view.item
+            readonly property bool here: root.mode === "cards" && drawn !== null && drawn.carded === true
+
+            x: here ? drawn.outerX * root.factor : 0
+            y: here ? drawn.outerY * root.factor : 0
+            width: here ? drawn.outerWidth * root.factor : 0
+            height: here ? drawn.outerHeight * root.factor : 0
+
+            color: "transparent"
+            border.width: 1
+            border.color: "#ffffff"
+
+            visible: here && opacity > 0.01
+            opacity: here && (dragArea.moving
+                              || (dragArea.containsMouse && dragArea.overTheBox(dragArea.mouseX, dragArea.mouseY)))
+                     ? 0.45 : 0
+
+            Behavior on opacity {
+                NumberAnimation { duration: 140 }
+            }
+        }
+
+        // And the record, the spectrum device or a shader that places itself,
+        // dragged the same way. Above the words' handles, but a press on the
+        // words goes through to them, so the two can each be taken hold of.
         PreviewRecordHandles {
             anchors.fill: parent
 
             drawn: view.item
             factor: root.factor
+            isOnTheWords: function(x, y) { return dragArea.overTheBox(x, y); }
+            onGrabbed: root.wordsPicked = false
         }
     }
 

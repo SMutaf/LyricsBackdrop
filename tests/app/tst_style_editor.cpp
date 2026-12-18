@@ -115,7 +115,8 @@ void TestStyleEditor::offersEveryCategoryTheLookHasSomethingIn() {
     QVERIFY(!withAShape.addElement(QString::fromUtf8(lw::style::kCircleType)).isEmpty());
     editor.setDocument(withAShape);
 
-    QVERIFY(idsOf(editor.categories()).contains(QString::fromUtf8(lw::style::kGroupShape)));
+    // A circle's size, like where it is, is under Place.
+    QVERIFY(idsOf(editor.categories()).contains(QString::fromUtf8(lw::style::kGroupPlace)));
 }
 
 void TestStyleEditor::offersTheAdvancedNumbersOnlyWhereThereAreAny() {

@@ -110,7 +110,7 @@ void TestLyricsViewModel::startsEmptyButUsable() {
 
     // A view built before anything is playing has a style to draw with.
     QVERIFY(m_model->style() != nullptr);
-    QCOMPARE(m_model->style()->lyrics().value(QStringLiteral("fontSizePx")).toInt(), 34);
+    QCOMPARE(m_model->style()->lyrics().value(QStringLiteral("fontSizePx")).toInt(), 48);
 }
 
 void TestLyricsViewModel::followsTheTrack() {

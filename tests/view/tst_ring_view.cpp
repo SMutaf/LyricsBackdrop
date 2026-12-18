@@ -163,6 +163,9 @@ void TestRingView::show(const StyleDocument& document) {
     m_view->setInitialProperties(
         {{QStringLiteral("lyrics"), QVariant::fromValue(static_cast<QObject*>(m_model.get()))}});
     m_view->setResizeMode(QQuickView::SizeRootObjectToView);
+    // Dark behind it, as a desktop would be: the window's own colour is
+    // white, which a white ring cannot be told apart from.
+    m_view->setColor(Qt::black);
     m_view->resize(kViewWidth, kViewHeight);
     m_view->setSource(QUrl(QStringLiteral("qrc:/lw/view/LyricsView.qml")));
 

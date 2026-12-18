@@ -51,6 +51,13 @@ class StyleEditor : public QObject {
 
     Q_PROPERTY(QString styleName READ styleName NOTIFY documentChanged)
 
+    // What has been chosen, for the panel to offer settings only for a
+    // thing that is there: a scene from a theme, a card, a way of laying
+    // out the words.
+    Q_PROPERTY(bool hasScene READ hasScene NOTIFY documentChanged)
+    Q_PROPERTY(bool hasCard READ hasCard NOTIFY documentChanged)
+    Q_PROPERTY(bool hasLyricStyle READ hasLyricStyle NOTIFY documentChanged)
+
 public:
     // Far more steps than anybody undoes, and still nothing next to what a
     // document costs: a document holds only what differs from the defaults.
@@ -65,6 +72,9 @@ public:
 
     [[nodiscard]] style::StyleModel* style();
     [[nodiscard]] QVariantList categories() const;
+    [[nodiscard]] bool hasScene() const;
+    [[nodiscard]] bool hasCard() const;
+    [[nodiscard]] bool hasLyricStyle() const;
     [[nodiscard]] QString category() const;
     void setCategory(const QString& category);
     [[nodiscard]] QAbstractItemModel* properties();

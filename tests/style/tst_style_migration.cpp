@@ -180,7 +180,7 @@ void TestStyleMigration::leavesWhatTheThemeDidNotMentionAtItsDefault() {
 
     QCOMPARE(document.value(kLyrics, QStringLiteral("activeColor")).value<QColor>(),
              QColor(0xff, 0, 0));
-    QCOMPARE(document.value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 34);
+    QCOMPARE(document.value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 48);
 
     // The old shape had nothing to say about any of these, so they arrive at
     // the defaults rather than at nothing.
@@ -194,7 +194,7 @@ void TestStyleMigration::leavesAValueTheSchemaRefusesAtItsDefault() {
                                   "layout": {"horizontalAlignment": "diagonal"},
                                   "colors": {"activeLine": "not a colour"}})"));
 
-    QCOMPARE(document.value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 34);
+    QCOMPARE(document.value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 48);
     QCOMPARE(document.value(kLyrics, QStringLiteral("anchor")).toString(),
              QStringLiteral("center"));
     QCOMPARE(document.value(kLyrics, QStringLiteral("activeColor")).value<QColor>(),

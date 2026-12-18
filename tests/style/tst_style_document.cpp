@@ -96,7 +96,7 @@ void TestStyleDocument::startsWithEveryPropertyAtItsDefault() {
     const StyleDocument document = StyleDocument::defaults();
     const QVariantMap resolved = document.resolved(kLyrics);
 
-    QCOMPARE(resolved.value(QStringLiteral("fontSizePx")).toInt(), 34);
+    QCOMPARE(resolved.value(QStringLiteral("fontSizePx")).toInt(), 48);
     QCOMPARE(resolved.value(QStringLiteral("anchor")).toString(), QStringLiteral("center"));
     QCOMPARE(resolved.value(QStringLiteral("activeColor")).value<QColor>(),
              QColor(0xff, 0xff, 0xff));
@@ -106,9 +106,9 @@ void TestStyleDocument::startsWithEveryPropertyAtItsDefault() {
 void TestStyleDocument::readsAndWritesOneProperty() {
     StyleDocument document = StyleDocument::defaults();
 
-    QVERIFY(document.setValue(kLyrics, QStringLiteral("fontSizePx"), 48));
-    QCOMPARE(document.value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 48);
-    QCOMPARE(document.resolved(kLyrics).value(QStringLiteral("fontSizePx")).toInt(), 48);
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("fontSizePx"), 34));
+    QCOMPARE(document.value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 34);
+    QCOMPARE(document.resolved(kLyrics).value(QStringLiteral("fontSizePx")).toInt(), 34);
 }
 
 void TestStyleDocument::refusesAPropertyTheLayerDoesNotHave() {
@@ -123,7 +123,7 @@ void TestStyleDocument::refusesAPropertyTheLayerDoesNotHave() {
 void TestStyleDocument::refusesALayerThatIsNotThere() {
     StyleDocument document = StyleDocument::defaults();
 
-    QVERIFY(!document.setValue(QStringLiteral("glitter"), QStringLiteral("fontSizePx"), 48));
+    QVERIFY(!document.setValue(QStringLiteral("glitter"), QStringLiteral("fontSizePx"), 34));
     QVERIFY(!document.value(QStringLiteral("glitter"), QStringLiteral("fontSizePx")).isValid());
     QVERIFY(document.resolved(QStringLiteral("glitter")).isEmpty());
 }
@@ -132,7 +132,7 @@ void TestStyleDocument::refusesAValueItCannotRead() {
     StyleDocument document = StyleDocument::defaults();
 
     QVERIFY(!document.setValue(kLyrics, QStringLiteral("fontSizePx"), QStringLiteral("big")));
-    QCOMPARE(document.value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 34);
+    QCOMPARE(document.value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 48);
 }
 
 void TestStyleDocument::keepsAValueInsideItsRange() {
@@ -145,8 +145,8 @@ void TestStyleDocument::keepsAValueInsideItsRange() {
 void TestStyleDocument::holdsNothingForAValueEqualToTheDefault() {
     StyleDocument document = StyleDocument::defaults();
 
-    QVERIFY(document.setValue(kLyrics, QStringLiteral("fontSizePx"), 48));
     QVERIFY(document.setValue(kLyrics, QStringLiteral("fontSizePx"), 34));
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("fontSizePx"), 48));
 
     // Set back to how it started, the document is back to how it started.
     // That is what keeps a file from growing every time a slider is dragged
@@ -158,20 +158,20 @@ void TestStyleDocument::holdsNothingForAValueEqualToTheDefault() {
 void TestStyleDocument::saysNothingChangedWhenTheValueIsAlreadyThere() {
     StyleDocument document = StyleDocument::defaults();
 
-    QVERIFY(document.setValue(kLyrics, QStringLiteral("fontSizePx"), 48));
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("fontSizePx"), 34));
 
     // The editor's undo history is a stack of documents, so a set that
     // changes nothing must not become a step to undo.
-    QVERIFY(!document.setValue(kLyrics, QStringLiteral("fontSizePx"), 48));
+    QVERIFY(!document.setValue(kLyrics, QStringLiteral("fontSizePx"), 34));
 }
 
 void TestStyleDocument::putsOnePropertyBack() {
     StyleDocument document = StyleDocument::defaults();
-    QVERIFY(document.setValue(kLyrics, QStringLiteral("fontSizePx"), 48));
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("fontSizePx"), 34));
     QVERIFY(document.setValue(kLyrics, QStringLiteral("linesAbove"), 1));
 
     QVERIFY(document.resetValue(kLyrics, QStringLiteral("fontSizePx")));
-    QCOMPARE(document.value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 34);
+    QCOMPARE(document.value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 48);
     QCOMPARE(document.value(kLyrics, QStringLiteral("linesAbove")).toInt(), 1);
 
     QVERIFY(!document.resetValue(kLyrics, QStringLiteral("fontSizePx")));
@@ -179,7 +179,7 @@ void TestStyleDocument::putsOnePropertyBack() {
 
 void TestStyleDocument::putsAWholeLayerBack() {
     StyleDocument document = StyleDocument::defaults();
-    QVERIFY(document.setValue(kLyrics, QStringLiteral("fontSizePx"), 48));
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("fontSizePx"), 34));
     QVERIFY(document.setLayerEnabled(kLyrics, false));
 
     QVERIFY(document.resetLayer(kLyrics));
@@ -193,7 +193,7 @@ void TestStyleDocument::saysWhetherAPropertyIsStillTheDefault() {
     StyleDocument document = StyleDocument::defaults();
 
     QVERIFY(document.isDefault(kLyrics, QStringLiteral("fontSizePx")));
-    QVERIFY(document.setValue(kLyrics, QStringLiteral("fontSizePx"), 48));
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("fontSizePx"), 34));
     QVERIFY(!document.isDefault(kLyrics, QStringLiteral("fontSizePx")));
 }
 
@@ -211,7 +211,7 @@ void TestStyleDocument::turnsALayerOffAndOnAgain() {
 void TestStyleDocument::survivesARoundTrip() {
     StyleDocument original = StyleDocument::defaults();
     original.setName(QStringLiteral("Placeholder"));
-    QVERIFY(original.setValue(kLyrics, QStringLiteral("fontSizePx"), 48));
+    QVERIFY(original.setValue(kLyrics, QStringLiteral("fontSizePx"), 34));
     QVERIFY(original.setValue(kLyrics, QStringLiteral("anchor"), QStringLiteral("bottomRight")));
     QVERIFY(original.setValue(kLyrics, QStringLiteral("activeColor"), QStringLiteral("#ff0000")));
     QVERIFY(original.setValue(kLyrics, QStringLiteral("inactiveScale"), 0.7));
@@ -229,7 +229,7 @@ void TestStyleDocument::survivesARoundTrip() {
 
 void TestStyleDocument::writesOnlyWhatDiffersFromTheDefaults() {
     StyleDocument document = StyleDocument::defaults();
-    QVERIFY(document.setValue(kLyrics, QStringLiteral("fontSizePx"), 48));
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("fontSizePx"), 34));
 
     const QJsonArray layers = document.toJson().value(QStringLiteral("layers")).toArray();
     QCOMPARE(layers.size(), 2);
@@ -242,7 +242,7 @@ void TestStyleDocument::writesOnlyWhatDiffersFromTheDefaults() {
             // One property set means one property written, so a saved theme
             // reads as a list of decisions rather than of every number.
             QCOMPARE(properties.size(), 1);
-            QCOMPARE(properties.value(QStringLiteral("fontSizePx")).toInt(), 48);
+            QCOMPARE(properties.value(QStringLiteral("fontSizePx")).toInt(), 34);
         } else {
             QVERIFY(properties.isEmpty());
         }
@@ -356,7 +356,7 @@ void TestStyleDocument::leavesAValueOfTheWrongTypeAtItsDefault() {
     })"),
                                                            &problems);
 
-    QCOMPARE(document.value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 34);
+    QCOMPARE(document.value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 48);
     QCOMPARE(document.value(kLyrics, QStringLiteral("anchor")).toString(),
              QStringLiteral("center"));
     QCOMPARE(document.value(kLyrics, QStringLiteral("activeColor")).value<QColor>(),
@@ -415,7 +415,7 @@ void TestStyleDocument::survivesRubbish() {
 
     QVERIFY(document.hasLayer(kLyrics));
     QVERIFY(document.hasLayer(kBackground));
-    QCOMPARE(document.value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 34);
+    QCOMPARE(document.value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 48);
     QVERIFY(!document.name().isEmpty());
 }
 
@@ -425,10 +425,10 @@ void TestStyleDocument::comparesByWhatItHolds() {
 
     QCOMPARE(one, other);
 
-    QVERIFY(one.setValue(kLyrics, QStringLiteral("fontSizePx"), 48));
+    QVERIFY(one.setValue(kLyrics, QStringLiteral("fontSizePx"), 34));
     QVERIFY(one != other);
 
-    QVERIFY(other.setValue(kLyrics, QStringLiteral("fontSizePx"), 48));
+    QVERIFY(other.setValue(kLyrics, QStringLiteral("fontSizePx"), 34));
     QCOMPARE(one, other);
 }
 

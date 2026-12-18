@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.Basic
 
 // The controls for whatever is open on the wallpaper, as one column.
 //
@@ -14,6 +15,9 @@ Item {
 
     // The categories to show, in order, as [{id, label}].
     property var groups: []
+
+    // What is said when there is nothing to show.
+    property string emptyText: qsTr("Nothing to change here")
 
     // The section at the top of the view, for the row of names above to
     // light up as the column is scrolled.
@@ -82,6 +86,7 @@ Item {
         contentHeight: column.height + ui.pad
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+        ScrollBar.vertical: EditorScrollBar {}
 
         Behavior on contentY {
             NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
@@ -115,7 +120,7 @@ Item {
     Text {
         anchors.centerIn: parent
         visible: root.groups.length === 0
-        text: qsTr("Nothing to change here")
+        text: root.emptyText
         color: ui.textDim
         font.pixelSize: ui.fontSize
     }
