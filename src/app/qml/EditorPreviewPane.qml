@@ -80,9 +80,12 @@ Item {
 
             // The view takes what it draws as a required property, so it has
             // to be supplied as the component is built rather than assigned
-            // afterwards.
+            // afterwards. The shaders and the ink are worked out at half the
+            // screen's size: shown this small, the difference cannot be seen,
+            // and it is a quarter of the work. The words stay sharp.
             Component.onCompleted: setSource("qrc:/lw/view/LyricsView.qml",
-                                             {"lyrics": preview.lyrics})
+                                             {"lyrics": preview.lyrics,
+                                              "drawScale": 0.5})
         }
 
         // The real desktop's icons, over the words exactly as they are on
@@ -125,12 +128,15 @@ Item {
                     return false;
                 }
 
+                // The whole card when the words are in one -- its shape, not
+                // only the room for the words inside it, which on some cards
+                // is a small part of them -- and the words' box otherwise.
                 // Never smaller than a fingertip, however small the box is
                 // made, so it can always be taken hold of.
-                const wide = Math.max(drawn.boxWidth * root.factor, 28);
-                const tall = Math.max(drawn.boxHeight * root.factor, 28);
-                const middleX = (drawn.boxX + drawn.boxWidth / 2) * root.factor;
-                const middleY = (drawn.boxY + drawn.boxHeight / 2) * root.factor;
+                const wide = Math.max(drawn.outerWidth * root.factor, 28);
+                const tall = Math.max(drawn.outerHeight * root.factor, 28);
+                const middleX = (drawn.outerX + drawn.outerWidth / 2) * root.factor;
+                const middleY = (drawn.outerY + drawn.outerHeight / 2) * root.factor;
                 return Math.abs(x - middleX) <= wide / 2 && Math.abs(y - middleY) <= tall / 2;
             }
 

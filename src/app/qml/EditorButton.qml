@@ -36,7 +36,7 @@ Item {
         anchors.centerIn: parent
 
         text: root.label
-        color: root.primary ? ui.onAccent : ui.text
+        color: root.primary ? ui.inkOnAccent : ui.text
         font.pixelSize: 12
         font.weight: root.primary ? Font.DemiBold : Font.Normal
     }

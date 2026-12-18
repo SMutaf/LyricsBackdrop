@@ -18,6 +18,11 @@ Item {
     GridView {
         id: list
 
+        // The cards kept made while scrolled past rather than made again
+        // each time they come back, which drew them black until their
+        // picture was found again. There are a few dozen at most.
+        cacheBuffer: 100000
+
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top

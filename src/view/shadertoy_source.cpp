@@ -6,6 +6,7 @@
 #include <QHash>
 #include <QCryptographicHash>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QList>
 #include <QRegularExpression>
@@ -157,6 +158,55 @@ QList<QShaderBaker::GeneratedShader> targetsFor(Device device) {
 }
 #endif
 
+// The shaders baked while the application was built, by the fingerprint of
+// the source they were baked from. Read once: there are a handful.
+const QHash<QByteArray, QShader>& shipped() {
+    static const QHash<QByteArray, QShader> all = [] {
+        QHash<QByteArray, QShader> found;
+        const QDir dir(QStringLiteral(":/lw/shadertoy_baked"));
+        for (const QString& name : dir.entryList({QStringLiteral("*.qsb")}, QDir::Files)) {
+            QFile file(dir.filePath(name));
+            if (!file.open(QIODevice::ReadOnly)) {
+                continue;
+            }
+            const QByteArray bytes = file.readAll();
+            constexpr qsizetype kPrint = 20;
+            if (bytes.size() <= kPrint) {
+                continue;
+            }
+            const QShader shader = QShader::fromSerialized(bytes.mid(kPrint));
+            if (shader.isValid()) {
+                found.insert(bytes.left(kPrint), shader);
+            }
+        }
+        return found;
+    }();
+    return all;
+}
+
+// Whether a shader baked for every device has the one in use.
+bool hasFor(const QShader& shader, Device device) {
+    for (const QShaderKey& made : shader.availableShaders()) {
+        switch (device) {
+        case Device::Direct3D:
+            if (made.source() == QShader::HlslShader) return true;
+            break;
+        case Device::Vulkan:
+            if (made.source() == QShader::SpirvShader) return true;
+            break;
+        case Device::OpenGL:
+            if (made.source() == QShader::GlslShader) return true;
+            break;
+        case Device::Metal:
+            if (made.source() == QShader::MslShader) return true;
+            break;
+        case Device::Any:
+            return true;
+        }
+    }
+    return false;
+}
+
 }  // namespace
 
 Baked baked(const QByteArray& wrappedSource, Device device) {
@@ -178,6 +228,16 @@ Baked baked(const QByteArray& wrappedSource, Device device) {
     }
 
     Baked result;
+
+    // One that came with the application, baked when it was built.
+    const auto ready = shipped().constFind(
+        QCryptographicHash::hash(wrappedSource, QCryptographicHash::Sha1));
+    if (ready != shipped().constEnd() && hasFor(ready.value(), device)) {
+        result.shader = ready.value();
+        const QMutexLocker locked(&lock);
+        kept.insert(key, result);
+        return result;
+    }
 
 #ifdef LW_HAS_SHADER_BAKER
     // Each target is baked on its own and the ones that came out are put

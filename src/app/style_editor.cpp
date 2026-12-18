@@ -272,6 +272,15 @@ void StyleEditor::setValue(const QString& layerId, const QString& key, const QVa
         m_document.setValue(lyrics, QStringLiteral("lyricStyle"), QStringLiteral("list"));
     }
 
+    // The floating card is the words lying on the desktop with nothing
+    // round them: it is meant to take its shade and light from the
+    // wallpaper, and comes chosen that way, whatever another card was
+    // left at.
+    if (layerId == lyrics && key == QStringLiteral("cardStyle") &&
+        value.toString() == QStringLiteral("float")) {
+        m_document.setValue(lyrics, QStringLiteral("cardBlend"), true);
+    }
+
     // A card shows its words its own way, so a style chosen for the words
     // would do nothing while one is up. Choosing one is choosing the words on
     // the wallpaper, the way its picture shows them: the card goes, in the

@@ -805,12 +805,12 @@ const QStringList& easings() {
 
         // Animation.
         onlyFor(choice("transition", "Transition", kGroupAnimation, "scale", transitions()),
-                "lyricStyle", {QStringLiteral("list")}),
+                "lyricStyle",
+                {QStringLiteral("list"), QStringLiteral("composition"), QStringLiteral("single")}),
         onlyFor(integer("durationMs", "Duration", kGroupAnimation, 400, 0, 5000, 50, "ms"),
                 "lyricStyle", stylesReading("durationMs")),
         onlyFor(choice("easing", "Easing", kGroupAnimation, "OutCubic", easings()), "lyricStyle",
                 stylesReading("easingType")),
-        integer("fadeDurationMs", "Fade in and out", kGroupAnimation, 700, 0, 5000, 50, "ms"),
 
         // Layout: how tall the box is and how it ends.
         onlyFor(integer("edgeFadePx", "Edge fade", kGroupLayout, 48, 0, 400, 4, "px"),
@@ -818,6 +818,11 @@ const QStringList& easings() {
         onlyFor(real("inactiveOpacity", "Other lines fade", kGroupLayout, 0.3, 0.0, 1.0),
                 "lyricStyle", stylesReading("inactiveOpacity")),
         real("pausedOpacity", "When paused", kGroupLayout, 0.55, 0.0, 1.0),
+        // How the words come and go as a song starts and ends: every style
+        // has it, and it is not how one line gives way to the next, so it
+        // sits here rather than making an Animation section of its own on
+        // styles that have nothing else that moves.
+        integer("fadeDurationMs", "Fade in and out", kGroupLayout, 700, 0, 5000, 50, "ms"),
     };
     return layer;
 }

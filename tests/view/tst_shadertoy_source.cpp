@@ -44,6 +44,7 @@ private slots:
     void buildsAShaderThatUsesWhatShadertoyGives();
     void saysWhereAShaderWentWrong();
     void bakesForTheDeviceInUseAndKeepsIt();
+    void comesWithItsShadersAlreadyBaked();
 };
 
 void TestShadertoySource::findsTheShaderItIsAskedFor() {
@@ -238,6 +239,34 @@ void TestShadertoySource::bakesForTheDeviceInUseAndKeepsIt() {
     const shadertoy::Baked again = shadertoy::baked(source, shadertoy::Device::Direct3D);
     QVERIFY(clock.elapsed() < 20);
     QCOMPARE(again.shader, forDirect3D.shader);
+}
+
+// The shaders that come with the application are baked while it is built,
+// so that choosing one never waits on the compiler: asked for, each is
+// there at once, for every device, and the same as baking it would give.
+void TestShadertoySource::comesWithItsShadersAlreadyBaked() {
+    if (!canBake()) {
+        QSKIP("this build has no shader compiler");
+    }
+
+    for (const char* name : {"spectrum", "orb", "galaxy", "flow_sim", "flow", "retro_tv"}) {
+        const QByteArray code = builtin(name);
+        QVERIFY2(!code.isEmpty(), name);
+
+        QElapsedTimer took;
+        took.start();
+        const shadertoy::Baked baked =
+            shadertoy::baked(shadertoy::wrapped(code), shadertoy::Device::Direct3D);
+        const qint64 ms = took.elapsed();
+
+        QVERIFY2(baked.shader.isValid(), qPrintable(baked.error));
+        QVERIFY2(baked.shader.availableShaders().contains(
+                     QShaderKey(QShader::HlslShader, QShaderVersion(50))),
+                 name);
+        // Baking one takes a fifth of a second and more; looking one up,
+        // nothing like it.
+        QVERIFY2(ms < 40, qPrintable(QStringLiteral("%1 took %2 ms").arg(QString::fromUtf8(name)).arg(ms)));
+    }
 }
 
 QTEST_GUILESS_MAIN(TestShadertoySource)

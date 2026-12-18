@@ -34,7 +34,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             x: root.checked ? parent.width - width - 3 : 3
 
-            color: root.checked ? ui.onAccent : ui.track
+            color: root.checked ? ui.inkOnAccent : ui.track
 
             Behavior on x {
                 NumberAnimation { duration: 120; easing.type: Easing.OutCubic }

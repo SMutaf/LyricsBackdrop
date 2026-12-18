@@ -57,19 +57,19 @@ Item {
             EditorCategoryRow {
                 width: parent.width
 
-                label: qsTr("Themes")
-                note: qsTr("What moves with the music")
-                current: root.main === "themes"
-                onClicked: root.chosen("themes")
+                label: qsTr("Cards")
+                note: qsTr("The words in a card")
+                current: root.main === "cards"
+                onClicked: root.chosen("cards")
             }
 
             EditorCategoryRow {
                 width: parent.width
 
-                label: qsTr("Cards")
-                note: qsTr("The words in a card")
-                current: root.main === "cards"
-                onClicked: root.chosen("cards")
+                label: qsTr("Themes")
+                note: qsTr("What moves with the music")
+                current: root.main === "themes"
+                onClicked: root.chosen("themes")
             }
 
             Item {

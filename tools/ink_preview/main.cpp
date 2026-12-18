@@ -352,6 +352,14 @@ int main(int argc, char* argv[]) {
                        "one every four seconds."),
         QStringLiteral("file"));
     parser.addOption(wordsOption);
+    // The editor's preview draws the heavy parts small: this many of their
+    // pixels to one of the screen's, for seeing what that looks like.
+    const QCommandLineOption drawScaleOption(
+        QStringLiteral("draw-scale"),
+        QStringLiteral("Work the shaders and the ink out at this share of their size, 0.1 to 1."),
+        QStringLiteral("share"),
+        QStringLiteral("1"));
+    parser.addOption(drawScaleOption);
     parser.process(app);
     struct Later {
         qreal atMs;
@@ -641,6 +649,7 @@ int main(int argc, char* argv[]) {
         out() << "the view is not an item\n";
         return 1;
     }
+    view->setProperty("drawScale", qBound(0.1, parser.value(drawScaleOption).toDouble(), 1.0));
 
     // The scene keeps a clock of its own, one tick per frame the screen
     // draws. Here the step is pinned instead, so that the same ten seconds

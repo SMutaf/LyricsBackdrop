@@ -52,6 +52,10 @@ void MainWindow::show(const QString& section) {
         m_window->resize(kWidth, kHeight);
         m_window->setMinimumSize(QSize(kMinimumWidth, kMinimumHeight));
 
+        connect(m_window.get(), &QWindow::visibilityChanged, this, [this] {
+            emit openChanged(isOpen());
+        });
+
         m_window->rootContext()->setContextProperty(QStringLiteral("editor"), &m_editor);
         m_window->rootContext()->setContextProperty(QStringLiteral("preview"), &m_preview);
         m_window->rootContext()->setContextProperty(QStringLiteral("themes"), &m_themes);
@@ -76,6 +80,14 @@ void MainWindow::show(const QString& section) {
     m_window->show();
     m_window->raise();
     m_window->requestActivate();
+}
+
+bool MainWindow::isOpen() const {
+    if (m_window == nullptr) {
+        return false;
+    }
+    const QWindow::Visibility shown = m_window->visibility();
+    return shown != QWindow::Hidden && shown != QWindow::Minimized;
 }
 
 bool MainWindow::isVisible() const {

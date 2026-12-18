@@ -53,7 +53,7 @@ QtObject {
 
     // The one colour for what is on: the ink itself.
     readonly property color accent: text
-    readonly property color onAccent: dark ? "#262624" : "#fafaf8"
+    readonly property color inkOnAccent: dark ? "#262624" : "#fafaf8"
     readonly property color accentDim: dark ? "#4a4945" : "#d6d6d2"
 
     // Kept for the few places that still mean a state rather than a mode.

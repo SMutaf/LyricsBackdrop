@@ -369,12 +369,12 @@ void Application::buildView() {
                 this,
                 &Application::onSystemResumed);
 
-        m_publisher.setDesktopVisible(m_wallpaperHost->isDesktopVisible());
+        publishDesktopShown();
         connect(m_wallpaperHost.get(),
                 &platform::IWallpaperHost::desktopVisibleChanged,
                 this,
-                [this](bool visible) {
-                    m_publisher.setDesktopVisible(visible);
+                [this](bool) {
+                    publishDesktopShown();
 
                     // Something covering the desktop is something covering
                     // the scene, and nothing behind it needs drawing or
@@ -758,6 +758,10 @@ void Application::showWindow(const QString& section) {
                                                 *m_settingsPage,
                                                 *m_iconModel,
                                                 this);
+
+        // The wallpaper rests while the form is open: the preview shows the
+        // same thing, and drawing it twice is what made the form slow.
+        connect(m_window.get(), &MainWindow::openChanged, this, [this] { publishDesktopShown(); });
     }
 
     // Whatever the application is using now is where the editing starts, and
@@ -777,6 +781,12 @@ void Application::showWindow(const QString& section) {
     showStyle(m_settings.style());
 
     m_window->show(section);
+}
+
+void Application::publishDesktopShown() {
+    const bool desktop = m_wallpaperHost == nullptr || m_wallpaperHost->isDesktopVisible();
+    const bool formOpen = m_window != nullptr && m_window->isOpen();
+    m_publisher.setDesktopVisible(desktop && !formOpen);
 }
 
 void Application::showManualSearch() {

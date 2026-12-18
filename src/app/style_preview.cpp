@@ -98,7 +98,7 @@ StylePreview::StylePreview(QObject* parent)
     m_publisher->setLyrics(placeholderSong());
     m_publisher->setPlaybackState(core::PlaybackState::Playing);
     m_publisher->setLyricsVisible(true);
-    m_publisher->setDesktopVisible(true);
+    m_publisher->setDesktopVisible(false);
 
     m_timer.setInterval(kLineIntervalMs);
     connect(&m_timer, &QTimer::timeout, this, &StylePreview::step);
@@ -154,6 +154,11 @@ void StylePreview::setRunning(bool running) {
     // window nobody is looking at is exactly the kind of work this
     // application does not do.
     m_rhythm.setRunning(running);
+
+    // And the scene itself rests with it: told nobody can see it, the view
+    // stops its clock and draws nothing more, the way the wallpaper does
+    // behind a full-screen window.
+    m_publisher->setDesktopVisible(running);
 
     if (running) {
         m_timer.start();

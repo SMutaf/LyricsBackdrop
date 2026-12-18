@@ -99,7 +99,10 @@ Item {
 
     // Whether anybody can actually see this. Nothing in the window moves
     // when nobody can.
+    // Put away in the taskbar counts as not seen: the window is still
+    // "visible" to Qt then.
     readonly property bool onScreen: Window.window !== null && Window.window.visible
+                                     && Window.visibility !== Window.Minimized
 
     function firstTab() {
         return root.tabs.length > 0 ? root.tabs[0].id : "";

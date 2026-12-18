@@ -183,12 +183,9 @@ qt_add_resources(lw_view "lw_view_qml"
 )
 
 # The Shadertoy shaders that come with the application, named in a layer as
-# builtin:spectrum and so on. Source rather than baked: they are compiled
-# when they are asked for, the same way a user's own file is.
-qt_add_resources(lw_view "lw_view_shadertoy"
-    PREFIX "/lw/shadertoy"
-    BASE "shadertoy"
-    FILES
+# builtin:spectrum and so on. The source is kept, and a baked copy of each is
+# made further down where the kit can bake.
+set(lw_shadertoy_files
         shadertoy/spectrum.glsl
         shadertoy/pulse.glsl
         shadertoy/deep_sea.glsl
@@ -206,6 +203,11 @@ qt_add_resources(lw_view "lw_view_shadertoy"
         shadertoy/ridge.glsl
         shadertoy/retro_tv.glsl
         shadertoy/beat_state.glsl
+)
+qt_add_resources(lw_view "lw_view_shadertoy"
+    PREFIX "/lw/shadertoy"
+    BASE "shadertoy"
+    FILES ${lw_shadertoy_files}
 )
 
 # The presets are compiled in for the same reason: a card for each of them
@@ -313,6 +315,49 @@ if(TARGET Qt6::ShaderTools)
     # Its header is in Qt's private include path, like the RHI's.
     target_link_libraries(lw_view PRIVATE Qt6::ShaderToolsPrivate)
     target_compile_definitions(lw_view PRIVATE LW_HAS_SHADER_BAKER)
+
+    # The ones that come with the application are baked here as well, for
+    # every graphics device, so that choosing one never waits on the
+    # compiler. The scene takes a baked one only when its source is the
+    # same as the one being drawn; anything else is still baked when asked.
+    qt_add_executable(lw-shadertoy-prebake
+        prebake/main.cpp
+        shadertoy_source.cpp
+    )
+    target_include_directories(lw-shadertoy-prebake PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_link_libraries(lw-shadertoy-prebake PRIVATE Qt6::Gui Qt6::GuiPrivate Qt6::ShaderToolsPrivate)
+    target_compile_definitions(lw-shadertoy-prebake PRIVATE LW_HAS_SHADER_BAKER)
+    set_target_properties(lw-shadertoy-prebake PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+    )
+
+    set(lw_shadertoy_sources ${lw_shadertoy_files})
+    list(TRANSFORM lw_shadertoy_sources PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/")
+    set(lw_shadertoy_baked_dir "${CMAKE_CURRENT_BINARY_DIR}/shadertoy_baked")
+    set(lw_shadertoy_baked "")
+    foreach(source IN LISTS lw_shadertoy_files)
+        get_filename_component(name "${source}" NAME_WE)
+        list(APPEND lw_shadertoy_baked "${lw_shadertoy_baked_dir}/${name}.qsb")
+    endforeach()
+
+    add_custom_command(
+        OUTPUT ${lw_shadertoy_baked}
+        COMMAND "${CMAKE_COMMAND}"
+                "-DQT_BIN=$<TARGET_FILE_DIR:Qt6::Core>"
+                "-DTOOL=$<TARGET_FILE:lw-shadertoy-prebake>"
+                "-DOUT=${lw_shadertoy_baked_dir}"
+                "-DSOURCES=$<JOIN:${lw_shadertoy_sources},|>"
+                -P "${CMAKE_CURRENT_SOURCE_DIR}/prebake/prebake.cmake"
+        DEPENDS lw-shadertoy-prebake ${lw_shadertoy_sources} prebake/prebake.cmake
+        COMMENT "Baking the Shadertoy shaders that come with the application"
+        VERBATIM
+    )
+
+    qt_add_resources(lw_view "lw_view_shadertoy_baked"
+        PREFIX "/lw/shadertoy_baked"
+        BASE "${lw_shadertoy_baked_dir}"
+        FILES ${lw_shadertoy_baked}
+    )
 
     target_compile_definitions(lw_view PUBLIC LW_HAS_SHADERS)
 endif()

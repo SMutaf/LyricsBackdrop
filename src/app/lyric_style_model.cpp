@@ -6,7 +6,9 @@
 
 #include <QCryptographicHash>
 #include <QFile>
+#include <QJsonArray>
 #include <QJsonDocument>
+#include <QJsonObject>
 
 namespace lw::app {
 namespace {
@@ -16,8 +18,23 @@ namespace {
 [[nodiscard]] QString previewKeyOf(const style::StyleDocument& document) {
     // With what the card is drawn over, so that a picture taken over
     // something else -- the wallpaper, which cards once had -- is taken again.
+    //
+    // Only what the card draws: the layers switched off here -- the theme's
+    // scene -- keep their settings in the document, and with them in the
+    // name every change to the theme made every card a new picture to take
+    // again, which is why the gallery kept coming up black. The document's
+    // own name is left out for the same reason.
+    QJsonObject json = document.toJson();
+    QJsonArray shown;
+    for (const QJsonValue& layer : json.value(QStringLiteral("layers")).toArray()) {
+        if (layer.toObject().value(QStringLiteral("enabled")).toBool(true)) {
+            shown.append(layer);
+        }
+    }
+    json.insert(QStringLiteral("layers"), shown);
+    json.remove(QStringLiteral("name"));
     const QByteArray written = QByteArrayLiteral("no wallpaper|") +
-                               QJsonDocument(document.toJson()).toJson(QJsonDocument::Compact);
+                               QJsonDocument(json).toJson(QJsonDocument::Compact);
     return QString::fromLatin1(
         QCryptographicHash::hash(written, QCryptographicHash::Sha1).toHex().left(24));
 }
@@ -163,6 +180,14 @@ void LyricStyleModel::refreshLooks() {
             // A card shown with words in it, as choosing it would: a look
             // with no words has nothing to put in a card.
             shown.setValue(lyrics, QStringLiteral("lyricStyle"), QStringLiteral("list"));
+        }
+
+        // Where the words sit is the user's own, not the look's: a card
+        // shows them where they sit by default. With them, moving the words
+        // on the preview made every card a new picture, and the whole
+        // gallery was taken again with each step of the drag.
+        for (const char* place : {"anchor", "offsetX", "offsetY", "marginPx"}) {
+            shown.resetValue(lyrics, QString::fromLatin1(place));
         }
 
         m_looks.at(row)->setDocument(shown);

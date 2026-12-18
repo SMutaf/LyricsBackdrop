@@ -38,6 +38,11 @@ Item {
     // every card is what makes a window slow to scroll.
     property bool drawsWallpaper: true
 
+    // How finely the scene's shaders and ink are worked out: one on the
+    // desktop, less in the editor's small preview. The words are not
+    // affected.
+    property real drawScale: 1.0
+
     readonly property var style: styleOverride ? styleOverride : lyrics.style
 
     // The two layers this view knows how to draw. Everything below reads from
@@ -760,6 +765,7 @@ Item {
             floorY: root.floorY
             wordsBox: Qt.rect(root.boxX, root.boxY, root.boxWidth, root.boxHeight)
             behindTheWords: true
+            drawScale: root.drawScale
         }
 
         // The body of a card that is a thing, behind its face.
@@ -1032,6 +1038,7 @@ Item {
             floorY: root.floorY
             wordsBox: Qt.rect(root.boxX, root.boxY, root.boxWidth, root.boxHeight)
             behindTheWords: false
+            drawScale: root.drawScale
         }
     }
 

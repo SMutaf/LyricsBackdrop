@@ -83,6 +83,7 @@ private slots:
     void takesAWholeThemeAsOneStep();
     void keepsAThemeThatWasChosen();
     void ignoresAThemeThatIsTheLookAlready();
+    void bringsTheFloatingCardBlended();
 };
 
 void TestStyleEditor::initTestCase() {
@@ -690,6 +691,26 @@ void TestStyleEditor::ignoresAThemeThatIsTheLookAlready() {
     // Nothing changed, so there is nothing to undo later.
     QCOMPARE(kept.count(), 0);
     QVERIFY(!editor.canUndo());
+}
+
+// The floating card takes its shade from the wallpaper: chosen, it blends,
+// even when blending was turned off for the card before it.
+void TestStyleEditor::bringsTheFloatingCardBlended() {
+    StyleEditor editor;
+    const QString lyrics = QStringLiteral("lyrics");
+
+    editor.setValue(lyrics, QStringLiteral("cardStyle"), QStringLiteral("polaroid"));
+    editor.setValue(lyrics, QStringLiteral("cardBlend"), false);
+    QCOMPARE(editor.document().resolved(lyrics).value(QStringLiteral("cardBlend")).toBool(), false);
+
+    editor.setValue(lyrics, QStringLiteral("cardStyle"), QStringLiteral("float"));
+    QCOMPARE(editor.document().resolved(lyrics).value(QStringLiteral("cardBlend")).toBool(), true);
+
+    // And one undo takes both back.
+    editor.undo();
+    QCOMPARE(editor.document().resolved(lyrics).value(QStringLiteral("cardStyle")).toString(),
+             QStringLiteral("polaroid"));
+    QCOMPARE(editor.document().resolved(lyrics).value(QStringLiteral("cardBlend")).toBool(), false);
 }
 
 QTEST_GUILESS_MAIN(TestStyleEditor)

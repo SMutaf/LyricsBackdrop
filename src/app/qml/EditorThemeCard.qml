@@ -1,4 +1,5 @@
 import QtQuick
+import "picture_turns.js" as Turns
 
 // One theme, as a card.
 //
@@ -96,10 +97,15 @@ Item {
 
             // The view takes what it draws as a required property, so both
             // have to be supplied as the component is built.
+            // The shaders and the ink worked out at the size the card shows
+            // them, twice over for a sharp picture, rather than at the size
+            // of the screen: the words still laid out as on the screen.
             Component.onCompleted: setSource("qrc:/lw/view/LyricsView.qml",
                                              {"lyrics": preview.lyrics,
                                               "styleOverride": root.look,
-                                              "drawsWallpaper": false})
+                                              "drawsWallpaper": false,
+                                              "drawScale": Math.min(1, Math.max(0.1,
+                                                  thumbnail.width * 2 / root.screenWidth))})
         }
     }
 
@@ -142,23 +148,47 @@ Item {
     // A look changed -- an edit, for the styles -- is another picture: the
     // shipped one or the one on disk if there is one, or one taken in turn.
     onStoredUrlChanged: {
-        root.kept = null;
         if (root.shippedPicture !== "") {
+            root.kept = null;
             root.snapshot = root.shippedPicture;
         } else if (root.stored) {
             root.snapshot = root.storedUrl;
         } else {
-            root.snapshot = "";
+            // The old picture stays until the new one is taken: a card gone
+            // black for a moment, a gallery of them at once, read as the
+            // window breaking.
             again.restart();
         }
     }
 
-    // Taken a moment after the view is made, so that whatever moves has
-    // started to.
+    // Taken in turn with the other cards, and a moment after the view is
+    // made, so that whatever moves has started to.
     function capture() {
+        Turns.ask(root);
+    }
+
+    function startPicture() {
         root.capturing = true;
         settle.restart();
+        giveUp.restart();
     }
+
+    function finishPicture() {
+        giveUp.stop();
+        root.capturing = false;
+        Turns.done(root);
+    }
+
+    // A picture that never comes -- the window put away while it was being
+    // taken -- must not keep every other card waiting behind it.
+    Timer {
+        id: giveUp
+
+        interval: 4000
+        onTriggered: root.finishPicture()
+    }
+
+    Component.onDestruction: Turns.done(root)
 
     Timer {
         id: settle
@@ -166,7 +196,7 @@ Item {
         interval: 900
         onTriggered: {
             if (view.item === null) {
-                root.capturing = false;
+                root.finishPicture();
                 return;
             }
 
@@ -174,7 +204,7 @@ Item {
             view.item.grabToImage(function(result) {
                 root.kept = result;
                 root.snapshot = result.url;
-                root.capturing = false;
+                root.finishPicture();
 
                 if (keepAs !== "" && keepAs === root.storedFile) {
                     result.saveToFile(decodeURIComponent(keepAs.replace(/^file:\/\/\//, "")));

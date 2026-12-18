@@ -49,7 +49,7 @@ Item {
                     anchors.centerIn: parent
 
                     text: key.modelData
-                    color: key.current ? ui.onAccent : ui.textDim
+                    color: key.current ? ui.inkOnAccent : ui.textDim
                     font.pixelSize: ui.smallFontSize
                     font.weight: key.current ? Font.DemiBold : Font.Normal
                 }

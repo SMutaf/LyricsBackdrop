@@ -52,18 +52,18 @@ Rectangle {
                     height: 14
                     visible: key.modelData.label === ""
 
-                    readonly property color ink: key.current ? ui.onAccent : ui.textDim
+                    readonly property color ink: key.current ? ui.inkOnAccent : ui.textDim
 
-                    // The sun: a ring and eight short rays.
+                    // The sun: a solid disc and eight short rays. A thin ring
+                    // was lost on the dark key, and the chosen sun read as
+                    // black on black.
                     Rectangle {
                         visible: key.modelData.id === "light"
                         anchors.centerIn: parent
-                        width: 6.4
-                        height: 6.4
+                        width: 6
+                        height: 6
                         radius: width / 2
-                        color: "transparent"
-                        border.width: 1.4
-                        border.color: icon.ink
+                        color: icon.ink
                     }
 
                     Repeater {
@@ -73,14 +73,15 @@ Rectangle {
                             required property int index
 
                             x: icon.width / 2 - width / 2
-                            y: icon.height / 2 - 6.6
-                            width: 1.4
-                            height: 2.0
-                            radius: 0.7
+                            y: icon.height / 2 - 7
+                            width: 1.6
+                            height: 2.4
+                            radius: 0.8
                             color: icon.ink
+                            antialiasing: true
                             transform: Rotation {
-                                origin.x: 0.7
-                                origin.y: 6.6
+                                origin.x: 0.8
+                                origin.y: 7
                                 angle: index * 45
                             }
                         }
@@ -114,7 +115,7 @@ Rectangle {
                     visible: key.modelData.label !== ""
 
                     text: key.modelData.label
-                    color: key.current ? ui.onAccent : ui.textDim
+                    color: key.current ? ui.inkOnAccent : ui.textDim
                     font.family: ui.monoFont
                     font.pixelSize: 10
                     font.capitalization: Font.AllUppercase

@@ -99,6 +99,7 @@ qt_add_resources(lw_app "lw_app_qml"
         qml/SettingsNote.qml
         qml/SettingsSwitch.qml
         qml/EditorThemeCard.qml
+        qml/picture_turns.js
         qml/EditorThemePanel.qml
         qml/EditorLyricStyleCard.qml
         qml/EditorLyricStylePanel.qml

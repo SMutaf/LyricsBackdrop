@@ -54,6 +54,13 @@ public:
 
     [[nodiscard]] bool isVisible() const;
 
+    // Open on the screen: shown and not put away in the taskbar. While it
+    // is, the wallpaper rests, since the preview is showing the same thing.
+    [[nodiscard]] bool isOpen() const;
+
+signals:
+    void openChanged(bool open);
+
 private:
     StyleEditor& m_editor;
     StylePreview& m_preview;

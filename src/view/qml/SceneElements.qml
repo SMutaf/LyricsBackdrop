@@ -48,6 +48,13 @@ Item {
     // position its element was given.
     property rect wordsBox: Qt.rect(0, 0, 0, 0)
 
+    // How finely the heavy things -- the shaders and the ink -- are worked
+    // out, as a share of the pixels they cover. One on the desktop; the
+    // preview, which shows the screen a quarter the size, asks for about
+    // that much and has them drawn small and stretched, while the words
+    // over them stay sharp.
+    property real drawScale: 1.0
+
     // Whether this machine's renderer can run shaders of our own. The
     // software one cannot — it draws with a painter and has no pipeline to
     // put a shader in — and that is what a machine without a usable graphics
@@ -514,6 +521,10 @@ Item {
                     id: flow
 
                     anchors.fill: parent
+                    fixedColorBufferWidth: root.drawScale < 0.999 && drop.here
+                                           ? Math.max(1, Math.round(flow.width * root.drawScale)) : 0
+                    fixedColorBufferHeight: root.drawScale < 0.999 && drop.here
+                                            ? Math.max(1, Math.round(flow.height * root.drawScale)) : 0
                     visible: drop.here && flow.drawable
 
                     count: drop.here ? piece.it.filaments : 0
@@ -845,6 +856,11 @@ Item {
                 id: toy
 
                 objectName: "shadertoy"
+
+                fixedColorBufferWidth: root.drawScale < 0.999 && toy.here
+                                       ? Math.max(1, Math.round(toy.width * root.drawScale)) : 0
+                fixedColorBufferHeight: root.drawScale < 0.999 && toy.here
+                                        ? Math.max(1, Math.round(toy.height * root.drawScale)) : 0
 
                 readonly property bool here: piece.it.type === "shadertoy"
 

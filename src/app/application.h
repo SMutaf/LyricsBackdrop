@@ -105,6 +105,9 @@ public slots:
 
     // The one window, at whichever section was asked for.
     void showWindow(const QString& section);
+    // Tells the wallpaper whether anyone can see it: the desktop showing,
+    // and the form not open over it.
+    void publishDesktopShown();
     void showManualSearch();
     void toggleLyricsVisible();
     void clearCache();
