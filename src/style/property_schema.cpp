@@ -1087,6 +1087,16 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
             QStringLiteral("bars")};
 }
 
+// How the orb is drawn, each a shader of its own: a sphere drawn only by
+// rings of light round its edge, coloured lights inside dark glass, a ball
+// of liquid, and a pearl of smoked glass with a film on it.
+[[nodiscard]] QStringList orbLooks() {
+    return {QStringLiteral("halo"),
+            QStringLiteral("aura"),
+            QStringLiteral("liquid"),
+            QStringLiteral("pearl")};
+}
+
 // Where a row of bars takes its colours from.
 [[nodiscard]] QStringList barColours() {
     return {QStringLiteral("white"),
@@ -1521,6 +1531,13 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
         // builtin:name, or a file with a mainImage in it. A file named
         // without a folder is looked for beside the user's own themes.
         ifShaderHas(text("shader", "Shader", kGroupShape, "builtin:spectrum"), "custom"),
+
+        // For the orb: which of its looks, shown as pictures. Each is a
+        // shader of its own, builtin:orb_<look>, which then stands in for
+        // the shader above.
+        ifShaderHas(shownAs(choice("look", "Look", kGroupShape, "halo", orbLooks()),
+                            "pictures:orb-looks"),
+                    "orb"),
 
         // A pass drawn first, into a picture of its own that the shader
         // above reads as iChannel0, as Shadertoy's Buffer A. Empty: none.

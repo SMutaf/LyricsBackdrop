@@ -879,7 +879,14 @@ Item {
                 x: toy.fills ? 0 : piece.it.x * root.width - toy.side / 2
                 y: toy.fills ? 0 : piece.it.y * root.height - toy.side / 2
 
-                shader: toy.here ? piece.it.shader : ""
+                // The orb's look is a shader of its own.
+                readonly property bool isOrb: toy.here && piece.it.features !== undefined
+                    && String(piece.it.features).split(",").map(function(f) { return f.trim(); })
+                                                     .indexOf("orb") >= 0
+
+                shader: !toy.here ? ""
+                        : toy.isOrb ? "builtin:orb_" + (piece.it.look !== undefined ? piece.it.look : "halo")
+                        : piece.it.shader
                 bufferA: toy.here ? piece.it.bufferA : ""
                 artwork: toy.here ? root.artwork : ""
                 particles: toy.here && piece.it.particles !== undefined ? piece.it.particles : 0

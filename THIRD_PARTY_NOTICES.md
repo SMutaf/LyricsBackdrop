@@ -2,8 +2,8 @@
 
 This application is its own work, with the exceptions listed here. Most of
 them are distributed under the MIT License, whose full text is reproduced
-below each entry, together with the copyright line the work carries. Three are
-not: the Deep Sea, Orb and Galaxy shaders, which are under Creative Commons
+below each entry, together with the copyright line the work carries. Two are
+not: the Deep Sea and Galaxy shaders, which are under Creative Commons
 Attribution-NonCommercial-ShareAlike and are described in their own entries
 at the end.
 
@@ -15,9 +15,7 @@ redistributed as part of this source tree and is not listed here.
 ## Simplex noise for GLSL
 
 **Used in:** `src/view/shaders/ring.vert` and `src/view/shaders/ink_sim.frag`,
-where it sits inline above `main` in each. The four-dimensional version, as
-published, also comes inside the Orb shader (`src/view/shadertoy/orb.glsl`),
-which took it with its own credit comment.
+where it sits inline above `main` in each.
 
 **What was taken:** the three-dimensional simplex noise function and the
 permutation helpers it is built from. The code was adapted rather than
@@ -304,39 +302,6 @@ repository. It covers that file, and anything made from it:
   this shader (and the Deep Sea theme) out.
 - **ShareAlike:** a changed version of the shader is shared under the same
   licence.
-
----
-
-## Orb (Shadertoy shader)
-
-**Used in:** `src/view/shadertoy/orb.glsl`, which the Orb theme
-(`themes/orb.json`) draws through its `shadertoy` layer.
-
-**What was taken:** the whole shader, changed. For speed, a ray that cannot
-come near the sphere is sent to the background at once, and the readings
-of the sound are taken once a pixel rather than at every step of the march.
-A ray that runs out of steps before reaching the surface now counts as a
-miss, which takes away the white specks the original left around the rim.
-And it answers the drums this application hands to a shader: a kick swells
-and pushes out the sphere and lights it up, a snare adds to the swell.
-While the music is quiet, a ring of waves runs over its surface every few
-seconds. And it gives how much of each pixel it covers as alpha,
-with a soft edge, so it can sit on the wallpaper with no background of its
-own. The file lists every change in its header. It reads the music's
-spectrum through `iChannel0`, which is where this application puts it: the
-bass swells the sphere and ripples it with noise. The lines crediting the
-author, which came above the code, are the file's header comment. The
-four-dimensional simplex noise inside it is Ian McEwan's (Ashima Arts),
-under the MIT License; see the first entry in this file.
-
-**Upstream:** created by hughsk on Shadertoy, 2015-03-02 —
-<https://www.shadertoy.com/user/hughsk>
-
-**Licence:** Creative Commons Attribution-NonCommercial-ShareAlike 4.0
-International (CC BY-NC-SA 4.0) —
-<https://creativecommons.org/licenses/by-nc-sa/4.0/>. The same three
-conditions as the Deep Sea shader above: credit the author, use it for nothing
-commercial, and share a changed version under the same licence.
 
 ---
 

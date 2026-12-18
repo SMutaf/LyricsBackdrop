@@ -108,7 +108,7 @@ void TestShadertoySource::comesWithShadersThatBuild() {
         QSKIP("this build has no shader compiler");
     }
 
-    for (const char* name : {"spectrum", "pulse", "deep_sea", "orb", "galaxy", "sand_sim", "sand", "field_sim", "field", "equalizer", "flow_sim", "flow", "synthwave", "ridge_sim", "ridge", "retro_tv"}) {
+    for (const char* name : {"spectrum", "pulse", "deep_sea", "orb_halo", "orb_aura", "orb_liquid", "orb_pearl", "orb_sim", "galaxy", "sand_sim", "sand", "field_sim", "field", "equalizer", "flow_sim", "flow", "synthwave", "ridge_sim", "ridge", "retro_tv"}) {
         const QByteArray code = builtin(name);
         QVERIFY2(!code.isEmpty(), name);
 
@@ -249,7 +249,7 @@ void TestShadertoySource::comesWithItsShadersAlreadyBaked() {
         QSKIP("this build has no shader compiler");
     }
 
-    for (const char* name : {"spectrum", "orb", "galaxy", "flow_sim", "flow", "retro_tv"}) {
+    for (const char* name : {"spectrum", "orb_halo", "orb_aura", "orb_liquid", "orb_pearl", "galaxy", "flow_sim", "flow", "retro_tv"}) {
         const QByteArray code = builtin(name);
         QVERIFY2(!code.isEmpty(), name);
 

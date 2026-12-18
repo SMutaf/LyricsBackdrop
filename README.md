@@ -635,7 +635,7 @@ lyrics-wallpaper is released under the GNU GPL, version 3; see [LICENSE](LICENSE
 
 A few pieces of other people's work are used, all credited with their
 licence text in [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md). All of them
-are under the MIT License except three:
+are under the MIT License except two:
 
 - **Deep Sea**, the shader behind the Deep Sea theme
   (`src/view/shadertoy/deep_sea.glsl`), created by
@@ -644,11 +644,6 @@ are under the MIT License except three:
   [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
   (its own header says 3.0). The same applies: a copy that is sold has to
   leave it out.
-- **Orb**, the shader behind the Orb theme (`src/view/shadertoy/orb.glsl`),
-  created by [hughsk](https://www.shadertoy.com/user/hughsk) on Shadertoy
-  (2015-03-02), under
-  [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
-  The same applies here too.
 - **Audio Reactive Galaxy**, the shader behind the Galaxy theme
   (`src/view/shadertoy/galaxy.glsl`), created by
   [JelyMe314](https://www.shadertoy.com/user/JelyMe314) on Shadertoy

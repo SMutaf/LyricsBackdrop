@@ -1,0 +1,60 @@
+{
+    "schemaVersion": 1,
+    "name": "Orb",
+    "credits": {
+        "shader": "src/view/shadertoy/orb_halo.glsl, orb_aura.glsl, orb_liquid.glsl and orb_pearl.glsl, one for each look, over orb_sim.glsl, which keeps what the music is doing",
+        "written": "For this application; GPL-3.0, as the rest of it.",
+        "inspired by": "The glowing assistant orbs of voice agents and phones (Siri, ElevenLabs UI's Orb and the like) for the look. No code from any of them."
+    },
+    "layers": [
+        {
+            "id": "background",
+            "type": "background",
+            "enabled": true,
+            "properties": {
+                "dimColor": "#000000",
+                "dimOpacity": 0.0,
+                "dimPadPx": 48,
+                "dimFeather": 0.35
+            }
+        },
+        {
+            "id": "orb",
+            "type": "shadertoy",
+            "enabled": true,
+            "name": "Orb",
+            "properties": {
+                "shader": "builtin:orb_halo",
+                "bufferA": "builtin:orb_sim",
+                "features": "orb,speed,box",
+                "look": "halo",
+                "speed": 1.0,
+                "opacity": 1.0,
+                "renderScale": 0.5,
+                "fps": 60,
+                "fillScreen": false,
+                "size": 0.62,
+                "x": 0.5,
+                "y": 0.42,
+                "seeThrough": true
+            }
+        },
+        {
+            "id": "lyrics",
+            "type": "lyrics",
+            "enabled": true,
+            "properties": {
+                "anchor": "bottom",
+                "offsetY": -0.06,
+                "fontSizePx": 42,
+                "linesAbove": 1,
+                "linesBelow": 1,
+                "widthFraction": 0.56,
+                "textAlignment": "center",
+                "textEffect": "shadow",
+                "lyricStyle": "fade",
+                "showTrackLine": true
+            }
+        }
+    ]
+}

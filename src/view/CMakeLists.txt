@@ -189,7 +189,11 @@ set(lw_shadertoy_files
         shadertoy/spectrum.glsl
         shadertoy/pulse.glsl
         shadertoy/deep_sea.glsl
-        shadertoy/orb.glsl
+        shadertoy/orb_halo.glsl
+        shadertoy/orb_aura.glsl
+        shadertoy/orb_liquid.glsl
+        shadertoy/orb_pearl.glsl
+        shadertoy/orb_sim.glsl
         shadertoy/galaxy.glsl
         shadertoy/sand_sim.glsl
         shadertoy/sand.glsl

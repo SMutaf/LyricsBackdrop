@@ -182,16 +182,21 @@ was created by [xbiogg](https://www.shadertoy.com/user/xbiogg) on Shadertoy
 (2026-11-18), from [XBio](https://xbio.gg), and is under
 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 
-`orb.json` too: its shader, `src/view/shadertoy/orb.glsl`, was created by
-[hughsk](https://www.shadertoy.com/user/hughsk) on Shadertoy (2015-03-02)
-and is under
-[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
-
-`galaxy.json` as well: its shader, `src/view/shadertoy/galaxy.glsl`, is
+`galaxy.json` too: its shader, `src/view/shadertoy/galaxy.glsl`, is
 "Audio Reactive Galaxy", created by
 [JelyMe314](https://www.shadertoy.com/user/JelyMe314) on Shadertoy
 (2021-09-09) from CBS's Simplicity Galaxy, under
 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+
+`orb.json` is written for this application, under its own licence. It has
+four looks, chosen in its settings, each a shader of its own in
+`src/view/shadertoy/`: Halo (`orb_halo.glsl`), the sphere drawn only by
+rings of light round its edge, which bulge with the spectrum; Aura
+(`orb_aura.glsl`), coloured lights drifting in dark glass; Liquid
+(`orb_liquid.glsl`), a ball of coloured liquid the music stirs; and Pearl
+(`orb_pearl.glsl`), smoked glass with a shifting film on it. The look is
+that of the glowing orbs of voice assistants and agents, such as the Orb in
+[ElevenLabs UI](https://github.com/elevenlabs/ui) (MIT); none of their code.
 
 `cymatic_sand.json` is written for this application, under its own licence:
 its shaders, `src/view/shadertoy/sand_sim.glsl` and
