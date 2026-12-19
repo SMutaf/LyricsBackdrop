@@ -755,8 +755,9 @@ const QStringList& easings() {
                 withRoundCorners()),
         // The card's shadow, light and accent taken from the wallpaper, and
         // a frosted pane under a card with no frame, so the card looks as if
-        // it lies on this desktop and no other.
-        onlyFor(boolean("cardBlend", "Blend with the desktop", kGroupCards, true),
+        // it lies on this desktop and no other. Off until asked for, but on
+        // the floating card, which comes with it: see StyleEditor.
+        onlyFor(boolean("cardBlend", "Blend with the desktop", kGroupCards, false),
                 "cardStyle",
                 withBlending()),
         onlyFor(real("cardTint", "Cover colour", kGroupCards, 0.85, 0.0, 1.0, 0.05),

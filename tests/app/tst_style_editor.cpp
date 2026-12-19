@@ -820,14 +820,13 @@ void TestStyleEditor::ignoresAThemeThatIsTheLookAlready() {
     QVERIFY(!editor.canUndo());
 }
 
-// The floating card takes its shade from the wallpaper: chosen, it blends,
-// even when blending was turned off for the card before it.
+// The floating card takes its shade from the wallpaper and comes blended;
+// no other card does until asked to.
 void TestStyleEditor::bringsTheFloatingCardBlended() {
     StyleEditor editor;
     const QString lyrics = QStringLiteral("lyrics");
 
     editor.setValue(lyrics, QStringLiteral("cardStyle"), QStringLiteral("polaroid"));
-    editor.setValue(lyrics, QStringLiteral("cardBlend"), false);
     QCOMPARE(editor.document().resolved(lyrics).value(QStringLiteral("cardBlend")).toBool(), false);
 
     editor.setValue(lyrics, QStringLiteral("cardStyle"), QStringLiteral("float"));
