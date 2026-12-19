@@ -77,6 +77,7 @@ private slots:
     void writesTheSchemaVersion();
 
     void startsWithNoStyleOfItsOwn();
+    void keepsTheSettingsOfWhatIsNotInUse();
     void keepsTheStyleDocumentThroughARoundTrip();
     void offersAVersionOneFilesAppearanceForTheMigration();
     void forgetsTheOldAppearanceOnceThereIsADocument();
@@ -364,6 +365,19 @@ void TestSettings::startsWithNoStyleOfItsOwn() {
     // where the files are.
     QVERIFY(!settings.hasStyle());
     QCOMPARE(settings.style(), StyleDocument::defaults());
+}
+
+void TestSettings::keepsTheSettingsOfWhatIsNotInUse() {
+    lw::style::StyleDocument rail = lw::style::StyleDocument::defaults();
+    QVERIFY(rail.setValue(QStringLiteral("lyrics"), QStringLiteral("durationMs"), 900));
+
+    Settings settings;
+    settings.setKeptStyles({{QStringLiteral("lyricStyle/rail"), rail}});
+
+    Settings read;
+    read.fromJson(settings.toJson());
+    QCOMPARE(read.keptStyles(), settings.keptStyles());
+    QCOMPARE(read.keptStyles().size(), 1);
 }
 
 void TestSettings::keepsTheStyleDocumentThroughARoundTrip() {

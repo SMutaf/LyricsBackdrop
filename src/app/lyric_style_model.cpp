@@ -157,11 +157,17 @@ void LyricStyleModel::setCurrentDocument(const style::StyleDocument& document) {
     }
 }
 
+void LyricStyleModel::setChooser(
+    std::function<style::StyleDocument(const QString&, const QString&)> chooser) {
+    m_chooser = std::move(chooser);
+    refreshLooks();
+}
+
 void LyricStyleModel::refreshLooks() {
     const QString lyrics = QString::fromUtf8(style::kLyricsLayerId);
 
     for (int row = 0; row < m_ids.size() && row < m_looks.size(); ++row) {
-        style::StyleDocument shown = m_current;
+        style::StyleDocument shown = m_chooser ? m_chooser(m_key, m_ids.at(row)) : m_current;
         shown.setValue(lyrics, m_key, m_ids.at(row));
 
         // Only the words: the theme's scene is chosen apart and is not what

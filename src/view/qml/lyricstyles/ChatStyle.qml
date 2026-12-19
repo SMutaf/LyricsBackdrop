@@ -31,7 +31,7 @@ Item {
 
     // How long a message takes to pop in and the others to make room: a
     // phone's, not the transition's.
-    readonly property int popMs: 380
+    readonly property int popMs: root.host ? root.host.timed(380) : 380
 
     // Whether the other side is typing the next line: only theirs, on the
     // left, is ever seen. From a little way into the line being sung until

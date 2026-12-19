@@ -40,6 +40,10 @@ class ThemeModel : public QAbstractListModel {
 
     // What to put in the name box: what the look is called already, so that
     // saving over a theme is a click rather than a word-perfect retype.
+    // Whether the look is one of these themes with something about it
+    // changed, which is when there is anything to put back.
+    Q_PROPERTY(bool currentEdited READ currentEdited NOTIFY currentChanged)
+
     Q_PROPERTY(QString suggestedName READ suggestedName NOTIFY currentChanged)
 
 public:
@@ -54,7 +58,7 @@ public:
 
         YoursRole,
 
-        // True while the look being edited is exactly this theme.
+        // True while this is the theme in use, changed or not.
         IsCurrentRole,
 
         // The document as the view reads one, for the thumbnail to draw.
@@ -89,6 +93,9 @@ public:
     Q_INVOKABLE void refresh();
 
     Q_INVOKABLE void choose(int row);
+
+    // The theme in use as it comes, with the words left alone.
+    Q_INVOKABLE void restoreCurrent();
     Q_INVOKABLE void saveCurrentAs(const QString& name);
 
     // Both are given what a file dialog hands over, which is a URL.
@@ -97,11 +104,16 @@ public:
 
     [[nodiscard]] QString message() const;
     [[nodiscard]] QString suggestedName() const;
+    [[nodiscard]] bool currentEdited() const;
 
 signals:
     // This is the look now. The editor takes it as one step, so a preset
     // tried and disliked is one undo away.
     void chosen(const lw::style::StyleDocument& document);
+
+    // This is the look now, exactly: a theme just saved or opened, or put
+    // back to how it comes. Nothing kept of it from before counts.
+    void taken(const lw::style::StyleDocument& document);
 
     void messageChanged();
     void currentChanged();

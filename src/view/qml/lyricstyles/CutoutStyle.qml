@@ -55,7 +55,7 @@ Item {
         property: "scale"
         from: 1.03
         to: 1.0
-        duration: 120
+        duration: root.host.timed(120)
         easing.type: Easing.OutCubic
         onFinished: letters.measure()
     }

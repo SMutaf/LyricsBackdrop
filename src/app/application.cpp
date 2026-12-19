@@ -703,6 +703,7 @@ void Application::showWindow(const QString& section) {
                 this,
                 [this](const style::StyleDocument& document) {
                     m_settings.setStyle(document);
+                    m_settings.setKeptStyles(m_styleEditor->kept());
 
                     // Which saved theme the look came from, kept in step so
                     // that the two never disagree about what it is called.
@@ -712,6 +713,15 @@ void Application::showWindow(const QString& section) {
         // Choosing a card is an edit, and the model has never heard of the
         // history that makes it one.
         connect(m_themes.get(), &ThemeModel::chosen, m_styleEditor.get(), &StyleEditor::applyTheme);
+        connect(m_themes.get(), &ThemeModel::taken, m_styleEditor.get(), &StyleEditor::takeTheme);
+
+        // A card shows what choosing it gives: that style with its own
+        // settings, not with the ones of the style in use.
+        for (LyricStyleModel* model : {m_lyricStyles.get(), m_cardStyles.get()}) {
+            model->setChooser([this](const QString& key, const QString& id) {
+                return m_styleEditor->documentWith(key, id);
+            });
+        }
         connect(m_styleEditor.get(), &StyleEditor::documentChanged, this, [this] {
             m_themes->setCurrentDocument(m_styleEditor->document());
 
@@ -766,6 +776,7 @@ void Application::showWindow(const QString& section) {
 
     // Whatever the application is using now is where the editing starts, and
     // the history starts there with it.
+    m_styleEditor->setKept(m_settings.keptStyles());
     m_styleEditor->setDocument(m_settings.style());
 
     // Read again every time: a theme file may have been copied in since the

@@ -121,13 +121,13 @@ Item {
 
     ParallelAnimation {
         id: arrive
-        NumberAnimation { target: page; property: "opacity"; from: 0; to: 1; duration: 240 }
+        NumberAnimation { target: page; property: "opacity"; from: 0; to: 1; duration: root.host.timed(240) }
         NumberAnimation {
             target: drop
             property: "y"
             from: root.host.moves ? main.fontInfo.pixelSize * 0.3 : 0
             to: 0
-            duration: 240
+            duration: root.host.timed(240)
             easing.type: Easing.OutCubic
         }
     }

@@ -94,17 +94,18 @@ Item {
 
     property string headline: ""
 
-    // How long a turn-over may take, from the time until the next line.
-    readonly property real pace: {
+    // The share of its full time there is for a turn-over, from the time
+    // until the next line; and how fast it goes, which is as asked unless
+    // there is less room than that.
+    readonly property real room: {
         if (!root.lyrics) {
             return 1;
         }
         const gap = root.lyrics.activeLineEndMs - root.lyrics.activeLineStartMs;
-        if (gap <= 0) {
-            return 1;
-        }
-        return Math.max(0, Math.min(1, gap * 0.55 / 1960));
+        return gap <= 0 ? 100 : gap * 0.55 / 1960;
     }
+    readonly property real asked: root.host ? root.host.wantedMs / root.host.usualMs : 1
+    readonly property real pace: Math.max(0, Math.min(root.asked, root.room))
 
     // The line in plain words, unseen: the headline is a picture of a page,
     // and this is what a screen reader, or anything else looking for the
@@ -148,7 +149,7 @@ Item {
             shut.restart();
             return;
         }
-        if (root.pace < 0.28) {
+        if (root.room < 0.28) {
             // No time to fold: the words change on the open page.
             turnOver.stop();
             shut.stop();
@@ -194,16 +195,16 @@ Item {
     // Folded away while nobody sings.
     SequentialAnimation {
         id: shut
-        NumberAnimation { target: root; property: "foldA"; to: 180; duration: 300; easing.type: Easing.InOutCubic }
-        NumberAnimation { target: root; property: "foldB"; to: 180; duration: 260; easing.type: Easing.InOutCubic }
+        NumberAnimation { target: root; property: "foldA"; to: 180; duration: 300 * root.asked; easing.type: Easing.InOutCubic }
+        NumberAnimation { target: root; property: "foldB"; to: 180; duration: 260 * root.asked; easing.type: Easing.InOutCubic }
     }
 
     // Opened from shut.
     SequentialAnimation {
         id: arrive
         ScriptAction { script: root.headline = root.currentText }
-        NumberAnimation { target: root; property: "foldB"; to: 0; duration: 420; easing.type: Easing.OutCubic }
-        NumberAnimation { target: root; property: "foldA"; to: 0; duration: 560; easing.type: Easing.OutBack; easing.overshoot: 1.4 }
+        NumberAnimation { target: root; property: "foldB"; to: 0; duration: 420 * root.asked; easing.type: Easing.OutCubic }
+        NumberAnimation { target: root; property: "foldA"; to: 0; duration: 560 * root.asked; easing.type: Easing.OutBack; easing.overshoot: 1.4 }
     }
 
     // Shades a panel turning edge-on to the light.

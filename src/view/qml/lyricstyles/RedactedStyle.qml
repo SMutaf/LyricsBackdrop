@@ -19,6 +19,7 @@ Item {
     readonly property int index: root.lyrics ? root.lyrics.activeLineIndex : -1
     readonly property string currentText: LineStyle.lineAt(root.lyrics, root.index)
     readonly property var items: LineStyle.wordsOf(root.currentText)
+    readonly property real pace: root.host ? root.host.paceFor(630) : 1
     readonly property real step: Math.min(60, 420 / Math.max(1, root.items.length))
 
     readonly property int basePx: Math.max(12, Math.round(root.host.lineHeight * 1.1))
@@ -93,12 +94,12 @@ Item {
 
                 SequentialAnimation {
                     running: root.host.animationsEnabled
-                    PauseAnimation { duration: 120 + word.index * root.step }
+                    PauseAnimation { duration: (120 + word.index * root.step) * root.pace }
                     NumberAnimation {
                         target: root.host.moves ? pull : bar
                         property: root.host.moves ? "xScale" : "opacity"
                         to: 0
-                        duration: root.host.moves ? 90 : 120
+                        duration: (root.host.moves ? 90 : 120) * root.pace
                     }
                 }
             }

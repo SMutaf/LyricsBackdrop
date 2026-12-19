@@ -22,6 +22,11 @@ namespace lw::app {
 // It is a list model rather than a plain list so that a value changing
 // updates the row in place. A list that was replaced whole would take the
 // control the user is dragging with it.
+// Whether a layer is one of those being looked at. "words" is the words, the
+// card they may be in and the ground behind them; "scene" is everything a
+// theme puts on the wallpaper; nothing at all is every layer.
+[[nodiscard]] bool layerInScope(const QString& layerId, const QString& scope);
+
 class StylePropertyModel : public QAbstractListModel {
     Q_OBJECT
 
@@ -73,7 +78,8 @@ public:
     // Rebuilds the list for a category. Every property of every layer that
     // belongs to that group, in the order the layers are drawn and the schema
     // declares them.
-    void rebuild(const style::StyleDocument& document, const QString& group);
+    // Only the layers the scope covers: see layerInScope.
+    void rebuild(const style::StyleDocument& document, const QString& group, const QString& scope = {});
 
     // Takes the values again without touching the rows, so a control keeps
     // whatever the user is doing to it.
@@ -110,6 +116,7 @@ private:
     // Which category the rows were built for, so that an edit which changes
     // what belongs in it can build them again.
     QString m_group;
+    QString m_scope;
 };
 
 }  // namespace lw::app

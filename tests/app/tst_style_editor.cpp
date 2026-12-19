@@ -84,10 +84,130 @@ private slots:
     void keepsAThemeThatWasChosen();
     void ignoresAThemeThatIsTheLookAlready();
     void bringsTheFloatingCardBlended();
+    void showsOnlyTheSettingsOfTheThingInHand();
+    void keepsTheSettingsOfEachStyleApart();
+    void keepsTheSettingsOfEachThemeApart();
 };
 
 void TestStyleEditor::initTestCase() {
     qRegisterMetaType<StyleDocument>();
+}
+
+void TestStyleEditor::keepsTheSettingsOfEachStyleApart() {
+    StyleEditor editor;
+    const QString style = QStringLiteral("lyricStyle");
+    const QString card = QStringLiteral("cardStyle");
+    const QString size = QStringLiteral("fontSizePx");
+    const auto sizeNow = [&] { return editor.document().value(kLyrics, size).toInt(); };
+    const int usual = sizeNow();
+
+    editor.setValue(kLyrics, style, QStringLiteral("rail"));
+    editor.setValue(kLyrics, size, usual + 20);
+
+    // Another comes as it is, a card too.
+    editor.setValue(kLyrics, style, QStringLiteral("slab"));
+    QCOMPARE(sizeNow(), usual);
+    QVERIFY(editor.wordsAreDefault());
+    editor.setValue(kLyrics, size, usual + 7);
+    editor.setValue(kLyrics, card, QStringLiteral("vinyl"));
+    QCOMPARE(sizeNow(), usual);
+
+    // And each comes back as it was left, after a restart as well.
+    StyleEditor later;
+    later.setKept(editor.kept());
+    later.setDocument(editor.document());
+    QCOMPARE(later.documentWith(style, QStringLiteral("rail")).value(kLyrics, size).toInt(), usual + 20);
+    QCOMPARE(later.documentWith(card, QStringLiteral("none")).value(kLyrics, size).toInt(), usual + 7);
+
+    editor.setValue(kLyrics, style, QStringLiteral("rail"));
+    QCOMPARE(sizeNow(), usual + 20);
+    QCOMPARE(editor.document().value(kLyrics, card).toString(), QStringLiteral("none"));
+
+    // One press and it is as it came, the style itself staying; and the
+    // other is not touched.
+    editor.resetWords();
+    QCOMPARE(sizeNow(), usual);
+    QCOMPARE(editor.document().value(kLyrics, style).toString(), QStringLiteral("rail"));
+    editor.setValue(kLyrics, style, QStringLiteral("slab"));
+    QCOMPARE(sizeNow(), usual + 7);
+    editor.setValue(kLyrics, style, QStringLiteral("rail"));
+    QCOMPARE(sizeNow(), usual);
+}
+
+void TestStyleEditor::keepsTheSettingsOfEachThemeApart() {
+    const auto themed = [](const QString& name, const char* type) {
+        StyleDocument theme = StyleDocument::defaults();
+        theme.setName(name);
+        theme.addElement(QString::fromUtf8(type));
+        return theme;
+    };
+    const StyleDocument one = themed(QStringLiteral("One"), lw::style::kCircleType);
+    const StyleDocument two = themed(QStringLiteral("Two"), lw::style::kInkType);
+    const QString shape = one.layerIds().last();
+    const QString colour = QStringLiteral("color");
+
+    StyleEditor editor;
+    editor.applyTheme(one);
+    editor.setValue(shape, colour, QStringLiteral("#00ff00"));
+    const StyleDocument changed = editor.document();
+
+    editor.applyTheme(two);
+    QCOMPARE(editor.document(), two);
+    editor.applyTheme(one);
+    QCOMPARE(editor.document(), changed);
+
+    // Nor does an undo lose what was kept of it.
+    editor.undo();
+    QCOMPARE(editor.document(), two);
+    editor.applyTheme(one);
+    QCOMPARE(editor.document(), changed);
+
+    // Chosen again while in use, it stays as it is; taken, it is as given.
+    editor.applyTheme(one);
+    QCOMPARE(editor.document(), changed);
+    editor.takeTheme(one);
+    QCOMPARE(editor.document(), one);
+    editor.applyTheme(two);
+    editor.applyTheme(one);
+    QCOMPARE(editor.document(), one);
+}
+
+void TestStyleEditor::showsOnlyTheSettingsOfTheThingInHand() {
+    StyleDocument document = StyleDocument::defaults();
+    const QString shape = document.addElement(QString::fromUtf8(lw::style::kCircleType));
+    QVERIFY(!shape.isEmpty());
+
+    StyleEditor editor;
+    editor.setDocument(document);
+    const QString colours = QString::fromUtf8(lw::style::kGroupColors);
+    StylePropertyModel* model = editor.propertiesFor(colours);
+
+    const auto layers = [model] {
+        QSet<QString> seen;
+        for (int row = 0; row < model->rowCount(); ++row) {
+            seen.insert(roleOf(*model, row, StylePropertyModel::LayerIdRole));
+        }
+        return seen;
+    };
+
+    // Both, until one is taken in hand.
+    QVERIFY(layers().contains(kLyrics));
+    QVERIFY(layers().contains(shape));
+
+    editor.setScope(QStringLiteral("scene"));
+    QCOMPARE(layers(), QSet<QString>{shape});
+
+    // And a reset there leaves the words' colours alone.
+    editor.setValue(kLyrics, QStringLiteral("shadowColor"), QStringLiteral("#ff0000"));
+    editor.setValue(shape, QStringLiteral("color"), QStringLiteral("#00ff00"));
+    QCOMPARE(layers(), QSet<QString>{shape});
+    editor.resetGroup(colours);
+    QVERIFY(editor.document().isDefault(shape, QStringLiteral("color")));
+    QVERIFY(!editor.document().isDefault(kLyrics, QStringLiteral("shadowColor")));
+
+    editor.setScope(QStringLiteral("words"));
+    QVERIFY(layers().contains(kLyrics));
+    QVERIFY(!layers().contains(shape));
 }
 
 void TestStyleEditor::offersEveryCategoryTheLookHasSomethingIn() {
@@ -206,6 +326,9 @@ void TestStyleEditor::buildsTheControlsFromTheSchema() {
 void TestStyleEditor::everyPropertyInTheSchemaCanBeReached() {
     StyleEditor editor;
 
+    // A backdrop with no dim has nothing to colour, pad or soften.
+    editor.setValue(QStringLiteral("background"), QStringLiteral("dimOpacity"), 0.5);
+
     // A property that belongs to one choice is only offered while that
     // choice is made, so each of those is asked for in its own right.
     QStringList conditions;
@@ -254,6 +377,10 @@ void TestStyleEditor::everyPropertyInTheSchemaCanBeReached() {
         QVERIFY(schema != nullptr);
 
         for (const PropertySpec& spec : schema->properties) {
+            // Moved on the preview, or kept for a theme to say: no row.
+            if (spec.control == QStringLiteral("canvas")) {
+                continue;
+            }
             const QString where = layer.id + QLatin1Char('.') + spec.key;
             QVERIFY2(reached.contains(where), qPrintable(where));
         }

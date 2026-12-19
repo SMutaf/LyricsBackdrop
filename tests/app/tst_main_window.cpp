@@ -7,6 +7,7 @@
 #include "app/style_preview.h"
 #include "app/theme_library.h"
 #include "app/theme_model.h"
+#include "style/property_schema.h"
 #include "style/style_document.h"
 #include "view/theme_loader.h"
 
@@ -118,6 +119,8 @@ private slots:
     void drawsTheRealViewOnEveryCard();
     void drawsEachCardWithItsOwnTheme();
 
+    void opensTheSettingsOfWhateverIsPressedOnThePreview();
+    void resetsEverythingOnlyWhenAskedTwice();
     void saysWhichSectionIsOpenInTheList();
     void putsThePreviewAwayForASettingsPage();
     void stopsThePlaceholderSongWhileASettingIsShowing();
@@ -397,6 +400,59 @@ void TestMainWindow::drawsEachCardWithItsOwnTheme() {
     }
 
     QVERIFY2(seen, "no card for the Galaxy preset");
+}
+
+void TestMainWindow::opensTheSettingsOfWhateverIsPressedOnThePreview() {
+    lw::style::StyleDocument document = lw::style::StyleDocument::defaults();
+    QVERIFY(!document.addElement(QString::fromUtf8(lw::style::kStringsType)).isEmpty());
+    m_editor->setDocument(document);
+    show();
+    openSection(QStringLiteral("lyricStyle"));
+    QCOMPARE(m_editor->scope(), QStringLiteral("words"));
+
+    QQuickItem* area = itemNamed(root(), QStringLiteral("previewArea"));
+    QVERIFY(area != nullptr);
+    QQuickItem* box = nullptr;
+    QTRY_VERIFY((box = itemNamed(area->parentItem(), QStringLiteral("lyricsBox"))) != nullptr);
+
+    // Away from the words: the theme's.
+    QTest::mouseClick(m_view.get(), Qt::LeftButton, Qt::NoModifier,
+                      area->mapToScene(QPointF(6, 6)).toPoint());
+    QCOMPARE(root()->property("main").toString(), QStringLiteral("themes"));
+    QCOMPARE(m_editor->scope(), QStringLiteral("scene"));
+    QVERIFY(root()->property("looking").toBool());
+
+    // And on them: their own again.
+    QTest::mouseClick(m_view.get(), Qt::LeftButton, Qt::NoModifier,
+                      box->mapToScene(QPointF(box->width() / 2, box->height() / 2)).toPoint());
+    QCOMPARE(root()->property("main").toString(), QStringLiteral("lyrics"));
+    QCOMPARE(m_editor->scope(), QStringLiteral("words"));
+    QVERIFY(g_complaints.isEmpty());
+}
+
+void TestMainWindow::resetsEverythingOnlyWhenAskedTwice() {
+    const QString lyrics = QString::fromUtf8(lw::style::kLyricsLayerId);
+    m_editor->setValue(lyrics, QStringLiteral("fontSizePx"), 71);
+    m_editor->setValue(lyrics, QStringLiteral("lyricStyle"), QStringLiteral("rail"));
+    QCOMPARE(m_editor->kept().size(), 1);
+
+    show();
+    openSection(QStringLiteral("general"));
+
+    const auto press = [this](const char* name) {
+        QQuickItem* button = itemNamed(root(), QString::fromLatin1(name));
+        QVERIFY2(button != nullptr && button->isVisible(), name);
+        QTest::mouseClick(m_view.get(), Qt::LeftButton, Qt::NoModifier,
+                          button->mapToScene(QPointF(button->width() / 2, button->height() / 2)).toPoint());
+        draw();
+    };
+
+    press("resetEverything");
+    QVERIFY(!m_editor->isDefault());
+    press("resetEverythingSure");
+    QVERIFY(m_editor->isDefault());
+    QVERIFY(m_editor->kept().isEmpty());
+    QVERIFY(g_complaints.isEmpty());
 }
 
 void TestMainWindow::saysWhichSectionIsOpenInTheList() {

@@ -124,7 +124,7 @@ Item {
 
                     Behavior on opacity {
                         enabled: root.host.animationsEnabled
-                        NumberAnimation { duration: 500 }
+                        NumberAnimation { duration: root.host.timed(500) }
                     }
                 }
             }

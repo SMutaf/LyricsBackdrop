@@ -102,15 +102,6 @@ Item {
 
                 fitsWidth: true
                 smallestPixelSize: Math.max(10, Math.round(root.words.fontSizePx * 0.5))
-
-                Behavior on opacity {
-                    enabled: root.host.animationsEnabled && root.host.fadesWords
-                             && root.words.durationMs > 0
-                    NumberAnimation {
-                        duration: root.words.durationMs
-                        easing.type: root.host.easingType
-                    }
-                }
             }
         }
     }

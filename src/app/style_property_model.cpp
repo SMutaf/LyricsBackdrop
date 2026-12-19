@@ -94,8 +94,22 @@ QHash<int, QByteArray> StylePropertyModel::roleNames() const {
     };
 }
 
-void StylePropertyModel::rebuild(const style::StyleDocument& document, const QString& group) {
+bool layerInScope(const QString& layerId, const QString& scope) {
+    const bool words = layerId == QString::fromUtf8(style::kLyricsLayerId) ||
+                       layerId == QString::fromUtf8(style::kBackgroundLayerId);
+    if (scope == QStringLiteral("words")) {
+        return words;
+    }
+    if (scope == QStringLiteral("scene")) {
+        return !words;
+    }
+    return true;
+}
+
+void StylePropertyModel::rebuild(const style::StyleDocument& document, const QString& group,
+                                 const QString& scope) {
     m_group = group;
+    m_scope = scope;
 
     beginResetModel();
 
@@ -105,7 +119,7 @@ void StylePropertyModel::rebuild(const style::StyleDocument& document, const QSt
     // declares them, so the panel reads the same way twice running.
     for (const style::StyleLayer& layer : document.layers()) {
         const style::LayerSchema* schema = style::styleSchema().layer(layer.type);
-        if (schema == nullptr) {
+        if (schema == nullptr || !layerInScope(layer.id, m_scope)) {
             continue;
         }
 
@@ -213,7 +227,7 @@ QStringList StylePropertyModel::keysFor(const style::StyleDocument& document) co
 
     for (const style::StyleLayer& layer : document.layers()) {
         const style::LayerSchema* schema = style::styleSchema().layer(layer.type);
-        if (schema == nullptr) {
+        if (schema == nullptr || !layerInScope(layer.id, m_scope)) {
             continue;
         }
 
@@ -243,7 +257,7 @@ void StylePropertyModel::refresh(const style::StyleDocument& document) {
     }
 
     if (held != keysFor(document)) {
-        rebuild(document, m_group);
+        rebuild(document, m_group, m_scope);
         return;
     }
 

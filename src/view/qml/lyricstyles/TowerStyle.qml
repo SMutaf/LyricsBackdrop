@@ -88,7 +88,7 @@ Item {
 
     ParallelAnimation {
         id: arrive
-        NumberAnimation { target: tower; property: "opacity"; from: 0; to: 1; duration: 160 }
-        NumberAnimation { target: lift; property: "y"; from: tower.row * 0.4; to: 0; duration: 160; easing.type: Easing.OutCubic }
+        NumberAnimation { target: tower; property: "opacity"; from: 0; to: 1; duration: root.host.timed(160) }
+        NumberAnimation { target: lift; property: "y"; from: tower.row * 0.4; to: 0; duration: root.host.timed(160); easing.type: Easing.OutCubic }
     }
 }

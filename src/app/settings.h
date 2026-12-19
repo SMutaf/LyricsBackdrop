@@ -3,6 +3,7 @@
 #include "style/style_document.h"
 
 #include <QColor>
+#include <QHash>
 #include <QJsonObject>
 #include <QObject>
 #include <QString>
@@ -99,6 +100,11 @@ public:
     [[nodiscard]] const style::StyleDocument& style() const;
     void setStyle(const style::StyleDocument& document);
 
+    // The settings of the lyric styles, cards and themes not in use just
+    // now, by what they are of. See StyleEditor::kept.
+    [[nodiscard]] const QHash<QString, style::StyleDocument>& keptStyles() const;
+    void setKeptStyles(const QHash<QString, style::StyleDocument>& kept);
+
     // False when the file said nothing about the look: a first run, or a file
     // written before the style document existed. Whoever is composing the
     // application builds the first document in that case, because it is the
@@ -166,6 +172,7 @@ private:
     QString m_editorMode = QStringLiteral("system");
 
     style::StyleDocument m_style = style::StyleDocument::defaults();
+    QHash<QString, style::StyleDocument> m_keptStyles;
     bool m_hasStyle = false;
     QJsonObject m_legacyAppearance;
 

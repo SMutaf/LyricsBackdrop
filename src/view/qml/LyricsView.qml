@@ -853,9 +853,8 @@ Item {
                 wallpaper: root.lyrics.wallpaperColor
                 colourChoice: root.words.cardColour !== undefined ? root.words.cardColour : "own"
                 colourSource: root.words.cardColourFrom !== undefined ? root.words.cardColourFrom : "album"
-                customColour: ["vinyl", "glass", "terminal", "brutal", "tape", "tapeclear", "tapepocket", "player"].indexOf(root.cardLook) >= 0
-                              ? (root.words.cardPickedColour !== undefined ? root.words.cardPickedColour : "#e2794f")
-                              : (root.words.cardCustomColour !== undefined ? root.words.cardCustomColour : "#e2794f")
+                ownCustomColour: root.words.cardCustomColour !== undefined ? root.words.cardCustomColour : "#e2794f"
+                pickedColour: root.words.cardPickedColour !== undefined ? root.words.cardPickedColour : "#e2794f"
                 spinning: root.lyrics.playing && root.moving
                 waiting: root.holding
                 turned: root.solid

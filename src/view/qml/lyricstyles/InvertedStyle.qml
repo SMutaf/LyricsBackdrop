@@ -48,13 +48,13 @@ Item {
     ParallelAnimation {
         id: arrive
         onFinished: letters.measure()
-        NumberAnimation { target: letters; property: "opacity"; from: 0; to: 1; duration: 300 }
+        NumberAnimation { target: letters; property: "opacity"; from: 0; to: 1; duration: root.host.timed(300) }
         NumberAnimation {
             target: shift
             property: "x"
             from: root.host.moves ? 40 : 0
             to: 0
-            duration: 300
+            duration: root.host.timed(300)
             easing.type: Easing.OutCubic
         }
     }

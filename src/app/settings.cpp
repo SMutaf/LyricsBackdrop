@@ -187,7 +187,13 @@ QJsonObject Settings::toJson() const {
     general.insert(QStringLiteral("lyricsVisible"), m_lyricsVisible);
     general.insert(QStringLiteral("firstRunComplete"), m_firstRunComplete);
 
+    QJsonObject keptStyles;
+    for (auto it = m_keptStyles.cbegin(); it != m_keptStyles.cend(); ++it) {
+        keptStyles.insert(it.key(), it.value().toJson());
+    }
+
     QJsonObject object;
+    object.insert(QStringLiteral("keptStyles"), keptStyles);
     object.insert(kVersionKey, kSchemaVersion);
     object.insert(QStringLiteral("appearance"), appearance);
     object.insert(QStringLiteral("style"), m_style.toJson());
@@ -221,6 +227,14 @@ void Settings::fromJson(const QJsonObject& object) {
         // the user had chosen.
         m_style = style::StyleDocument::defaults();
         m_legacyAppearance = appearance;
+    }
+
+    m_keptStyles.clear();
+    const QJsonObject keptStyles = object.value(QStringLiteral("keptStyles")).toObject();
+    for (auto it = keptStyles.begin(); it != keptStyles.end(); ++it) {
+        if (it.value().isObject()) {
+            m_keptStyles.insert(it.key(), style::StyleDocument::fromJson(it.value().toObject()));
+        }
     }
 
     const QJsonObject sync = object.value(QStringLiteral("sync")).toObject();
@@ -288,6 +302,14 @@ void Settings::setStyle(const style::StyleDocument& document) {
     m_legacyAppearance = {};
 
     emit changed();
+}
+
+const QHash<QString, style::StyleDocument>& Settings::keptStyles() const {
+    return m_keptStyles;
+}
+
+void Settings::setKeptStyles(const QHash<QString, style::StyleDocument>& kept) {
+    assign(m_keptStyles, kept);
 }
 
 bool Settings::hasStyle() const {

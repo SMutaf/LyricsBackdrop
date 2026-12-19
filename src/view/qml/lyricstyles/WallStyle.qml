@@ -100,6 +100,6 @@ Item {
         property: "opacity"
         from: 0
         to: 1
-        duration: 300
+        duration: root.host.timed(300)
     }
 }

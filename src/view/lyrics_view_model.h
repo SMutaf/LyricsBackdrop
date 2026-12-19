@@ -192,6 +192,10 @@ public:
     [[nodiscard]] bool isDesktopVisible() const;
     [[nodiscard]] bool reduceMotion() const;
 
+    // Holds that at one answer whatever the system says, so a preview tool
+    // draws the same on every machine.
+    void pinReduceMotion(bool reduce);
+
     [[nodiscard]] QColor accentColor() const;
     [[nodiscard]] QUrl artworkUrl() const;
     [[nodiscard]] QVariantList artworkPalette() const;

@@ -102,7 +102,7 @@ private slots:
     void givesEachCardTheLookItDraws();
 
     void marksTheCardTheLookCameFrom();
-    void marksNothingOnceTheLookHasBeenChanged();
+    void keepsTheMarkAndCanPutBackAChangedTheme();
 
     void handsOverTheWholeThemeWhenACardIsChosen();
     void ignoresACardThatIsNotThere();
@@ -210,7 +210,7 @@ void TestThemeModel::marksTheCardTheLookCameFrom() {
     }
 }
 
-void TestThemeModel::marksNothingOnceTheLookHasBeenChanged() {
+void TestThemeModel::keepsTheMarkAndCanPutBackAChangedTheme() {
     Isolated world;
     QVERIFY(rowCalled(world.model, QStringLiteral("Orb")) >= 0);
 
@@ -224,10 +224,18 @@ void TestThemeModel::marksNothingOnceTheLookHasBeenChanged() {
     QVERIFY(changed);
     world.model.setCurrentDocument(edited);
 
-    // The mark says the look is that theme, not that it started as it.
+    // Changed, it is still that theme, and can be put back to how it came.
+    const int row = rowCalled(world.model, QStringLiteral("Orb"));
     for (int each = 0; each < world.model.rowCount(); ++each) {
-        QVERIFY(!roleOf(world.model, each, ThemeModel::IsCurrentRole).toBool());
+        QCOMPARE(roleOf(world.model, each, ThemeModel::IsCurrentRole).toBool(), each == row);
     }
+    QVERIFY(world.model.currentEdited());
+
+    QSignalSpy taken(&world.model, &ThemeModel::taken);
+    world.model.restoreCurrent();
+    QCOMPARE(taken.count(), 1);
+    world.model.setCurrentDocument(taken.first().first().value<StyleDocument>());
+    QVERIFY(!world.model.currentEdited());
 }
 
 void TestThemeModel::handsOverTheWholeThemeWhenACardIsChosen() {
@@ -250,9 +258,8 @@ void TestThemeModel::handsOverTheWholeThemeWhenACardIsChosen() {
 
     StyleDocument expected = themeCalled(world.library, QStringLiteral("Orb"));
     for (const lw::style::StyleLayer& layer : current.layers()) {
-        if (layer.id == kLyrics) {
-            QVERIFY(expected.replaceLayer(layer));
-        }
+        // The ground behind the words is set with them, and goes with them.
+        QVERIFY(expected.replaceLayer(layer));
     }
     QCOMPARE(handed, expected);
     QCOMPARE(handed.value(kLyrics, kFontSize).toInt(), 61);
@@ -286,7 +293,7 @@ void TestThemeModel::addsACardWhenTheLookIsSaved() {
 
 void TestThemeModel::takesTheSavedThemeAsTheLook() {
     Isolated world;
-    QSignalSpy spy(&world.model, &ThemeModel::chosen);
+    QSignalSpy spy(&world.model, &ThemeModel::taken);
     QVERIFY(spy.isValid());
 
     world.model.setCurrentDocument(someLook());
@@ -302,7 +309,7 @@ void TestThemeModel::saysWhyALookCouldNotBeSaved() {
     Isolated world;
     const int before = world.model.rowCount();
 
-    QSignalSpy spy(&world.model, &ThemeModel::chosen);
+    QSignalSpy spy(&world.model, &ThemeModel::taken);
     QVERIFY(spy.isValid());
 
     world.model.saveCurrentAs(QStringLiteral("   "));
@@ -326,7 +333,7 @@ void TestThemeModel::offersTheNameOfTheLookForSaving() {
 
 void TestThemeModel::bringsInAThemeFromAFile() {
     Isolated world;
-    QSignalSpy spy(&world.model, &ThemeModel::chosen);
+    QSignalSpy spy(&world.model, &ThemeModel::taken);
     QVERIFY(spy.isValid());
 
     QTemporaryDir elsewhere;
@@ -372,7 +379,7 @@ void TestThemeModel::saysWhyAFileCouldNotBeBroughtIn() {
     Isolated world;
     const int before = world.model.rowCount();
 
-    QSignalSpy spy(&world.model, &ThemeModel::chosen);
+    QSignalSpy spy(&world.model, &ThemeModel::taken);
     QVERIFY(spy.isValid());
 
     QTemporaryDir elsewhere;

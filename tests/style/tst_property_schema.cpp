@@ -1,12 +1,15 @@
 #include "style/property_schema.h"
 
 #include <QColor>
+#include <QFile>
 #include <QObject>
+#include <QRegularExpression>
 #include <QSet>
 #include <QString>
 #include <QStringList>
 #include <QTest>
 #include <QVariant>
+#include <QVariantMap>
 
 using lw::style::kBackgroundLayerId;
 using lw::style::kLyricsLayerId;
@@ -39,6 +42,9 @@ private slots:
     void everyPropertySaysWhatItIsCalledAndWhereItBelongs();
     void everyPropertyBelongsToAGroupTheSchemaDeclares();
     void offersAShaderOnlyTheSettingsItAnswers();
+    void offersNoSettingAnotherChoiceLeavesIdle();
+    void offersACardWhatItsOwnLayoutReads();
+    void keepsHowALineChangesOffTheForm();
     void everyKeyIsUniqueWithinItsLayer();
     void everyNumberHasARangeItsDefaultFitsIn();
     void everyChoiceDefaultsToOneOfItsOwnOptions();
@@ -93,6 +99,97 @@ void TestPropertySchema::everyPropertyBelongsToAGroupTheSchemaDeclares() {
                                 QStringLiteral(" is in \"") + spec.group +
                                 QStringLiteral("\", which is not a group")));
         }
+    }
+}
+
+void TestPropertySchema::offersNoSettingAnotherChoiceLeavesIdle() {
+    const LayerSchema* lyrics = styleSchema().layer(QString::fromUtf8(kLyricsLayerId));
+    QVERIFY(lyrics != nullptr);
+    const auto offered = [lyrics](const char* key, const QVariantMap& changes) {
+        QVariantMap values = lyrics->defaults();
+        values.insert(changes);
+        return lyrics->property(QString::fromLatin1(key))->appliesTo(values);
+    };
+    const QVariantMap noEdge{{QStringLiteral("textEffect"), QStringLiteral("none")}};
+    const QVariantMap outline{{QStringLiteral("textEffect"), QStringLiteral("outline")}};
+    const QVariantMap fromAlbum{{QStringLiteral("useAlbumArtColor"), true}};
+
+    QVERIFY(offered("shadowOffsetPx", {}));
+    QVERIFY(!offered("shadowColor", noEdge));
+    QVERIFY(!offered("shadowOffsetPx", noEdge));
+    QVERIFY(offered("shadowColor", outline));
+    QVERIFY(!offered("shadowOffsetPx", outline));
+    // The stack's cards are printed in it, edge or no edge.
+    QVERIFY(offered("shadowColor", {{QStringLiteral("lyricStyle"), QStringLiteral("stack")},
+                                    {QStringLiteral("textEffect"), QStringLiteral("none")}}));
+    QVERIFY(offered("activeColor", {}));
+    QVERIFY(!offered("activeColor", fromAlbum));
+
+    // A backdrop that is not dimmed has no colour, padding or softness.
+    const LayerSchema* ground = styleSchema().layer(QString::fromUtf8(kBackgroundLayerId));
+    QVariantMap dim = ground->defaults();
+    for (const char* key : {"dimColor", "dimPadPx", "dimFeather"}) {
+        QVERIFY2(!ground->property(QString::fromLatin1(key))->appliesTo(dim), key);
+    }
+    dim.insert(QStringLiteral("dimOpacity"), 0.4);
+    for (const char* key : {"dimColor", "dimPadPx", "dimFeather"}) {
+        QVERIFY2(ground->property(QString::fromLatin1(key))->appliesTo(dim), key);
+    }
+}
+
+void TestPropertySchema::keepsHowALineChangesOffTheForm() {
+    const LayerSchema* lyrics = styleSchema().layer(QString::fromUtf8(kLyricsLayerId));
+    QVERIFY(lyrics != nullptr);
+
+    // Still in a style, so a theme can say it; only no row of its own.
+    for (const char* key : {"transition", "easing"}) {
+        const PropertySpec* spec = lyrics->property(QString::fromLatin1(key));
+        QVERIFY2(spec != nullptr, key);
+        QCOMPARE(spec->controlFor(lyrics->defaults()), QStringLiteral("canvas"));
+    }
+
+    // How long it takes is a row, for every style and every card there is.
+    const PropertySpec* duration = lyrics->property(QStringLiteral("durationMs"));
+    QVERIFY(duration != nullptr);
+    QVERIFY(duration->controlFor(lyrics->defaults()) != QStringLiteral("canvas"));
+    for (const char* key : {"lyricStyle", "cardStyle"}) {
+        for (const QString& option : lyrics->property(QString::fromLatin1(key))->options) {
+            if (option == QStringLiteral("none")) {
+                continue;
+            }
+            QVariantMap values = lyrics->defaults();
+            values.insert(QString::fromLatin1(key), option);
+            QVERIFY2(duration->appliesTo(values), qPrintable(option));
+        }
+    }
+}
+
+void TestPropertySchema::offersACardWhatItsOwnLayoutReads() {
+    const LayerSchema* lyrics = styleSchema().layer(QString::fromUtf8(kLyricsLayerId));
+    QVERIFY(lyrics != nullptr);
+
+    // The cards' layouts are said in card_specs.js, which the view draws
+    // from; the schema's own list of them has to agree.
+    QFile file(QStringLiteral(LW_CARD_SPECS));
+    QVERIFY(file.open(QIODevice::ReadOnly | QIODevice::Text));
+    const QString specs = QString::fromUtf8(file.readAll());
+
+    for (const QString& card : lyrics->property(QStringLiteral("cardStyle"))->options) {
+        // The palette print has room for the line being sung and no other.
+        if (card == QStringLiteral("none") || card == QStringLiteral("palette")) {
+            continue;
+        }
+        const QRegularExpression entry(QStringLiteral("\\n    %1:\\s*\\{.*?layout: \"(\\w+)\"").arg(card),
+                                       QRegularExpression::DotMatchesEverythingOption);
+        const QString layout = entry.match(specs).captured(1);
+        QVERIFY2(!layout.isEmpty(), qPrintable(card));
+
+        QVariantMap carded = lyrics->defaults();
+        carded.insert(QStringLiteral("cardStyle"), card);
+        QVariantMap bare = lyrics->defaults();
+        bare.insert(QStringLiteral("lyricStyle"), layout);
+        const PropertySpec* others = lyrics->property(QStringLiteral("inactiveOpacity"));
+        QVERIFY2(others->appliesTo(carded) == others->appliesTo(bare), qPrintable(card));
     }
 }
 

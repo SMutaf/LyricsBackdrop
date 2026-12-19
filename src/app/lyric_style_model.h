@@ -9,6 +9,8 @@
 #include <QString>
 #include <QVariant>
 
+#include <functional>
+
 namespace lw::core {
 class IRhythmSource;
 }
@@ -76,12 +78,18 @@ public:
     // else's taste.
     void setCurrentDocument(const style::StyleDocument& document);
 
+    // What the look would be with that choice made, its own settings with it,
+    // so that a card shows what choosing it does. Without one, every card is
+    // the look being edited with only that choice changed.
+    void setChooser(std::function<style::StyleDocument(const QString& key, const QString& id)> chooser);
+
     // The id of the style in that row, for whoever is applying the choice.
     [[nodiscard]] Q_INVOKABLE QString idAt(int row) const;
 
 private:
     void refreshLooks();
 
+    std::function<style::StyleDocument(const QString&, const QString&)> m_chooser;
     QString m_key;
     QStringList m_ids;
     QList<style::StyleModel*> m_looks;

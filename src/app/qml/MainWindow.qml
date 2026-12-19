@@ -48,12 +48,30 @@ Item {
         easing.type: Easing.OutCubic
     }
 
-    onMainChanged: arriving.restart()
+    onMainChanged: {
+        root.scopeToMain();
+        arriving.restart();
+    }
+
+    // The settings shown are those of the thing in hand: the words' while
+    // it is the words or their card, the scene's while it is the theme.
+    function scopeToMain() {
+        editor.scope = root.main === "themes" ? "scene" : "words";
+    }
+
+    // Pressed on the preview: "words" or "scene". Its own section opens,
+    // unless it is the one open already.
+    function pick(thing) {
+        const wanted = thing === "scene" ? "themes" : (editor.hasCard ? "cards" : "lyrics");
+        if (root.main !== wanted) {
+            root.section = wanted === "lyrics" ? "lyricStyle" : wanted;
+        }
+    }
 
     readonly property var mixerGroups: ({
         "lyrics": ["lyricStyle", "text", "colors", "animation", "layout", "position"],
         "themes": ["place", "shape", "colors", "animation", "advanced"],
-        "cards": ["cards", "position"]
+        "cards": ["cards", "animation", "position"]
     })
 
     function isCategory(id) {
@@ -80,7 +98,7 @@ Item {
             return [];
         }
         const wanted = root.mixerGroups[root.main] || [];
-        const groups = editor.categories;
+        const groups = editor.shownCategories;
         const shown = [];
         for (let w = 0; w < wanted.length; ++w) {
             for (let g = 0; g < groups.length; ++g) {
@@ -144,6 +162,7 @@ Item {
     }
 
     Component.onCompleted: {
+        root.scopeToMain();
         const first = root.firstTab();
         if (first !== "") {
             editor.category = first;
@@ -257,10 +276,21 @@ Item {
             }
 
             EditorButton {
+                // Everything about the one thing being looked at, and
+                // nothing about the rest.
+                objectName: "resetChosen"
                 visible: root.looking
-                label: qsTr("Reset everything")
-                enabled: !editor.isDefault
-                onClicked: editor.resetAll()
+                label: root.main === "themes" ? qsTr("Reset theme")
+                       : root.main === "cards" ? qsTr("Reset card") : qsTr("Reset lyrics")
+                enabled: root.main === "themes" ? themes.currentEdited
+                         : root.somethingChosen && !editor.wordsAreDefault
+                onClicked: {
+                    if (root.main === "themes") {
+                        themes.restoreCurrent();
+                    } else {
+                        editor.resetWords();
+                    }
+                }
             }
 
             Item {
@@ -451,6 +481,7 @@ Item {
                     // hold of: the words' frame for the words, the card's
                     // outline for a card, the scene's things on a theme.
                     mode: root.main
+                    onPicked: function(thing) { root.pick(thing); }
                 }
             }
 

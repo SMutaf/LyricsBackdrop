@@ -20,6 +20,8 @@ Item {
     readonly property int index: root.lyrics ? root.lyrics.activeLineIndex : -1
     readonly property string currentText: LineStyle.lineAt(root.lyrics, root.index)
     readonly property var items: LineStyle.wordsOf(root.currentText)
+    // How fast the scraps go down, the last one's landing counted in.
+    readonly property real pace: root.host ? root.host.paceFor(root.items.length * 40 + 90) : 1
 
     readonly property var faces: ["Oswald", "Playfair Display", "Space Mono", "Archivo Black", "Abril Fatface"]
     readonly property var papers: [root.host.paperColor,
@@ -182,10 +184,10 @@ Item {
 
                 SequentialAnimation {
                     running: root.host.moves
-                    PauseAnimation { duration: scrap.index * 40 }
+                    PauseAnimation { duration: scrap.index * 40 * root.pace }
                     ParallelAnimation {
-                        NumberAnimation { target: scrap; property: "opacity"; to: 1; duration: 90 }
-                        NumberAnimation { target: scrap; property: "scale"; from: 1.15; to: 1; duration: 90; easing.type: Easing.OutCubic }
+                        NumberAnimation { target: scrap; property: "opacity"; to: 1; duration: 90 * root.pace }
+                        NumberAnimation { target: scrap; property: "scale"; from: 1.15; to: 1; duration: 90 * root.pace; easing.type: Easing.OutCubic }
                     }
                 }
             }

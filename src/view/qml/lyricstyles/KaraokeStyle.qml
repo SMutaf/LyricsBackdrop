@@ -46,12 +46,12 @@ Item {
 
         NumberAnimation {
             target: root; property: "rise"; from: 1; to: 0
-            duration: Math.max(240, Math.min(520, root.words.durationMs))
+            duration: root.words.durationMs
             easing.type: Easing.BezierSpline; easing.bezierCurve: [0.05, 0.7, 0.1, 1, 1, 1]
         }
         NumberAnimation {
             target: root; property: "arrive"; from: 0; to: 1
-            duration: Math.max(240, Math.min(520, root.words.durationMs))
+            duration: root.words.durationMs
             easing.type: Easing.OutCubic
         }
     }

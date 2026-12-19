@@ -378,6 +378,53 @@ Item {
                 font.pixelSize: ui.smallFontSize
                 wrapMode: Text.WrapAnywhere
             }
+
+            SettingsHeading {
+                width: parent.width
+                title: qsTr("Reset")
+            }
+
+            SettingsNote {
+                width: parent.width
+                text: qsTr("Puts every lyric style, card and theme back to how it came, and takes "
+                           + "the card and the theme in use away. What you changed on them is "
+                           + "lost. The settings on these pages stay as they are.")
+            }
+
+            // Asked twice: what was kept for the styles not in use does not
+            // come back with an undo.
+            Row {
+                id: resetRow
+
+                property bool asking: false
+
+                spacing: 8
+
+                EditorButton {
+                    objectName: "resetEverything"
+                    visible: !resetRow.asking
+                    label: qsTr("Reset everything")
+                    enabled: !editor.isDefault
+                    onClicked: resetRow.asking = true
+                }
+
+                EditorButton {
+                    objectName: "resetEverythingSure"
+                    visible: resetRow.asking
+                    primary: true
+                    label: qsTr("Yes, reset everything")
+                    onClicked: {
+                        resetRow.asking = false;
+                        editor.resetAll();
+                    }
+                }
+
+                EditorButton {
+                    visible: resetRow.asking
+                    label: qsTr("Cancel")
+                    onClicked: resetRow.asking = false
+                }
+            }
         }
     }
 }

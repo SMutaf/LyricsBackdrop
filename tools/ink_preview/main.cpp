@@ -194,6 +194,15 @@ public:
 
     [[nodiscard]] qint64 elapsed() const override { return qRound64(m_ms); }
 
+protected:
+    // Counted from when the animations last started, as Qt reads it: with
+    // the whole run's time in it, the first step after a rest would be as
+    // long as the rest, and every animation would be over at once.
+    void start() override {
+        m_ms = 0.0;
+        QAnimationDriver::start();
+    }
+
 private:
     qreal m_ms = 0.0;
 };
@@ -360,6 +369,17 @@ int main(int argc, char* argv[]) {
         QStringLiteral("share"),
         QStringLiteral("1"));
     parser.addOption(drawScaleOption);
+    const QCommandLineOption pauseOption(
+        QStringLiteral("pause-at"),
+        QStringLiteral("Pause the song this many seconds in."),
+        QStringLiteral("seconds"));
+    parser.addOption(pauseOption);
+    const QCommandLineOption motionOption(
+        QStringLiteral("motion"),
+        QStringLiteral("Draw as with the system's animation effects on or off, whatever they "
+                       "are on this machine."),
+        QStringLiteral("on|off"));
+    parser.addOption(motionOption);
     parser.process(app);
     struct Later {
         qreal atMs;
@@ -383,6 +403,9 @@ int main(int argc, char* argv[]) {
     const qreal nextSongAtMs = parser.isSet(nextSongOption)
                                    ? parser.value(nextSongOption).toDouble() * 1000.0
                                    : -1.0;
+    const qreal pauseAtMs =
+        parser.isSet(pauseOption) ? parser.value(pauseOption).toDouble() * 1000.0 : -1.0;
+    bool paused = false;
     bool changedSong = false;
     bool gaveNextWords = false;
 
@@ -514,6 +537,10 @@ int main(int argc, char* argv[]) {
     lw::state::InProcessStateSource source(publisher);
     lw::view::LyricsViewModel model(source);
 
+    if (parser.isSet(motionOption)) {
+        model.pinReduceMotion(parser.value(motionOption) == QStringLiteral("off"));
+    }
+
     if (parser.isSet(wallpaperOption)) {
         model.setWallpaperUrl(QUrl::fromLocalFile(parser.value(wallpaperOption)));
     }
@@ -621,7 +648,19 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    // With a depth buffer, as a window has: the scene graph draws solid
+    // items front to back and leaves it to depth to keep the front ones on
+    // top. Without one, what is behind is painted over them, and a solid
+    // plate or card face is missing from the picture.
+    std::unique_ptr<QRhiRenderBuffer> depth(
+        rhi->newRenderBuffer(QRhiRenderBuffer::DepthStencil, size, 1));
+    if (!depth->create()) {
+        out() << "could not make a depth buffer\n";
+        return 1;
+    }
+
     QRhiTextureRenderTargetDescription described({texture.get()});
+    described.setDepthStencilBuffer(depth.get());
     std::unique_ptr<QRhiTextureRenderTarget> target(rhi->newTextureRenderTarget(described));
     std::unique_ptr<QRhiRenderPassDescriptor> pass(target->newCompatibleRenderPassDescriptor());
 
@@ -747,6 +786,11 @@ int main(int argc, char* argv[]) {
             publisher.setLyrics(lw::core::LyricsDocument::synced(
                 {{0, QStringLiteral("The next song begins here")},
                  {4000, QStringLiteral("And carries on a while")}}));
+        }
+
+        if (pauseAtMs >= 0.0 && !paused && atMs >= pauseAtMs) {
+            paused = true;
+            publisher.setPlaybackState(lw::core::PlaybackState::Paused);
         }
 
         for (Later& change : later) {

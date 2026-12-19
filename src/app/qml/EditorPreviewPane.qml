@@ -24,6 +24,10 @@ Item {
     property bool wordsPicked: false
     onModeChanged: root.wordsPicked = false
 
+    // Pressed on the words or their card ("words"), or on what the theme
+    // draws ("scene"): whose settings are wanted.
+    signal picked(string thing)
+
     readonly property int screenWidth: Math.max(1, preview.screenSize.width)
     readonly property int screenHeight: Math.max(1, preview.screenSize.height)
 
@@ -111,6 +115,7 @@ Item {
         // of another size.
         MouseArea {
             id: dragArea
+            objectName: "previewArea"
 
             anchors.fill: parent
             hoverEnabled: true
@@ -124,7 +129,8 @@ Item {
 
             function overTheBox(x, y) {
                 const drawn = view.item;
-                if (!drawn) {
+                // With no words and no card there is nothing there to press.
+                if (!drawn || (!editor.hasLyricStyle && !editor.hasCard)) {
                     return false;
                 }
 
@@ -147,10 +153,16 @@ Item {
             onPressed: function(mouse) {
                 if (!overTheBox(mouse.x, mouse.y)) {
                     root.wordsPicked = false;
+                    // Anywhere else is the theme's, which is most often the
+                    // whole screen.
+                    if (editor.hasScene) {
+                        root.picked("scene");
+                    }
                     mouse.accepted = false;
                     return;
                 }
 
+                root.picked("words");
                 root.wordsPicked = root.mode === "lyrics";
                 moving = true;
                 grabbedX = mouse.x;
@@ -245,7 +257,10 @@ Item {
             drawn: view.item
             factor: root.factor
             isOnTheWords: function(x, y) { return dragArea.overTheBox(x, y); }
-            onGrabbed: root.wordsPicked = false
+            onGrabbed: {
+                root.wordsPicked = false;
+                root.picked("scene");
+            }
         }
     }
 
@@ -320,7 +335,7 @@ Item {
         elide: Text.ElideRight
 
         text: qsTr("%1 · %2×%3 · the words are a placeholder song, "
-                   + "and can be dragged")
+                   + "and can be dragged; click a thing to see its settings")
                   .arg(editor.styleName)
                   .arg(root.screenWidth)
                   .arg(root.screenHeight)

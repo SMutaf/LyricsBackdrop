@@ -345,17 +345,19 @@ Item {
                         return "#ffffff";
                     }
                     if (mode === "album") {
-                        return root.accent.a > 0 ? root.accent : piece.tint;
+                        return root.accent.a > 0
+                               ? root.shifted(root.accent, piece.it.hueShift) : piece.tint;
                     }
                     if (mode === "wallpaper") {
-                        return root.wallpaperColor.a > 0 ? root.wallpaperColor : piece.tint;
+                        return root.wallpaperColor.a > 0
+                               ? root.shifted(root.wallpaperColor, piece.it.hueShift) : piece.tint;
                     }
 
                     return piece.tint;
                 }
 
                 colorTo: meter.here && piece.it.colorMode === "gradient"
-                         ? piece.it.colorTo : meter.color
+                         ? root.shifted(piece.it.colorTo, piece.it.hueShift) : meter.color
 
             }
 

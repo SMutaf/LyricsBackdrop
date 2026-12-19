@@ -43,7 +43,7 @@ const QString kYours = QStringLiteral("Your themes");
 [[nodiscard]] style::StyleDocument withWordsOf(style::StyleDocument theme,
                                                const style::StyleDocument& current) {
     for (const style::StyleLayer& layer : current.layers()) {
-        if (layer.type == QString::fromUtf8(style::kLyricsLayerId)) {
+        if (!isScene(layer)) {
             theme.replaceLayer(layer);
         }
     }
@@ -206,8 +206,8 @@ void ThemeModel::setCurrentDocument(const style::StyleDocument& document) {
 
     m_current = document;
 
-    emit currentChanged();
     markCurrent();
+    emit currentChanged();
 }
 
 void ThemeModel::markCurrent() {
@@ -216,6 +216,14 @@ void ThemeModel::markCurrent() {
         if (withWordsOf(m_themes.at(row).document, m_current) == m_current) {
             found = row;
             break;
+        }
+    }
+
+    // Changed since, it is still that theme.
+    for (int row = 0; found < 0 && row < m_themes.size(); ++row) {
+        const style::StyleDocument& theme = m_themes.at(row).document;
+        if (theme.name() == m_current.name() && theme.layerIds() == m_current.layerIds()) {
+            found = row;
         }
     }
 
@@ -247,6 +255,18 @@ void ThemeModel::choose(int row) {
     emit chosen(withWordsOf(m_themes.at(row).document, m_current));
 }
 
+void ThemeModel::restoreCurrent() {
+    if (currentEdited()) {
+        setMessage({});
+        emit taken(withWordsOf(m_themes.at(m_currentRow).document, m_current));
+    }
+}
+
+bool ThemeModel::currentEdited() const {
+    return m_currentRow >= 0 && m_currentRow < m_themes.size()
+           && withWordsOf(m_themes.at(m_currentRow).document, m_current) != m_current;
+}
+
 void ThemeModel::saveCurrentAs(const QString& name) {
     ThemeLibrary::Theme saved;
     QString error;
@@ -261,7 +281,7 @@ void ThemeModel::saveCurrentAs(const QString& name) {
     // The look is that theme now, name and all, which is what marks the new
     // card as the one in use.
     setMessage(tr("Saved as “%1”.").arg(saved.name));
-    emit chosen(saved.document);
+    emit taken(saved.document);
 }
 
 void ThemeModel::importFile(const QUrl& file) {
@@ -282,14 +302,14 @@ void ThemeModel::importFile(const QUrl& file) {
         qCWarning(logThemes) << "could not keep" << path << ":" << keepError;
 
         setMessage(tr("Using “%1”, but it could not be kept: %2").arg(opened.name, keepError));
-        emit chosen(opened.document);
+        emit taken(opened.document);
         return;
     }
 
     refresh();
 
     setMessage(tr("“%1” is in your themes.").arg(saved.name));
-    emit chosen(saved.document);
+    emit taken(saved.document);
 }
 
 void ThemeModel::exportCurrentTo(const QUrl& file) {

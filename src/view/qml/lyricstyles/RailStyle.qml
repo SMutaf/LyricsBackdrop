@@ -105,7 +105,7 @@ Item {
         property: "x"
         from: root.column * 1.06
         to: 0
-        duration: Math.max(250, root.words.durationMs)
+        duration: root.words.durationMs
         easing.type: root.host.easingType
     }
 }

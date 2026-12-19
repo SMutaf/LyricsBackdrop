@@ -4,6 +4,9 @@ lw_add_test(tst_property_schema
     SOURCES tst_property_schema.cpp
     LIBS lw::style
 )
+# The cards' own table, which the schema has to agree with.
+target_compile_definitions(tst_property_schema PRIVATE
+    LW_CARD_SPECS="${PROJECT_SOURCE_DIR}/src/view/qml/card_specs.js")
 
 lw_add_test(tst_style_document
     SOURCES tst_style_document.cpp

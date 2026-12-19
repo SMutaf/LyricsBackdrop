@@ -81,7 +81,9 @@ Item {
         coming.text = root.broken(root.currentText);
         root.front = 1 - root.front;
 
-        if (!root.host.moves) {
+        // Nothing moves here: one caption fades over the other, which is
+        // as well with less motion asked for.
+        if (!root.host.animationsEnabled || root.words.durationMs <= 0) {
             swap.stop();
             coming.opacity = 1;
             going.opacity = 0;
@@ -95,8 +97,8 @@ Item {
     ParallelAnimation {
         id: swap
 
-        NumberAnimation { id: inAnimation; property: "opacity"; to: 1; duration: 120; easing.type: Easing.OutCubic }
-        NumberAnimation { id: outAnimation; property: "opacity"; to: 0; duration: 90; easing.type: Easing.InCubic }
+        NumberAnimation { id: inAnimation; property: "opacity"; to: 1; duration: root.host.timed(120); easing.type: Easing.OutCubic }
+        NumberAnimation { id: outAnimation; property: "opacity"; to: 0; duration: root.host.timed(90); easing.type: Easing.InCubic }
     }
 
     // The size a caption is set at: the size asked for, or less when its

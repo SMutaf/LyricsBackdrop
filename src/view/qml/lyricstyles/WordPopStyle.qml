@@ -49,7 +49,7 @@ Item {
         to: root.lineWords.length
         // Fifty milliseconds a word, and the last of them in by a third of a
         // second whatever the length of the line.
-        duration: Math.min(320, root.lineWords.length * 50)
+        duration: root.host.timed(Math.min(320, root.lineWords.length * 50))
     }
 
     readonly property real lift: {
@@ -126,7 +126,7 @@ Item {
                     Behavior on opacity {
                         enabled: root.host.moves && root.words.durationMs > 0
                         NumberAnimation {
-                            duration: 120
+                            duration: root.host.timed(120)
                             easing.type: Easing.OutCubic
                         }
                     }
@@ -136,7 +136,7 @@ Item {
                     Behavior on scale {
                         enabled: root.host.moves && root.lift > 0
                         NumberAnimation {
-                            duration: 300
+                            duration: root.host.timed(300)
                             easing.type: Easing.OutBack
                             easing.overshoot: 1.2
                         }
@@ -145,7 +145,7 @@ Item {
                     Behavior on y {
                         enabled: root.host.moves && root.lift > 0
                         NumberAnimation {
-                            duration: 300
+                            duration: root.host.timed(300)
                             easing.type: Easing.BezierSpline
                             easing.bezierCurve: [0.05, 0.7, 0.1, 1, 1, 1]
                         }

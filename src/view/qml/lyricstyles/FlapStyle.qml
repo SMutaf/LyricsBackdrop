@@ -64,8 +64,9 @@ Item {
     // How long one flap takes to fall. The ones on the way are quick; the
     // one that lands on the letter is let fall a little slower, so the eye
     // catches it.
-    readonly property int flapMs: 62
-    readonly property int lastFlapMs: 130
+    readonly property real pace: root.host ? root.host.paceFor(1400) : 1
+    readonly property int flapMs: 62 * root.pace
+    readonly property int lastFlapMs: 130 * root.pace
 
     // The letter each tile is to show.
     property var targets: []
@@ -316,7 +317,7 @@ Item {
                 SequentialAnimation {
                     id: fall
 
-                    PauseAnimation { duration: tile.wait }
+                    PauseAnimation { duration: tile.wait * root.pace }
                     NumberAnimation {
                         target: tile
                         property: "turn"
@@ -336,7 +337,7 @@ Item {
                     property: "bounce"
                     from: 1
                     to: 0
-                    duration: 160
+                    duration: 160 * root.pace
                     easing.type: Easing.OutBounce
                 }
 

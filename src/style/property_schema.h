@@ -6,6 +6,8 @@
 #include <QVariant>
 #include <QVariantMap>
 
+#include <utility>
+
 namespace lw::style {
 
 // What a style document may contain, declared once.
@@ -85,6 +87,10 @@ struct PropertySpec {
     // something only with a card and with "custom" chosen.
     QString alsoDependsOnKey;
     QStringList alsoDependsOnValues;
+
+    // Other properties on the same layer, and the values of each that leave
+    // this one nothing to do: the colour of an edge there is none of.
+    QList<std::pair<QString, QStringList>> idleWhile;
 
     // A setting only some shaders answer: a shader layer names the ones
     // its shader does in its `features`, a list with commas, and the rest

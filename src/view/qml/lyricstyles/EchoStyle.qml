@@ -46,7 +46,7 @@ Item {
 
             Timer {
                 id: catchUp
-                interval: (echo.index + 1) * 45
+                interval: root.host.timed((echo.index + 1) * 45)
                 onTriggered: echo.shown = root.currentText
             }
 

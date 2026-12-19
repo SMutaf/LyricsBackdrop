@@ -97,7 +97,7 @@ Item {
         property: "scale"
         from: 1.05
         to: 1.0
-        duration: 90
+        duration: root.host.timed(90)
         easing.type: Easing.OutCubic
     }
 }

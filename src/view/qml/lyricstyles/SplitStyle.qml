@@ -91,12 +91,12 @@ Item {
     ParallelAnimation {
         id: meet
 
-        NumberAnimation { target: top; property: "x"; from: -root.width * 0.6; to: 0; duration: 220; easing.type: Easing.OutExpo }
-        NumberAnimation { target: bottom; property: "x"; from: root.width * 0.6; to: 0; duration: 220; easing.type: Easing.OutExpo }
+        NumberAnimation { target: top; property: "x"; from: -root.width * 0.6; to: 0; duration: root.host.timed(220); easing.type: Easing.OutExpo }
+        NumberAnimation { target: bottom; property: "x"; from: root.width * 0.6; to: 0; duration: root.host.timed(220); easing.type: Easing.OutExpo }
         SequentialAnimation {
             PropertyAction { target: seam; property: "opacity"; value: 1 }
-            PauseAnimation { duration: 520 }
-            NumberAnimation { target: seam; property: "opacity"; to: 0; duration: 150 }
+            PauseAnimation { duration: root.host.timed(520) }
+            NumberAnimation { target: seam; property: "opacity"; to: 0; duration: root.host.timed(150) }
         }
     }
 }

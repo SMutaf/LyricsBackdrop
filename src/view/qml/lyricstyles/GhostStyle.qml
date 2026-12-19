@@ -103,7 +103,7 @@ Item {
         property: "reveal"
         from: 0
         to: 1
-        duration: 380
+        duration: root.host.timed(380)
         easing.type: Easing.OutCubic
     }
 }

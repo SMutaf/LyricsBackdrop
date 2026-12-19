@@ -63,6 +63,61 @@ Item {
     // whenever nothing is being shown.
     readonly property bool moves: host.animationsEnabled && host.lyrics.reduceMotion !== true
 
+    // The document's duration, against the one every style was timed at: one
+    // when it is left alone, two when everything is to take twice as long.
+    // The styles that animate for the duration itself read it from `words`;
+    // those with a timing of their own ask for that timing here.
+    readonly property real usualMs: 400
+    readonly property real wantedMs: host.words.durationMs === undefined ? host.usualMs : host.words.durationMs
+
+    // How much slower or faster something that usually takes `totalMs` goes.
+    // Slowed down, it still has to be done before the next line comes.
+    function paceFor(totalMs) {
+        const pace = host.wantedMs / host.usualMs;
+        const gap = host.lyrics.activeLineEndMs - host.lyrics.activeLineStartMs;
+        if (pace <= 1 || totalMs <= 0 || !(gap > 0)) {
+            return pace;
+        }
+        return Math.min(pace, Math.max(1, gap * 0.8 / totalMs));
+    }
+
+    function timed(ms) {
+        return Math.round(ms * host.paceFor(ms));
+    }
+
+    // The styles whose own change of line is a movement, and so is a cut
+    // where the system asks for less of it; and the one that only ever cut.
+    // Those fade the new line in instead, over the same duration.
+    readonly property var cutsWhenStill: ["karaoke", "typewriter", "pop", "neon", "slab", "tower", "keyword",
+                                          "cutout", "rail", "split", "ransom", "ghost", "highlighter", "echo"]
+    readonly property bool fadesIn: host.animationsEnabled && host.wantedMs > 0
+                                    && (host.chosen === "composition"
+                                        || (!host.moves && host.cutsWhenStill.indexOf(host.chosen) >= 0))
+    readonly property int line: host.lyrics.activeLineIndex
+
+    onLineChanged: {
+        if (host.fadesIn) {
+            fadeIn.restart();
+        }
+    }
+    onFadesInChanged: {
+        if (!host.fadesIn) {
+            fadeIn.stop();
+            loader.opacity = 1;
+        }
+    }
+
+    NumberAnimation {
+        id: fadeIn
+
+        target: loader
+        property: "opacity"
+        from: 0
+        to: 1
+        duration: host.wantedMs
+        easing.type: Easing.OutCubic
+    }
+
     // The styles this build knows. The id is what the document holds.
     readonly property var known: ({
         "list": "lyricstyles/ListStyle.qml",

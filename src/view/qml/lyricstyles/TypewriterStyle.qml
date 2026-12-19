@@ -42,7 +42,7 @@ Item {
         id: typing_
 
         ScriptAction { script: root.blinking = false }
-        NumberAnimation { target: root; property: "revealed"; from: 0; to: 1; duration: root.typingMs }
+        NumberAnimation { target: root; property: "revealed"; from: 0; to: 1; duration: root.host.timed(root.typingMs) }
         ScriptAction { script: root.blinking = true }
     }
 
@@ -94,14 +94,6 @@ Item {
             color: root.words.inactiveColor
 
             pixelSize: Math.round(root.words.fontSizePx * root.words.inactiveScale)
-
-            Behavior on opacity {
-                enabled: root.host.moves && root.words.durationMs > 0
-                NumberAnimation {
-                    duration: root.words.durationMs
-                    easing.type: Easing.OutCubic
-                }
-            }
         }
 
         Item {

@@ -58,21 +58,23 @@ Item {
     // Out, a moment dark with the new tubes there unlit, then the strike: a
     // couple of uneven catches, and then it holds. A sign that is working
     // does not flicker once it is lit, so this is the only movement it has.
+    readonly property real pace: root.host ? root.host.paceFor(700) : 1
+
     SequentialAnimation {
         id: strike
 
-        NumberAnimation { target: root; property: "lit"; to: 0; duration: 110; easing.type: Easing.InQuad }
+        NumberAnimation { target: root; property: "lit"; to: 0; duration: 110 * root.pace; easing.type: Easing.InQuad }
         ScriptAction { script: root.shown = root.currentText }
-        PauseAnimation { duration: Math.max(80, Math.round(root.words.durationMs * 0.3)) }
+        PauseAnimation { duration: 120 * root.pace }
         PropertyAction { target: root; property: "lit"; value: 0.7 }
-        PauseAnimation { duration: 50 }
+        PauseAnimation { duration: 50 * root.pace }
         PropertyAction { target: root; property: "lit"; value: 0.05 }
-        PauseAnimation { duration: 110 }
+        PauseAnimation { duration: 110 * root.pace }
         PropertyAction { target: root; property: "lit"; value: 0.9 }
-        PauseAnimation { duration: 40 }
+        PauseAnimation { duration: 40 * root.pace }
         PropertyAction { target: root; property: "lit"; value: 0.3 }
-        PauseAnimation { duration: 70 }
-        NumberAnimation { target: root; property: "lit"; to: 1; duration: 200; easing.type: Easing.OutQuad }
+        PauseAnimation { duration: 70 * root.pace }
+        NumberAnimation { target: root; property: "lit"; to: 1; duration: 200 * root.pace; easing.type: Easing.OutQuad }
     }
 
     // A tube is a heavier stroke than type: the gas needs something to glow

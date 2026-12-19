@@ -119,10 +119,13 @@ Item {
     readonly property bool ownColour: ["cyber", "cybershard", "cybersign", "led", "hifi", "deck", "cassette"].indexOf(card.look) >= 0
     readonly property bool albumColour: ["vinyl", "glass", "terminal", "brutal", "tape", "tapeclear", "tapepocket",
                                          "player", "capsule",
-                                                   "festival", "pass", "swiss", "float", "jukebox", "palette", "seven"].indexOf(card.look) >= 0
+                                                   "festival", "pass", "swiss", "float", "jukebox", "seven"].indexOf(card.look) >= 0
     readonly property string colourMode: card.ownColour ? card.colourChoice
                                        : card.albumColour && card.colourSource === "custom" ? "custom" : "own"
-    property color customColour: "#e2794f"
+    // The colour chosen, kept apart for the two kinds of card.
+    property color ownCustomColour: "#e2794f"
+    property color pickedColour: "#e2794f"
+    readonly property color customColour: card.ownColour ? card.ownCustomColour : card.pickedColour
 
     readonly property color album: card.accent.a > 0 ? card.accent : "#5b6b8c"
 

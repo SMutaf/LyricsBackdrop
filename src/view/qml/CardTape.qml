@@ -71,7 +71,8 @@ Item {
             scale: look.w * 1.2 / side
             transformOrigin: Item.TopLeft
             smooth: true
-            art: look.card !== null ? look.card.artwork : ""
+            // A colour of the user's own takes the cover's place here.
+            art: look.card !== null && look.card.colourMode !== "custom" ? look.card.artwork : ""
             colour: look.base
             opacity: 0.75
         }

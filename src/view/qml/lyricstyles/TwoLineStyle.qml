@@ -20,7 +20,7 @@ Item {
     clip: true
 
     readonly property int activeIndex: root.lyrics ? Math.max(0, root.lyrics.activeLineIndex) : 0
-    readonly property bool moving: root.host !== null && root.host.moves && root.words.durationMs > 0
+    readonly property bool moving: root.host !== null && root.host.animationsEnabled && root.words.durationMs > 0
 
     function lineAt(index) {
         return root.lyrics && index >= 0 && index < root.lyrics.lines.length ? root.lyrics.lines[index] : "";
@@ -57,8 +57,9 @@ Item {
             enabled: root.moving
             ColorAnimation { duration: root.words.durationMs; easing.type: Easing.OutCubic }
         }
+        // The only part of it that moves; the rest is light and dark.
         Behavior on scale {
-            enabled: root.moving
+            enabled: root.moving && root.host.moves
             NumberAnimation {
                 duration: root.words.durationMs
                 easing.type: Easing.BezierSpline; easing.bezierCurve: [0.05, 0.7, 0.1, 1, 1, 1]

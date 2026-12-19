@@ -117,7 +117,7 @@ Item {
     SequentialAnimation {
         id: sweep
         PropertyAction { target: root; property: "stroke"; value: 0 }
-        PauseAnimation { duration: 120 }
-        NumberAnimation { target: root; property: "stroke"; to: 1; duration: 500 }
+        PauseAnimation { duration: root.host.timed(120) }
+        NumberAnimation { target: root; property: "stroke"; to: 1; duration: root.host.timed(500) }
     }
 }

@@ -7,6 +7,61 @@
 #include <utility>
 
 namespace lw::app {
+namespace {
+
+const QString kLyricStyle = QStringLiteral("lyricStyle");
+const QString kCardStyle = QStringLiteral("cardStyle");
+const QString kNone = QStringLiteral("none");
+
+[[nodiscard]] QString lyricsId() {
+    return QString::fromUtf8(style::kLyricsLayerId);
+}
+
+[[nodiscard]] QString wordsValue(const style::StyleDocument& document, const QString& key) {
+    return document.value(lyricsId(), key).toString();
+}
+
+// What the words' settings are kept under: the card they are in, or the way
+// they are shown without one.
+[[nodiscard]] QString wordsKeyOf(const style::StyleDocument& document) {
+    const QString card = wordsValue(document, kCardStyle);
+    return card != kNone ? kCardStyle + QLatin1Char('/') + card
+                         : kLyricStyle + QLatin1Char('/') + wordsValue(document, kLyricStyle);
+}
+
+[[nodiscard]] QString themeKeyOf(const style::StyleDocument& document) {
+    return QStringLiteral("theme/") + document.name();
+}
+
+// The words and the ground behind them from one look, in another. Whether
+// the words are on at all is not a setting of theirs, and stays.
+void putWordsOf(const style::StyleDocument& from, style::StyleDocument& into) {
+    for (const style::StyleLayer& layer : from.layers()) {
+        if (layerInScope(layer.id, QStringLiteral("words"))) {
+            const bool enabled = into.isLayerEnabled(layer.id);
+            into.replaceLayer(layer);
+            into.setLayerEnabled(layer.id, enabled);
+        }
+    }
+}
+
+// A look with its words as they come, shown that way and in that card.
+[[nodiscard]] style::StyleDocument withFreshWords(style::StyleDocument document,
+                                                  const QString& lyricStyle, const QString& card) {
+    putWordsOf(style::StyleDocument::defaults(), document);
+    document.setValue(lyricsId(), kLyricStyle, lyricStyle);
+    document.setValue(lyricsId(), kCardStyle, card);
+
+    // The floating card is the words lying on the desktop with nothing
+    // round them: it is meant to take its shade and light from the
+    // wallpaper, and comes that way.
+    if (card == QStringLiteral("float")) {
+        document.setValue(lyricsId(), QStringLiteral("cardBlend"), true);
+    }
+    return document;
+}
+
+}  // namespace
 
 StyleEditor::StyleEditor(QObject* parent) : QObject(parent) {
     const QList<style::GroupSpec>& groups = style::styleSchema().groups();
@@ -14,9 +69,11 @@ StyleEditor::StyleEditor(QObject* parent) : QObject(parent) {
         m_category = groups.first().id;
     }
 
+    connect(this, &StyleEditor::documentChanged, this, &StyleEditor::shownChanged);
+
     m_history.append(m_document);
     m_style.setDocument(m_document);
-    m_properties.rebuild(m_document, m_category);
+    m_properties.rebuild(m_document, m_category, m_scope);
 }
 
 void StyleEditor::setDocument(const style::StyleDocument& document) {
@@ -30,7 +87,7 @@ void StyleEditor::setDocument(const style::StyleDocument& document) {
     m_gestureDepth = 0;
 
     m_style.setDocument(m_document);
-    m_properties.rebuild(m_document, m_category);
+    m_properties.rebuild(m_document, m_category, m_scope);
     rebuildGroupModels();
 
     emit historyChanged();
@@ -46,10 +103,33 @@ style::StyleModel* StyleEditor::style() {
 }
 
 QVariantList StyleEditor::categories() const {
+    return categoriesIn({});
+}
+
+QVariantList StyleEditor::shownCategories() const {
+    return categoriesIn(m_scope);
+}
+
+QString StyleEditor::scope() const {
+    return m_scope;
+}
+
+void StyleEditor::setScope(const QString& scope) {
+    if (m_scope == scope) {
+        return;
+    }
+
+    m_scope = scope;
+    m_properties.rebuild(m_document, m_category, m_scope);
+    rebuildGroupModels();
+    emit shownChanged();
+}
+
+QVariantList StyleEditor::categoriesIn(const QString& scope) const {
     QVariantList listed;
 
     for (const style::GroupSpec& group : style::styleSchema().groups()) {
-        if (!hasAnythingIn(group.id)) {
+        if (!hasAnythingIn(group.id, scope)) {
             continue;
         }
 
@@ -92,10 +172,10 @@ bool StyleEditor::hasLyricStyle() const {
 // The schema declares every group there is; a look only has the elements it
 // has. Showing a category with nothing under it would be a row that answers
 // nothing when it is clicked.
-bool StyleEditor::hasAnythingIn(const QString& group) const {
+bool StyleEditor::hasAnythingIn(const QString& group, const QString& scope) const {
     for (const style::StyleLayer& layer : m_document.layers()) {
         const style::LayerSchema* schema = style::styleSchema().layer(layer.type);
-        if (schema == nullptr) {
+        if (schema == nullptr || !layerInScope(layer.id, scope)) {
             continue;
         }
 
@@ -125,7 +205,7 @@ void StyleEditor::keepCategoryReachable() {
     m_category = offered.isEmpty() ? QString{}
                                    : offered.first().toMap().value(QStringLiteral("id")).toString();
 
-    m_properties.rebuild(m_document, m_category);
+    m_properties.rebuild(m_document, m_category, m_scope);
     emit categoryChanged();
 }
 
@@ -140,7 +220,7 @@ void StyleEditor::setCategory(const QString& category) {
     }
 
     m_category = category;
-    m_properties.rebuild(m_document, m_category);
+    m_properties.rebuild(m_document, m_category, m_scope);
     emit categoryChanged();
 }
 
@@ -154,14 +234,14 @@ StylePropertyModel* StyleEditor::propertiesFor(const QString& group) {
     }
 
     auto* model = new StylePropertyModel(this);
-    model->rebuild(m_document, group);
+    model->rebuild(m_document, group, m_scope);
     m_groupModels.insert(group, model);
     return model;
 }
 
 void StyleEditor::rebuildGroupModels() {
     for (auto it = m_groupModels.cbegin(); it != m_groupModels.cend(); ++it) {
-        it.value()->rebuild(m_document, it.key());
+        it.value()->rebuild(m_document, it.key(), m_scope);
     }
 }
 
@@ -174,7 +254,7 @@ bool StyleEditor::canRedo() const {
 }
 
 bool StyleEditor::isDefault() const {
-    return m_document == style::StyleDocument::defaults();
+    return m_kept.isEmpty() && m_document == style::StyleDocument::defaults();
 }
 
 QString StyleEditor::styleName() const {
@@ -257,39 +337,26 @@ void StyleEditor::setValue(const QString& layerId, const QString& key, const QVa
         return;
     }
 
-    if (!m_document.setValue(layerId, key, value)) {
+    // Another way of showing the words, or another card: it comes with its
+    // own settings, and the ones of the one put away are kept for it.
+    if (layerId == lyricsId() && (key == kLyricStyle || key == kCardStyle)) {
+        style::StyleDocument tried = m_document;
+        if (!tried.setValue(layerId, key, value)) {
+            return;
+        }
+        const style::StyleDocument chosen = documentWith(key, tried.value(layerId, key).toString());
+        keepWords();
+        m_document = chosen;
+        keepCategoryReachable();
+        apply();
+        if (m_gestureDepth == 0) {
+            push();
+        }
         return;
     }
 
-    // A card is a frame for the words. Chosen while there are no words to
-    // put in it, it would be nothing at all, so the words come back with
-    // it, in the plain list, as one step that one undo takes back.
-    const QString lyrics = QString::fromUtf8(style::kLyricsLayerId);
-    if (layerId == lyrics && key == QStringLiteral("cardStyle") &&
-        value.toString() != QStringLiteral("none") &&
-        m_document.resolved(lyrics).value(QStringLiteral("lyricStyle")).toString() ==
-            QStringLiteral("none")) {
-        m_document.setValue(lyrics, QStringLiteral("lyricStyle"), QStringLiteral("list"));
-    }
-
-    // The floating card is the words lying on the desktop with nothing
-    // round them: it is meant to take its shade and light from the
-    // wallpaper, and comes chosen that way, whatever another card was
-    // left at.
-    if (layerId == lyrics && key == QStringLiteral("cardStyle") &&
-        value.toString() == QStringLiteral("float")) {
-        m_document.setValue(lyrics, QStringLiteral("cardBlend"), true);
-    }
-
-    // A card shows its words its own way, so a style chosen for the words
-    // would do nothing while one is up. Choosing one is choosing the words on
-    // the wallpaper, the way its picture shows them: the card goes, in the
-    // same step.
-    if (layerId == lyrics && key == QStringLiteral("lyricStyle") &&
-        value.toString() != QStringLiteral("none") &&
-        m_document.resolved(lyrics).value(QStringLiteral("cardStyle")).toString() !=
-            QStringLiteral("none")) {
-        m_document.setValue(lyrics, QStringLiteral("cardStyle"), QStringLiteral("none"));
+    if (!m_document.setValue(layerId, key, value)) {
+        return;
     }
 
     apply();
@@ -297,6 +364,80 @@ void StyleEditor::setValue(const QString& layerId, const QString& key, const QVa
     if (m_gestureDepth == 0) {
         push();
     }
+}
+
+const QHash<QString, style::StyleDocument>& StyleEditor::kept() const {
+    return m_kept;
+}
+
+void StyleEditor::setKept(const QHash<QString, style::StyleDocument>& kept) {
+    m_kept = kept;
+}
+
+style::StyleDocument StyleEditor::documentWith(const QString& key, const QString& id) const {
+    QString lyricStyle = wordsValue(m_document, kLyricStyle);
+    QString card = wordsValue(m_document, kCardStyle);
+
+    if (key == kCardStyle) {
+        card = id;
+        // A card is a frame for the words. Chosen while there are no words
+        // to put in it, it would be nothing at all, so the words come back
+        // with it, in the plain list.
+        if (card != kNone && lyricStyle == kNone) {
+            lyricStyle = QStringLiteral("list");
+        }
+    } else {
+        lyricStyle = id;
+        // A card shows its words its own way, so a style chosen for the
+        // words would do nothing while one is up. Choosing one is choosing
+        // the words on the wallpaper: the card goes.
+        if (lyricStyle != kNone) {
+            card = kNone;
+        }
+    }
+
+    style::StyleDocument chosen = withFreshWords(m_document, lyricStyle, card);
+    const QString wanted = wordsKeyOf(chosen);
+
+    // The same card or style still: only the other of the two changed.
+    if (wanted == wordsKeyOf(m_document)) {
+        putWordsOf(m_document, chosen);
+    } else if (const auto kept = m_kept.constFind(wanted); kept != m_kept.constEnd()) {
+        putWordsOf(*kept, chosen);
+    } else {
+        return chosen;
+    }
+    chosen.setValue(lyricsId(), kLyricStyle, lyricStyle);
+    chosen.setValue(lyricsId(), kCardStyle, card);
+    return chosen;
+}
+
+void StyleEditor::keepWords() {
+    // Nothing to keep of one left as it came.
+    if (wordsAreDefault()) {
+        m_kept.remove(wordsKeyOf(m_document));
+        return;
+    }
+
+    style::StyleDocument words = style::StyleDocument::defaults();
+    putWordsOf(m_document, words);
+    m_kept.insert(wordsKeyOf(m_document), words);
+}
+
+bool StyleEditor::wordsAreDefault() const {
+    return m_document == withFreshWords(m_document, wordsValue(m_document, kLyricStyle),
+                                        wordsValue(m_document, kCardStyle));
+}
+
+void StyleEditor::resetWords() {
+    if (wordsAreDefault()) {
+        return;
+    }
+
+    m_document = withFreshWords(m_document, wordsValue(m_document, kLyricStyle),
+                                wordsValue(m_document, kCardStyle));
+    apply();
+    push();
 }
 
 void StyleEditor::resetValue(const QString& layerId, const QString& key) {
@@ -313,7 +454,7 @@ void StyleEditor::resetGroup(const QString& group) {
 
     for (const style::StyleLayer& layer : m_document.layers()) {
         const style::LayerSchema* schema = style::styleSchema().layer(layer.type);
-        if (schema == nullptr) {
+        if (schema == nullptr || !layerInScope(layer.id, m_scope)) {
             continue;
         }
 
@@ -340,12 +481,13 @@ void StyleEditor::resetGroup(const QString& group) {
 }
 
 void StyleEditor::resetAll() {
-    const style::StyleDocument defaults = style::StyleDocument::defaults();
-    if (m_document == defaults) {
+    if (isDefault()) {
         return;
     }
 
-    m_document = defaults;
+    m_document = style::StyleDocument::defaults();
+    m_kept.clear();
+    keepCategoryReachable();
 
     // A step like any other, so a reset can be taken back.
     apply();
@@ -353,6 +495,32 @@ void StyleEditor::resetAll() {
 }
 
 void StyleEditor::applyTheme(const style::StyleDocument& document) {
+    if (hasScene()) {
+        // The theme in use already, with whatever was changed on it.
+        if (m_document.name() == document.name() && m_document.layerIds() == document.layerIds()) {
+            return;
+        }
+        m_kept.insert(themeKeyOf(m_document), m_document);
+    }
+
+    // A theme that has since become a different scene comes as it is now.
+    const auto kept = m_kept.constFind(themeKeyOf(document));
+    if (kept == m_kept.constEnd() || kept->layerIds() != document.layerIds()) {
+        useTheme(document);
+        return;
+    }
+
+    style::StyleDocument chosen = *kept;
+    putWordsOf(document, chosen);
+    useTheme(chosen);
+}
+
+void StyleEditor::takeTheme(const style::StyleDocument& document) {
+    m_kept.remove(themeKeyOf(document));
+    useTheme(document);
+}
+
+void StyleEditor::useTheme(const style::StyleDocument& document) {
     if (m_document == document) {
         return;
     }

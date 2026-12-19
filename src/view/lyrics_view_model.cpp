@@ -90,6 +90,14 @@ LyricsViewModel::LyricsViewModel(state::ILyricsStateSource& source, QObject* par
     refreshEverything();
 }
 
+void LyricsViewModel::pinReduceMotion(bool reduce) {
+    m_motionCheck->stop();
+    if (reduce != m_reduceMotion) {
+        m_reduceMotion = reduce;
+        emit reduceMotionChanged();
+    }
+}
+
 void LyricsViewModel::readReduceMotion() {
     bool reduce = false;
 #ifdef Q_OS_WIN

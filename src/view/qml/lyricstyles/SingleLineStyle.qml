@@ -33,7 +33,9 @@ Item {
     property string shown: ""
 
     onCurrentTextChanged: {
-        if (!root.host.animationsEnabled || root.words.durationMs <= 0) {
+        if (!root.host.animationsEnabled || !root.host.fadesWords || root.words.durationMs <= 0) {
+            swap.stop();
+            line.opacity = 1.0;
             root.shown = root.currentText;
             return;
         }
@@ -72,6 +74,9 @@ Item {
 
         width: parent.width
         anchors.verticalCenter: parent.verticalCenter
+        // Sliding, it comes up into its place as it fades in.
+        anchors.verticalCenterOffset: root.host.moves && root.host.movesColumn && !root.host.scalesLines
+                                      ? (1.0 - opacity) * root.words.fontSizePx * 0.5 : 0
 
         words: root.words
         text: root.shown
