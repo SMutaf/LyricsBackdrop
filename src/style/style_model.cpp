@@ -342,6 +342,112 @@ QVariantMap StyleModel::recordPlace() const {
     return where;
 }
 
+QVariantList StyleModel::places() const {
+    QVariantList found;
+
+    for (const StyleLayer& layer : m_document.layers()) {
+        if (!layer.enabled) {
+            continue;
+        }
+
+        const QVariantMap values = m_document.resolved(layer.id);
+        const auto number = [&values](const char* key) {
+            return values.value(QString::fromLatin1(key)).toReal();
+        };
+        const auto is = [&layer](const char* type) { return layer.type == QString::fromUtf8(type); };
+
+        // How wide it is as shares of the screen's height and of its width,
+        // whichever it is measured by, and how tall of its height.
+        qreal acrossOfHeight = 0.0;
+        qreal acrossOfWidth = 0.0;
+        qreal down = 0.0;
+
+        // It stands on the place it is given rather than having its middle
+        // there; it runs the whole way across, so only goes up and down; and
+        // it is placed from the middle of the screen.
+        bool stands = false;
+        bool upAndDown = false;
+        bool fromTheMiddle = false;
+
+        if (is(kRecordType)) {
+            // The record out of its sleeve makes the whole of it wider.
+            down = number("size");
+            acrossOfHeight = down * (1.0 + number("slideOut"));
+        } else if (is(kSpectrumDeviceType)) {
+            down = number("size");
+            acrossOfHeight = down * 2.8;
+        } else if (is(kPixelHeartType)) {
+            down = number("size");
+            acrossOfHeight = down * 1.1;
+        } else if (is(kShadertoyType)) {
+            const QStringList features =
+                values.value(QStringLiteral("features")).toString().remove(QLatin1Char(' ')).split(QLatin1Char(','));
+            // A shader that covers the screen stays where it is.
+            if (!features.contains(QStringLiteral("place")) && !features.contains(QStringLiteral("box")) &&
+                (!features.contains(QStringLiteral("custom")) ||
+                 values.value(QStringLiteral("fillScreen")).toBool())) {
+                continue;
+            }
+            down = number("size");
+            acrossOfHeight = down;
+        } else if (is(kInkType)) {
+            // The sheet covers the screen; what is moved is the knot the
+            // strands grow from.
+            down = 0.45;
+            acrossOfHeight = 0.45;
+            fromTheMiddle = true;
+        } else if (is(kStringsType)) {
+            down = std::max(0.08, number("maxHeight") + number("gap") * (number("count") - 1.0));
+            acrossOfWidth = number("width");
+            upAndDown = true;
+        } else if (is(kSpectrumType)) {
+            down = number("height");
+            acrossOfWidth = std::max(0.0, 1.0 - 2.0 * number("sideMargin"));
+            stands = true;
+            upAndDown = acrossOfWidth > 0.98;
+        } else if (is(kCircleType) || is(kRingType) || is(kParticlesType)) {
+            down = number("radius") * 2.0;
+            acrossOfHeight = down;
+        } else if (is(kRectangleType) || is(kImageType)) {
+            down = number("height");
+            acrossOfWidth = number("width");
+        } else {
+            continue;
+        }
+
+        const qreal base = fromTheMiddle ? 0.5 : 0.0;
+        const QString keyX = fromTheMiddle ? QStringLiteral("coreX") : QStringLiteral("x");
+        const QString keyY = fromTheMiddle ? QStringLiteral("coreY") : QStringLiteral("y");
+
+        found.append(QVariantMap{
+            {QStringLiteral("id"), layer.id},
+            {QStringLiteral("keyX"), upAndDown ? QString{} : keyX},
+            {QStringLiteral("keyY"), keyY},
+            {QStringLiteral("base"), base},
+            {QStringLiteral("x"), values.value(keyX).toReal() + base},
+            {QStringLiteral("y"), values.value(keyY).toReal() + base},
+            {QStringLiteral("acrossOfHeight"), acrossOfHeight},
+            {QStringLiteral("acrossOfWidth"), acrossOfWidth},
+            {QStringLiteral("down"), down},
+            {QStringLiteral("stands"), stands},
+        });
+    }
+
+    return found;
+}
+
+QString StyleModel::sceneStacking() const {
+    QString found;
+    for (const StyleLayer& layer : m_document.layers()) {
+        const QString stacking = m_document.value(layer.id, QStringLiteral("stacking")).toString();
+        if (stacking == QStringLiteral("front") || found.isEmpty() ||
+            (stacking == QStringLiteral("middle") && found != QStringLiteral("front"))) {
+            found = stacking.isEmpty() ? found : stacking;
+        }
+    }
+    return found;
+}
+
 QVariantMap StyleModel::bloom() const {
     for (const StyleLayer& layer : m_document.layers()) {
         if (layer.type != QString::fromUtf8(kBloomType) || !layer.enabled) {
@@ -892,11 +998,9 @@ void StyleModel::rebuild() {
     QVariantList drawn;
 
     const QString lyricsId = QString::fromUtf8(kLyricsLayerId);
-    bool beforeTheWords = true;
 
     for (const StyleLayer& layer : m_document.layers()) {
         if (layer.id == lyricsId) {
-            beforeTheWords = false;
             continue;
         }
 
@@ -912,7 +1016,8 @@ void StyleModel::rebuild() {
         element.insert(QStringLiteral("id"), layer.id);
         element.insert(QStringLiteral("type"), layer.type);
         element.insert(QStringLiteral("enabled"), layer.enabled);
-        element.insert(QStringLiteral("behindTheWords"), beforeTheWords);
+        element.insert(QStringLiteral("behindTheWords"),
+                       element.value(QStringLiteral("stacking")).toString() == QStringLiteral("back"));
 
         if (layer.type == QString::fromUtf8(kPathType)) {
             const QList<QPointF> points =

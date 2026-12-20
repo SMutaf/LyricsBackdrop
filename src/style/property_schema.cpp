@@ -1872,6 +1872,11 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
         }
     }
 
+    // Where it is among the words and their card: behind both, between them,
+    // or in front of everything.
+    place.append(choice("stacking", "Front or back", kGroupPlace, "back",
+                        {QStringLiteral("back"), QStringLiteral("middle"), QStringLiteral("front")}));
+
     layer.properties = place + rest;
     return layer;
 }

@@ -1,54 +1,56 @@
 import QtQuick
 
-// The record in the preview, or the spectrum device: dragged where it should
-// go. Its size is set in the settings, as every theme's is; the knobs in the
-// preview are for the words alone.
+// One thing of the theme's in the preview -- a record, a heart, an orb, a row
+// of bars: dragged where it should go. Its size is set in the settings, as
+// every theme's is; the knobs in the preview are for the words alone.
 //
 // The same idea as the handles on the words. They are drawn in the preview's
 // own pixels so they stay the same size however far the preview is scaled
-// down, and what they write is in the document's terms: where the record is
-// as a fraction of the screen, and how big across its height.
+// down, and what they write is in the document's terms: where the thing is
+// as a fraction of the screen.
 Item {
     id: root
 
-    // The view drawing the scene, which works out where the record ended up.
-    // Null until the preview has built it.
+    // The view drawing the scene, and which of the things in it that can be
+    // moved this is. See StyleModel::places.
     property var drawn: null
+    property int which: 0
     property real factor: 1.0
 
     // Whether a press at this point, in this item's pixels, is one on the
-    // words instead. The words win where the two overlap: they are the
-    // smaller thing, and the rest of the record is still there to grab.
+    // words or their card instead.
     property var isOnTheWords: function(x, y) { return false; }
 
     // Taken hold of, for the preview to let go of anything else it had.
     signal grabbed()
 
-    readonly property bool here: root.drawn !== null && root.factor > 0
-                                 && root.drawn.recordPlace !== undefined
-                                 && root.drawn.recordPlace.present === true
+    // Pressed with the other button, at this point in this item's pixels.
+    signal asked(real x, real y)
 
-    // Which element the handles write to, and where it is in the preview.
-    readonly property string recordId: root.here ? String(root.drawn.recordPlace.id) : ""
+    readonly property var place: root.drawn !== null && root.factor > 0
+                                 && root.which < editor.style.places.length
+                                 ? editor.style.places[root.which] : null
+    readonly property bool here: root.place !== null
 
-    readonly property real side: root.here
-                                 ? Number(root.drawn.recordPlace.size) * root.drawn.height
-                                   * root.factor
+    readonly property real screenWidth: root.here ? root.drawn.width : 1
+    readonly property real screenHeight: root.here ? root.drawn.height : 1
+
+    readonly property real wide: root.here
+                                 ? (root.place.acrossOfHeight * root.screenHeight
+                                    + root.place.acrossOfWidth * root.screenWidth) * root.factor
                                  : 0
+    readonly property real tall: root.here ? root.place.down * root.screenHeight * root.factor : 0
 
-    // The sleeve is what the size setting measures; the record slid out of
-    // it makes the whole thing wider, and it is the whole thing that is
-    // grabbed and sized.
-    readonly property real slide: root.here
-                                  ? Number(root.drawn.recordPlace.slideOut || 0) : 0
-    readonly property real wide: root.side * (1 + root.slide)
-    readonly property real middleX: root.here
-                                    ? Number(root.drawn.recordPlace.x) * root.drawn.width
-                                      * root.factor
-                                    : 0
+    // Where it is: for a thing that stands on its place, never lower than
+    // the floor, which is the top of the taskbar.
+    readonly property real shownY: !root.here ? 0
+                                   : root.place.stands
+                                     ? Math.min(root.place.y, root.drawn.floorY / root.screenHeight)
+                                     : root.place.y
+    readonly property real middleX: root.here ? root.place.x * root.screenWidth * root.factor : 0
     readonly property real middleY: root.here
-                                    ? Number(root.drawn.recordPlace.y) * root.drawn.height
-                                      * root.factor
+                                    ? root.shownY * root.screenHeight * root.factor
+                                      - (root.place.stands ? root.tall / 2 : 0)
                                     : 0
 
     visible: root.here
@@ -77,20 +79,23 @@ Item {
         }
     }
 
-    // Dragging it. The whole record is the handle, which is what a record
-    // looks like it should be.
+    // Dragging it. The whole thing is the handle, which is what it looks
+    // like it should be.
     MouseArea {
         id: area
 
-        // Never smaller than a fingertip, however small the record is made,
+        objectName: "sceneHandle"
+
+        // Never smaller than a fingertip, however small the thing is made,
         // so it can always be taken hold of.
         width: Math.max(root.wide, 28)
-        height: Math.max(root.side, 28)
+        height: Math.max(root.tall, 28)
         x: root.middleX - width / 2
         y: root.middleY - height / 2
 
         hoverEnabled: true
         preventStealing: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
 
         property real grabbedX: 0
         property real grabbedY: 0
@@ -109,13 +114,18 @@ Item {
                 return;
             }
 
+            if (mouse.button === Qt.RightButton) {
+                root.asked(at.x, at.y);
+                return;
+            }
+
             holding = true;
             root.grabbed();
             grabbedX = at.x;
             grabbedY = at.y;
 
-            atGrabX = Number(root.drawn.recordPlace.x);
-            atGrabY = Number(root.drawn.recordPlace.y);
+            atGrabX = root.place.x - root.place.base;
+            atGrabY = root.shownY - root.place.base;
 
             // One step to undo for the whole drag.
             editor.beginGesture();
@@ -130,11 +140,14 @@ Item {
 
             // Back from the preview's pixels to the screen's, and from
             // there to the fraction the document holds.
-            const acrossPx = (at.x - grabbedX) / root.factor;
-            const downPx = (at.y - grabbedY) / root.factor;
+            const across = (at.x - grabbedX) / root.factor / root.screenWidth;
+            const down = (at.y - grabbedY) / root.factor / root.screenHeight;
 
-            editor.setValue(root.recordId, "x", atGrabX + acrossPx / root.drawn.width);
-            editor.setValue(root.recordId, "y", atGrabY + downPx / root.drawn.height);
+            // A thing that runs the whole way across only goes up and down.
+            if (root.place.keyX !== "") {
+                editor.setValue(root.place.id, root.place.keyX, atGrabX + across);
+            }
+            editor.setValue(root.place.id, root.place.keyY, atGrabY + down);
         }
 
         function finish() {

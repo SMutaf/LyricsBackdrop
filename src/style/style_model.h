@@ -67,6 +67,15 @@ class StyleModel : public QObject {
     // turning does not move.
     Q_PROPERTY(QVariantMap recordPlace READ recordPlace NOTIFY changed)
 
+    // Everything in the scene that sits somewhere and can be dragged, as
+    // maps: which layer, the two keys a drag writes and what each is
+    // counted from, where its middle is, and how big it is.
+    Q_PROPERTY(QVariantList places READ places NOTIFY changed)
+
+    // Where the scene is among the words and their card: "back", "middle"
+    // or "front", and empty with no scene.
+    Q_PROPERTY(QString sceneStacking READ sceneStacking NOTIFY changed)
+
     // The bloom over the scene: intensity, threshold and radius, and
     // `present` saying whether there is one. Re-read with the elements,
     // so that a reaction can carry its strength with the music.
@@ -112,6 +121,8 @@ public:
     [[nodiscard]] QVariantMap background() const;
     [[nodiscard]] QVariantList elements() const;
     [[nodiscard]] QVariantMap recordPlace() const;
+    [[nodiscard]] QVariantList places() const;
+    [[nodiscard]] QString sceneStacking() const;
     [[nodiscard]] QVariantMap bloom() const;
     [[nodiscard]] QAbstractItemModel* scene();
 

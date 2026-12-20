@@ -120,6 +120,8 @@ private slots:
     void drawsEachCardWithItsOwnTheme();
 
     void opensTheSettingsOfWhateverIsPressedOnThePreview();
+    void dragsTheHeartOnThePreview();
+    void stacksTheThemeFromThePreview();
     void resetsEverythingOnlyWhenAskedTwice();
     void saysWhichSectionIsOpenInTheList();
     void putsThePreviewAwayForASettingsPage();
@@ -428,6 +430,56 @@ void TestMainWindow::opensTheSettingsOfWhateverIsPressedOnThePreview() {
     QCOMPARE(root()->property("main").toString(), QStringLiteral("lyrics"));
     QCOMPARE(m_editor->scope(), QStringLiteral("words"));
     QVERIFY(g_complaints.isEmpty());
+}
+
+void TestMainWindow::dragsTheHeartOnThePreview() {
+    lw::style::StyleDocument document = lw::style::StyleDocument::defaults();
+    const QString heart = document.addElement(QString::fromUtf8(lw::style::kPixelHeartType));
+    document.setValue(heart, QStringLiteral("x"), 0.2);
+    document.setValue(heart, QStringLiteral("y"), 0.2);
+    m_editor->setDocument(document);
+    show();
+
+    QQuickItem* handle = nullptr;
+    QTRY_VERIFY((handle = itemNamed(root(), QStringLiteral("sceneHandle"))) != nullptr);
+    const QPoint from = handle->mapToScene(QPointF(handle->width() / 2, handle->height() / 2)).toPoint();
+    QTest::mousePress(m_view.get(), Qt::LeftButton, Qt::NoModifier, from);
+    QTest::mouseMove(m_view.get(), from + QPoint(30, 10));
+    QTest::mouseMove(m_view.get(), from + QPoint(60, 20));
+    QTest::mouseRelease(m_view.get(), Qt::LeftButton, Qt::NoModifier, from + QPoint(60, 20));
+
+    QVERIFY(m_editor->document().value(heart, QStringLiteral("x")).toDouble() > 0.22);
+    QVERIFY(m_editor->document().value(heart, QStringLiteral("y")).toDouble() > 0.21);
+    QCOMPARE(root()->property("main").toString(), QStringLiteral("themes"));
+    QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
+}
+
+void TestMainWindow::stacksTheThemeFromThePreview() {
+    lw::style::StyleDocument document = lw::style::StyleDocument::defaults();
+    const QString heart = document.addElement(QString::fromUtf8(lw::style::kPixelHeartType));
+    document.setValue(heart, QStringLiteral("x"), 0.2);
+    document.setValue(heart, QStringLiteral("y"), 0.2);
+    m_editor->setDocument(document);
+    show();
+
+    const auto stacking = [&] { return m_editor->document().value(heart, QStringLiteral("stacking")).toString(); };
+    QCOMPARE(stacking(), QStringLiteral("back"));
+
+    QQuickItem* handle = nullptr;
+    QTRY_VERIFY((handle = itemNamed(root(), QStringLiteral("sceneHandle"))) != nullptr);
+    QTest::mouseClick(m_view.get(), Qt::RightButton, Qt::NoModifier,
+                      handle->mapToScene(QPointF(handle->width() / 2, handle->height() / 2)).toPoint());
+    draw();
+
+    QQuickItem* row = nullptr;
+    QTRY_VERIFY((row = itemNamed(m_view->contentItem(), QStringLiteral("stacking:front"))) != nullptr);
+    QTest::mouseClick(m_view.get(), Qt::LeftButton, Qt::NoModifier,
+                      row->mapToScene(QPointF(row->width() / 2, row->height() / 2)).toPoint());
+    QCOMPARE(stacking(), QStringLiteral("front"));
+
+    m_editor->undo();
+    QCOMPARE(stacking(), QStringLiteral("back"));
+    QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
 }
 
 void TestMainWindow::resetsEverythingOnlyWhenAskedTwice() {

@@ -749,6 +749,10 @@ Item {
     Item {
         id: lit
 
+        // The scene between the card and the words: the words go over the
+        // scene's front layer, which is otherwise over them.
+        readonly property bool sceneUnderTheWords: root.style.sceneStacking === "middle"
+
         anchors.fill: parent
 
         // Whatever the scene holds that goes behind the words.
@@ -896,6 +900,7 @@ Item {
             id: trackLine
 
             objectName: "trackLine"
+            z: lit.sceneUnderTheWords ? 1 : 0
 
             x: root.boxX
             width: root.boxWidth
@@ -930,6 +935,7 @@ Item {
             id: box
 
             objectName: "lyricsBox"
+            z: lit.sceneUnderTheWords ? 1 : 0
 
             x: root.boxX
             y: root.boxY
@@ -1025,7 +1031,7 @@ Item {
             }
         }
 
-        // And whatever goes in front of them.
+        // And whatever goes in front of them, or of the card alone.
         SceneElements {
             anchors.fill: parent
 

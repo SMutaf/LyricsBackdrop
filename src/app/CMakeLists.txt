@@ -109,6 +109,7 @@ qt_add_resources(lw_app "lw_app_qml"
         qml/PreviewBoxHandles.qml
         qml/PreviewKnob.qml
         qml/PreviewRecordHandles.qml
+        qml/PreviewStackingMenu.qml
 )
 
 # The gallery's pictures, made ahead of time by tools/make_gallery_pictures.ps1

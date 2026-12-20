@@ -440,6 +440,19 @@ void StyleEditor::resetWords() {
     push();
 }
 
+void StyleEditor::setSceneStacking(const QString& stacking) {
+    bool changed = false;
+    for (const QString& id : m_document.layerIds()) {
+        if (layerInScope(id, QStringLiteral("scene"))) {
+            changed = m_document.setValue(id, QStringLiteral("stacking"), stacking) || changed;
+        }
+    }
+    if (changed) {
+        apply();
+        push();
+    }
+}
+
 void StyleEditor::resetValue(const QString& layerId, const QString& key) {
     if (!m_document.resetValue(layerId, key)) {
         return;

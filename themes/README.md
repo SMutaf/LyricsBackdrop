@@ -45,7 +45,9 @@ added in a later version arrives at its default too rather than missing.
 ```
 
 The layers are drawn in the order they are listed, so the order belongs to the
-file. A layer the file leaves out arrives whole at its defaults, which is why
+file. Where one is among the words and their card is its own `stacking`:
+`back` (behind both, unless it says otherwise), `middle` (between them) or
+`front`. A layer the file leaves out arrives whole at its defaults, which is why
 `default.json` can list both layers and override nothing at all.
 
 ## The layers

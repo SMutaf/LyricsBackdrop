@@ -80,6 +80,7 @@ private slots:
 
     void offersTheSceneInTheOrderItIsDrawn();
     void saysWhichSideOfTheWordsEachElementIsOn();
+    void offersWhatSitsSomewhereToBeDragged();
     void wavesAPathAsTheSceneGoesOn();
     void standsStillWithNothingBoundToTheMusic();
     void keepsDrawingUntilTheInkHasDrawnItselfIn();
@@ -543,11 +544,14 @@ void TestStyleModel::offersTheSceneInTheOrderItIsDrawn() {
 void TestStyleModel::saysWhichSideOfTheWordsEachElementIsOn() {
     StyleDocument scene = StyleDocument::defaults();
     const QString behind = scene.addElement(QString::fromUtf8(lw::style::kCircleType));
-    QVERIFY(scene.moveElement(behind, 0));
-
     const QString inFront = scene.addElement(QString::fromUtf8(lw::style::kRingType));
 
+    // Behind until asked otherwise, whatever order they were added in.
     StyleModel model;
+    model.setDocument(scene);
+    QCOMPARE(model.sceneStacking(), QStringLiteral("back"));
+    QVERIFY(scene.setValue(inFront, QStringLiteral("stacking"), QStringLiteral("front")));
+
     model.setDocument(scene);
 
     const QVariantList drawn = model.elements();
@@ -561,6 +565,33 @@ void TestStyleModel::saysWhichSideOfTheWordsEachElementIsOn() {
     }
 
     QVERIFY(!inFront.isEmpty());
+    QCOMPARE(model.sceneStacking(), QStringLiteral("front"));
+    QVERIFY(StyleModel().sceneStacking().isEmpty());
+}
+
+void TestStyleModel::offersWhatSitsSomewhereToBeDragged() {
+    const auto placesOf = [](const char* type, const QString& features = {}) {
+        StyleDocument scene = StyleDocument::defaults();
+        const QString id = scene.addElement(QString::fromUtf8(type));
+        if (!features.isEmpty()) {
+            scene.setValue(id, QStringLiteral("features"), features);
+        }
+        StyleModel model;
+        model.setDocument(scene);
+        return model.places();
+    };
+
+    for (const char* type : {lw::style::kPixelHeartType, lw::style::kRecordType, lw::style::kSpectrumDeviceType,
+                             lw::style::kSpectrumType, lw::style::kStringsType, lw::style::kInkType}) {
+        QCOMPARE(placesOf(type).size(), 1);
+    }
+    QCOMPARE(placesOf(lw::style::kShadertoyType, QStringLiteral("speed,box")).size(), 1);
+
+    // One that covers the screen has nowhere to go.
+    QVERIFY(placesOf(lw::style::kShadertoyType, QStringLiteral("speed")).isEmpty());
+
+    // And a row the width of the screen only goes up and down.
+    QVERIFY(placesOf(lw::style::kStringsType).first().toMap().value(QStringLiteral("keyX")).toString().isEmpty());
 }
 
 void TestStyleModel::wavesAPathAsTheSceneGoesOn() {

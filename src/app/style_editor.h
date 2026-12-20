@@ -119,6 +119,9 @@ public:
 
     // Called from the QML as the controls are used.
     Q_INVOKABLE void setValue(const QString& layerId, const QString& key, const QVariant& value);
+    // Where the theme's scene is among the words and their card: "back",
+    // "middle" or "front". Everything in it together, as one step.
+    Q_INVOKABLE void setSceneStacking(const QString& stacking);
     Q_INVOKABLE void resetValue(const QString& layerId, const QString& key);
     // The whole look, and whatever was kept for every other style, card and
     // theme.

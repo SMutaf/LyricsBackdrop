@@ -120,6 +120,7 @@ Item {
             anchors.fill: parent
             hoverEnabled: true
             preventStealing: true
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
 
             property bool moving: false
             property real grabbedX: 0
@@ -146,11 +147,38 @@ Item {
                 return Math.abs(x - middleX) <= wide / 2 && Math.abs(y - middleY) <= tall / 2;
             }
 
+            // Whether the words would be what a press there takes, with a
+            // thing of the theme's there too: whichever of them is in front.
+            function wordsComeFirst(x, y) {
+                const stacking = editor.style.sceneStacking;
+                if (!overTheBox(x, y) || stacking === "front") {
+                    return false;
+                }
+                return stacking !== "middle" || !editor.hasCard || overTheLines(x, y);
+            }
+
+            // On the words themselves, rather than elsewhere on their card.
+            function overTheLines(x, y) {
+                const drawn = view.item;
+                const across = x / root.factor - drawn.boxX;
+                const down = y / root.factor - drawn.boxY;
+                return across >= 0 && down >= 0 && across <= drawn.boxWidth && down <= drawn.boxHeight;
+            }
+
             cursorShape: moving
                          ? Qt.ClosedHandCursor
                          : (overTheBox(mouseX, mouseY) ? Qt.OpenHandCursor : Qt.ArrowCursor)
 
             onPressed: function(mouse) {
+                if (mouse.button === Qt.RightButton) {
+                    const thing = !overTheBox(mouse.x, mouse.y) ? (editor.hasScene ? "scene" : "")
+                                  : editor.hasCard && !overTheLines(mouse.x, mouse.y) ? "card" : "words";
+                    if (thing !== "") {
+                        stackingMenu.openFor(thing, mouse.x, mouse.y);
+                    }
+                    return;
+                }
+
                 if (!overTheBox(mouse.x, mouse.y)) {
                     root.wordsPicked = false;
                     // Anywhere else is the theme's, which is most often the
@@ -248,19 +276,36 @@ Item {
             }
         }
 
-        // And the record, the spectrum device or a shader that places itself,
-        // dragged the same way. Above the words' handles, but a press on the
-        // words goes through to them, so the two can each be taken hold of.
-        PreviewRecordHandles {
-            anchors.fill: parent
+        // And whatever the theme has that sits somewhere, dragged the same
+        // way. Above the words' handles, but a press on the words goes
+        // through to them, so the two can each be taken hold of.
+        Repeater {
+            // How many rather than which: the things themselves are read
+            // again with every change, and a handle made anew in the middle
+            // of a drag would let go.
+            model: view.item !== null ? editor.style.places.length : 0
 
-            drawn: view.item
-            factor: root.factor
-            isOnTheWords: function(x, y) { return dragArea.overTheBox(x, y); }
-            onGrabbed: {
-                root.wordsPicked = false;
-                root.picked("scene");
+            delegate: PreviewRecordHandles {
+                required property int index
+
+                anchors.fill: parent
+
+                which: index
+                drawn: view.item
+                factor: root.factor
+                isOnTheWords: function(x, y) { return dragArea.wordsComeFirst(x, y); }
+                onGrabbed: {
+                    root.wordsPicked = false;
+                    root.picked("scene");
+                }
+                onAsked: function(x, y) { stackingMenu.openFor("scene", x, y); }
             }
+        }
+
+        PreviewStackingMenu {
+            id: stackingMenu
+
+            stacking: editor.style.sceneStacking
         }
     }
 
@@ -335,7 +380,7 @@ Item {
         elide: Text.ElideRight
 
         text: qsTr("%1 · %2×%3 · the words are a placeholder song, "
-                   + "and can be dragged; click a thing to see its settings")
+                   + "and can be dragged; click a thing to see its settings, right-click to stack it")
                   .arg(editor.styleName)
                   .arg(root.screenWidth)
                   .arg(root.screenHeight)
