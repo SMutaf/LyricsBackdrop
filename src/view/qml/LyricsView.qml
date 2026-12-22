@@ -68,55 +68,45 @@ Item {
     readonly property bool lessMotion: lyrics.reduceMotion === true
     readonly property bool moving: animationsEnabled
 
-    // How far through the song, as far as the words tell -- the player does
-    // not say how long a song is, and the words do -- running on smoothly
-    // through each line rather than stepping at the next: from the line's
-    // share of the song to the next's, over the time the line is sung.
-    property real flowing: 0
+    // How far through the song, from nothing to one, by its length and not by
+    // its words: it runs on as evenly through a break as through a verse.
+    //
+    // Where the player says the song is, and where a bar has got to, are never
+    // quite the same: a player tells it now and then, and a little off. Put
+    // right at once a bar would hop at each telling, so the difference is worn
+    // away over half a second instead. A bar moved along in the song, or sent
+    // back to the start by the next one, glides there the same way.
+    property real played: 0
+    property real playedOff: 0
 
-    NumberAnimation {
-        id: flow
-        target: root
-        property: "flowing"
-        easing.type: Easing.Linear
+    function movePlayed(seconds) {
+        root.playedOff = Math.abs(root.playedOff) < 0.0001 ? 0 : root.playedOff * Math.exp(-seconds / 0.16);
+        root.played = Math.max(0, Math.min(1, root.lyrics.playedFractionNow() + root.playedOff));
     }
 
-    function flowLine() {
-        const count = root.lyrics.lines.length;
-        const index = root.lyrics.activeLineIndex;
-        flow.stop();
-        if (count < 1 || index < 0) {
-            root.flowing = 0;
-            return;
+    function tellPlayed() {
+        const eased = root.carded && root.animationsEnabled;
+        root.playedOff = eased ? root.played - root.lyrics.playedFractionNow() : 0;
+        if (!eased) {
+            root.movePlayed(0);
         }
-        const target = Math.min(1, (index + 1) / count);
-        const start = index / count;
-        // A seek, or the song starting over, is a jump; the next line is
-        // carried on from where the last one got to.
-        if (Math.abs(root.flowing - start) > 0.5 / count) {
-            root.flowing = start;
-        }
-        const span = root.lyrics.activeLineEndMs - root.lyrics.activeLineStartMs;
-        if (!root.animationsEnabled || !root.synced) {
-            root.flowing = target;
-            return;
-        }
-        flow.from = root.flowing;
-        flow.to = target;
-        flow.duration = span > 200 ? Math.min(span, 30000) : 4000;
-        flow.start();
-        flow.paused = !root.lyrics.playing;
+    }
+
+    // With every frame the screen shows. A few times a second would do for a
+    // bar that moves three pixels in one, but it is seen as ticks, and more so
+    // on a card where the way round is several times its width. It costs
+    // nothing more: measured, the window is drawn with every frame while a song
+    // plays whether this moves or not.
+    FrameAnimation {
+        running: root.carded && root.animationsEnabled && (root.lyrics.playing || root.playedOff !== 0)
+        onTriggered: root.movePlayed(Math.max(0, Math.min(1, frameTime)))
     }
 
     Connections {
         target: root.lyrics
-        function onActiveLineChanged() { root.flowLine(); }
-        function onLinesChanged() { root.flowLine(); }
-        function onPlaybackChanged() {
-            if (flow.running) {
-                flow.paused = !root.lyrics.playing;
-            }
-        }
+        function onPositionTold() { root.tellPlayed(); }
+        function onTrackChanged() { root.tellPlayed(); }
+        function onLinesChanged() { root.tellPlayed(); }
     }
 
     // A change of card is a short fade in of the new one, rather than a cut.
@@ -242,6 +232,10 @@ Item {
                                        : words.cardStyle === "tape"
                                        ? (words.cardTapeLook === "clear" ? "tapeclear"
                                           : words.cardTapeLook === "pocket" ? "tapepocket" : "tape")
+                                       : words.cardStyle === "cinema"
+                                       ? (words.cardCinemaLook === "wide" ? "cinemawide" : "cinema")
+                                       : words.cardStyle === "capsule"
+                                       ? (words.cardCapsuleLook === "classic" ? "capsuleclassic" : "capsule")
                                        : CardSpecs.looks.indexOf(words.cardStyle) >= 0
                                        ? words.cardStyle : "vinyl"
 
@@ -273,7 +267,8 @@ Item {
                                           lineSpacingPx: Math.round(cardFontPx * (cardStyle.spacing !== undefined
                                                                                   ? cardStyle.spacing : 0.7)),
                                           inactiveColor: root.cardQuiet,
-                                          linesAbove: cardStyle.around,
+                                          linesAbove: cardStyle.above !== undefined
+                                                      ? cardStyle.above : cardStyle.around,
                                           linesBelow: cardStyle.around,
                                           fitRow: true,
                                           // A card shows its words its own way,
@@ -290,7 +285,23 @@ Item {
                                           activeScale: 1.0,
                                           // A face drawn on a grid keeps its size,
                                           // or it falls off the grid.
-                                          inactiveScale: cardStyle.flat ? 1.0 : 0.92,
+                                          inactiveScale: cardStyle.flat ? 1.0
+                                                         : cardStyle.small !== undefined ? cardStyle.small : 0.92,
+                                          // For the layout that sets one line large.
+                                          softness: cardStyle.soft,
+                                          quietAt: cardStyle.quietAt,
+                                          tracking: cardStyle.tracking,
+                                          leading: cardStyle.leading,
+                                          leadMiddle: cardStyle.middle === true,
+                                          captionPlate: cardStyle.plate !== false,
+                                          // What else the card's own layouts ask
+                                          // of it, and how many pixels one of its
+                                          // units is.
+                                          card: cardStyle,
+                                          cardUnit: cardStyle.sheet !== undefined
+                                                    ? cardWidth / cardStyle.sheet[0] : 1,
+                                          cardGrid: cardLook === "led"
+                                                    ? CardSpecs.parts(cardLook, cardWidth, cardHeight).ledPitch : 0,
                                           // The card's own, and never more than a
                                           // third of its room for the words: the
                                           // wallpaper's fade is sized for a screen,
@@ -573,7 +584,7 @@ Item {
 
     Component.onCompleted: {
         root.lastSongKey = root.songKey;
-        root.flowLine();
+        root.movePlayed(0);
     }
 
     onSongKeyChanged: {
@@ -846,7 +857,7 @@ Item {
                 notesMove: root.words.cardNotesMove !== false
                 hypnotic: root.words.cardHypnotic !== false
                 festivalCover: root.words.cardFestivalCover !== undefined
-                               ? String(root.words.cardFestivalCover) : "backdrop"
+                               ? String(root.words.cardFestivalCover) : "hills"
                 radius: root.words.cardRadiusPx
                 tint: root.words.cardTint
                 bare: root.words.cardBare === true
@@ -855,6 +866,8 @@ Item {
                 unlitStrength: root.words.cardUnlitStrength !== undefined ? root.words.cardUnlitStrength : 0.07
                 blend: root.words.cardBlend === true
                 wallpaper: root.lyrics.wallpaperColor
+                wallLight: root.lyrics.backdropLightness
+                song: root.lyrics
                 colourChoice: root.words.cardColour !== undefined ? root.words.cardColour : "own"
                 colourSource: root.words.cardColourFrom !== undefined ? root.words.cardColourFrom : "album"
                 ownCustomColour: root.words.cardCustomColour !== undefined ? root.words.cardCustomColour : "#e2794f"
@@ -868,10 +881,9 @@ Item {
                 rhythm: root.lyrics.rhythm
                 lineNumber: Math.max(0, root.lyrics.activeLineIndex + 1)
                 lineCount: root.lyrics.lines.length
+                moves: root.animationsEnabled && root.lyrics.reduceMotion !== true
 
-                // How far through the song, as far as the words tell: the
-                // player does not say how long a song is, and the words do.
-                progress: root.flowing
+                progress: root.played
             }
         }
 
@@ -943,8 +955,9 @@ Item {
             height: root.boxHeight
 
             // Not round the folded newspaper, which is the whole card and
-            // whose shadow falls past it.
-            clip: !(root.carded && root.cardLook === "fold")
+            // whose shadow falls past it, nor round words with a light or a
+            // shade of their own.
+            clip: !(root.carded && (root.cardLook === "fold" || root.cardStyle.loose === true))
             visible: root.words.enabled && root.presence > 0
             // A holo card's words go with the white and come back with the
             // card.
@@ -953,7 +966,13 @@ Item {
             // On the card, rising and sinking with it, and turned with it.
             transform: [
                 Translate { y: root.breathAt(0) },
-                Matrix4x4 { matrix: root.solidMatrix(root.boxX, root.boxY) }
+                Matrix4x4 { matrix: root.solidMatrix(root.boxX, root.boxY) },
+                // As crooked as the card they are written on lies.
+                Rotation {
+                    origin.x: root.cardWidth / 2 - root.cardWords.x
+                    origin.y: root.cardHeight / 2 - root.cardWords.y
+                    angle: root.carded && root.cardStyle.turn !== undefined ? root.cardStyle.turn : 0
+                }
             ]
 
             // On a board of lamps the words are lit on its lamps; behind glass
@@ -961,12 +980,30 @@ Item {
             // On a card turned in space the words are drawn flat first and the
             // picture of them turned, so they stay inside the box: clipping
             // is not kept to a box seen in perspective.
-            layer.enabled: root.carded && (root.cardStyle.effect === "dots" || root.cardStyle.effect === "glow")
+            layer.enabled: root.carded && (root.cardStyle.effect === "dots" || root.cardStyle.effect === "glow"
+                                           || root.cardStyle.printed !== undefined)
                            || root.solid
             layer.smooth: true
-            layer.effect: root.cardStyle.effect === "glow" ? glowEffect
+            layer.effect: !root.carded ? null
+                          : root.cardStyle.printed !== undefined ? inkEffect
+                          : root.cardStyle.effect === "glow" ? glowEffect
                           : root.cardStyle.effect === "dots" ? dotsEffect : null
 
+            // Printed, they are as uneven as the rest of the card's print.
+            Component {
+                id: inkEffect
+
+                ShaderEffect {
+                    property var source
+                    readonly property size size: Qt.size(width, height)
+                    property real unit: root.shownWords.cardUnit !== undefined ? root.shownWords.cardUnit : 1
+                    property real spread: root.cardStyle.printed !== undefined ? root.cardStyle.printed[0] : 0
+                    property real wear: root.cardStyle.printed !== undefined ? root.cardStyle.printed[1] : 0
+                    property real press: root.cardStyle.printed !== undefined ? root.cardStyle.printed[2] : 0
+
+                    fragmentShader: "qrc:/lw/view/card_ink.frag.qsb"
+                }
+            }
 
             Component {
                 id: dotsEffect

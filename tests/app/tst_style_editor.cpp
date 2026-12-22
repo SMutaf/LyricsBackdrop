@@ -330,13 +330,18 @@ void TestStyleEditor::everyPropertyInTheSchemaCanBeReached() {
     editor.setValue(QStringLiteral("background"), QStringLiteral("dimOpacity"), 0.5);
 
     // A property that belongs to one choice is only offered while that
-    // choice is made, so each of those is asked for in its own right.
+    // choice is made, so each of those is asked for in its own right, with the
+    // other choice it needs where it needs two.
     QStringList conditions;
     for (const LayerSchema& layer : styleSchema().layers()) {
         for (const PropertySpec& spec : layer.properties) {
             if (!spec.dependsOnKey.isEmpty() && !spec.dependsOnValues.isEmpty()) {
-                conditions.append(spec.dependsOnKey + QLatin1Char('=') +
-                                  spec.dependsOnValues.first());
+                QString condition = spec.dependsOnKey + QLatin1Char('=') + spec.dependsOnValues.first();
+                if (!spec.alsoDependsOnKey.isEmpty() && !spec.alsoDependsOnValues.isEmpty()) {
+                    condition.prepend(spec.alsoDependsOnKey + QLatin1Char('=') +
+                                      spec.alsoDependsOnValues.first() + QLatin1Char('&'));
+                }
+                conditions.append(condition);
             }
         }
     }
@@ -347,8 +352,13 @@ void TestStyleEditor::everyPropertyInTheSchemaCanBeReached() {
     QSet<QString> reached;
     for (const QString& condition : conditions) {
         if (!condition.isEmpty()) {
-            const QStringList parts = condition.split(QLatin1Char('='));
-            editor.setValue(QStringLiteral("lyrics"), parts.first(), parts.last());
+            for (const QString& one : condition.split(QLatin1Char('&'))) {
+                const QStringList parts = one.split(QLatin1Char('='));
+                // A switch takes on or off, and no text saying so.
+                const bool isSwitch = parts.last() == QStringLiteral("true");
+                editor.setValue(QStringLiteral("lyrics"), parts.first(),
+                                isSwitch ? QVariant(true) : QVariant(parts.last()));
+            }
         }
 
         for (const QVariant& entry : editor.categories()) {

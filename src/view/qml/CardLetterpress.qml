@@ -1,121 +1,130 @@
 import QtQuick
 
-// Letterpress poster: the kind a print shop set by hand from wood and
-// metal type for a show in town. A red band across the top, the band's
-// name in a fat serif as large as it goes, the song between stars, the
-// line being sung between double rules, and the small print at the foot;
-// the paper a little uneven where the ink sat heavy.
+// A show poster hand-set in wood and metal type and pressed on cream stock:
+// the singer in a red bar across its head, the song between two stars, and the
+// line being sung between double rules, in fat type whose every row is as wide
+// as the forme. The next line waits under it in red.
 //
-// Drawn on a poster of 580 by 820 units; everything below is in those.
-Item {
+// The type was pressed in, and it shows: there is a light edge under each
+// letter, a dark one over it, and a speck missing where the wood was worn.
+CardPlate {
     id: look
 
-    property Item card
-    readonly property real w: look.width
-    readonly property real h: look.height
-    readonly property real u: look.w / 580
+    look: "letterpress"
 
-    readonly property color navy: "#1c2a44"
-    readonly property color red: "#d4382c"
-    readonly property color paper: "#efe6d2"
+    readonly property color navy: "#1b2a47"
+    readonly property color red: "#c9382e"
 
-    function px(n) {
-        return Math.max(1, Math.round(n * look.u));
-    }
-
-    function noise(i) {
-        const x = Math.sin(i * 127.1 + 311.7) * 43758.5453;
-        return x - Math.floor(x);
-    }
-
-    Rectangle {
+    CardPaper {
         anchors.fill: parent
-        color: look.paper
+        unit: look.u
+        seed: 61
+        base: "#f1e8d3"
+        clouds: 6
+        grain: 6
+        fibres: 80
     }
 
-    // The paper's fibre.
-    Repeater {
-        model: 140
+    component Rule: Rectangle {
+        property real down: 0
+        property real thick: 2
+
+        x: look.at(40)
+        y: look.at(down)
+        width: look.at(580)
+        height: look.px(thick)
+        color: look.navy
+    }
+
+    CardInk {
+        anchors.fill: parent
+        unit: look.u
+        fine: look.fine
+        press: 1
+
         Rectangle {
-            required property int index
-            x: look.noise(index) * look.w
-            y: look.noise(index + 500) * look.h
-            width: look.px(2 + look.noise(index + 900) * 5)
-            height: look.px(1.5)
-            rotation: look.noise(index + 1300) * 180
-            color: Qt.rgba(0.45, 0.35, 0.2, 0.12)
+            x: look.at(40)
+            y: look.at(40)
+            width: look.at(580)
+            height: look.at(92)
+            color: look.red
         }
-    }
-
-    Rectangle {
-        x: look.px(30)
-        y: look.px(30)
-        width: look.w - look.px(60)
-        height: look.px(66)
-        color: look.red
-
-        Text {
-            anchors.centerIn: parent
-            text: "TONIGHT ONLY"
-            color: look.paper
+        CardType {
+            u: look.u
+            x: look.at(56)
+            width: look.at(548)
+            down: 40
+            tall: 92
+            size: 44
+            spaced: 0.01
+            smallest: 0.45
+            horizontalAlignment: Text.AlignHCenter
+            text: look.capitals(look.artist === "" ? look.title : look.artist)
+            color: "#f3ead5"
             font.family: "Bungee"
-            font.pixelSize: Math.round(look.px(40))
         }
-    }
 
-    Text {
-        x: look.px(30)
-        y: look.px(118)
-        width: look.w - look.px(60)
-        height: look.px(300)
+        Row {
+            id: named
 
-        text: look.card !== null && look.card.artist !== "" ? look.card.artist.toLocaleUpperCase() : "THE BAND"
-        color: look.navy
-        wrapMode: Text.WordWrap
-        maximumLineCount: 3
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-        fontSizeMode: Text.Fit
-        minimumPixelSize: Math.round(look.px(28))
-        lineHeight: 0.9
-        font.family: "Abril Fatface"
-        font.pixelSize: Math.round(look.px(110))
-    }
+            readonly property real most: look.at(580)
 
-    Text {
-        x: look.px(30)
-        y: look.px(436)
-        width: look.w - look.px(60)
-        horizontalAlignment: Text.AlignHCenter
-        text: look.card !== null && look.card.title !== "" ? "★  " + look.card.title.toLocaleUpperCase() + "  ★" : ""
-        color: look.red
-        elide: Text.ElideMiddle
-        font.family: "Oswald"
-        font.weight: Font.Bold
-        font.letterSpacing: look.px(4)
-        font.pixelSize: Math.round(look.px(28))
-    }
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: look.at(148)
+            height: look.at(60)
+            spacing: look.px(16)
+            visible: look.title !== "" && look.artist !== ""
 
-    component DoubleRule: Column {
-        x: look.px(30)
-        width: look.w - look.px(60)
-        spacing: look.px(4)
-        Rectangle { width: parent.width; height: look.px(3); color: look.navy }
-        Rectangle { width: parent.width; height: look.px(3); color: look.navy }
-    }
+            component Star: Text {
+                height: named.height
+                verticalAlignment: Text.AlignVCenter
+                text: "★"
+                color: look.red
+                font.family: "Segoe UI Symbol"
+                font.pixelSize: look.pt(25)
+            }
 
-    DoubleRule { y: look.px(500) }
-    DoubleRule { y: look.px(694) }
+            Star {}
+            Text {
+                height: named.height
+                width: Math.min(implicitWidth, named.most - look.at(100))
+                verticalAlignment: Text.AlignVCenter
+                text: look.capitals(look.title)
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: look.pt(20)
+                color: look.red
+                font.family: "Oswald"
+                font.weight: Font.DemiBold
+                font.pixelSize: look.pt(32)
+                font.letterSpacing: 0.09 * look.pt(32)
+            }
+            Star {}
+        }
 
-    Text {
-        y: look.px(740)
-        width: look.w
-        horizontalAlignment: Text.AlignHCenter
-        text: "DOORS 8 PM  ·  ADMISSION FREE"
-        color: look.navy
-        font.family: "Oswald"
-        font.weight: Font.Bold
-        font.letterSpacing: look.px(4)
-        font.pixelSize: Math.round(look.px(24))
+        Rule { down: 216; thick: 7 }
+        Rule { down: 227 }
+
+        Rule { down: 740 }
+        Rule { down: 746; thick: 7 }
+        CardLine {
+            card: look.card
+            x: look.at(40)
+            y: look.at(762)
+            width: look.at(580)
+            height: look.at(78)
+            size: look.pt(38)
+            smallest: 0.6
+            wrapMode: Text.Wrap
+            maximumLineCount: 2
+            lineHeight: 0.82
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            color: look.red
+            font.family: "Playfair Display"
+            font.weight: Font.Bold
+        }
+        Rule { down: 850 }
     }
 }

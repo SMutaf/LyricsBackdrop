@@ -9,10 +9,12 @@
 #include "view/lyrics_view_model.h"
 
 #include <QColor>
+#include <QImage>
 #include <QJsonObject>
 #include <QObject>
 #include <QSignalSpy>
 #include <QStringList>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QUrl>
 #include <QVariantList>
@@ -58,6 +60,9 @@ private slots:
     void hasNoWordsForLyricsWithNoTimestamps();
     void carriesThePositionForwardWhilePlaying();
     void leavesThePositionWhereItIsWhilePaused();
+    void takesThePositionUpWhereAPauseLeftIt();
+    void saysHowMuchOfTheSongHasBeenPlayed();
+    void goesByTheWordsWhereNobodySaysTheLength();
     void fillsTheLineAsItIsSung();
     void followsPlayback();
     void followsTheStatus();
@@ -66,6 +71,7 @@ private slots:
     void offersSomewhereForABeatToComeFrom();
     void passesOnTheColourBorrowedFromTheAlbumArt();
     void keepsTheWallpaperItself();
+    void saysHowLightTheDesktopIs();
     void followsDesktopVisibility();
     void reportsEverythingAfterASnapshot();
 
@@ -254,6 +260,69 @@ void TestLyricsViewModel::leavesThePositionWhereItIsWhilePaused() {
     QCOMPARE(m_model->positionNowMs(), 1500);
 }
 
+void TestLyricsViewModel::takesThePositionUpWhereAPauseLeftIt() {
+    playFirstLine();
+    m_publisher->setPositionMs(1500);
+    m_publisher->setPlaybackState(core::PlaybackState::Paused);
+    m_clock->advanceMs(60000);
+
+    // The position is told again as the song goes on, and as it is the one
+    // it was, nothing is sent of it.
+    m_publisher->setPositionMs(1500);
+    m_publisher->setPlaybackState(core::PlaybackState::Playing);
+    QCOMPARE(m_model->positionNowMs(), 1500);
+
+    m_clock->advanceMs(200);
+    QCOMPARE(m_model->positionNowMs(), 1700);
+}
+
+void TestLyricsViewModel::saysHowMuchOfTheSongHasBeenPlayed() {
+    core::TrackInfo track = makeTrack();
+    track.durationMs = 200000;
+
+    // Nothing is playing yet, and nothing has been played.
+    QCOMPARE(m_model->trackDurationMs(), 0);
+    QCOMPARE(m_model->playedFractionNow(), 0.0);
+
+    m_publisher->beginTrack(track);
+    m_publisher->setLyrics(syncedDocument());
+    m_publisher->setPlaybackState(core::PlaybackState::Playing);
+    QCOMPARE(m_model->trackDurationMs(), 200000);
+
+    QSignalSpy told(m_model.get(), &view::LyricsViewModel::positionTold);
+    m_publisher->setPositionMs(50000);
+    QCOMPARE(told.count(), 1);
+    QCOMPARE(m_model->playedFractionNow(), 0.25);
+
+    // By the clock and not by the words: no line changes here, and it moves.
+    m_clock->advanceMs(2000);
+    QCOMPARE(m_model->playedFractionNow(), 0.26);
+    m_publisher->setActiveLineIndex(1);
+    QCOMPARE(m_model->playedFractionNow(), 0.26);
+
+    // Never more than all of it, however late the player says it is over.
+    m_clock->advanceMs(500000);
+    QCOMPARE(m_model->playedFractionNow(), 1.0);
+}
+
+void TestLyricsViewModel::goesByTheWordsWhereNobodySaysTheLength() {
+    core::TrackInfo track = makeTrack();
+    track.durationMs = 0;
+
+    m_publisher->beginTrack(track);
+    m_publisher->setPlaybackState(core::PlaybackState::Playing);
+    m_publisher->setPositionMs(4500);
+    QCOMPARE(m_model->playedFractionNow(), 0.0);
+
+    // The last of them is at nine seconds, and an empty one.
+    m_publisher->setLyrics(syncedDocument());
+    QCOMPARE(m_model->playedFractionNow(), 0.5);
+
+    // And nothing to go by in words that do not say when they are sung.
+    m_publisher->setLyrics(core::LyricsDocument::plain(QStringLiteral("First line\nSecond line")));
+    QCOMPARE(m_model->playedFractionNow(), 0.0);
+}
+
 void TestLyricsViewModel::fillsTheLineAsItIsSung() {
     playFirstLine();
 
@@ -367,6 +436,38 @@ void TestLyricsViewModel::keepsTheWallpaperItself() {
     m_model->setWallpaperUrl(QUrl(QStringLiteral("file:///placeholder.png")));
     QCOMPARE(wallpaperSpy.count(), 1);
     QCOMPARE(m_model->wallpaperUrl().toString(), QStringLiteral("file:///placeholder.png"));
+}
+
+void TestLyricsViewModel::saysHowLightTheDesktopIs() {
+    // Some cards are light on a light desktop and dark on a dark one. With
+    // nothing known of the desktop it counts as dark.
+    QSignalSpy spy(m_model.get(), &view::LyricsViewModel::backdropLightnessChanged);
+    QCOMPARE(m_model->backdropLightness(), 0.0);
+
+    // A plain colour, where there is no picture.
+    m_model->setDesktopColor(QColor(Qt::white));
+    QCOMPARE(spy.count(), 1);
+    QCOMPARE(m_model->backdropLightness(), 1.0);
+
+    // The picture lies over the colour, and is what counts.
+    const QTemporaryDir folder;
+    QVERIFY(folder.isValid());
+    QImage half(64, 32, QImage::Format_RGB32);
+    half.fill(Qt::black);
+    for (int y = 0; y < half.height(); ++y) {
+        for (int x = 0; x < half.width() / 2; ++x) {
+            half.setPixelColor(x, y, Qt::white);
+        }
+    }
+    const QString path = folder.filePath(QStringLiteral("half.png"));
+    QVERIFY(half.save(path));
+    m_model->setWallpaperUrl(QUrl::fromLocalFile(path));
+    QCOMPARE(spy.count(), 2);
+    QVERIFY(qAbs(m_model->backdropLightness() - 0.5) < 0.05);
+
+    // Without the picture, the colour again.
+    m_model->setWallpaperUrl(QUrl{});
+    QCOMPARE(m_model->backdropLightness(), 1.0);
 }
 
 void TestLyricsViewModel::followsDesktopVisibility() {

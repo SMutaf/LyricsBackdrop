@@ -1,103 +1,95 @@
 import QtQuick
 
-// Floating: no card at all, the way the desktops people share most often
-// show their music -- the words straight on the wallpaper, large and
-// heavy, with a small cover and the song's name over them and a row of
-// bars under them that move with the sound, all in one colour taken from
-// the cover.
-//
-// Drawn on a frame of 1000 by 520 units; everything below is in those.
-Item {
+import "card_specs.js" as Specs
+
+// Floating: no card at all. The cover, the song and its singer, and the words
+// large and heavy straight on the wallpaper, which behind them is only out of
+// focus and a little deeper in its own colour (CardVeil, under this). Along the
+// foot the music runs in thin bars through the cover's colours.
+CardPlate {
     id: look
 
-    property Item card
-    readonly property real w: look.width
-    readonly property real h: look.height
-    readonly property real u: look.w / 1000
+    look: "float"
 
-    readonly property bool playing: look.card !== null && look.card.spinning
-    readonly property color base: look.card !== null ? look.card.base : "#a58bd8"
-    readonly property color tint: look.base.hslSaturation < 0.08 ? "#e6e6ee"
-                                  : Qt.hsla(look.base.hslHue, Math.max(0.5, look.base.hslSaturation), 0.8, 1)
+    readonly property color c0: look.card !== null ? look.card.sparkHigh : "#ffd48a"
+    readonly property color c1: look.card !== null ? look.card.lit(look.card.tones[1], 0.72) : "#ff8d78"
+    readonly property color c2: look.card !== null ? look.card.sparkLow : "#ff6f92"
+    function between(a, b, t) {
+        return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1);
+    }
 
-    function px(n) {
-        return Math.max(1, Math.round(n * look.u));
+    CardEdge {
+        width: look.at(132)
+        height: width
+        radius: look.at(20)
+        outside: true
+        blur: 22 * look.u
+        down: 9 * look.u
+        tone: Qt.rgba(0, 0.03, 0.12, look.card !== null ? 0.75 * look.card.shadow : 0.45)
+    }
+    CardCover {
+        width: look.at(132)
+        height: width
+        radius: look.at(20)
+        art: look.art
+        colour: look.base
+    }
+    Rectangle {
+        width: look.at(132)
+        height: width
+        radius: look.at(20)
+        color: "transparent"
+        border.width: look.px(1)
+        border.color: Qt.rgba(1, 1, 1, 0.22)
+        antialiasing: true
+    }
+
+    CardType {
+        u: look.u
+        x: look.at(160)
+        width: look.at(1100)
+        down: 25
+        tall: 46
+        size: 35
+        spaced: -0.015
+        text: look.title
+        color: "white"
+        font.family: Specs.face
+        font.weight: Font.Bold
+    }
+    CardType {
+        u: look.u
+        x: look.at(160)
+        width: look.at(1100)
+        down: 69
+        tall: 34
+        size: 25
+        text: look.artist
+        color: Qt.rgba(1, 1, 1, 0.86)
+        font.family: Specs.face
     }
 
     CardBands {
         id: bands
         rhythm: look.card !== null ? look.card.rhythm : null
         on: look.playing
-        count: 36
+        count: 96
     }
+    Repeater {
+        model: bands.count
 
-    Row {
-        y: look.px(24)
-        spacing: look.px(22)
+        Rectangle {
+            required property int index
 
-        CardCover {
-            width: look.px(112)
-            height: width
-            radius: look.px(14)
-            art: look.card !== null ? look.card.artwork : ""
-            colour: look.base
-        }
+            readonly property real along: index / (bands.count - 1)
 
-        Column {
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: look.px(2)
-
-            Text {
-                width: look.w - look.px(140)
-                text: look.card !== null ? look.card.title : ""
-                color: "#ffffff"
-                style: Text.Raised
-                styleColor: Qt.rgba(0, 0, 0, 0.35)
-                elide: Text.ElideRight
-                font.weight: Font.ExtraBold
-                font.pixelSize: Math.round(look.px(40))
-            }
-            Text {
-                width: look.w - look.px(140)
-                text: look.card !== null ? look.card.artist : ""
-                color: look.tint
-                style: Text.Raised
-                styleColor: Qt.rgba(0, 0, 0, 0.35)
-                elide: Text.ElideRight
-                font.pixelSize: Math.round(look.px(30))
-            }
-        }
-    }
-
-    // The bars, low notes on the left, each following its own part of the
-    // sound.
-    Row {
-        y: look.px(410)
-        height: look.px(90)
-        spacing: look.px(9)
-
-        Repeater {
-            model: 36
-
-            Item {
-                id: slot
-
-                required property int index
-
-                readonly property real lift: Math.min(1, 0.1 + 0.9 * bands.at(slot.index))
-
-                width: look.px(18)
-                height: look.px(90)
-
-                Rectangle {
-                    anchors.bottom: parent.bottom
-                    width: parent.width
-                    height: Math.max(parent.width, parent.height * slot.lift)
-                    radius: look.px(5)
-                    color: look.tint
-                    opacity: 0.92
-                }
-            }
+            x: (index * 1280 / bands.count + 2) * look.u
+            width: 7.6 * look.u
+            height: Math.min(92, 7.6 + 84 * Math.pow(bands.at(index), 1.1)) * look.u
+            y: look.h - height
+            radius: width / 2
+            antialiasing: true
+            color: along < 0.5 ? look.between(look.c0, look.c1, along * 2) : look.between(look.c1, look.c2, along * 2 - 1)
         }
     }
 }

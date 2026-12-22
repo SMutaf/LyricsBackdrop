@@ -1,74 +1,47 @@
 import QtQuick
 
-// Psychedelic poster: the late sixties' ballroom handbills -- rings of hot
-// colour that make the eye swim, the cover at their heart, the band's name
-// in fat swelling letters, and the line being sung on a band across the
-// foot. The rings are in the cover's own colours, made louder; while the
-// song plays they breathe with the bass and, unless stilled in the
-// settings, flow slowly outwards from under the cover and sway about their
-// middle, the slow tunnel that makes such posters swim.
+// Psychedelic poster: the late sixties' ballroom handbills. Rings of five
+// hot colours poured like ink round the cover, further out of shape the
+// further out, and two pools of the darkest that carry the words: the band's
+// name in fat swelling letters above, the line being sung and the song below.
+// The pools are part of the pattern, so nothing is laid over the rings to
+// make the words read.
 //
-// Drawn on a poster of 580 by 820 units; everything below is in those.
+// The colours are the cover's own, made louder; while the song plays they
+// breathe with it and, unless stilled in the settings, flow slowly outwards
+// from under the cover and sway, the slow tunnel that makes such posters swim.
+//
+// Drawn on a poster of 600 by 840 units; everything below is in those.
 Item {
     id: look
 
     property Item card
-    readonly property real w: look.width
-    readonly property real h: look.height
-    readonly property real u: look.w / 580
-
+    readonly property real u: look.width / 600
     readonly property bool playing: look.card !== null && look.card.spinning
-    readonly property color base: look.card !== null ? look.card.base : "#ff6a2a"
-    // Three colours from the cover: its darkest, its most colourful and its
-    // lightest, pushed to a poster's loudness. The sixties' purple, orange
-    // and yellow until the cover is read.
-    readonly property var palette: look.card !== null && look.card.palette !== undefined ? look.card.palette : []
-    function loudest() {
-        let best = null;
-        for (let i = 0; i < look.palette.length; ++i) {
-            const c = look.palette[i];
-            if (best === null || c.hslSaturation * (1 - Math.abs(c.hslLightness - 0.5)) > best.hslSaturation * (1 - Math.abs(best.hslLightness - 0.5))) {
-                best = c;
-            }
-        }
-        return best;
-    }
-    readonly property bool fromCover: look.palette.length >= 2
-    readonly property color deep: look.fromCover
-                                  ? Qt.hsla(Math.max(0, look.palette[look.palette.length - 1].hslHue),
-                                            Math.max(0.45, look.palette[look.palette.length - 1].hslSaturation), 0.15, 1)
-                                  : "#2c0e4a"
-    readonly property color hot: look.fromCover
-                                 ? Qt.hsla(Math.max(0, look.loudest().hslHue), Math.max(0.7, look.loudest().hslSaturation), 0.55, 1)
-                                 : "#ff6a2a"
-    readonly property color sun: look.fromCover
-                                 ? Qt.hsla(Math.max(0, look.palette[0].hslHue), Math.max(0.65, look.palette[0].hslSaturation), 0.7, 1)
-                                 : "#ffd23f"
-
-    // How far the rings have flowed, in rings, and the sway's clock: each
-    // run by an animation of its own, smooth at whatever rate the desktop
-    // is drawn. One ring every three seconds; the sway once round in nine.
     readonly property bool swimming: look.playing && look.card.hypnotic
+
+    // The five, the darkest first.
+    readonly property var inks: look.card !== null ? look.card.inks
+                                                   : ["#210e38", "#f2454d", "#ffb35c", "#cc2b66", "#ffe6bd"]
+
+    // How many rings have flowed out, five of them being once round the
+    // colours, and the sway's clock.
     property real flow: 0
     property real sway: 0
 
     NumberAnimation on flow {
         from: 0
-        to: 3
-        duration: 9000
+        to: 5
+        duration: 20000
         loops: Animation.Infinite
         running: look.swimming
     }
     NumberAnimation on sway {
         from: 0
         to: Math.PI * 2
-        duration: 9000
+        duration: 18000
         loops: Animation.Infinite
         running: look.swimming
-    }
-
-    function px(n) {
-        return Math.max(1, Math.round(n * look.u));
     }
 
     CardLevel {
@@ -77,95 +50,63 @@ Item {
         on: look.playing
     }
 
-    Rectangle {
+    ShaderEffect {
         anchors.fill: parent
-        color: look.deep
+
+        property size size: Qt.size(width * Screen.devicePixelRatio, height * Screen.devicePixelRatio)
+        property color c0: look.inks[0]
+        property color c1: look.inks[1]
+        property color c2: look.inks[2]
+        property color c3: look.inks[3]
+        property color c4: look.inks[4]
+        property real flow: look.flow
+        property real sway: look.sway
+        property real loud: level.value
+
+        fragmentShader: "qrc:/lw/view/card_swirl.frag.qsb"
     }
 
-    // The rings, from the outside in, round the cover.
-    Item {
-        anchors.fill: parent
-        clip: true
-
-        Repeater {
-            model: 15
-
-            Rectangle {
-                required property int index
-
-                // Outwards by a ring's width as `flow` goes from one whole
-                // ring to the next; the colours move on a place each time,
-                // so the flow never jumps.
-                readonly property real within: look.flow - Math.floor(look.flow)
-                // Where this ring is, counted in rings from the outside, as
-                // a number that runs on smoothly while the ring grows: when
-                // a ring has grown into the place of the one outside it, it
-                // is exactly where that one was, size, sway and all, and the
-                // hand-over cannot be seen.
-                readonly property real place: index - within
-                readonly property real ring: (1060 - place * 64 + level.value * 26) * look.u
-                readonly property real drift: 7 * look.u * Math.max(0, place) / 15
-
-                x: look.w / 2 - ring / 2 + drift * Math.sin(look.sway + place * 0.45)
-                y: look.px(280) - ring / 2 + drift * Math.cos(look.sway * 0.8 + place * 0.45)
-                antialiasing: true
-                width: ring
-                height: ring
-                radius: ring / 2
-                color: [look.hot, look.sun, look.deep][(index + Math.floor(look.flow)) % 3]
-            }
-        }
-    }
-
-    Rectangle {
-        x: look.w / 2 - width / 2
-        y: look.px(280) - height / 2
-        width: look.px(250)
+    CardCover {
+        x: Math.round(look.width / 2 - width / 2)
+        y: Math.round(348 * look.u - height / 2)
+        width: Math.round(244 * look.u)
         height: width
         radius: width / 2
-        color: look.deep
 
-        CardCover {
-            anchors.fill: parent
-            anchors.margins: look.px(12)
-            radius: width / 2
-            art: look.card !== null ? look.card.artwork : ""
-            colour: look.base
-        }
+        art: look.card !== null ? look.card.artwork : ""
+        colour: look.card !== null ? look.card.base : "#ff6a2a"
     }
 
-    // The name: swollen, in the deep colour, edged in yellow.
     Text {
-        x: look.px(20)
-        y: look.px(436)
-        width: look.w - look.px(40)
-        height: look.px(190)
+        x: Math.round(36 * look.u)
+        y: Math.round(20 * look.u)
+        width: look.width - x * 2
+        height: Math.round(94 * look.u)
 
         text: look.card !== null && look.card.artist !== "" ? look.card.artist : "The Band"
-        color: look.deep
-        style: Text.Outline
-        styleColor: look.sun
+        color: look.inks[4]
         wrapMode: Text.Wrap
         maximumLineCount: 2
+        elide: Text.ElideRight
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         fontSizeMode: Text.Fit
-        minimumPixelSize: Math.round(look.px(26))
-        lineHeight: 0.9
+        minimumPixelSize: Math.max(8, Math.round(26 * look.u))
+        lineHeight: 0.86
         font.family: "Shrikhand"
-        font.pixelSize: Math.round(look.px(84))
-        transform: Scale { origin.y: look.px(95); yScale: 1.18 }
+        font.pixelSize: Math.max(8, Math.round(59 * look.u))
     }
 
-    // The band at the foot, rounded at its ends.
-    Rectangle {
-        x: look.px(22)
-        y: look.px(660)
-        width: look.w - look.px(44)
-        height: look.px(136)
-        radius: height / 2
-        color: look.deep
-        border.width: look.px(4)
-        border.color: look.sun
+    Text {
+        x: Math.round(52 * look.u)
+        y: Math.round(look.height - 22 * look.u - height)
+        width: look.width - x * 2
+
+        text: look.card !== null ? look.card.title : ""
+        color: look.card !== null ? look.card.lit(look.inks[1], 0.68) : look.inks[1]
+        elide: Text.ElideRight
+        horizontalAlignment: Text.AlignHCenter
+        font.family: "Shrikhand"
+        font.pixelSize: Math.max(8, Math.round(20 * look.u))
     }
 }

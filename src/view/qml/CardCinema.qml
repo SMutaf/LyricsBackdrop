@@ -55,16 +55,13 @@ Item {
     }
 
     // How far through, along the foot of the picture.
-    Rectangle {
+    CardFill {
         y: look.h - look.p.bar - height
-        width: look.w * Math.max(0, Math.min(1, look.card !== null ? look.card.progress : 0))
+        width: look.w
+        share: look.card !== null ? look.card.progress : 0
         height: Math.max(2, Math.round(look.h * 0.008))
         color: "#ffd75e"
         opacity: 0.8
-
-        Behavior on width {
-            NumberAnimation { duration: 400; easing.type: Easing.OutCubic }
-        }
     }
 
     Text {

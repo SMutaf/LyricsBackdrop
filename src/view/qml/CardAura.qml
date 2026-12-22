@@ -151,10 +151,6 @@ Item {
             height: parent.height
             radius: parent.radius
             color: Qt.rgba(1, 1, 1, 0.85)
-
-            Behavior on width {
-                NumberAnimation { duration: 500; easing.type: Easing.OutCubic }
-            }
         }
     }
 }

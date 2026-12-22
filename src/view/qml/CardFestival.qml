@@ -1,234 +1,223 @@
 import QtQuick
 
-// Festival poster: a summer weekend's line-up, the band playing now set
-// largest at the top, the rest of the bill under it in smaller and smaller
-// type, the cover on it in one of four ways, and the line being sung across
-// the dark ground at its foot.
+// A festival's poster, screen-printed: a sky at dusk running down through the
+// cover's colours, the sun going behind three rows of hills with thin rings
+// round it, and the line being sung set as the headliner, its rows as wide as
+// the bill. Under it come the line that follows and the one before, as the
+// smaller names on a bill do; over it are the day and who is playing, and the
+// song is named on the hills.
 //
-// The four ways are faded in and out rather than hidden: drawn into the
-// card's picture, a part that starts hidden can fail to be drawn when it is
-// shown.
+// The cover is in it if the card's setting says so: over the whole poster, in
+// the sun, as a photograph stuck on, or as a band across the sky.
 //
-// The cover goes where the card's setting says: over the whole poster under
-// a dark veil (the default), as a round sun with rays, as a photo stuck on,
-// or as a band across the middle.
-//
-// The other names on the bill are made up and always the same.
-//
-// Drawn on a poster of 600 by 820 units; everything below is in those.
-Item {
+// What the setting changes is faded in and out rather than hidden: drawn into
+// the card's picture, a part that starts hidden can fail to be drawn when it
+// is shown.
+CardPlate {
     id: look
 
-    property Item card
-    readonly property real w: look.width
-    readonly property real h: look.height
-    readonly property real u: look.w / 600
+    look: "festival"
+    telling: true
 
-    readonly property string way: look.card !== null ? look.card.festivalCover : "backdrop"
-    readonly property bool backdrop: look.way !== "sun" && look.way !== "photo" && look.way !== "band"
+    readonly property string way: look.card !== null ? look.card.festivalCover : "hills"
 
-    readonly property color base: look.card !== null ? look.card.base : "#e8573a"
-    readonly property color paper: "#f2e3c6"
-    // On the cover the type is the paper's colour; on paper, the dark ink.
-    readonly property color ink: look.backdrop ? "#f7ead0" : "#2b2140"
-    readonly property color ground: "#2b2140"
-    // The bill's second colour: the cover's, kept to a printer's warm ink,
-    // and lighter where it is printed over the cover.
-    readonly property color hot: look.base.hslSaturation < 0.1
-                                 ? (look.backdrop ? "#ffcf5a" : "#e8573a")
-                                 : Qt.hsla(look.base.hslHue, Math.max(0.6, look.base.hslSaturation),
-                                           look.backdrop ? 0.68 : 0.52, 1)
-    readonly property url art: look.card !== null ? look.card.artwork : ""
-
-    function px(n) {
-        return Math.max(1, Math.round(n * look.u));
+    // The poster's inks: the cover's colours, each as light as its place on
+    // the poster asks, so that the bill reads whatever the cover is. A cover
+    // with no colour in it leaves the poster its own.
+    readonly property bool grey: look.base.hslHue < 0 || look.base.hslSaturation < 0.1
+    readonly property var own: ["#ffd793", "#ff9a72", "#e2565a", "#a8325f", "#4a1b58"]
+    function ink(at, rich, light) {
+        const from = look.grey || look.tones.length < 5 ? Qt.color(look.own[at]) : look.tones[at];
+        return look.weighed(from, rich, light);
     }
 
-    Rectangle {
+    readonly property color coral: look.ink(1, 0.85, 0.42)
+    readonly property color pale: look.ink(0, 0.8, 0.72)
+
+    component Evening: ShaderEffect {
         anchors.fill: parent
-        color: look.paper
+
+        property real px: 1 / look.u
+        property color s0: look.ink(4, 0.58, 0.012)
+        property color s1: look.mixed(look.ink(4, 0.62, 0.032), look.ink(3, 0.5, 0.032))
+        property color s2: look.ink(3, 0.6, 0.1)
+        property color s3: look.ink(2, 0.72, 0.24)
+        property color u0: look.ink(0, 0.9, 0.77)
+        property color u1: look.mixed(look.ink(0, 0.95, 0.56), look.ink(1, 0.95, 0.56))
+        property color u2: look.ink(1, 0.95, 0.38)
+        property color h0: look.ink(2, 0.86, 0.27)
+        property color h1: look.ink(3, 0.62, 0.13)
+        property color h2: look.mixed(look.ink(3, 0.45, 0.045), look.ink(4, 0.45, 0.045))
+        property color h3: look.ink(4, 0.5, 0.012)
+
+        fragmentShader: "qrc:/lw/view/card_dusk.frag.qsb"
     }
 
-    // The cover over the whole poster, with a veil dark enough for the
-    // bill to read on whatever the cover is.
+    Evening {
+        property real hills: 0
+        property real sun: look.way === "hills" ? 1 : 0
+    }
+
+    // The cover over all of it, under a veil that lets the bill be read.
     Item {
-        opacity: look.backdrop ? 1 : 0
         anchors.fill: parent
+        opacity: look.way === "backdrop" ? 1 : 0
 
         CardCover {
             anchors.fill: parent
-            detail: 2
             art: look.art
             colour: look.base
         }
         Rectangle {
             anchors.fill: parent
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(0.08, 0.05, 0.14, 0.42) }
-                GradientStop { position: 0.6; color: Qt.rgba(0.08, 0.05, 0.14, 0.66) }
-                GradientStop { position: 1.0; color: Qt.rgba(0.08, 0.05, 0.14, 0.86) }
+                GradientStop { position: 0.0; color: Qt.rgba(0.07, 0.03, 0.11, 0.6) }
+                GradientStop { position: 0.55; color: Qt.rgba(0.07, 0.03, 0.11, 0.62) }
+                GradientStop { position: 0.8; color: Qt.rgba(0.07, 0.03, 0.11, 0.18) }
+                GradientStop { position: 1.0; color: Qt.rgba(0.07, 0.03, 0.11, 0.72) }
             }
         }
     }
 
-    // The sun: the cover, whole and round, over the horizon, with a ring of
-    // the bill's colour and rays behind it.
-    Item {
-        opacity: look.way === "sun" ? 1 : 0
-        anchors.fill: parent
-
-        Repeater {
-            model: 7
-
-            Rectangle {
-                required property int index
-
-                x: Math.round(look.w / 2 - width / 2)
-                y: look.px(614)
-                width: look.px(4)
-                height: look.px(190)
-                color: look.hot
-                opacity: 0.35
-                transformOrigin: Item.Top
-                rotation: 90 + (index + 1) * 22.5
-                antialiasing: true
-            }
-        }
-        Rectangle {
-            x: Math.round((look.w - width) / 2)
-            y: look.px(540)
-            width: look.px(148)
-            height: width
-            radius: width / 2
-            color: look.hot
-        }
-        CardCover {
-            x: Math.round((look.w - width) / 2)
-            y: look.px(549)
-            width: look.px(130)
-            height: width
-            radius: width / 2
-            detail: 2
-            art: look.art
-            colour: look.base
-        }
-    }
-
-    // The photo: square, in a white border, stuck on a little askew.
-    Rectangle {
-        opacity: look.way === "photo" ? 1 : 0
-        x: Math.round((look.w - width) / 2)
-        y: look.px(543)
-        width: look.px(140)
-        height: width
-        rotation: -2
-        antialiasing: true
-        color: "#fbf8f1"
-
-        CardCover {
-            anchors.fill: parent
-            anchors.margins: look.px(8)
-            detail: 2
-            art: look.art
-            colour: look.base
-        }
-    }
-
-    // The band: the cover cut to a strip right across the poster.
+    // Across the sky, the hills in front of it.
     CardCover {
-        opacity: look.way === "band" ? 1 : 0
-        y: look.px(540)
+        y: look.at(616)
         width: look.w
-        height: look.px(150)
-        detail: 2
+        height: look.at(230)
+        opacity: look.way === "band" ? 1 : 0
         art: look.art
         colour: look.base
     }
 
-    // The ground.
-    Rectangle {
-        y: look.px(690)
-        width: look.w
-        height: look.h - y
-        color: look.ground
-        opacity: look.backdrop ? 0.55 : 1
+    // The sun itself.
+    CardCover {
+        x: look.at(330) - width / 2
+        y: look.at(788) - width / 2
+        width: look.at(352)
+        height: width
+        radius: width / 2
+        opacity: look.way === "sun" ? 1 : 0
+        art: look.art
+        colour: look.base
     }
 
-    Text {
-        y: look.px(40)
-        width: look.w
-        horizontalAlignment: Text.AlignHCenter
-        text: "FRI  ·  SAT  ·  SUN"
-        color: look.ink
-        font.family: "Space Mono"
-        font.pixelSize: Math.round(look.px(22))
-        font.letterSpacing: look.px(5)
+    Evening {
+        property real hills: 1
+        property real sun: 0
+
+        opacity: look.way === "backdrop" ? 0 : 1
     }
 
-    // The headliner: as large as its name lets it be, on up to three lines.
-    Text {
-        x: look.px(30)
-        y: look.px(84)
-        width: look.w - look.px(60)
-        height: look.px(270)
+    // Stuck on, a little askew.
+    Item {
+        x: look.at(222)
+        y: look.at(612)
+        width: look.at(216)
+        height: width
+        rotation: -3
+        opacity: look.way === "photo" ? 1 : 0
 
-        text: look.card !== null && look.card.artist !== "" ? look.card.artist.toLocaleUpperCase() : "TONIGHT"
-        color: look.ink
-        wrapMode: Text.WordWrap
-        maximumLineCount: 3
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-        fontSizeMode: Text.Fit
-        minimumPixelSize: Math.round(look.px(30))
-        lineHeight: 0.92
-        font.family: "Bungee"
-        font.pixelSize: Math.round(look.px(96))
+        CardEdge {
+            anchors.fill: parent
+            outside: true
+            blur: look.px(12)
+            down: look.px(4)
+            tone: Qt.rgba(0.08, 0.02, 0.1, 0.5)
+        }
+        Rectangle {
+            anchors.fill: parent
+            antialiasing: true
+            color: "#fbf8f1"
+        }
+        CardCover {
+            anchors.fill: parent
+            anchors.margins: look.px(10)
+            detail: 2
+            art: look.art
+            colour: look.base
+        }
     }
 
-    Column {
-        y: look.px(372)
-        width: look.w
-        spacing: look.px(6)
+    CardInk {
+        anchors.fill: parent
+        unit: look.u
+        fine: look.fine
+        wear: 0.62
 
-        Text {
-            width: parent.width
+        CardType {
+            u: look.u
+            x: look.at(30)
+            width: look.at(600)
+            down: 36
+            tall: 32
+            size: 20
+            spaced: 0.02
             horizontalAlignment: Text.AlignHCenter
-            text: "NIGHT STATIC  ·  VELVET HOURS"
-            color: look.hot
-            font.family: "Oswald"
+            text: Qt.formatDate(look.now, "dddd d MMMM")
+            color: look.pale
+            font.family: "Space Mono"
             font.weight: Font.Bold
-            font.pixelSize: Math.round(look.px(36))
         }
-        Text {
-            width: parent.width
+        CardType {
+            u: look.u
+            x: look.at(30)
+            width: look.at(600)
+            down: 74
+            tall: 66
+            size: 44
+            spaced: 0.035
             horizontalAlignment: Text.AlignHCenter
-            text: "PAPER MOONS  ·  LOW TIDE  ·  ORBITAL"
-            color: look.ink
+            text: look.capitals(look.artist)
+            color: look.coral
             font.family: "Oswald"
-            font.pixelSize: Math.round(look.px(27))
+            font.weight: Font.DemiBold
         }
-        Text {
-            width: parent.width
-            horizontalAlignment: Text.AlignHCenter
-            text: "STATIC BLOOM  ·  NOBODY ELSE  ·  THE LATE HOURS"
-            color: look.ink
-            opacity: 0.7
-            font.family: "Oswald"
-            font.pixelSize: Math.round(look.px(21))
-        }
-    }
 
-    // The song, small, under the bill.
-    Text {
-        y: look.px(500)
-        width: look.w
-        horizontalAlignment: Text.AlignHCenter
-        text: look.card !== null ? look.card.title.toLocaleUpperCase() : ""
-        color: look.hot
-        elide: Text.ElideRight
-        font.family: "Oswald"
-        font.weight: Font.Bold
-        font.letterSpacing: look.px(3)
-        font.pixelSize: Math.round(look.px(24))
+        CardLine {
+            card: look.card
+            capitals: true
+            x: look.at(30)
+            y: look.at(504)
+            width: look.at(600)
+            height: look.at(56)
+            size: look.pt(37)
+            smallest: 0.6
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            color: look.coral
+            font.family: "Oswald"
+            font.weight: Font.DemiBold
+            font.letterSpacing: 0.015 * look.pt(37)
+        }
+        CardLine {
+            card: look.card
+            by: -1
+            capitals: true
+            x: look.at(30)
+            y: look.at(558)
+            width: look.at(600)
+            height: look.at(38)
+            size: look.pt(25)
+            smallest: 0.7
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            color: "#f3cdb8"
+            font.family: "Oswald"
+            font.letterSpacing: 0.02 * look.pt(25)
+        }
+
+        CardType {
+            u: look.u
+            x: look.at(30)
+            width: look.at(600)
+            down: 856
+            tall: 42
+            size: 29
+            smallest: 0.55
+            horizontalAlignment: Text.AlignHCenter
+            text: look.capitals(look.title)
+            color: look.pale
+            font.family: "Bungee"
+        }
     }
 }

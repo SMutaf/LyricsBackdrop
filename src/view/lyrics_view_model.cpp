@@ -25,6 +25,24 @@
 
 namespace lw::view {
 
+namespace {
+
+// How light a picture is on the whole, from nought to one: the middle of what
+// the eye would say of it, not of how much light it gives.
+[[nodiscard]] qreal lightnessOf(const QImage& picture) {
+    const QImage few = picture.scaled(16, 16, Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
+                           .convertToFormat(QImage::Format_RGB32);
+    qreal sum = 0.0;
+    for (int y = 0; y < few.height(); ++y) {
+        for (int x = 0; x < few.width(); ++x) {
+            sum += qGray(few.pixel(x, y));
+        }
+    }
+    return sum / (255.0 * few.width() * few.height());
+}
+
+}  // namespace
+
 LyricsViewModel::LyricsViewModel(state::ILyricsStateSource& source, QObject* parent)
     : QObject(parent), m_source(source) {
     // The view's QML draws its strings with a type of this module's own.
@@ -44,6 +62,10 @@ LyricsViewModel::LyricsViewModel(state::ILyricsStateSource& source, QObject* par
         onPositionChanged();
     });
     connect(&m_source, &state::ILyricsStateSource::playbackStateChanged, this, [this] {
+        // A song taken up again goes on from where it was left, and not from
+        // where it would be had it never stopped: the position is told only
+        // when it is another, and over a pause it is the same.
+        onPositionChanged();
         emit playbackChanged();
     });
     connect(&m_source, &state::ILyricsStateSource::statusChanged, this, [this] {
@@ -145,11 +167,17 @@ void LyricsViewModel::onLyricsChanged() {
     m_plainText = document.plainText();
 
     m_lines.clear();
+    m_wordsOverMs = 0;
 
     if (m_synced) {
         m_lines.reserve(document.lines().size());
         for (const core::LyricsLine& line : document.lines()) {
             m_lines.append(line.text);
+        }
+        if (!document.lines().isEmpty()) {
+            const core::LyricsLine& last = document.lines().last();
+            const QList<core::SungWord> words = core::sungWords(last, 0);
+            m_wordsOverMs = words.isEmpty() ? last.timeMs : words.last().endMs;
         }
     } else if (!m_plainText.isEmpty()) {
         // Split here rather than in the view, so that the view has one kind
@@ -169,6 +197,7 @@ void LyricsViewModel::onPositionChanged() {
     // Stamped on arrival rather than at the other end: the two sides do not
     // share a clock, and the trip between them is shorter than a frame.
     m_positionHeardAtMs = nowMs();
+    emit positionTold();
 }
 
 void LyricsViewModel::rebuildActiveWords() {
@@ -232,6 +261,16 @@ qint64 LyricsViewModel::positionNowMs() const {
     return m_positionMs + std::max<qint64>(0, nowMs() - m_positionHeardAtMs);
 }
 
+qreal LyricsViewModel::playedFractionNow() const {
+    const qint64 told = trackDurationMs();
+    const qint64 lengthMs = told > 0 ? told : m_wordsOverMs;
+    if (lengthMs <= 0) {
+        return 0.0;
+    }
+
+    return std::clamp(static_cast<qreal>(positionNowMs()) / static_cast<qreal>(lengthMs), 0.0, 1.0);
+}
+
 qreal LyricsViewModel::sungFractionNow() const {
     return core::sungFraction(m_activeWords, positionNowMs());
 }
@@ -246,6 +285,10 @@ QString LyricsViewModel::trackTitle() const {
 
 QString LyricsViewModel::trackArtist() const {
     return m_source.state().track.artist;
+}
+
+qint64 LyricsViewModel::trackDurationMs() const {
+    return std::max<qint64>(0, m_source.state().track.durationMs);
 }
 
 QStringList LyricsViewModel::lines() const {
@@ -308,6 +351,7 @@ void LyricsViewModel::setWallpaperUrl(const QUrl& url) {
     // holiday and is read once; the alternative is reading it again on
     // every frame that asks what colour it is.
     m_wallpaperColor = Qt::transparent;
+    m_wallpaperLightness = -1.0;
 
     if (!m_wallpaperUrl.isEmpty()) {
         // Read small: a colour needs a few hundred pixels, not the many
@@ -325,14 +369,23 @@ void LyricsViewModel::setWallpaperUrl(const QUrl& url) {
             if (taken.isValid()) {
                 m_wallpaperColor = taken;
             }
+            m_wallpaperLightness = lightnessOf(picture);
         }
     }
 
     emit wallpaperUrlChanged();
+    emit backdropLightnessChanged();
 }
 
 QColor LyricsViewModel::wallpaperColor() const {
     return m_wallpaperColor;
+}
+
+qreal LyricsViewModel::backdropLightness() const {
+    if (m_wallpaperLightness >= 0.0) {
+        return m_wallpaperLightness;
+    }
+    return m_desktopColor.alpha() > 0 ? qGray(m_desktopColor.rgb()) / 255.0 : 0.0;
 }
 
 QColor LyricsViewModel::desktopColor() const {
@@ -346,6 +399,7 @@ void LyricsViewModel::setDesktopColor(const QColor& color) {
 
     m_desktopColor = color;
     emit desktopColorChanged();
+    emit backdropLightnessChanged();
 }
 
 bool LyricsViewModel::isDesktopVisible() const {

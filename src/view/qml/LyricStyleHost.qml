@@ -89,7 +89,8 @@ Item {
     // where the system asks for less of it; and the one that only ever cut.
     // Those fade the new line in instead, over the same duration.
     readonly property var cutsWhenStill: ["karaoke", "typewriter", "pop", "neon", "slab", "tower", "keyword",
-                                          "cutout", "rail", "split", "ransom", "ghost", "highlighter", "echo"]
+                                          "cutout", "rail", "split", "ransom", "ghost", "highlighter", "echo", "lead",
+                                          "set", "board", "strips"]
     readonly property bool fadesIn: host.animationsEnabled && host.wantedMs > 0
                                     && (host.chosen === "composition"
                                         || (!host.moves && host.cutsWhenStill.indexOf(host.chosen) >= 0))
@@ -152,7 +153,11 @@ Item {
         "redacted": "lyricstyles/RedactedStyle.qml",
         "highlighter": "lyricstyles/HighlighterStyle.qml",
         "echo": "lyricstyles/EchoStyle.qml",
-        "fold": "lyricstyles/FoldStyle.qml"
+        "fold": "lyricstyles/FoldStyle.qml",
+        "lead": "lyricstyles/LeadStyle.qml",
+        "set": "lyricstyles/SetStyle.qml",
+        "board": "lyricstyles/BoardStyle.qml",
+        "strips": "lyricstyles/StripsStyle.qml"
     })
 
     // Which one is actually drawn.

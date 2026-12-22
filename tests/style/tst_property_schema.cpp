@@ -44,6 +44,9 @@ private slots:
     void offersAShaderOnlyTheSettingsItAnswers();
     void offersNoSettingAnotherChoiceLeavesIdle();
     void offersACardWhatItsOwnLayoutReads();
+    void offersTheCinemaCardItsTwoLooks();
+    void offersTheCapsuleCardItsTwoLooks();
+    void keepsTheCardsOwnLayoutOutOfTheLyricStyles();
     void keepsHowALineChangesOffTheForm();
     void everyKeyIsUniqueWithinItsLayer();
     void everyNumberHasARangeItsDefaultFitsIn();
@@ -175,8 +178,12 @@ void TestPropertySchema::offersACardWhatItsOwnLayoutReads() {
     const QString specs = QString::fromUtf8(file.readAll());
 
     for (const QString& card : lyrics->property(QStringLiteral("cardStyle"))->options) {
-        // The palette print has room for the line being sung and no other.
-        if (card == QStringLiteral("none") || card == QStringLiteral("palette")) {
+        // The psychedelic poster has room for the line being sung and no other,
+        // and three more cards write the others themselves.
+        static const QStringList own{QStringLiteral("none"), QStringLiteral("psych"),
+                                     QStringLiteral("newspaper"), QStringLiteral("jukebox"),
+                                     QStringLiteral("terminal")};
+        if (own.contains(card)) {
             continue;
         }
         const QRegularExpression entry(QStringLiteral("\\n    %1:\\s*\\{.*?layout: \"(\\w+)\"").arg(card),
@@ -191,6 +198,83 @@ void TestPropertySchema::offersACardWhatItsOwnLayoutReads() {
         const PropertySpec* others = lyrics->property(QStringLiteral("inactiveOpacity"));
         QVERIFY2(others->appliesTo(carded) == others->appliesTo(bare), qPrintable(card));
     }
+
+    // The lamps stand out from the wallpaper only where that is behind them.
+    const PropertySpec* contrast = lyrics->property(QStringLiteral("cardLedContrast"));
+    QVERIFY(contrast != nullptr);
+    QVariantMap board = lyrics->defaults();
+    board.insert(QStringLiteral("cardStyle"), QStringLiteral("led"));
+    QVERIFY(!contrast->appliesTo(board));
+    board.insert(QStringLiteral("cardBare"), true);
+    QVERIFY(contrast->appliesTo(board));
+    board.insert(QStringLiteral("cardStyle"), QStringLiteral("marquee"));
+    QVERIFY(!contrast->appliesTo(board));
+}
+
+void TestPropertySchema::offersTheCinemaCardItsTwoLooks() {
+    const LayerSchema* lyrics = styleSchema().layer(QString::fromUtf8(kLyricsLayerId));
+    QVERIFY(lyrics != nullptr);
+
+    // The look the card has always had, unless the other is asked for: a
+    // saved cinema card must not change by itself.
+    const PropertySpec* look = lyrics->property(QStringLiteral("cardCinemaLook"));
+    QVERIFY(look != nullptr);
+    QCOMPARE(look->defaultValue.toString(), QStringLiteral("classic"));
+    QCOMPARE(look->options, QStringList({QStringLiteral("classic"), QStringLiteral("wide")}));
+
+    for (const QString& card : lyrics->property(QStringLiteral("cardStyle"))->options) {
+        QVariantMap values = lyrics->defaults();
+        values.insert(QStringLiteral("cardStyle"), card);
+        QVERIFY2(look->appliesTo(values) == (card == QStringLiteral("cinema")), qPrintable(card));
+    }
+}
+
+void TestPropertySchema::offersTheCapsuleCardItsTwoLooks() {
+    const LayerSchema* lyrics = styleSchema().layer(QString::fromUtf8(kLyricsLayerId));
+    QVERIFY(lyrics != nullptr);
+
+    const PropertySpec* look = lyrics->property(QStringLiteral("cardCapsuleLook"));
+    const PropertySpec* blend = lyrics->property(QStringLiteral("cardBlend"));
+    QVERIFY(look != nullptr && blend != nullptr);
+    QCOMPARE(look->options, QStringList({QStringLiteral("classic"), QStringLiteral("glass")}));
+
+    for (const QString& card : lyrics->property(QStringLiteral("cardStyle"))->options) {
+        QVariantMap values = lyrics->defaults();
+        values.insert(QStringLiteral("cardStyle"), card);
+        QVERIFY2(look->appliesTo(values) == (card == QStringLiteral("capsule")), qPrintable(card));
+    }
+
+    // Glass shows what is behind it already, so only the plain pill is
+    // offered blending with the desktop.
+    QVariantMap values = lyrics->defaults();
+    values.insert(QStringLiteral("cardStyle"), QStringLiteral("capsule"));
+    values.insert(QStringLiteral("cardCapsuleLook"), QStringLiteral("glass"));
+    QVERIFY(!blend->appliesTo(values));
+    values.insert(QStringLiteral("cardCapsuleLook"), QStringLiteral("classic"));
+    QVERIFY(blend->appliesTo(values));
+
+    // And the look of a capsule not in use changes nothing for another card.
+    values.insert(QStringLiteral("cardStyle"), QStringLiteral("glass"));
+    QVERIFY(!blend->appliesTo(values));
+    values.insert(QStringLiteral("cardStyle"), QStringLiteral("polaroid"));
+    QVERIFY(blend->appliesTo(values));
+}
+
+void TestPropertySchema::keepsTheCardsOwnLayoutOutOfTheLyricStyles() {
+    const LayerSchema* lyrics = styleSchema().layer(QString::fromUtf8(kLyricsLayerId));
+    QVERIFY(lyrics != nullptr);
+
+    // Some cards set the line being sung large with the others small beside
+    // it. That is the card's, and not a style for words on the wallpaper.
+    QVERIFY(!lyrics->property(QStringLiteral("lyricStyle"))->options.contains(QStringLiteral("lead")));
+    for (const char* own : {"set", "board", "strips", "fold"}) {
+        QVERIFY2(!lyrics->property(QStringLiteral("lyricStyle"))->options.contains(QString::fromLatin1(own)), own);
+    }
+
+    // The gradient card is a card beside the aura, not in its place.
+    const QStringList cards = lyrics->property(QStringLiteral("cardStyle"))->options;
+    QVERIFY(cards.contains(QStringLiteral("aura")));
+    QVERIFY(cards.contains(QStringLiteral("gradient")));
 }
 
 void TestPropertySchema::offersAShaderOnlyTheSettingsItAnswers() {

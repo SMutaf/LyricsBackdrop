@@ -22,6 +22,10 @@ class IClock;
 // ordinary drift and is corrected a fraction at a time, so the estimate never
 // twitches. A disagreement beyond kSeekThresholdMs is not drift but a seek, and
 // the estimate jumps to the new value and says so.
+//
+// Neither is a position told of a song that is not moving, or the first one
+// after it was stopped or taken up again: there the player knows and this can
+// only guess when exactly it happened. Those are taken as they are.
 class PlaybackClock : public QObject {
     Q_OBJECT
 
@@ -73,6 +77,11 @@ private:
     // The estimate is an anchor plus the time elapsed since it was set.
     qint64 m_anchorPositionMs = 0;
     qint64 m_anchorAtMs = 0;
+
+    // When the song was stopped or taken up again, until something has been
+    // said of where it is since.
+    qint64 m_stateSinceMs = 0;
+    bool m_stateIsNew = false;
 
     PlaybackState m_state = PlaybackState::Stopped;
     bool m_hasPosition = false;

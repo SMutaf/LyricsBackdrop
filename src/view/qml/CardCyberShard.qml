@@ -164,9 +164,9 @@ Item {
         height: look.px(12)
         color: "#26301c"
 
-        Rectangle {
-            width: Math.round(parent.width * look.progress)
-            height: parent.height
+        CardFill {
+            anchors.fill: parent
+            share: look.progress
             color: look.acid
         }
     }

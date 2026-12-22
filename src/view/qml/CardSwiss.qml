@@ -1,99 +1,90 @@
 import QtQuick
 
-// Swiss poster: the grid and the plain sans of the concert posters of the
-// fifties and sixties. A circle in the cover's colour and a black square
-// laid over it, the band and the song small in the corner, the time in the
-// other, and the line being sung set large and heavy across the foot.
-//
-// Drawn on a poster of 600 by 820 units; everything below is in those.
-Item {
+// A concert poster of the Swiss school: one big circle in the cover's colour
+// printed over the cover in black and white, so that where they cross the red
+// takes the picture's light and dark, and everything else hung on its grid in
+// one plain face. The song and its singer stand at the top left, today's date
+// and the time at the top right, and the line is the block of type at the
+// foot.
+CardPlate {
     id: look
 
-    property Item card
-    readonly property real w: look.width
-    readonly property real h: look.height
-    readonly property real u: look.w / 600
+    look: "swiss"
+    telling: true
 
-    readonly property color base: look.card !== null ? look.card.base : "#e2402b"
-    readonly property color disc: look.base.hslSaturation < 0.1 ? "#e2402b"
-                                  : Qt.hsla(look.base.hslHue, Math.max(0.65, look.base.hslSaturation),
-                                            Math.max(0.45, Math.min(0.56, look.base.hslLightness)), 1)
+    readonly property color paper: "#eee9df"
+    readonly property color red: look.card !== null && look.card.colourMode === "custom"
+                                 ? look.base : look.inked(0.62, 0.505, "#d23245")
 
-    function px(n) {
-        return Math.max(1, Math.round(n * look.u));
-    }
-
-    Rectangle {
+    CardPaper {
         anchors.fill: parent
-        color: "#ece8df"
-    }
-
-    // The circle turns a little while the song plays, as if the poster were
-    // being looked at from a walk past it.
-    property real drift: 0
-    FrameAnimation {
-        running: look.card !== null && look.card.spinning
-        onTriggered: look.drift = (look.drift + Math.min(0.1, Math.max(0, frameTime)) * 0.25) % (Math.PI * 2)
+        unit: look.u
+        seed: 71
+        base: look.paper
+        clouds: 3
+        grain: 5
     }
 
     Rectangle {
-        x: -look.px(70) + Math.sin(look.drift) * look.px(10)
-        y: look.px(110)
-        width: look.px(470)
+        x: look.at(-120)
+        y: look.at(140)
+        width: look.at(500)
         height: width
         radius: width / 2
-        color: look.disc
+        antialiasing: true
+        color: look.red
     }
 
-    // The square, printed over the circle: where they cross it is darker
-    // still.
-    Rectangle {
-        x: look.px(250)
-        y: look.px(250)
-        width: look.px(270)
+    // Black over red is black and paper over red is red: what two inks do on
+    // one sheet, the picture's black laid over what is there.
+    CardPrint {
+        x: look.at(270)
+        y: look.at(250)
+        width: look.at(350)
         height: width
-        color: "#111111"
-        opacity: 0.94
-    }
-
-    // The cover, small, as the poster's one photograph.
-    CardCover {
-        x: look.px(422)
-        y: look.px(100)
-        width: look.px(140)
-        height: width
-        art: look.card !== null ? look.card.artwork : ""
+        art: look.art
         colour: look.base
+        unit: look.u
+        fine: look.fine
+        hard: 1.32
+        middle: 0.46
+        grain: 16
+        ink: "#111111"
     }
 
-    Column {
-        x: look.px(36)
-        y: look.px(30)
-        width: look.px(360)
-
-        Text {
-            width: parent.width
-            text: look.card !== null ? look.card.artist.toLocaleLowerCase() : ""
-            color: "#111111"
-            elide: Text.ElideRight
-            font.weight: Font.Black
-            font.pixelSize: Math.round(look.px(26))
-        }
-        Text {
-            width: parent.width
-            text: look.card !== null ? look.card.title.toLocaleLowerCase() : ""
-            color: "#111111"
-            elide: Text.ElideRight
-            font.pixelSize: Math.round(look.px(26))
-        }
-    }
-
-    Text {
-        x: look.w - look.px(36) - width
-        y: look.px(30)
-        horizontalAlignment: Text.AlignRight
-        text: Qt.formatDate(new Date(), "dd.MM") + "\n" + Qt.formatTime(new Date(), "HH:mm")
+    component Head: CardType {
+        u: look.u
+        tall: 32
+        size: 27
+        spaced: -0.02
         color: "#111111"
-        font.pixelSize: Math.round(look.px(22))
+        font.family: "Segoe UI"
+    }
+    Head {
+        x: look.at(40)
+        width: look.at(460)
+        down: 33
+        text: look.artist
+        font.weight: Font.ExtraBold
+    }
+    Head {
+        x: look.at(40)
+        width: look.at(460)
+        down: 64
+        text: look.title
+    }
+    Head {
+        x: look.at(500)
+        width: look.at(120)
+        down: 33
+        horizontalAlignment: Text.AlignRight
+        text: Qt.formatDate(look.now, "dd.MM")
+    }
+    Head {
+        x: look.at(500)
+        width: look.at(120)
+        down: 64
+        horizontalAlignment: Text.AlignRight
+        text: Qt.formatTime(look.now, "HH:mm")
     }
 }

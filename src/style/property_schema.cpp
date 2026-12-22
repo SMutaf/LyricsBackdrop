@@ -14,12 +14,14 @@
 namespace lw::style {
 namespace {
 
-// Two conditions that are no property of their own but worked out from
-// several: the layout the words are in, a card's or the chosen style's; and
-// the edge round the letters, except on the stack of cards, whose cards are
-// printed in its colour whether the letters have an edge or not.
+// Three conditions that are no property of their own but worked out from
+// several: the layout the words are in, a card's or the chosen style's; the
+// edge round the letters, except on the stack of cards, whose cards are
+// printed in its colour whether the letters have an edge or not; and the card
+// as it is drawn, for one whose looks are not made of the same thing.
 constexpr char kWordsLayout[] = "wordsLayout";
 constexpr char kWordsEdge[] = "wordsEdge";
+constexpr char kCardDrawn[] = "cardDrawn";
 
 // Builders, so that the table below reads as a list of properties rather
 // than a list of struct initialisers.
@@ -400,6 +402,7 @@ const QStringList& easings() {
             QStringLiteral("receipt"),
             QStringLiteral("booklet"),
             QStringLiteral("aura"),
+            QStringLiteral("gradient"),
             QStringLiteral("led"),
             QStringLiteral("terminal"),
             QStringLiteral("pocket"),
@@ -438,65 +441,74 @@ const QStringList& easings() {
 // The cards that can blend with the desktop. Not the screens and lamps,
 // which give light rather than catch it, nor glass, which shows what is
 // behind it already, nor the hard-edged graphic one; LyricCard.qml keeps the
-// same list.
+// same list. The capsule is glass in the one look and a plain pill in the
+// other, which can.
 [[nodiscard]] QStringList withBlending() {
     QStringList styles = withCards();
-    for (const char* own : {"terminal", "cyber", "led", "glass", "brutal"}) {
+    for (const char* own : {"terminal", "cyber", "led", "glass", "capsule", "brutal"}) {
         styles.removeAll(QString::fromLatin1(own));
     }
+    styles.append(QStringLiteral("capsuleclassic"));
     return styles;
 }
 
 // The lyric layout each card shows its words in, as card_specs.js has it; a
 // test holds the two together. What a card's words do as they change is
 // decided by this, not by the style chosen for words on the wallpaper. The
-// folded newspaper lays its words out in a way no lyric style does.
+// folded newspaper lays its words out in a way no lyric style does, and so do
+// the cards that set the line being sung large with the others small beside it
+// (lead), as a poster's rows (set), on a sign's or a board's (board) and on
+// strips of paper (strips).
 [[nodiscard]] QString layoutOfCard(const QString& card, const QString& cyberLook) {
     static const QHash<QString, QString> layouts = {
-        {QStringLiteral("vinyl"), QStringLiteral("depth")},
-        {QStringLiteral("glass"), QStringLiteral("list")},
-        {QStringLiteral("polaroid"), QStringLiteral("typewriter")},
+        {QStringLiteral("vinyl"), QStringLiteral("lead")},
+        {QStringLiteral("glass"), QStringLiteral("lead")},
+        {QStringLiteral("polaroid"), QStringLiteral("lead")},
         {QStringLiteral("letter"), QStringLiteral("list")},
-        {QStringLiteral("minimal"), QStringLiteral("composition")},
+        {QStringLiteral("minimal"), QStringLiteral("lead")},
         {QStringLiteral("cd"), QStringLiteral("list")},
-        {QStringLiteral("ticket"), QStringLiteral("list")},
+        {QStringLiteral("ticket"), QStringLiteral("lead")},
         {QStringLiteral("cinema"), QStringLiteral("subtitle")},
-        {QStringLiteral("cyber"), QStringLiteral("neon")},
+        {QStringLiteral("cyber"), QStringLiteral("lead")},
         {QStringLiteral("note"), QStringLiteral("typewriter")},
         {QStringLiteral("cassette"), QStringLiteral("single")},
         {QStringLiteral("receipt"), QStringLiteral("list")},
         {QStringLiteral("booklet"), QStringLiteral("list")},
         {QStringLiteral("aura"), QStringLiteral("depth")},
-        {QStringLiteral("led"), QStringLiteral("list")},
+        {QStringLiteral("gradient"), QStringLiteral("lead")},
+        {QStringLiteral("led"), QStringLiteral("board")},
         {QStringLiteral("terminal"), QStringLiteral("typewriter")},
         {QStringLiteral("pocket"), QStringLiteral("karaoke")},
         {QStringLiteral("holo"), QStringLiteral("fade")},
-        {QStringLiteral("strip"), QStringLiteral("fade")},
-        {QStringLiteral("brutal"), QStringLiteral("poster")},
+        {QStringLiteral("strip"), QStringLiteral("lead")},
+        {QStringLiteral("brutal"), QStringLiteral("set")},
         {QStringLiteral("hifi"), QStringLiteral("spotlight")},
-        {QStringLiteral("newspaper"), QStringLiteral("composition")},
+        {QStringLiteral("newspaper"), QStringLiteral("lead")},
         {QStringLiteral("fold"), QStringLiteral("fold")},
-        {QStringLiteral("tape"), QStringLiteral("list")},
-        {QStringLiteral("player"), QStringLiteral("depth")},
+        {QStringLiteral("tape"), QStringLiteral("lead")},
+        {QStringLiteral("player"), QStringLiteral("lead")},
         {QStringLiteral("deck"), QStringLiteral("twoline")},
         {QStringLiteral("setlist"), QStringLiteral("list")},
         {QStringLiteral("capsule"), QStringLiteral("fade")},
-        {QStringLiteral("festival"), QStringLiteral("list")},
+        {QStringLiteral("festival"), QStringLiteral("set")},
         {QStringLiteral("pass"), QStringLiteral("list")},
-        {QStringLiteral("swiss"), QStringLiteral("composition")},
-        {QStringLiteral("float"), QStringLiteral("list")},
-        {QStringLiteral("marquee"), QStringLiteral("list")},
-        {QStringLiteral("letterpress"), QStringLiteral("list")},
-        {QStringLiteral("jukebox"), QStringLiteral("list")},
-        {QStringLiteral("zine"), QStringLiteral("typewriter")},
-        {QStringLiteral("psych"), QStringLiteral("list")},
-        {QStringLiteral("palette"), QStringLiteral("list")},
-        {QStringLiteral("seven"), QStringLiteral("list")},
+        {QStringLiteral("swiss"), QStringLiteral("lead")},
+        {QStringLiteral("float"), QStringLiteral("lead")},
+        {QStringLiteral("marquee"), QStringLiteral("board")},
+        {QStringLiteral("letterpress"), QStringLiteral("set")},
+        {QStringLiteral("jukebox"), QStringLiteral("lead")},
+        {QStringLiteral("zine"), QStringLiteral("strips")},
+        {QStringLiteral("psych"), QStringLiteral("lead")},
+        {QStringLiteral("palette"), QStringLiteral("lead")},
+        {QStringLiteral("seven"), QStringLiteral("lead")},
         {QStringLiteral("vu"), QStringLiteral("list")},
-        {QStringLiteral("sheet"), QStringLiteral("list")},
+        {QStringLiteral("sheet"), QStringLiteral("lead")},
     };
     if (card == QStringLiteral("cyber") && cyberLook == QStringLiteral("shard")) {
         return QStringLiteral("list");
+    }
+    if (card == QStringLiteral("cyber") && cyberLook == QStringLiteral("sign")) {
+        return QStringLiteral("neon");
     }
     return layouts.value(card);
 }
@@ -509,6 +521,7 @@ const QStringList& easings() {
             QStringLiteral("glass"),
             QStringLiteral("ticket"),
             QStringLiteral("aura"),
+            QStringLiteral("gradient"),
             QStringLiteral("holo")};
 }
 
@@ -616,7 +629,9 @@ const QStringList& easings() {
         {QStringLiteral("edgeFadePx"),
          {QStringLiteral("list"), QStringLiteral("depth"), QStringLiteral("chat")}},
         {QStringLiteral("inactiveOpacity"),
-         {QStringLiteral("list"), QStringLiteral("karaoke"), QStringLiteral("typewriter"), QStringLiteral("composition"), QStringLiteral("depth"), QStringLiteral("spotlight"), QStringLiteral("twoline"), QStringLiteral("rail"), QStringLiteral("wall"), QStringLiteral("swiss"), QStringLiteral("ghost")}},
+         {QStringLiteral("list"), QStringLiteral("karaoke"), QStringLiteral("typewriter"), QStringLiteral("composition"), QStringLiteral("depth"), QStringLiteral("spotlight"), QStringLiteral("twoline"), QStringLiteral("rail"), QStringLiteral("wall"), QStringLiteral("swiss"), QStringLiteral("ghost"),
+          // A card's own way of showing its words, not a style to choose.
+          QStringLiteral("lead")}},
     };
     return readers.value(QString::fromLatin1(key));
 }
@@ -758,7 +773,7 @@ const QStringList& easings() {
         // it lies on this desktop and no other. Off until asked for, but on
         // the floating card, which comes with it: see StyleEditor.
         onlyFor(boolean("cardBlend", "Blend with the desktop", kGroupCards, false),
-                "cardStyle",
+                kCardDrawn,
                 withBlending()),
         onlyFor(real("cardTint", "Cover colour", kGroupCards, 0.85, 0.0, 1.0, 0.05),
                 "cardStyle",
@@ -808,8 +823,23 @@ const QStringList& easings() {
                         "pictures:tape-looks"),
                 "cardStyle",
                 {QStringLiteral("tape")}),
-        onlyFor(shownAs(choice("cardFestivalCover", "Cover", kGroupCards, "backdrop",
-                               {QStringLiteral("backdrop"), QStringLiteral("sun"),
+        // How the cinema card is drawn, shown as pictures: between black bars
+        // with yellow subtitles, or a whole wide frame of film.
+        onlyFor(shownAs(choice("cardCinemaLook", "Look", kGroupCards, "classic",
+                               {QStringLiteral("classic"), QStringLiteral("wide")}),
+                        "pictures:cinema-looks"),
+                "cardStyle",
+                {QStringLiteral("cinema")}),
+        // How the capsule card is drawn, shown as pictures: a flat dark pill,
+        // or two drops of glass run into one.
+        onlyFor(shownAs(choice("cardCapsuleLook", "Look", kGroupCards, "glass",
+                               {QStringLiteral("classic"), QStringLiteral("glass")}),
+                        "pictures:capsule-looks"),
+                "cardStyle",
+                {QStringLiteral("capsule")}),
+        onlyFor(shownAs(choice("cardFestivalCover", "Cover", kGroupCards, "hills",
+                               {QStringLiteral("hills"), QStringLiteral("backdrop"),
+                                QStringLiteral("sun"),
                                 QStringLiteral("photo"), QStringLiteral("band")}),
                         "pictures:festival-covers"),
                 "cardStyle",
@@ -820,10 +850,11 @@ const QStringList& easings() {
         onlyFor(boolean("cardBare", "Lit lamps only", kGroupCards, false), "cardStyle",
                 {QStringLiteral("led")}),
         // Each lit lamp in the colour that stands out most from what is
-        // behind it there, so the board reads on any wallpaper.
-        onlyFor(boolean("cardLedContrast", "Stand out from the wallpaper", kGroupCards, false),
-                "cardStyle",
-                {QStringLiteral("led")}),
+        // behind it there, so the board reads on any wallpaper. That is the
+        // wallpaper only where the board is not drawn.
+        alsoFor(onlyFor(boolean("cardLedContrast", "Stand out from the wallpaper", kGroupCards, false),
+                        "cardBare", {QStringLiteral("true")}),
+                "cardStyle", {QStringLiteral("led")}),
         // The unlit lamps' colour, and how much they show.
         // With only the lit ones drawn there are none.
         notWhile(onlyFor(color("cardUnlitColour", "Unlit lamps", kGroupCards, "#ffb03d"), "cardStyle",
@@ -913,10 +944,13 @@ const QStringList& easings() {
         alsoFor(onlyFor(integer("edgeFadePx", "Edge fade", kGroupLayout, 48, 0, 400, 4, "px"),
                         "lyricStyle", stylesReading("edgeFadePx")),
                 "cardStyle", withoutCard()),
-        // The palette print has room for the line being sung and no other.
+        // The psychedelic poster has room for the line being sung and no other,
+        // and three more cards write the others themselves, each as its own
+        // thing is written.
         notWhile(onlyFor(real("inactiveOpacity", "Other lines fade", kGroupLayout, 0.3, 0.0, 1.0),
                          kWordsLayout, stylesReading("inactiveOpacity")),
-                 "cardStyle", {QStringLiteral("palette")}),
+                 "cardStyle", {QStringLiteral("psych"), QStringLiteral("newspaper"),
+                               QStringLiteral("jukebox"), QStringLiteral("terminal")}),
         real("pausedOpacity", "When paused", kGroupLayout, 0.55, 0.0, 1.0),
         // How the words come and go as a song starts and ends: every style
         // has it, and it is not how one line gives way to the next, so it
@@ -1986,6 +2020,7 @@ QString cardStyleLabel(const QString& id) {
         {QStringLiteral("receipt"), QStringLiteral("Receipt")},
         {QStringLiteral("booklet"), QStringLiteral("Lyric booklet")},
         {QStringLiteral("aura"), QStringLiteral("Aura")},
+        {QStringLiteral("gradient"), QStringLiteral("Gradient")},
         {QStringLiteral("led"), QStringLiteral("LED board")},
         {QStringLiteral("terminal"), QStringLiteral("Terminal")},
         {QStringLiteral("pocket"), QStringLiteral("Pocket player")},
@@ -2031,7 +2066,7 @@ namespace {
 }
 
 // What a property's condition is about: another property, or one of the
-// two things worked out from several of them.
+// three things worked out from several of them.
 [[nodiscard]] QVariant heldFor(const QString& key, const QVariantMap& values) {
     if (key == QLatin1String(kWordsLayout)) {
         return wordsLayout(values);
@@ -2040,6 +2075,13 @@ namespace {
         return values.value(QStringLiteral("lyricStyle")).toString() == QStringLiteral("stack")
                    ? QString{}
                    : values.value(QStringLiteral("textEffect")).toString();
+    }
+    if (key == QLatin1String(kCardDrawn)) {
+        const QString card = values.value(QStringLiteral("cardStyle")).toString();
+        return card == QStringLiteral("capsule") &&
+                       values.value(QStringLiteral("cardCapsuleLook")).toString() == QStringLiteral("classic")
+                   ? QStringLiteral("capsuleclassic")
+                   : card;
     }
     return values.value(key);
 }

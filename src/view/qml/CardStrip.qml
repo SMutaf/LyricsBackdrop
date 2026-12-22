@@ -1,96 +1,144 @@
 import QtQuick
 import QtQuick.Effects
 
-import "card_specs.js" as Specs
-
-// A strip from a photo booth, two inches by six, a little crooked.
-//
-// Three frames down it, as if the booth had taken the cover three times and
-// it had moved between them: each framed a little closer, and each printed
-// differently -- in colour, in black and white, warm and faded. Under them,
-// where the strip is left white, the words are written by hand, and the
-// booth has stamped the date in red.
-Item {
+// A strip from a photo booth, lying a little crooked: three pictures of the
+// cover one over another -- as it is, in black and white, and closer in and
+// faded brown with the day printed in its corner -- and the line written by
+// hand on the white under them.
+CardPlate {
     id: look
 
-    property Item card
-    readonly property real w: look.width
-    readonly property real h: look.height
-    readonly property color base: look.card !== null ? look.card.base : "#5b6b8c"
+    look: "strip"
+    telling: true
 
-    property date now: new Date()
-
-    Rectangle {
+    CardPaper {
         anchors.fill: parent
-        color: "#fbfaf6"
+        unit: look.u
+        seed: 101
+        base: "#faf9f5"
+        clouds: 2
+        grain: 2.5
     }
 
-    Repeater {
-        // How close each frame is, where it looks, and how it is printed.
-        model: [
-            { zoom: 1.0, dx: 0.0, dy: 0.0, saturation: 0.05, contrast: 0.08, warm: 0.0 },
-            { zoom: 1.35, dx: -0.1, dy: -0.08, saturation: -1.0, contrast: 0.22, warm: 0.0 },
-            { zoom: 1.7, dx: 0.12, dy: 0.06, saturation: -0.45, contrast: 0.05, warm: 0.35 }
-        ]
+    component Frame: Item {
+        id: frame
 
-        Item {
-            id: frame
+        property real down: 0
 
-            required property var modelData
-            required property int index
+        x: look.at(24)
+        y: look.at(frame.down)
+        width: look.at(382)
+        height: look.at(206)
+        clip: true
+    }
+    // The paper's edge round a picture, and the lens's shade in its corners.
+    component Shade: Item {
+        anchors.fill: parent
 
-            x: look.w * 0.08
-            y: look.w * (0.08 + index * 0.665)
-            width: look.w * 0.84
-            height: look.w * 0.62
-            clip: true
-
-            CardCover {
-                id: photo
-
-                width: frame.width * frame.modelData.zoom
-                height: width
-                x: (frame.width - width) / 2 + frame.modelData.dx * width
-                y: (frame.height - height) / 2 + frame.modelData.dy * width
-                visible: false
-
-                art: look.card !== null ? look.card.artwork : ""
-                colour: look.base
-            }
-
-            MultiEffect {
-                anchors.fill: photo
-                source: photo
-                saturation: frame.modelData.saturation
-                contrast: frame.modelData.contrast
-                colorization: frame.modelData.warm
-                colorizationColor: "#c98a4a"
-            }
-
-            // The flash falls off towards the frame's edges.
-            Rectangle {
-                anchors.fill: parent
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.12) }
-                    GradientStop { position: 0.3; color: "transparent" }
-                    GradientStop { position: 0.75; color: "transparent" }
-                    GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.16) }
-                }
-            }
+        CardEdge {
+            anchors.fill: parent
+            blur: 34 * look.u
+            tone: Qt.rgba(0.04, 0, 0.08, 0.27)
+        }
+        Rectangle {
+            anchors.fill: parent
+            color: "transparent"
+            border.width: 1
+            border.color: Qt.rgba(0, 0, 0, 0.22)
         }
     }
 
-    // The booth's stamp.
-    Text {
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: look.h - look.w * 0.2
-        rotation: -3
-        text: Qt.formatDate(look.now, "dd.MM.yyyy")
-        color: "#b8322a"
-        opacity: 0.78
-        font.family: "Consolas"
-        font.bold: true
-        font.pixelSize: Math.round(look.w * 0.07)
-        font.letterSpacing: look.w * 0.01
+    Frame {
+        down: 24
+
+        CardCover {
+            y: look.at(-40)
+            width: parent.width
+            height: width
+            detail: look.fine
+            art: look.art
+            colour: look.base
+        }
+        Shade {}
+    }
+    Frame {
+        down: 242
+
+        CardPrint {
+            anchors.fill: parent
+            art: look.art
+            colour: look.base
+            unit: look.u
+            fine: look.fine
+            cropX: 0.22
+            cropY: 0.16
+            cropWide: 0.62
+            hard: 1.3
+            middle: 0.5
+            grain: 14
+            ink: "#161619"
+            paper: "#faf9f6"
+        }
+        Shade {}
+    }
+    Frame {
+        down: 460
+
+        CardCover {
+            id: faded
+
+            x: look.at(-150)
+            y: look.at(-250)
+            width: look.at(720)
+            height: width
+            visible: false
+            detail: look.fine
+            art: look.art
+            colour: look.base
+        }
+        MultiEffect {
+            anchors.fill: faded
+            source: faded
+            autoPaddingEnabled: false
+            saturation: -0.3
+            brightness: 0.12
+            contrast: -0.08
+            colorization: 0.45
+            colorizationColor: "#ffd9a0"
+        }
+        Shade {}
+
+        Text {
+            id: stamp
+
+            x: parent.width - width - look.at(14)
+            y: parent.height - height - look.at(5)
+            text: Qt.formatDate(look.now, "dd MM ''yy")
+            color: "#ff9a3c"
+            font.family: "Space Mono"
+            font.weight: Font.Bold
+            font.pixelSize: look.pt(21)
+            font.letterSpacing: 0.02 * look.pt(21)
+        }
+        MultiEffect {
+            anchors.fill: stamp
+            source: stamp
+            blurEnabled: true
+            blur: 1
+            blurMax: Math.max(4, Math.min(32, Math.round(9 * look.u)))
+            brightness: 0.1
+            opacity: 0.9
+        }
+    }
+
+    // The gloss, right down the strip.
+    CardSheen {
+        anchors.fill: parent
+        degrees: 104
+        stops: Qt.vector4d(0.3, 0.38, 0.47, 0.48)
+        c0: Qt.rgba(1, 1, 1, 0)
+        c1: Qt.rgba(1, 1, 1, 0.2)
+        c2: Qt.rgba(1, 1, 1, 0.07)
+        c3: Qt.rgba(1, 1, 1, 0)
     }
 }

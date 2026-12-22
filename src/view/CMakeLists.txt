@@ -84,6 +84,7 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/CardDeck.qml
         qml/CardSetlist.qml
         qml/CardCapsule.qml
+        qml/CardCapsuleClassic.qml
         qml/CardFestival.qml
         qml/CardPass.qml
         qml/CardSwiss.qml
@@ -108,6 +109,28 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/CardReceipt.qml
         qml/CardBooklet.qml
         qml/CardAura.qml
+        qml/CardGradient.qml
+        qml/CardField.qml
+        qml/CardGlow.qml
+        qml/CardRim.qml
+        qml/CardGlass.qml
+        qml/GlassPane.qml
+        qml/CardSong.qml
+        qml/CardVinyl.qml
+        qml/CardPlate.qml
+        qml/CardType.qml
+        qml/CardPaper.qml
+        qml/CardPrint.qml
+        qml/CardClock.qml
+        qml/CardFill.qml
+        qml/CardInk.qml
+        qml/CardSheen.qml
+        qml/CardEdge.qml
+        qml/CardLine.qml
+        qml/CardVeil.qml
+        qml/CardArc.qml
+        qml/CardPolaroid.qml
+        qml/CardCinemaWide.qml
         qml/CardLed.qml
         qml/CardTerminal.qml
         qml/CardPocket.qml
@@ -118,6 +141,7 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/CardNewspaper.qml
         qml/DotMatrix.qml
         qml/card_specs.js
+        qml/dotletters.js
         qml/LyricCard.qml
         qml/LyricsLine.qml
         qml/SceneElements.qml
@@ -166,6 +190,10 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/lyricstyles/HighlighterStyle.qml
         qml/lyricstyles/EchoStyle.qml
         qml/lyricstyles/FoldStyle.qml
+        qml/lyricstyles/LeadStyle.qml
+        qml/lyricstyles/SetStyle.qml
+        qml/lyricstyles/BoardStyle.qml
+        qml/lyricstyles/StripsStyle.qml
         qml/images/cassette_shell.jpg
         qml/fonts/Jersey10-Regular.ttf
         qml/fonts/Micro5-Regular.ttf
@@ -289,10 +317,32 @@ if(TARGET Qt6::ShaderTools)
             shaders/bloom_blur.frag
             shaders/bloom_add.frag
             shaders/card_glass.frag
+            shaders/card_melt.frag
+            shaders/card_rim.frag
+            shaders/card_turntable.frag
+            shaders/card_tonearm.frag
+            shaders/card_field.frag
+            shaders/card_glow.frag
+            shaders/card_film.frag
+            shaders/card_swirl.frag
+            shaders/card_ring.frag
+            shaders/card_paper.frag
+            shaders/card_print.frag
+            shaders/card_ink.frag
+            shaders/card_sheen.frag
+            shaders/card_edge.frag
+            shaders/card_veil.frag
+            shaders/card_metal.frag
+            shaders/card_disc.frag
+            shaders/card_pack.frag
+            shaders/card_bulbs.frag
+            shaders/card_dusk.frag
+            shaders/card_neon.frag
+            shaders/card_hex.frag
+            shaders/card_steps.frag
             shaders/soft_dim.frag
             shaders/dot_matrix.frag
             shaders/led_board.frag
-            shaders/halftone.frag
             shaders/holo_foil.frag
             shaders/text_through.frag
             shaders/text_outline.frag

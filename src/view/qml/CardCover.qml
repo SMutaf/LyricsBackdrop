@@ -23,6 +23,10 @@ Item {
     // down, and would otherwise blow the picture up only to shrink it.
     property real detail: 1
 
+    // How far down the stand-in's note is, for a card with its words over the
+    // middle of the cover.
+    property real noteAt: 0.5
+
     readonly property bool hasArt: cover.art.toString() !== ""
 
     Item {
@@ -46,6 +50,7 @@ Item {
 
             Text {
                 anchors.centerIn: parent
+                anchors.verticalCenterOffset: (cover.noteAt - 0.5) * parent.height
                 text: "♪"
                 color: Qt.rgba(1, 1, 1, 0.5)
                 font.pixelSize: Math.max(6, Math.round(parent.height * 0.4))

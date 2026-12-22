@@ -2,185 +2,177 @@ import QtQuick
 
 import "card_specs.js" as Specs
 
-// Neo-brutalism: one flat, loud colour, thick black lines, hard black blocks
-// for shadows, type set heavy and in capitals, nothing soft anywhere.
-//
-// The ground is whichever of a few flat colours lies nearest the cover's
-// hue, so the card still answers the record without going muddy. A black bar
-// across the top, the cover in a black frame with its own block of shadow,
-// the song's name heavy beside it and the singer on a black tag, a black
-// rule, the words, and a chunky bar at the foot for how far along.
-Item {
+// Neo-brutalism: one flat loud colour, nearest the cover's of a set of them,
+// black borders as thick as a thumb and a hard block of black for a shadow,
+// with nothing on it soft, rounded or lit. The cover sits on a block of its
+// own beside the song's name in fat capitals, the line being sung fills the
+// width under them, and the bar at the foot runs the whole width as the song
+// goes.
+CardPlate {
     id: look
 
-    property Item card
-    readonly property real w: look.width
-    readonly property real h: look.height
-    readonly property color base: look.card !== null ? look.card.base : "#5b6b8c"
+    look: "brutal"
+    counting: true
+
+    readonly property color loud: Specs.flatColour(look.base)
     readonly property color black: "#0b0b0b"
-
-    readonly property var palette: [
-        { colour: "#ffd23f", hue: 0.13 }, { colour: "#ff8fab", hue: 0.95 },
-        { colour: "#7bf1a8", hue: 0.4 }, { colour: "#8ec5ff", hue: 0.58 },
-        { colour: "#ff9f45", hue: 0.07 }, { colour: "#c3a6ff", hue: 0.73 }
-    ]
-
-    readonly property color ground: {
-        // A colour chosen is the ground as it is.
-        if (look.card !== null && look.card.colourMode === "custom") {
-            return look.card.customColour;
-        }
-        if (look.base.hslSaturation < 0.15 || look.base.hslHue < 0) {
-            return look.palette[0].colour;
-        }
-        let best = look.palette[0];
-        let nearest = 1.0;
-        for (const entry of look.palette) {
-            const apart = Math.abs(entry.hue - look.base.hslHue);
-            const around = Math.min(apart, 1.0 - apart);
-            if (around < nearest) {
-                nearest = around;
-                best = entry;
-            }
-        }
-        return best.colour;
-    }
-
-    readonly property real line: Math.max(2, Math.round(look.w * 0.012))
 
     Rectangle {
         anchors.fill: parent
-        color: look.ground
-        border.width: look.line
+        color: look.loud
+        border.width: look.px(8)
         border.color: look.black
     }
 
-    // The bar across the top.
     Rectangle {
         width: look.w
-        height: look.w * 0.11
+        height: look.at(66)
         color: look.black
-
-        Text {
-            x: look.w * 0.07
-            anchors.verticalCenter: parent.verticalCenter
-            text: "NOW PLAYING"
-            color: look.ground
-            font.family: "Consolas"
-            font.bold: true
-            font.pixelSize: Math.round(look.w * 0.045)
-            font.letterSpacing: look.w * 0.006
-        }
-
-        Text {
-            anchors.right: parent.right
-            anchors.rightMargin: look.w * 0.07
-            anchors.verticalCenter: parent.verticalCenter
-            text: look.card !== null && look.card.lineCount > 0
-                  ? "■ " + String(look.card.lineNumber).padStart(2, "0") + "/" + look.card.lineCount : "■"
-            color: look.ground
-            font.family: "Consolas"
-            font.bold: true
-            font.pixelSize: Math.round(look.w * 0.045)
-        }
+    }
+    CardType {
+        u: look.u
+        x: look.at(34)
+        width: look.at(420)
+        down: 0
+        tall: 64
+        size: 27
+        spaced: -0.02
+        text: "Now playing"
+        color: look.loud
+        font.family: "Space Mono"
+        font.weight: Font.Bold
+    }
+    CardType {
+        u: look.u
+        x: look.at(454)
+        width: look.at(216)
+        down: 0
+        tall: 64
+        size: 27
+        spaced: -0.02
+        horizontalAlignment: Text.AlignRight
+        text: look.timed("/")
+        color: look.loud
+        font.family: "Space Mono"
+        font.weight: Font.Bold
     }
 
-    // The cover, its frame and its block of shadow.
     Rectangle {
-        x: look.w * 0.07 + look.w * 0.025
-        y: look.w * 0.17 + look.w * 0.025
-        width: look.w * 0.36
+        x: look.at(50)
+        y: look.at(112)
+        width: look.at(214)
         height: width
         color: look.black
     }
-
     Rectangle {
-        id: frame
-
-        x: look.w * 0.07
-        y: look.w * 0.17
-        width: look.w * 0.36
+        x: look.at(36)
+        y: look.at(98)
+        width: look.at(214)
         height: width
         color: look.black
 
         CardCover {
             anchors.fill: parent
-            anchors.margins: look.line
-            art: look.card !== null ? look.card.artwork : ""
+            anchors.margins: look.px(6)
+            art: look.art
             colour: look.base
         }
     }
 
     Text {
-        id: name
-
-        x: look.w * 0.48
-        y: look.w * 0.16
-        width: look.w * 0.45
-        height: look.w * 0.26
-        text: look.card !== null ? look.card.title : ""
+        x: look.at(288)
+        y: look.at(94)
+        width: look.at(386)
+        height: look.at(166)
+        text: look.capitals(look.title)
+        textFormat: Text.PlainText
         color: look.black
-        wrapMode: Text.WordWrap
+        wrapMode: Text.Wrap
         maximumLineCount: 3
         elide: Text.ElideRight
         fontSizeMode: Text.Fit
-        minimumPixelSize: Math.round(look.w * 0.04)
-        lineHeight: 0.92
-        font.family: "Segoe UI"
-        font.weight: Font.Black
-        font.capitalization: Font.AllUppercase
-        font.pixelSize: Math.round(look.w * 0.066)
+        minimumPixelSize: look.pt(26)
+        lineHeight: 0.84
+        font.family: "Archivo Black"
+        font.pixelSize: look.pt(46)
+        font.letterSpacing: -0.045 * look.pt(46)
     }
-
     Rectangle {
-        x: name.x
-        y: Math.min(name.y + name.contentHeight + look.w * 0.025, frame.y + frame.height - height)
-        width: Math.min(look.w * 0.45, tag.implicitWidth + look.w * 0.04)
-        height: tag.implicitHeight + look.w * 0.016
+        x: look.at(288)
+        y: look.at(274)
+        width: Math.min(look.at(386), singer.implicitWidth + look.at(24))
+        height: look.at(38)
         color: look.black
+        opacity: look.artist !== "" ? 1 : 0
 
         Text {
-            id: tag
+            id: singer
 
-            x: look.w * 0.02
-            width: parent.width - look.w * 0.04
-            anchors.verticalCenter: parent.verticalCenter
-            text: look.card !== null ? look.card.artist : ""
+            x: look.at(12)
+            width: Math.min(implicitWidth, look.at(362))
+            height: parent.height
+            verticalAlignment: Text.AlignVCenter
+            text: look.artist
+            textFormat: Text.PlainText
             elide: Text.ElideRight
-            color: look.ground
-            font.family: "Consolas"
-            font.bold: true
-            font.capitalization: Font.AllUppercase
-            font.pixelSize: Math.round(look.w * 0.036)
+            color: look.loud
+            font.family: "Space Mono"
+            font.weight: Font.Bold
+            font.pixelSize: look.pt(22)
         }
     }
 
-    // The rule above the words.
     Rectangle {
-        y: look.w * 0.585
+        y: look.at(346)
         width: look.w
-        height: look.line
+        height: look.px(8)
         color: look.black
     }
 
-    // How far along: a white bar in a black frame, filled black.
+    CardLine {
+        card: look.card
+        x: look.at(36)
+        y: look.at(706)
+        width: look.at(630)
+        height: look.at(74)
+        size: look.pt(27)
+        smallest: 0.8
+        wrapMode: Text.Wrap
+        maximumLineCount: 2
+        lineHeight: 0.82
+        verticalAlignment: Text.AlignVCenter
+        color: look.black
+        font.family: "Space Mono"
+        font.weight: Font.Bold
+        font.letterSpacing: -0.03 * look.pt(27)
+    }
+
     Rectangle {
-        x: look.w * 0.07
-        y: look.h - look.w * 0.13
-        width: look.w * 0.86
-        height: look.w * 0.06
-        color: "#ffffff"
-        border.width: look.line
+        id: bar
+
+        x: look.at(36)
+        y: look.at(794)
+        width: look.at(630)
+        height: look.at(54)
+        color: "white"
+        border.width: look.px(8)
         border.color: look.black
 
         Rectangle {
-            width: parent.width * (look.card !== null ? Math.max(0, Math.min(1, look.card.progress)) : 0)
+            width: knob.x + knob.width / 2
             height: parent.height
             color: look.black
+        }
+        Rectangle {
+            id: knob
 
-            Behavior on width {
-                NumberAnimation { duration: 400; easing.type: Easing.OutQuad }
-            }
+            x: (bar.width - width) * look.progress
+            antialiasing: true
+            width: look.at(38)
+            height: parent.height
+            color: look.loud
+            border.width: look.px(8)
+            border.color: look.black
         }
     }
 }

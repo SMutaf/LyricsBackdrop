@@ -298,6 +298,7 @@ bool StyleDocument::followsTheMusic() const {
                                  QStringLiteral("cyber"),
                                  QStringLiteral("terminal"),
                                  QStringLiteral("aura"),
+                                 QStringLiteral("gradient"),
                                  QStringLiteral("holo")};
     const QString lyrics = QString::fromUtf8(kLyricsLayerId);
     return std::any_of(m_layers.cbegin(), m_layers.cend(), [&](const StyleLayer& layer) {

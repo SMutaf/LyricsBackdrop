@@ -25,6 +25,9 @@ Item {
     property real amount: 0.6
     property bool blending: false
     property real radius: 0
+    // The shadow alone, for a thing that does not cover all of its place: what
+    // casts it is otherwise there in black under the thing.
+    property bool alone: false
     // The height the measures are shares of, in this item's own units.
     property real basis: root.height
 
@@ -67,9 +70,35 @@ Item {
         Item {
             anchors.fill: parent
 
+            component Alone: MultiEffect {
+                required property real share
+
+                width: root.width
+                height: root.height
+                source: shapeSource
+                autoPaddingEnabled: true
+                colorization: 1
+                colorizationColor: root.tone
+                blurEnabled: true
+                blurMax: 64
+                blur: root.blurShare(share)
+            }
+            Alone {
+                visible: root.alone && root.amount > 0
+                share: 0.06
+                y: Math.round(root.basis * 0.02)
+                opacity: root.amount * (root.blending ? 0.95 : 0.8)
+            }
+            Alone {
+                visible: root.alone && root.blending && root.amount > 0
+                share: 0.02
+                y: Math.max(1, Math.round(root.basis * 0.004))
+                opacity: 0.6
+            }
+
             MultiEffect {
                 anchors.fill: parent
-                visible: root.amount > 0
+                visible: !root.alone && root.amount > 0
                 source: shapeSource
                 autoPaddingEnabled: true
                 shadowEnabled: true
@@ -81,7 +110,7 @@ Item {
             }
             MultiEffect {
                 anchors.fill: parent
-                visible: root.blending && root.amount > 0
+                visible: !root.alone && root.blending && root.amount > 0
                 source: shapeSource
                 autoPaddingEnabled: true
                 shadowEnabled: true

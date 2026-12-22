@@ -1,202 +1,276 @@
 import QtQuick
+import QtQuick.Shapes
 
-// Tape, as a modern deck's window: a dark glass panel with the cover's
-// colours glowing through it, blurred past recognition; across its top a
-// wide window where the two reels turn while it plays, the tape passing from
-// one pack to the other as the song goes on; and under it the song, the
-// singer, a counter and the words, in one clean sans, with a thin line for
-// how far the song has got.
+// A cassette in the cover's own colours, blurred past recognition, with its
+// two reels in the window across its top: the tape goes from one pack to the
+// other as the song does, so how much is wound on either is how far through it
+// is, and the hub with less on it turns the faster. The song and its singer
+// stand under the window, and the words under them.
 //
-// One of three ways to draw the tape card, chosen in its settings: this
-// deck, a clear cassette (CardTapeClear) and a pocket player
-// (CardTapePocket).
-//
-// Drawn on a plate of 1040 by 660 units; everything below is in those.
-Item {
+// One of three ways to draw the tape card, chosen in its settings: this one, a
+// clear cassette (CardTapeClear) and a pocket player (CardTapePocket).
+CardPlate {
     id: look
 
-    property Item card
-    readonly property real w: look.width
-    readonly property real h: look.height
-    readonly property real u: look.w / 1040
+    look: "tape"
 
-    readonly property bool playing: look.card !== null && look.card.spinning
-    readonly property real progress: look.card !== null ? Math.max(0, Math.min(1, look.card.progress)) : 0.35
-    readonly property color base: look.card !== null ? look.card.base : "#5b6b8c"
+    // The packs' radii, in units: the tape is as long whichever it is on, so
+    // it is the areas that add up, not the radii.
+    readonly property real leftR: Math.sqrt(62 * 62 + (124 * 124 - 62 * 62) * (1 - look.progress))
+    readonly property real rightR: Math.sqrt(62 * 62 + (124 * 124 - 62 * 62) * look.progress)
 
-    function px(n) {
-        return Math.max(1, Math.round(n * look.u));
-    }
-
-    // The packs: the tape leaves the left one for the right as the song
-    // goes on. In units, their radii.
-    readonly property real hubR: 50
-    readonly property real leftR: look.hubR + 10 + 50 * (1 - look.progress)
-    readonly property real rightR: look.hubR + 10 + 50 * look.progress
-
-    // The tape passes the heads at one speed, so the reel with less on it
-    // turns faster: degrees a second, the speed over the pack's radius.
-    property real turnLeft: 0
-    property real turnRight: 0
+    property real turnLeft: 0.2
+    property real turnRight: 0.8
 
     FrameAnimation {
         running: look.playing
         onTriggered: {
             const dt = Math.min(0.1, Math.max(0, frameTime));
-            look.turnLeft = (look.turnLeft + dt * 5200 / look.leftR) % 360;
-            look.turnRight = (look.turnRight + dt * 5200 / look.rightR) % 360;
+            look.turnLeft = (look.turnLeft + dt * 90 / look.leftR) % (Math.PI * 2);
+            look.turnRight = (look.turnRight + dt * 90 / look.rightR) % (Math.PI * 2);
         }
     }
 
-    // --- the panel -------------------------------------------------------------
-
     Rectangle {
         anchors.fill: parent
-        color: "#101214"
+        color: Qt.darker(look.base, 2.2)
     }
-
-    // The cover's colours behind the glass: the cover read at a handful of
-    // pixels and drawn large, smoothed, so only its colours are left.
+    // The cover read at a handful of pixels and drawn large, smoothed, so only
+    // its colours are left. A colour of the user's own takes its place.
     Item {
         anchors.fill: parent
         clip: true
 
         CardCover {
-            readonly property real side: 10
+            readonly property real side: 12
 
-            x: -look.w * 0.1
-            y: -look.h * 0.25
+            x: -look.w * 0.08
+            y: -look.h * 0.45
             width: side
             height: side
-            scale: look.w * 1.2 / side
+            scale: look.w * 1.16 / side
             transformOrigin: Item.TopLeft
             smooth: true
-            // A colour of the user's own takes the cover's place here.
-            art: look.card !== null && look.card.colourMode !== "custom" ? look.card.artwork : ""
+            art: look.card !== null && look.card.colourMode !== "custom" ? look.art : ""
             colour: look.base
-            opacity: 0.75
         }
     }
-
-    // A darker foot, so the words read on any cover.
+    // Dark enough for white words on any cover, and most at the foot.
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.rgba(0.04, 0.045, 0.05, 0.05) }
-            GradientStop { position: 0.55; color: Qt.rgba(0.04, 0.045, 0.05, 0.4) }
-            GradientStop { position: 1.0; color: Qt.rgba(0.04, 0.045, 0.05, 0.7) }
+            GradientStop { position: 0.0; color: Qt.rgba(0.1, 0.03, 0.08, 0.34) }
+            GradientStop { position: 0.34; color: Qt.rgba(0.1, 0.03, 0.08, 0.46) }
+            GradientStop { position: 0.55; color: Qt.rgba(0.09, 0.02, 0.07, 0.6) }
+            GradientStop { position: 1.0; color: Qt.rgba(0.08, 0.02, 0.06, 0.74) }
         }
     }
 
-    // --- the window ------------------------------------------------------------
-
-    Rectangle {
+    // The window, sunk into the shell.
+    Item {
         id: window
 
-        x: look.px(56)
-        y: look.px(50)
-        width: look.w - look.px(112)
-        height: look.px(250)
-        radius: height / 2
-        color: Qt.rgba(0, 0, 0, 0.45)
-        border.width: Math.max(1, look.px(1.5))
-        border.color: Qt.rgba(1, 1, 1, 0.12)
-        clip: true
+        x: look.at(56)
+        y: look.at(46)
+        width: look.at(988)
+        height: look.at(270)
 
-        // The tape between the packs, along their undersides.
-        Rectangle {
-            x: look.px(140)
-            y: look.px(125 + look.leftR) - height / 2
-            width: look.px(window.width / look.u - 280)
-            height: look.px(4)
-            color: "#3c281e"
-            rotation: Math.atan2((look.rightR - look.leftR), (window.width / look.u - 280)) * 180 / Math.PI
-            transformOrigin: Item.Left
-            antialiasing: true
-        }
-
-        CardReel {
-            x: look.px(140) - width / 2
-            y: look.px(125) - height / 2
-            hub: look.px(look.hubR * 2)
-            pack: look.px(look.leftR * 2)
-            turn: look.turnLeft
-            tape: Qt.rgba(0.36, 0.25, 0.19, 0.95)
-        }
-        CardReel {
-            x: window.width - look.px(140) - width / 2
-            y: look.px(125) - height / 2
-            hub: look.px(look.hubR * 2)
-            pack: look.px(look.rightR * 2)
-            turn: look.turnRight
-            tape: Qt.rgba(0.36, 0.25, 0.19, 0.95)
-        }
-
-        // The glass over it: a sheen from the top.
         Rectangle {
             anchors.fill: parent
-            radius: parent.radius
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.1) }
-                GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.0) }
+            anchors.topMargin: look.px(2)
+            anchors.bottomMargin: -look.px(1.5)
+            radius: height / 2
+            color: Qt.rgba(1, 1, 1, 0.2)
+        }
+        Rectangle {
+            anchors.fill: parent
+            radius: height / 2
+            color: "#120710"
+            opacity: 0.68
+        }
+
+        // The tape between the packs, along their undersides.
+        Item {
+            readonly property real x0: 214
+            readonly property real x1: 774
+            readonly property real y0: 135 + look.leftR
+            readonly property real y1: 135 + look.rightR
+
+            x: look.at(x0)
+            y: look.at(y0) - look.px(4)
+            width: look.at(x1 - x0)
+            height: look.px(5)
+            transformOrigin: Item.TopLeft
+            rotation: Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI
+
+            Rectangle {
+                anchors.fill: parent
+                antialiasing: true
+                color: "#3a221a"
+            }
+            Rectangle {
+                width: parent.width
+                height: look.px(1.2)
+                antialiasing: true
+                color: Qt.rgba(1, 0.84, 0.75, 0.55)
+            }
+        }
+
+        component Pack: ShaderEffect {
+            id: reel
+
+            property real middle: 0
+
+            x: Math.round((middle - 135) * look.u)
+            width: look.at(270)
+            height: width
+
+            readonly property size size: Qt.size(width, height)
+            property real unit: look.u
+            property real pack: 100
+            property real turn: 0
+
+            fragmentShader: "qrc:/lw/view/card_pack.frag.qsb"
+        }
+        Pack {
+            middle: 214
+            pack: look.leftR
+            turn: look.turnLeft
+        }
+        Pack {
+            middle: 774
+            pack: look.rightR
+            turn: look.turnRight
+        }
+
+        CardEdge {
+            anchors.fill: parent
+            radius: height / 2
+            blur: 11 * look.u
+            down: 5 * look.u
+            tone: Qt.rgba(0, 0, 0, 0.72)
+        }
+        // The glass over it, the sky in its upper part.
+        Shape {
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+
+            ShapePath {
+                strokeWidth: -1
+                fillGradient: LinearGradient {
+                    x1: window.width * 0.5 - window.height * 0.05
+                    y1: 0
+                    x2: window.width * 0.5 + window.height * 0.05
+                    y2: window.height
+                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.15) }
+                    GradientStop { position: 0.40; color: Qt.rgba(1, 1, 1, 0.045) }
+                    GradientStop { position: 0.406; color: Qt.rgba(1, 1, 1, 0) }
+                    GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0) }
+                }
+                PathRectangle {
+                    width: window.width
+                    height: window.height
+                    radius: window.height / 2
+                }
             }
         }
     }
 
-    // --- the song --------------------------------------------------------------
-
-    Text {
-        x: look.px(60)
-        y: look.px(326)
-        width: look.w - look.px(260)
-        text: look.card !== null ? look.card.title : ""
-        color: "#ffffff"
-        elide: Text.ElideRight
-        font.family: "Segoe UI Variable Display"
-        font.weight: Font.DemiBold
-        font.pixelSize: look.px(40)
-    }
-    Text {
-        x: look.px(60)
-        y: look.px(378)
-        width: look.w - look.px(260)
-        text: look.card !== null ? look.card.artist : ""
-        color: "#ffffff"
-        opacity: 0.6
-        elide: Text.ElideRight
-        font.family: "Segoe UI Variable Display"
-        font.pixelSize: look.px(26)
-    }
-    // The counter: which line it is on.
-    Text {
-        anchors.right: parent.right
-        anchors.rightMargin: look.px(60)
-        y: look.px(334)
-        text: {
-            const n = look.card !== null ? Math.max(0, look.card.lineNumber) : 0;
-            return ("000" + n).slice(-4);
-        }
-        color: "#ffffff"
-        opacity: 0.7
-        font.family: "Space Mono"
-        font.pixelSize: look.px(26)
-        font.letterSpacing: look.px(2)
-    }
-
-    // How far the song has got.
-    Rectangle {
-        x: look.px(60)
-        y: look.h - look.px(44)
-        width: look.w - look.px(120)
-        height: look.px(5)
-        radius: height / 2
-        color: Qt.rgba(1, 1, 1, 0.15)
+    // Four screws, each turned its own way.
+    Repeater {
+        model: [[24, 24, 12], [1050, 24, 74], [24, 670, 38], [1050, 670, 100]]
 
         Rectangle {
-            width: Math.round(parent.width * look.progress)
+            required property var modelData
+
+            x: look.at(modelData[0])
+            y: look.at(modelData[1])
+            width: look.at(26)
+            height: width
+            radius: width / 2
+            rotation: modelData[2]
+            antialiasing: true
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "#cdc1c7" }
+                GradientStop { position: 0.6; color: "#7e6c76" }
+                GradientStop { position: 1.0; color: "#4b3c46" }
+            }
+            border.width: 1
+            border.color: Qt.rgba(0, 0, 0, 0.3)
+
+            Repeater {
+                model: 2
+                Rectangle {
+                    required property int index
+
+                    anchors.centerIn: parent
+                    width: parent.width * 0.62
+                    height: Math.max(1, parent.width * 0.12)
+                    rotation: index * 90
+                    antialiasing: true
+                    color: "#33262e"
+                }
+            }
+        }
+    }
+
+    CardType {
+        id: name
+
+        u: look.u
+        x: look.at(62)
+        width: Math.min(implicitWidth + 2, look.at(976) - Math.min(look.at(360), singer.implicitWidth))
+        down: 338
+        tall: 44
+        size: 30
+        spaced: -0.012
+        text: look.title
+        color: "white"
+        font.weight: Font.Bold
+    }
+    CardType {
+        id: singer
+
+        u: look.u
+        x: name.x + name.width + look.at(24)
+        width: look.at(1038) - x
+        down: 341
+        tall: 40
+        size: 23
+        horizontalAlignment: Text.AlignRight
+        text: look.artist
+        color: Qt.rgba(1, 1, 1, 0.84)
+    }
+
+    Rectangle {
+        x: look.at(62)
+        y: look.at(668)
+        width: look.at(976)
+        height: look.px(6)
+        radius: height / 2
+        color: Qt.rgba(1, 1, 1, 0.24)
+
+        Rectangle {
+            width: Math.max(height, parent.width * look.progress)
             height: parent.height
             radius: height / 2
-            color: "#ffffff"
+            color: "white"
         }
+    }
+
+    // The shell's edge: lit along its top, in shade along its foot.
+    CardEdge {
+        anchors.fill: parent
+        radius: look.at(46)
+        blur: 22 * look.u
+        down: -8 * look.u
+        tone: Qt.rgba(0.08, 0, 0.05, 0.45)
+    }
+    Rectangle {
+        anchors.fill: parent
+        radius: look.at(46)
+        color: "transparent"
+        border.width: look.px(1.4)
+        border.color: Qt.rgba(1, 1, 1, 0.2)
     }
 }

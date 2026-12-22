@@ -361,6 +361,19 @@ int main(int argc, char* argv[]) {
                        "one every four seconds."),
         QStringLiteral("file"));
     parser.addOption(wordsOption);
+    // Where the song is and how long it lasts, for the cards that show it.
+    const QCommandLineOption songAtOption(
+        QStringLiteral("song-at"),
+        QStringLiteral("How far into the song the drawing starts, in seconds."),
+        QStringLiteral("seconds"),
+        QStringLiteral("80"));
+    const QCommandLineOption songLengthOption(
+        QStringLiteral("song-length"),
+        QStringLiteral("How long the song is, in seconds; 0 for a player that does not say."),
+        QStringLiteral("seconds"),
+        QStringLiteral("201"));
+    parser.addOption(songAtOption);
+    parser.addOption(songLengthOption);
     // The editor's preview draws the heavy parts small: this many of their
     // pixels to one of the screen's, for seeing what that looks like.
     const QCommandLineOption drawScaleOption(
@@ -589,12 +602,17 @@ int main(int argc, char* argv[]) {
                          [&clickedOn, &nowFrame](qreal) { clickedOn.append(nowFrame); });
     }
 
+    // Somewhere in the middle, as a song mostly is when it is looked at.
+    const qint64 songAtMs = static_cast<qint64>(parser.value(songAtOption).toDouble() * 1000.0);
+    const qint64 songLengthMs = static_cast<qint64>(parser.value(songLengthOption).toDouble() * 1000.0);
+
     publisher.setPlaybackState(lw::core::PlaybackState::Playing);
-    publisher.setTrack({QStringLiteral("Placeholder Song"), QStringLiteral("The Placeholders"), {}, 0, {}});
+    publisher.setTrack(
+        {QStringLiteral("Placeholder Song"), QStringLiteral("The Placeholders"), {}, songLengthMs, {}});
     publisher.setLyrics(lw::core::LyricsDocument::synced(
-        {{0, QStringLiteral("First line of the placeholder song")},
-         {4000, QStringLiteral("Second line, a little longer than the one before it")},
-         {8000, QStringLiteral("And a third to come after them")}}));
+        {{songAtMs, QStringLiteral("First line of the placeholder song")},
+         {songAtMs + 4000, QStringLiteral("Second line, a little longer than the one before it")},
+         {songAtMs + 8000, QStringLiteral("And a third to come after them")}}));
     int ownLines = 0;
     if (parser.isSet(wordsOption)) {
         QFile file(parser.value(wordsOption));
@@ -602,7 +620,7 @@ int main(int argc, char* argv[]) {
             QList<lw::core::LyricsLine> lines;
             for (const QString& line : QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'))) {
                 if (!line.trimmed().isEmpty()) {
-                    lines.append({static_cast<qint64>(lines.size()) * 4000, line.trimmed()});
+                    lines.append({songAtMs + static_cast<qint64>(lines.size()) * 4000, line.trimmed()});
                 }
             }
             ownLines = static_cast<int>(lines.size());
@@ -770,7 +788,7 @@ int main(int argc, char* argv[]) {
         // The song moves on with the frames, so the words change line when
         // the placeholder lyrics say they do and a style's change from one
         // line to the next is drawn as it would be on the desktop.
-        publisher.setPositionMs(static_cast<qint64>(atMs));
+        publisher.setPositionMs((changedSong ? 0 : songAtMs) + static_cast<qint64>(atMs));
         publisher.setActiveLineIndex(ownLines > 0 ? qMin(ownLines - 1, static_cast<int>(atMs / 4000.0))
                                                    : (atMs < 4000.0 ? 0 : (atMs < 8000.0 ? 1 : 2)));
 

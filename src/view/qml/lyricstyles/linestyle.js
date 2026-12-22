@@ -173,3 +173,69 @@ function wordCap(size, hundred, width) {
     }
     return Math.max(1, Math.min(size, Math.floor(100 * width * 0.98 / hundred)));
 }
+
+// What a line is broken between: its words; or, written without spaces as
+// some languages are, its letters, with nothing between them.
+function piecesOf(text) {
+    if (/[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]/.test(text)) {
+        const letters = [];
+        for (const word of wordsOf(text)) {
+            // A mark that ends a phrase stays with the letter before it.
+            for (const letter of word) {
+                if (letters.length > 0 && /[\u3001\u3002\uff0c\uff01\uff1f,.!?]/.test(letter)) {
+                    letters[letters.length - 1] += letter;
+                } else {
+                    letters.push(letter);
+                }
+            }
+        }
+        return { list: letters, between: "" };
+    }
+    return { list: wordsOf(text), between: " " };
+}
+
+// The line in exactly `count` rows, broken so that the widest of them is as
+// narrow as it can be. `wide` gives how wide a text is.
+function evenRows(pieces, count, wide) {
+    const n = pieces.list.length;
+    const rows = Math.max(1, Math.min(count, n));
+    const widths = pieces.list.map(wide);
+    const space = pieces.between === "" ? 0 : wide(" ");
+    const until = [0];
+    for (let i = 0; i < n; ++i) {
+        until.push(until[i] + widths[i]);
+    }
+    const across = (from, to) => until[to] - until[from] + space * (to - from - 1);
+
+    // The best way to set the first j pieces in r rows, for every r and j.
+    let best = [0];
+    const cut = [];
+    for (let j = 1; j <= n; ++j) {
+        best.push(across(0, j));
+    }
+    for (let r = 2; r <= rows; ++r) {
+        const now = [];
+        const from = [];
+        for (let j = 0; j <= n; ++j) {
+            now.push(Infinity);
+            from.push(0);
+            for (let i = r - 1; i < j; ++i) {
+                const widest = Math.max(best[i], across(i, j));
+                if (widest < now[j]) {
+                    now[j] = widest;
+                    from[j] = i;
+                }
+            }
+        }
+        best = now;
+        cut.push(from);
+    }
+    const out = [];
+    let end = n;
+    for (let r = rows; r >= 1; --r) {
+        const start = r > 1 ? cut[r - 2][end] : 0;
+        out.unshift(pieces.list.slice(start, end).join(pieces.between));
+        end = start;
+    }
+    return out;
+}

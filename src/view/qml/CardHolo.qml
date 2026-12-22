@@ -248,8 +248,12 @@ Item {
     Text {
         x: look.w * 0.09
         y: look.h - look.w * 0.115
-        text: look.card !== null && look.card.lineCount > 0
-              ? "LINE " + String(look.card.lineNumber).padStart(2, "0") + "/" + look.card.lineCount : ""
+        text: ticker.both(" / ")
+
+        CardClock {
+            id: ticker
+            card: look.card
+        }
         color: Qt.rgba(1, 1, 1, 0.75)
         font.family: "Bahnschrift"
         font.pixelSize: Math.round(look.w * 0.03)

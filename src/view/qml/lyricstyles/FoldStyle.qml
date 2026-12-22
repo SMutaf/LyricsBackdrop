@@ -2,6 +2,7 @@ import QtQuick
 
 import lw.view
 import ".."
+import "linestyle.js" as LineStyle
 
 // The folded newspaper card's words: the line printed as the headline inside
 // a newspaper that folds shut and opens again.
@@ -59,7 +60,7 @@ Item {
     readonly property bool blending: root.card !== null && root.card.blending === true
 
     readonly property color paper: root.host ? root.host.paperColor : "#f4f1ea"
-    readonly property color ink: "#16130f"
+    readonly property color ink: "#17130e"
     readonly property color accent: {
         const own = root.host ? root.host.accentColor : "#e3120b";
         return root.blending ? root.card.harmonized(own) : own;
@@ -69,8 +70,8 @@ Item {
     readonly property color roomLight: root.blending ? root.card.roomLight : "transparent"
 
     // The page is laid out at this size and scaled to the box.
-    readonly property real pageW: 620
-    readonly property real pageH: 400
+    readonly property real pageW: 900
+    readonly property real pageH: 580
     readonly property real qw: root.pageW / 2
     readonly property real qh: root.pageH / 2
 
@@ -93,6 +94,22 @@ Item {
     property real lift: 0
 
     property string headline: ""
+    // The line to come, printed under it; none for lyrics that do not say when
+    // a line is sung.
+    property string following: ""
+    readonly property string today: Qt.formatDate(root.printedOn, "d MMMM")
+    property date printedOn: new Date()
+    readonly property string blackletter: Qt.fontFamilies().indexOf("Old English Text MT") >= 0
+                                          ? "Old English Text MT" : "Playfair Display"
+
+    // Sets the page.
+    function setPage() {
+        root.headline = root.currentText;
+        const next = root.index + 1;
+        root.following = root.lyrics && root.lyrics.hasSyncedLyrics === true && root.index >= 0
+                         && next < root.lyrics.lines.length ? root.lyrics.lines[next].trim() : "";
+        root.printedOn = new Date();
+    }
 
     // The share of its full time there is for a turn-over, from the time
     // until the next line; and how fast it goes, which is as asked unless
@@ -121,12 +138,12 @@ Item {
     onCurrentTextChanged: root.follow()
     Component.onCompleted: {
         if (root.currentText === "" || !root.folds) {
-            root.headline = root.currentText;
+            root.setPage();
             root.foldA = root.folds && root.currentText === "" ? 180 : 0;
             root.foldB = root.foldA;
             return;
         }
-        root.headline = root.currentText;
+        root.setPage();
         root.foldA = 180;
         root.foldB = 180;
         arrive.restart();
@@ -137,7 +154,7 @@ Item {
             turnOver.stop();
             shut.stop();
             arrive.stop();
-            root.headline = root.currentText;
+            root.setPage();
             root.foldA = 0;
             root.foldB = 0;
             root.lift = 0;
@@ -153,7 +170,7 @@ Item {
             // No time to fold: the words change on the open page.
             turnOver.stop();
             shut.stop();
-            root.headline = root.currentText;
+            root.setPage();
             if (root.foldA > 0 || root.foldB > 0) {
                 arrive.restart();
             }
@@ -178,7 +195,7 @@ Item {
         NumberAnimation { target: root; property: "lift"; to: 1; duration: 160 * root.pace; easing.type: Easing.OutQuad }
         ScriptAction {
             script: {
-                root.headline = root.currentText;
+                root.setPage();
                 root.pickSpot();
             }
         }
@@ -202,7 +219,7 @@ Item {
     // Opened from shut.
     SequentialAnimation {
         id: arrive
-        ScriptAction { script: root.headline = root.currentText }
+        ScriptAction { script: root.setPage() }
         NumberAnimation { target: root; property: "foldB"; to: 0; duration: 420 * root.asked; easing.type: Easing.OutCubic }
         NumberAnimation { target: root; property: "foldA"; to: 0; duration: 560 * root.asked; easing.type: Easing.OutBack; easing.overshoot: 1.4 }
     }
@@ -255,6 +272,7 @@ Item {
                 }
                 y: root.lift * root.pageH * 0.04
                 opacity: 1 - root.lift * 0.35
+                alone: true
                 tone: root.shadowTone
                 amount: root.shadowAmount
                 blending: root.blending
@@ -302,7 +320,8 @@ Item {
             showFront: root.foldA < 90
             shade: root.turnShade(root.foldA)
             transform: Rotation {
-                origin.x: root.qw / 2; origin.y: 0
+                // Seen from over the middle crease, as its other half is.
+                origin.x: root.qw; origin.y: 0
                 axis { x: 1; y: 0; z: 0 }
                 angle: -root.foldA
             }
@@ -340,7 +359,7 @@ Item {
                 showFront: root.foldA < 90
                 shade: Math.max(root.turnShade(root.foldA), root.turnShade(root.foldB))
                 transform: Rotation {
-                    origin.x: root.qw / 2; origin.y: 0
+                    origin.x: 0; origin.y: 0
                     axis { x: 1; y: 0; z: 0 }
                     angle: -root.foldA
                 }
@@ -426,52 +445,141 @@ Item {
         }
     }
 
-    // Newsprint: the paper's colour, a fine grain, yellowing at the edges.
-    component Newsprint: Item {
-        id: newsprint
-        property int seed: 7
+    // Printed: the ink's edges a little uneven and a speck missing here and
+    // there. What cannot be drawn through a shader is printed clean.
+    component Printed: Item {
+        id: printed
 
-        Rectangle { anchors.fill: parent; color: root.paper }
-        Canvas {
-            anchors.fill: parent
-            renderStrategy: Canvas.Cooperative
-            onPaint: {
-                const ctx = getContext("2d");
-                ctx.reset();
-                let s = newsprint.seed;
-                const next = function () { s = (s * 16807) % 2147483647; return s / 2147483647; };
-                for (let i = 0; i < 5200; ++i) {
-                    const dark = next() < 0.7;
-                    ctx.fillStyle = dark ? "rgba(70,55,30," + (0.05 + next() * 0.10) + ")"
-                                         : "rgba(255,255,245," + (0.10 + next() * 0.15) + ")";
-                    ctx.fillRect(next() * width, next() * height, 1 + next() * 1.2, 1 + next() * 1.2);
-                }
-            }
-        }
-        Rectangle {
-            anchors.fill: parent
-            color: "transparent"
-            border.width: 10
-            border.color: Qt.rgba(0.55, 0.45, 0.25, 0.10)
+        anchors.fill: parent
+        layer.enabled: Renderer.allowed
+        layer.smooth: true
+        layer.textureSize: Qt.size(Math.max(1, Math.ceil(printed.width * root.fit * Screen.devicePixelRatio * 2)),
+                                   Math.max(1, Math.ceil(printed.height * root.fit * Screen.devicePixelRatio * 2)))
+        layer.effect: ShaderEffect {
+            property var source
+            readonly property size size: Qt.size(width, height)
+            property real unit: 1
+            property real spread: 0.8
+            property real wear: 0.9
+            property real press: 0
+
+            fragmentShader: "qrc:/lw/view/card_ink.frag.qsb"
         }
     }
 
-    // Grey bars where the small print would be.
-    component FillerColumn: Column {
-        id: column
-        property int rows: 8
-        property int seed: 1
-        spacing: 4
-        Repeater {
-            model: column.rows
-            Rectangle {
-                required property int index
-                height: 2.4
-                width: column.width * (index === column.rows - 1 ? 0.45
-                                       : 0.82 + 0.18 * Math.abs(Math.sin((index + 1) * (column.seed + 3.1))))
-                color: root.ink
-                opacity: 0.4
-            }
+    component Newsprint: Item {
+        id: newsprint
+
+        property int seed: 7
+
+        Rectangle {
+            anchors.fill: parent
+            color: root.paper
+        }
+        CardPaper {
+            anchors.fill: parent
+            visible: Renderer.allowed
+            seed: newsprint.seed
+            base: root.paper
+            clouds: 7
+            grain: 7
+            fibres: 90
+            edge: 0.1
+        }
+    }
+
+    component Rule: Rectangle {
+        x: 38
+        width: root.pageW - 76
+        height: 1
+        color: root.ink
+    }
+
+    component Crease: Rectangle {
+        id: crease
+
+        property bool upright: false
+
+        gradient: Gradient {
+            orientation: crease.upright ? Gradient.Horizontal : Gradient.Vertical
+            GradientStop { position: 0.0; color: Qt.rgba(0.24, 0.18, 0.08, 0) }
+            GradientStop { position: 0.45; color: Qt.rgba(0.24, 0.18, 0.08, 0.24) }
+            GradientStop { position: 0.56; color: Qt.rgba(1, 1, 1, 0.42) }
+            GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0) }
+        }
+    }
+
+    // How the paper lies once it has been folded and opened out: each quarter
+    // catches the light its own way, and the creases stay.
+    component Creased: Item {
+        id: creased
+
+        anchors.fill: parent
+
+        CardSheen {
+            width: root.qw
+            height: root.qh
+            degrees: 115
+            stops: Qt.vector4d(0, 0.6, 1, 1)
+            c0: Qt.rgba(1, 1, 1, 0.16)
+            c1: Qt.rgba(1, 1, 1, 0)
+            c2: Qt.rgba(0.24, 0.18, 0.08, 0.08)
+        }
+        CardSheen {
+            x: root.qw
+            width: root.qw
+            height: root.qh
+            degrees: 90
+            stops: Qt.vector4d(0, 0.14, 1, 1)
+            c0: Qt.rgba(1, 1, 1, 0.06)
+            c1: Qt.rgba(1, 1, 1, 0)
+            c2: Qt.rgba(0.24, 0.18, 0.08, 0.08)
+        }
+        CardSheen {
+            y: root.qh
+            width: root.qw
+            height: root.qh
+            c0: Qt.rgba(0.24, 0.18, 0.08, 0.02)
+            c1: Qt.rgba(0.24, 0.18, 0.08, 0.13)
+        }
+        CardSheen {
+            y: root.qh
+            width: root.qw
+            height: root.qh
+            degrees: 90
+            stops: Qt.vector4d(0.8, 1, 1, 1)
+            c0: Qt.rgba(0.24, 0.18, 0.08, 0)
+            c1: Qt.rgba(0.24, 0.18, 0.08, 0.12)
+        }
+        CardSheen {
+            x: root.qw
+            y: root.qh
+            width: root.qw
+            height: root.qh
+            c0: Qt.rgba(0.24, 0.18, 0.08, 0.05)
+            c1: Qt.rgba(0.24, 0.18, 0.08, 0.17)
+        }
+        CardSheen {
+            x: root.qw
+            y: root.qh
+            width: root.qw
+            height: root.qh
+            degrees: 90
+            stops: Qt.vector4d(0, 0.12, 1, 1)
+            c0: Qt.rgba(1, 1, 1, 0.12)
+            c1: Qt.rgba(1, 1, 1, 0)
+        }
+
+        Crease {
+            y: root.qh - 5
+            width: root.pageW
+            height: 10
+        }
+        Crease {
+            upright: true
+            x: root.qw - 5
+            width: 10
+            height: root.pageH
         }
     }
 
@@ -479,146 +587,255 @@ Item {
     component InsidePage: Item {
         id: page
 
-        Newsprint { anchors.fill: parent; seed: 11 }
-
-        Text {
-            x: 26; y: 16
-            text: "LATE EDITION"
-            font.family: "Oswald"; font.pixelSize: 11; font.letterSpacing: 2.5
-            color: root.accent
+        Newsprint {
+            anchors.fill: parent
+            seed: 41
         }
-        Text {
-            anchors.right: parent.right; anchors.rightMargin: 26; y: 16
-            text: "PAGE 7  ·  MUSIC"
-            font.family: "Oswald"; font.pixelSize: 11; font.letterSpacing: 2.5
-            color: root.ink
-        }
-        Rectangle { x: 24; y: 36; width: parent.width - 48; height: 2; color: root.ink }
-        Rectangle { x: 24; y: 40; width: parent.width - 48; height: 1.4; color: root.ink }
 
-        // The line, set as the headline.
-        Text {
-            x: 34; y: 58
-            width: parent.width - 68
+        // The cover, as newsprint prints a photograph.
+        CardPrint {
+            x: 38
+            y: 354
+            width: 256
             height: 190
-            text: root.headline
-            wrapMode: Text.Wrap
-            maximumLineCount: 3
-            fontSizeMode: Text.Fit
-            minimumPixelSize: 8
-            font.pixelSize: 64
-            font.family: "Abril Fatface"
-            lineHeight: 0.92
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-            color: root.ink
+            visible: Renderer.allowed
+            art: root.lyrics ? root.lyrics.artworkUrl : ""
+            colour: root.accent
+            cropX: 0.08
+            cropY: 0.18
+            cropWide: 0.84
+            fine: Math.max(1, root.fit * 2)
+            way: "dots"
+            pitch: 3.6
+            hard: 1.1
+            middle: 0.36
+            ink: root.ink
         }
 
-        Text {
-            x: 34; y: 252
-            width: parent.width - 68
-            horizontalAlignment: Text.AlignHCenter
-            elide: Text.ElideRight
-            visible: text !== ""
-            text: {
-                const artist = root.lyrics ? root.lyrics.trackArtist : "";
-                const title = root.lyrics ? root.lyrics.trackTitle : "";
-                if (artist !== "" && title !== "") {
-                    return "— " + artist + ", from “" + title + "”";
-                }
-                return artist !== "" ? "— " + artist : title;
+        Printed {
+            CardType {
+                x: 38
+                width: 400
+                down: 28
+                tall: 30
+                size: 18
+                spaced: 0.03
+                text: "Late edition"
+                color: root.accent
+                font.family: "Oswald"
+                font.weight: Font.DemiBold
             }
-            font.family: "Playfair Display"; font.italic: true; font.pixelSize: 15
-            color: root.ink
-            opacity: 0.8
-        }
-        Rectangle { x: 24; y: 286; width: parent.width - 48; height: 1.4; color: root.ink }
+            CardType {
+                x: 462
+                width: 400
+                down: 28
+                tall: 30
+                size: 18
+                spaced: 0.03
+                horizontalAlignment: Text.AlignRight
+                text: root.today
+                color: root.ink
+                font.family: "Oswald"
+                font.weight: Font.DemiBold
+            }
+            Rule { y: 64; height: 4 }
+            Rule { y: 71 }
 
-        Row {
-            x: 24; y: 300
-            spacing: 16
-            Repeater {
-                model: 4
-                FillerColumn {
-                    required property int index
-                    width: (page.width - 48 - 3 * 16) / 4
-                    rows: 10
-                    seed: index * 7 + 2
+            // The line, set as the headline.
+            Text {
+                id: headlineText
+
+                x: 38
+                y: 82
+                width: root.pageW - 76
+                height: 242
+                text: root.headline
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+                maximumLineCount: 3
+                elide: Text.ElideRight
+                font.pixelSize: headlineSize.size
+                font.family: "Abril Fatface"
+                font.letterSpacing: -0.012 * headlineSize.size
+                lineHeight: 0.77
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                color: root.ink
+            }
+            FontMetrics {
+                id: headlineSize
+
+                font.family: "Abril Fatface"
+                font.pixelSize: 75
+
+                readonly property int size: {
+                    void (headlineSize.height);
+                    return LineStyle.fitSize(headlineSize, root.headline, 75,
+                                             { width: headlineText.width, height: headlineText.height, rows: 3,
+                                               lineHeight: 0.77, smallest: 30 });
                 }
+            }
+
+            Rule { y: 332 }
+
+            CardType {
+                x: 326
+                width: 536
+                down: 344
+                tall: 38
+                size: 24
+                text: {
+                    const artist = root.lyrics ? root.lyrics.trackArtist : "";
+                    const title = root.lyrics ? root.lyrics.trackTitle : "";
+                    return artist !== "" && title !== "" ? artist + ", from \u201c" + title + "\u201d"
+                                                         : artist !== "" ? artist : title;
+                }
+                color: "#4c443a"
+                font.family: "Playfair Display"
+                font.italic: true
+            }
+            Text {
+                x: 326
+                y: 392
+                width: 536
+                height: 152
+                text: root.following
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+                maximumLineCount: 3
+                elide: Text.ElideRight
+                fontSizeMode: Text.Fit
+                minimumPixelSize: 26
+                font.pixelSize: 39
+                font.family: "Playfair Display"
+                font.weight: Font.Medium
+                font.letterSpacing: -0.4
+                lineHeight: 0.84
+                color: "#4c443a"
             }
         }
 
-        // The paper remembers where it was folded.
-        Rectangle { x: parent.width / 2 - 1; y: 0; width: 2; height: parent.height; color: "#000000"; opacity: 0.07 }
-        Rectangle { x: parent.width / 2 + 1; y: 0; width: 1; height: parent.height; color: "#ffffff"; opacity: 0.25 }
-        Rectangle { x: 0; y: parent.height / 2 - 1; width: parent.width; height: 2; color: "#000000"; opacity: 0.07 }
-        Rectangle { x: 0; y: parent.height / 2 + 1; width: parent.width; height: 1; color: "#ffffff"; opacity: 0.25 }
+        Creased {
+            visible: Renderer.allowed
+        }
     }
 
     // The outside of the sheet: its front page. The top left quarter is
     // what shows while it is shut, the bottom half while it is half open.
     component OutsidePage: Item {
         id: outside
-        readonly property real qw: width / 2
-        readonly property real qh: height / 2
 
-        Newsprint { anchors.fill: parent; seed: 23 }
+        readonly property string title: root.lyrics ? root.lyrics.trackTitle : ""
+        readonly property string artist: root.lyrics ? root.lyrics.trackArtist : ""
+        readonly property string small: root.lyrics ? root.lyrics.lines.slice(0, 40).join(" ") : ""
 
-        Text {
-            x: 0; y: 22; width: outside.qw
-            horizontalAlignment: Text.AlignHCenter
-            text: "The Evening\nVerse"
-            font.family: "Playfair Display"; font.weight: Font.Black; font.pixelSize: 40
-            lineHeight: 0.85
-            color: root.ink
+        Newsprint {
+            anchors.fill: parent
+            seed: 23
         }
-        Rectangle { x: 18; y: 118; width: outside.qw - 36; height: 2; color: root.ink }
-        Text {
-            x: 18; y: 124; width: outside.qw - 36
-            horizontalAlignment: Text.AlignHCenter
-            text: "No. 1247          LATE EDITION          10¢"
-            font.family: "Oswald"; font.pixelSize: 10; font.letterSpacing: 1.5
-            color: root.ink
-        }
-        Rectangle { x: 18; y: 142; width: outside.qw - 36; height: 1.4; color: root.ink }
-        FillerColumn { x: 18; y: 154; width: outside.qw - 36; rows: 6; seed: 5 }
 
-        Text {
-            x: 22; y: outside.qh + 18; width: outside.width - 44
-            elide: Text.ElideRight
-            text: "CITY SINGS ALONG AS NIGHT FALLS"
-            font.family: "Oswald"; font.weight: Font.Bold; font.pixelSize: 26
-            color: root.ink
+        CardPrint {
+            x: 38
+            y: root.qh + 28
+            width: 230
+            height: 230
+            visible: Renderer.allowed
+            art: root.lyrics ? root.lyrics.artworkUrl : ""
+            colour: root.accent
+            fine: Math.max(1, root.fit * 2)
+            way: "dots"
+            pitch: 3.6
+            hard: 1.1
+            middle: 0.36
+            ink: root.ink
         }
-        Rectangle {
-            x: 22; y: outside.qh + 60; width: 150; height: 104
-            color: Qt.darker(root.paper, 1.12)
-            border.color: root.ink; border.width: 1
-            // A photograph as newsprint prints one, in dots.
-            Grid {
-                anchors.fill: parent; anchors.margins: 6
-                columns: 23; spacing: 2
-                clip: true
-                Repeater {
-                    model: 23 * 15
-                    Rectangle {
-                        required property int index
-                        readonly property real v: 0.5 + 0.5 * Math.sin(index * 0.37) * Math.cos(index * 0.11)
-                        width: 2 + v * 2.2; height: width; radius: width / 2
-                        color: root.ink; opacity: 0.7
-                    }
-                }
+
+        Printed {
+            CardType {
+                x: 26
+                width: root.qw - 52
+                down: 22
+                tall: 74
+                size: root.blackletter === "Playfair Display" ? 42 : 51
+                horizontalAlignment: Text.AlignHCenter
+                text: "The Evening Chorus"
+                color: root.ink
+                font.family: root.blackletter
+                font.weight: root.blackletter === "Playfair Display" ? Font.Black : Font.Normal
             }
-        }
-        Row {
-            x: 190; y: outside.qh + 62; spacing: 14
+            Rectangle { x: 26; y: 98; width: root.qw - 52; height: 1; color: root.ink }
+            CardType {
+                x: 26
+                width: 200
+                down: 99
+                tall: 27
+                size: 15
+                text: root.today
+                color: root.ink
+                font.family: "Georgia"
+            }
+            CardType {
+                x: root.qw - 226
+                width: 200
+                down: 99
+                tall: 27
+                size: 15
+                horizontalAlignment: Text.AlignRight
+                text: "Late edition"
+                color: root.ink
+                font.family: "Georgia"
+            }
+            Rectangle { x: 26; y: 127; width: root.qw - 52; height: 3; color: root.ink }
+            Text {
+                x: 26
+                y: 138
+                width: root.qw - 52
+                height: outside.artist !== "" ? 102 : 130
+                text: outside.title
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
+                fontSizeMode: Text.Fit
+                minimumPixelSize: 22
+                font.pixelSize: 50
+                font.family: "Abril Fatface"
+                lineHeight: 0.77
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                color: root.ink
+            }
+            CardType {
+                x: 26
+                width: root.qw - 52
+                down: 244
+                tall: 30
+                size: 20
+                horizontalAlignment: Text.AlignHCenter
+                text: outside.artist !== "" ? "By " + outside.artist : ""
+                color: root.ink
+                font.family: "Georgia"
+                font.italic: true
+            }
+
             Repeater {
                 model: 3
-                FillerColumn {
+
+                Text {
                     required property int index
-                    width: (outside.width - 190 - 22 - 2 * 14) / 3
-                    rows: 14
-                    seed: index * 3 + 9
+
+                    x: 290 + index * 194
+                    y: root.qh + 24
+                    width: 180
+                    height: 238
+                    text: outside.small.slice(index * 330) + " " + outside.small
+                    textFormat: Text.PlainText
+                    wrapMode: Text.Wrap
+                    elide: Text.ElideRight
+                    maximumLineCount: 13
+                    font.family: "Georgia"
+                    font.pixelSize: 15
+                    color: root.ink
                 }
             }
         }

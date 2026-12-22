@@ -24,6 +24,11 @@ Item {
     readonly property real mm: look.w / 61.8
     readonly property bool playing: look.card !== null && look.card.spinning
     readonly property color base: look.card !== null ? look.card.base : "#5b6b8c"
+    CardClock {
+        id: ticker
+        card: look.card
+    }
+
     readonly property real progress: look.card !== null ? Math.max(0, Math.min(1, look.card.progress)) : 0.3
 
     // Silver, or black when the cover is dark.
@@ -255,8 +260,7 @@ Item {
             }
 
             Text {
-                text: look.card !== null && look.card.lineCount > 0
-                      ? look.card.lineNumber + " of " + look.card.lineCount : ""
+                text: ticker.both(" of ")
                 color: "#7a7a7a"
                 font.family: "Arial"
                 font.pixelSize: Math.round(12 * look.px)
@@ -282,6 +286,7 @@ Item {
                 y: look.px
                 width: Math.max(0, (track.width - 2 * look.px) * look.progress)
                 height: track.height - 2 * look.px
+                antialiasing: true
                 gradient: Gradient {
                     GradientStop { position: 0.0; color: "#a9d2fa" }
                     GradientStop { position: 0.45; color: "#4f97e3" }

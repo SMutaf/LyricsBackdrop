@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 
 // The line being sung as a film's subtitle: at the foot of the box, centred,
 // on a dark band that hugs the words, no more than two rows.
@@ -34,6 +35,9 @@ Item {
     readonly property int pixelSize: root.words ? Math.round(root.words.fontSizePx * root.words.activeScale) : 20
     readonly property real pad: root.pixelSize * 0.35
     readonly property real widest: root.width - root.pad * 4
+    // A film card darkens its own picture where the words are, and wants them
+    // on it with nothing under them but their own soft shadow.
+    readonly property bool plated: !root.words || root.words.captionPlate !== false
 
     FontMetrics {
         id: measure
@@ -138,6 +142,7 @@ Item {
 
         Rectangle {
             anchors.fill: parent
+            visible: root.plated
             radius: caption.size * 0.2
             color: Qt.rgba(0.02, 0.02, 0.03, 0.66)
             border.width: Math.max(1, Math.round(caption.size / 40))
@@ -164,6 +169,17 @@ Item {
             font.family: measure.font.family
             font.pixelSize: caption.size
             font.weight: root.words.fontWeight
+
+            layer.enabled: !root.plated
+            layer.effect: MultiEffect {
+                autoPaddingEnabled: true
+                shadowEnabled: true
+                shadowColor: "#0a0508"
+                shadowOpacity: 0.85
+                shadowBlur: 0.5
+                blurMax: Math.max(8, Math.min(64, Math.round(caption.size * 0.6)))
+                shadowVerticalOffset: Math.max(1, Math.round(caption.size * 0.04))
+            }
         }
     }
 

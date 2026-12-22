@@ -2,342 +2,345 @@ import QtQuick
 
 import "card_specs.js" as Specs
 
-// A music player in a terminal: everything in one monospaced face, boxes
-// drawn with lines, and colour only where it means something.
+// A music player in a terminal: everything in one monospaced face, panes drawn
+// in lines, and one colour besides the greys, the cover's.
 //
-// A tab bar across the top. A box headed "now playing" with the cover the
-// way a terminal shows a picture -- in big square cells, one colour each --
-// and beside it the song in the cover's colour, the singer, whether it is
-// playing, how far along as a bar of box-drawing characters and the music
-// as a row of block characters rising and falling. A box headed "lyrics"
-// with the words in it. A status line at the foot.
-Item {
+// A header with the song and the time. A pane named "now playing", with the
+// cover the way a terminal shows a picture, in big square cells, and beside it
+// the song, the singer, how long it has been on and the music in block
+// characters. A pane named "lyrics", its rows numbered: the line being typed
+// is lit across the pane, with the one before it over it and the one to come
+// under it. A status line at the foot.
+CardPlate {
     id: look
 
-    property Item card
-    readonly property real w: look.width
-    readonly property real h: look.height
-    readonly property bool playing: look.card !== null && look.card.spinning
-    readonly property var rhythm: look.card !== null ? look.card.rhythm : null
-    readonly property real progress: look.card !== null ? Math.max(0, Math.min(1, look.card.progress)) : 0
-    readonly property color base: look.card !== null ? look.card.base : "#5b6b8c"
+    look: "terminal"
+    telling: true
+    counting: true
 
-    readonly property color ground: "#0d1117"
-    readonly property color line: "#30363d"
+    readonly property color ground: "#0d1118"
+    readonly property color line: "#39424f"
     readonly property color text: "#e6edf3"
-    readonly property color dim: "#7d8590"
-    readonly property color accent: Qt.hsla(look.base.hslHue >= 0 ? look.base.hslHue : 0.58, 0.7, 0.7, 1)
+    readonly property color dim: "#8f99a5"
+    readonly property color accent: Qt.hsla(look.base.hslHue >= 0 && look.base.hslSaturation > 0.08 ? look.base.hslHue : 0.58,
+                                            look.base.hslSaturation > 0.08 || look.base.hslHue < 0 ? 0.92 : 0.3, 0.775, 1)
+    readonly property int number: look.card !== null ? Math.max(1, look.card.lineNumber) : 1
 
-    readonly property int mono: Math.round(look.w * 0.036)
+    CardBands {
+        id: bands
+        rhythm: look.card !== null ? look.card.rhythm : null
+        on: look.playing
+        count: 59
+    }
 
-    // One character cell of Consolas at that size, across.
-    readonly property real cell: look.mono * 0.55
-
-    property date now: new Date()
-
-    Timer {
-        interval: 15000
-        running: true
-        repeat: true
-        onTriggered: look.now = new Date()
+    component Mono: CardType {
+        u: look.u
+        color: look.text
+        font.family: Specs.mono
     }
 
     Rectangle {
         anchors.fill: parent
         color: look.ground
-        border.width: 1
-        border.color: look.line
     }
-
-    // The tab bar.
     Rectangle {
-        x: 1
-        y: 1
-        width: look.w - 2
-        height: look.h * 0.065
-        color: "#161b22"
+        width: look.w
+        height: look.at(52)
+        color: "#161b24"
 
-        Row {
-            x: look.w * 0.03
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: look.w * 0.025
-
-            Repeater {
-                model: ["1:player", "2:queue", "3:library"]
-
-                Text {
-                    required property string modelData
-                    required property int index
-
-                    text: modelData
-                    color: index === 0 ? look.text : look.dim
-                    font.family: "Consolas"
-                    font.bold: index === 0
-                    font.pixelSize: look.mono
-                }
-            }
-        }
-
-        Text {
-            anchors.right: parent.right
-            anchors.rightMargin: look.w * 0.03
-            anchors.verticalCenter: parent.verticalCenter
-            text: Qt.formatTime(look.now, "HH:mm")
-            color: look.dim
-            font.family: "Consolas"
-            font.pixelSize: look.mono
+        Rectangle {
+            y: parent.height - 1
+            width: parent.width
+            height: 1
+            color: "#262d38"
         }
     }
+    Mono {
+        x: look.at(28)
+        width: look.at(880)
+        down: 0
+        tall: 51
+        size: 20
+        text: look.title
+        font.weight: Font.DemiBold
+    }
+    Mono {
+        x: look.at(912)
+        width: look.at(140)
+        down: 0
+        tall: 51
+        size: 20
+        horizontalAlignment: Text.AlignRight
+        text: Qt.formatTime(look.now, "HH:mm")
+        color: "#8b949e"
+    }
 
-    // A box drawn in lines, with its name cut into the top edge.
+    // A pane, its name cut into its top edge.
     component Pane: Item {
+        id: pane
+
         property string name: ""
+
+        x: look.at(28)
+        width: look.at(1024)
 
         Rectangle {
             anchors.fill: parent
             color: "transparent"
-            border.width: 1
+            border.width: look.px(1.5)
             border.color: look.line
-            radius: 3
+            radius: look.at(7)
         }
-
         Rectangle {
-            x: look.w * 0.03
-            y: -height / 2
-            width: label.implicitWidth + look.w * 0.02
-            height: label.implicitHeight
+            x: look.at(20)
+            y: look.at(-16)
+            width: label.implicitWidth + look.at(24)
+            height: look.at(32)
             color: look.ground
 
-            Text {
+            Mono {
                 id: label
 
-                anchors.centerIn: parent
-                text: parent.parent.name
+                x: look.at(12)
+                width: implicitWidth
+                down: 0
+                tall: 32
+                size: 22
+                text: pane.name
                 color: look.accent
-                font.family: "Consolas"
-                font.bold: true
-                font.pixelSize: look.mono
+                font.weight: Font.DemiBold
             }
         }
     }
 
     Pane {
-        x: look.w * 0.035
-        y: look.h * 0.11
-        width: look.w * 0.93
-        height: look.h * 0.38
-        name: " now playing "
-    }
+        id: playingPane
 
-    // The cover, in square cells: drawn eighty across and shown without
-    // smoothing, so each cell is one colour with a hard edge.
-    CardCover {
-        id: picture
+        y: look.at(84)
+        height: look.at(270)
+        name: "now playing"
 
-        x: look.w * 0.065
-        y: look.h * 0.145
-        width: look.h * 0.31
-        height: width
-        visible: false
+        // The cover, in square cells: drawn fifty-four across and shown
+        // without smoothing, so each cell is one colour with a hard edge.
+        CardCover {
+            id: picture
 
-        art: look.card !== null ? look.card.artwork : ""
-        colour: look.base
-    }
+            x: look.at(24)
+            y: look.at(26)
+            width: 54
+            height: 54
+            visible: false
+            art: look.art
+            colour: look.base
+        }
+        ShaderEffectSource {
+            x: picture.x
+            y: picture.y
+            width: look.at(216)
+            height: width
+            sourceItem: picture
+            hideSource: false
+            live: true
+            smooth: false
+            textureSize: Qt.size(54, 54)
+        }
 
-    ShaderEffectSource {
-        anchors.fill: picture
-        sourceItem: picture
-        hideSource: false
-        live: true
-        smooth: false
-        // Coarse enough to read as a terminal's picture, fine enough that
-        // the cover is plainly itself: at forty-four across, faces and
-        // lettering were lost.
-        textureSize: Qt.size(80, 80)
-    }
-
-    Column {
-        id: info
-
-        x: picture.x + picture.width + look.w * 0.05
-        y: picture.y
-        width: look.w * 0.93 + look.w * 0.035 - x - look.w * 0.03
-        spacing: look.h * 0.012
-
-        Text {
-            width: parent.width
-            text: look.card !== null ? look.card.title : ""
-            elide: Text.ElideRight
+        Mono {
+            x: look.at(274)
+            width: look.at(720)
+            down: 23
+            tall: 44
+            size: 32
+            text: look.title
             color: look.accent
-            font.family: "Consolas"
-            font.bold: true
-            font.pixelSize: Math.round(look.mono * 1.2)
+            font.weight: Font.Bold
+        }
+        Mono {
+            x: look.at(274)
+            width: look.at(720)
+            down: 68
+            tall: 34
+            size: 24
+            text: look.artist
         }
 
-        Text {
+        // How far along: a heavy line as far as the song has gone, and how
+        // long it has been on, out of how long it is.
+        Rectangle {
+            id: gone
+
+            // As far as the time leaves it.
+            readonly property real wide: Math.round(look.at(710) - time.implicitWidth - look.at(26))
+
+            x: look.at(274)
+            y: look.at(140)
+            width: gone.wide
+            height: look.px(3)
+            color: "#3f4856"
+
+            CardFill {
+                anchors.fill: parent
+                share: look.progress
+                color: look.accent
+            }
+        }
+        Mono {
+            id: time
+
+            x: look.at(684)
+            width: look.at(300)
+            down: 124
+            tall: 34
+            size: 23
+            horizontalAlignment: Text.AlignRight
+            text: look.timed(" / ")
+        }
+
+        // The music, in block characters, which stand in eight heights.
+        Repeater {
+            model: bands.count
+
+            Rectangle {
+                required property int index
+
+                readonly property int eighths: Math.max(1, Math.min(8, Math.round(bands.at(index) * 8.5)))
+
+                x: look.at(274 + index * 12.04)
+                y: look.at(242) - height
+                width: look.px(9.5)
+                height: Math.round(eighths * 8.25 * look.u)
+                color: look.accent
+            }
+        }
+    }
+
+    Pane {
+        y: look.at(392)
+        height: look.at(324)
+        name: "lyrics"
+
+        component Row_: Item {
+            id: row
+
+            property int by: 0
+            readonly property bool there: line.words !== ""
+
             width: parent.width
-            text: look.card !== null ? look.card.artist : ""
-            elide: Text.ElideRight
-            color: look.text
-            font.family: "Consolas"
-            font.pixelSize: look.mono
-        }
+            height: look.at(46)
 
-        Text {
-            text: look.playing ? "▶ playing" : "❙❙ paused"
-            color: look.dim
-            font.family: "Consolas"
-            font.pixelSize: look.mono
-        }
+            Mono {
+                x: 0
+                width: look.at(72)
+                down: 0
+                tall: 46
+                size: 24
+                horizontalAlignment: Text.AlignRight
+                text: row.there ? look.number + row.by : ""
+                color: "#5d6674"
+            }
+            CardLine {
+                id: line
 
-        // How far along, the way a terminal draws it: a heavy line as far
-        // as the song has gone and a light one for the rest, a character
-        // cell at a time.
-        Row {
-            id: bar
-
-            readonly property int cells: 18
-            readonly property int done: Math.round(look.progress * bar.cells)
-
-            height: look.mono * 1.2
-            spacing: look.w * 0.015
-
-            Item {
-                width: look.cell * bar.cells
+                card: look.card
+                by: row.by
+                x: look.at(103)
+                width: look.at(884)
                 height: parent.height
-
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width
-                    height: Math.max(1, Math.round(look.mono * 0.08))
-                    color: look.line
-                }
-
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: look.cell * bar.done
-                    height: Math.max(2, Math.round(look.mono * 0.2))
-                    color: look.text
-                }
-            }
-
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: Math.round(look.progress * 100) + "%"
-                color: look.text
-                font.family: "Consolas"
-                font.pixelSize: look.mono
+                size: look.pt(27)
+                verticalAlignment: Text.AlignVCenter
+                color: look.dim
+                font.family: Specs.mono
             }
         }
 
-        // The music, as a row of block characters: each column a character
-        // cell, filled in eighths.
-        Item {
-            id: blocks
+        Row_ {
+            by: -1
+            y: look.at(34)
+        }
+        Rectangle {
+            y: look.at(88)
+            x: look.px(1.5)
+            width: parent.width - look.px(1.5) * 2
+            height: look.at(132)
+            color: Qt.rgba(look.accent.r, look.accent.g, look.accent.b, 0.13)
 
-            readonly property int count: 22
-            property var levels: []
-
-            width: look.cell * blocks.count
-            height: look.mono * 1.5
-
-            Connections {
-                target: look.rhythm
-                enabled: look.playing && look.rhythm !== null && look.rhythm.active
-                function onChanged() {
-                    const bins = look.rhythm.bins;
-                    const out = [];
-                    for (let i = 0; i < blocks.count; ++i) {
-                        let level = 0;
-                        if (bins.length > 0) {
-                            const from = Math.floor(Math.pow(i / blocks.count, 1.35) * bins.length);
-                            const to = Math.max(from + 1, Math.floor(Math.pow((i + 1) / blocks.count, 1.35) * bins.length));
-                            for (let b = from; b < Math.min(to, bins.length); ++b) {
-                                level = Math.max(level, bins[b]);
-                            }
-                        }
-                        out.push(Math.max(1, Math.min(8, Math.round(level * 8.5))));
-                    }
-                    blocks.levels = out;
-                }
+            Rectangle {
+                width: look.px(5)
+                height: parent.height
+                color: look.accent
             }
-
-            Repeater {
-                model: blocks.count
-
-                Rectangle {
-                    required property int index
-
-                    readonly property int eighths: blocks.levels.length > index ? blocks.levels[index] : 1
-
-                    x: index * look.cell
-                    width: Math.ceil(look.cell)
-                    height: blocks.height * eighths / 8
-                    y: blocks.height - height
-                    color: look.accent
-                }
+            Mono {
+                x: look.at(-1)
+                width: look.at(72)
+                down: 0
+                tall: 132
+                size: 24
+                horizontalAlignment: Text.AlignRight
+                text: look.card !== null && look.card.lineCount > 0 ? look.number : ""
+                color: look.accent
             }
+        }
+        Row_ {
+            by: 1
+            y: look.at(234)
         }
     }
 
-    Pane {
-        x: look.w * 0.035
-        y: look.h * 0.53
-        width: look.w * 0.93
-        height: look.h * 0.37
-        name: " lyrics "
-    }
-
-    // The status line.
-    Row {
-        x: look.w * 0.035
-        y: look.h * 0.92
-        height: look.mono * 1.4
+    Rectangle {
+        x: look.at(28)
+        y: look.at(740)
+        width: look.at(1024)
+        height: look.at(38)
+        radius: look.at(5)
+        color: "#161b24"
 
         Rectangle {
-            width: mode.implicitWidth + look.w * 0.03
+            id: mode
+
+            width: state.implicitWidth + look.at(32)
             height: parent.height
+            radius: parent.radius
             color: look.accent
 
-            Text {
-                id: mode
+            Mono {
+                id: state
 
-                anchors.centerIn: parent
+                x: look.at(16)
+                width: implicitWidth
+                down: 0
+                tall: 38
+                size: 20
                 text: look.playing ? "PLAY" : "PAUSE"
-                color: look.ground
-                font.family: "Consolas"
-                font.bold: true
-                font.pixelSize: look.mono
+                color: "#12161d"
+                font.weight: Font.Bold
             }
         }
-
-        Rectangle {
-            width: where.implicitWidth + look.w * 0.03
-            height: parent.height
-            color: "#21262d"
-
-            Text {
-                id: where
-
-                anchors.centerIn: parent
-                text: look.card !== null && look.card.lineCount > 0
-                      ? "line " + look.card.lineNumber + "/" + look.card.lineCount : "line -/-"
-                color: look.text
-                font.family: "Consolas"
-                font.pixelSize: look.mono
-            }
+        Mono {
+            x: mode.width + look.at(20)
+            width: look.at(500)
+            down: 0
+            tall: 38
+            size: 20
+            text: look.songLeft === "" ? "" : look.songLeft + " left"
+            color: "#a4adb8"
+        }
+        Mono {
+            x: look.at(808)
+            width: look.at(200)
+            down: 0
+            tall: 38
+            size: 20
+            horizontalAlignment: Text.AlignRight
+            text: Math.round(look.progress * 100) + "%"
+            color: "#a4adb8"
         }
     }
 
-    Text {
-        anchors.right: parent.right
-        anchors.rightMargin: look.w * 0.035
-        y: look.h * 0.92
-        height: look.mono * 1.4
-        verticalAlignment: Text.AlignVCenter
-        text: "utf-8  " + Math.round(look.progress * 100) + "%"
-        color: look.dim
-        font.family: "Consolas"
-        font.pixelSize: look.mono
+    Rectangle {
+        anchors.fill: parent
+        radius: look.at(14)
+        color: "transparent"
+        border.width: 1
+        border.color: Qt.rgba(1, 1, 1, 0.14)
     }
 }

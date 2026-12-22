@@ -45,15 +45,17 @@ Draw "default" "themes\none.jpg" @("--no-words")
 # Cards: each card in the middle of the screen, large enough to be seen.
 Write-Host "cards"
 foreach ($card in "none", "vinyl", "glass", "polaroid", "letter", "minimal", "cd", "ticket",
-                  "cinema", "cyber", "note", "cassette", "receipt", "booklet", "aura", "led",
+                  "cinema", "cyber", "note", "cassette", "receipt", "booklet", "aura", "gradient", "led",
                   "terminal", "pocket", "holo", "strip", "brutal", "hifi", "newspaper", "fold",
                   "tape", "player", "deck", "setlist", "capsule",
                   "festival", "pass", "swiss", "float", "marquee", "letterpress", "jukebox", "zine", "psych", "palette", "seven", "vu", "sheet") {
     # Glass is seen through, so it is drawn over a theme with something to see.
-    $under = if ($card -eq "glass") { "galaxy" } else { "default" }
+    $under = if ($card -in "glass", "capsule") { "galaxy" } else { "default" }
+    # The folded newspaper is shut between two lines, and open again a second on.
+    $long = if ($card -eq "fold") { 6 } else { 5 }
     Draw $under ("cardStyle\" + $card + ".jpg") @("--set", "lyrics.cardStyle=$card",
                                                     "--set", "lyrics.cardSize=0.85",
-                                                    "--set", "lyrics.anchor=center") 5
+                                                    "--set", "lyrics.anchor=center") $long
 }
 
 Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue

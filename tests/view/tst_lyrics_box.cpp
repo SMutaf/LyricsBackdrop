@@ -7,6 +7,7 @@
 
 #include <QColor>
 #include <QEasingCurve>
+#include <QElapsedTimer>
 #include <QGuiApplication>
 #include <QImage>
 #include <QList>
@@ -23,6 +24,7 @@
 #include <QVariant>
 #include <QVariantMap>
 
+#include <algorithm>
 #include <memory>
 
 using lw::style::StyleDocument;
@@ -89,6 +91,8 @@ private slots:
 
     void readsTheEasingTheDocumentNames();
     void stopsEverythingWhenTheDesktopIsCovered();
+    void runsACardsBarByTheSongAndNotByItsWords();
+    void keepsACardsBarEvenWhenTheSongIsToldOfAgain();
 
     void borrowsTheColourFromTheAlbumArtWhenAsked();
     void keepsItsOwnColourWhenThereIsNothingToBorrow();
@@ -490,6 +494,102 @@ void TestLyricsBox::stopsEverythingWhenTheDesktopIsCovered() {
     // Animating what nobody can see is the one thing this application must
     // never spend a frame on.
     QVERIFY(!root()->property("animationsEnabled").toBool());
+}
+
+void TestLyricsBox::runsACardsBarByTheSongAndNotByItsWords() {
+    StyleDocument document = StyleDocument::defaults();
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("cardStyle"), QStringLiteral("palette")));
+
+    lw::core::TrackInfo track;
+    track.title = QStringLiteral("Placeholder Song");
+    track.durationMs = 200000;
+    m_publisher->beginTrack(track);
+    m_publisher->setLyrics(syncedSong(4));
+    m_publisher->setPositionMs(50000);
+    m_publisher->setActiveLineIndex(0);
+
+    // The card comes after: it sets its words its own way, in no column for
+    // the rest of these tests to measure.
+    show(StyleDocument::defaults());
+    m_publisher->setStyle(document.toJson());
+
+    const auto played = [this] { return root()->property("played").toDouble(); };
+    QTRY_VERIFY(played() >= 0.25);
+    QVERIFY(played() < 0.30);
+
+    // It moves on with no word sung.
+    const double before = played();
+    QTRY_VERIFY_WITH_TIMEOUT(played() > before, 2000);
+
+    // And a line half the words further on is no further through the song.
+    m_publisher->setActiveLineIndex(2);
+    QVERIFY(played() < 0.30);
+
+    // Moved along in the song, it glides there, paused or not.
+    m_publisher->setPlaybackState(lw::core::PlaybackState::Paused);
+    m_publisher->setPositionMs(150000);
+    QTRY_COMPARE(played(), 0.75);
+
+    // And gets there with a player that says where it is all the while.
+    m_publisher->setPlaybackState(lw::core::PlaybackState::Playing);
+    for (int told = 0; told < 200; ++told) {
+        m_publisher->setPositionMs(40000 + told * 10);
+        QTest::qWait(10);
+    }
+    QVERIFY2(qAbs(played() - 0.21) < 0.02, qPrintable(QString::number(played())));
+}
+
+void TestLyricsBox::keepsACardsBarEvenWhenTheSongIsToldOfAgain() {
+    StyleDocument document = StyleDocument::defaults();
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("cardStyle"), QStringLiteral("palette")));
+
+    lw::core::TrackInfo track;
+    track.title = QStringLiteral("Placeholder Song");
+    track.durationMs = 200000;
+    m_publisher->beginTrack(track);
+    m_publisher->setLyrics(syncedSong(4));
+    m_publisher->setPositionMs(50000);
+    m_publisher->setActiveLineIndex(0);
+    show(StyleDocument::defaults());
+    m_publisher->setStyle(document.toJson());
+
+    const auto playedMs = [this] { return root()->property("played").toDouble() * 200000; };
+    QTRY_VERIFY(playedMs() >= 50000);
+    QTRY_COMPARE(root()->property("playedOff").toDouble(), 0.0);
+
+    // Two seconds of it, with the next line begun and the player's word of
+    // where it is a little ahead of the estimate, and later a little behind.
+    QElapsedTimer clock;
+    clock.start();
+    double last = playedMs();
+    qint64 lastAt = 0;
+    double hop = 0;
+    double back = 0;
+    int told = 0;
+    int moves = 0;
+    while (clock.elapsed() < 2000) {
+        if ((told == 0 && clock.elapsed() > 500) || (told == 1 && clock.elapsed() > 1200)) {
+            m_publisher->setActiveLineIndex(told + 1);
+            m_publisher->setPositionMs(m_model->positionNowMs() + (told == 0 ? 300 : -100));
+            ++told;
+        }
+        QTest::qWait(5);
+        const double now = playedMs();
+        const qint64 at = clock.elapsed();
+        // By how much more than the time gone by it moved, or went back. A
+        // step may be late by as long as there is between two of them.
+        hop = std::max(hop, now - last - static_cast<double>(at - lastAt));
+        back = std::max(back, last - now);
+        if (now != last) {
+            ++moves;
+            last = now;
+            lastAt = at;
+        }
+    }
+    QCOMPARE(told, 2);
+    QVERIFY2(hop < 150, qPrintable(QStringLiteral("hopped %1 ms ahead").arg(hop)));
+    QVERIFY2(back < 60, qPrintable(QStringLiteral("fell %1 ms back").arg(back)));
+    QVERIFY2(moves > 60, qPrintable(QStringLiteral("moved only %1 times").arg(moves)));
 }
 
 void TestLyricsBox::borrowsTheColourFromTheAlbumArtWhenAsked() {

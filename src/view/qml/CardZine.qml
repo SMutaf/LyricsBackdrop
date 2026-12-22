@@ -1,150 +1,236 @@
 import QtQuick
-import QtQuick.Effects
+import QtQuick.Shapes
 
-// Zine: a photocopied page of a punk fanzine. Its name cut out of big black
-// letters, the cover run through the copier until it is only black and
-// white, a scrap of tape holding it down, the words typed under it as they
-// are sung, a note typed in the margin and a line scrawled in red marker.
-//
-// Drawn on a page of 580 by 800 units; everything below is in those.
-Item {
+// A photocopied page of a fanzine, a little crooked: its name in fat black
+// letters, half of it left out of a torn scrap of black, the cover run
+// through the copier until little but black and white is left of it, torn out
+// and taped down, a note typed in the margin and a line scrawled in red
+// marker. The words are typed, cut into strips and pasted on.
+CardPlate {
     id: look
 
-    property Item card
-    readonly property real w: look.width
-    readonly property real h: look.height
-    readonly property real u: look.w / 580
+    look: "zine"
 
-    readonly property color base: look.card !== null ? look.card.base : "#ff3fa4"
+    readonly property color black: "#111110"
 
-    function px(n) {
-        return Math.max(1, Math.round(n * look.u));
-    }
-
-    function noise(i) {
-        const x = Math.sin(i * 127.1 + 311.7) * 43758.5453;
-        return x - Math.floor(x);
-    }
-
-    Rectangle {
+    CardPaper {
         anchors.fill: parent
-        color: "#f4f2ee"
+        unit: look.u
+        seed: 91
+        base: "#f0eee7"
+        clouds: 3
+        grain: 7
+        specks: 22
     }
-
-    // The copier's toner: specks, and a grey band where the lid let in
-    // light.
-    Repeater {
-        model: 110
-        Rectangle {
-            required property int index
-            x: look.noise(index) * look.w
-            y: look.noise(index + 700) * look.h
-            width: look.px(1 + look.noise(index + 300) * 3)
-            height: width
-            radius: width / 2
-            color: Qt.rgba(0, 0, 0, 0.25)
-        }
-    }
+    // Where the page lay in the crease of the magazine.
     Rectangle {
-        x: look.w - look.px(26)
-        width: look.px(26)
+        width: look.at(30)
         height: look.h
         gradient: Gradient {
             orientation: Gradient.Horizontal
-            GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0) }
-            GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.16) }
+            GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.4) }
+            GradientStop { position: 0.4; color: Qt.rgba(0, 0, 0, 0.13) }
+            GradientStop { position: 1.0; color: "transparent" }
         }
     }
 
-    // The name, cut out: one word as it is, the other white on black.
-    Row {
-        x: look.px(22)
-        y: look.px(22)
-        rotation: -3
+    // A piece of paper with uneven edges: its corners and a few places along
+    // each side, as shares of it.
+    component Scrap: Shape {
+        id: scrap
 
-        Text {
-            text: "LOUD"
-            color: "#111111"
-            font.family: "Archivo Black"
-            font.pixelSize: Math.round(look.px(74))
-        }
-        Rectangle {
-            width: zineWord.implicitWidth + look.px(16)
-            height: zineWord.implicitHeight
-            color: "#111111"
+        property var edge: []
+        property color colour: "black"
 
-            Text {
-                id: zineWord
-                anchors.centerIn: parent
-                text: "ZINE"
-                color: "#f4f2ee"
-                font.family: "Archivo Black"
-                font.pixelSize: Math.round(look.px(74))
+        preferredRendererType: Shape.CurveRenderer
+
+        ShapePath {
+            strokeWidth: -1
+            fillColor: scrap.colour
+
+            PathPolyline {
+                path: scrap.edge.map(p => Qt.point(p[0] * scrap.width, p[1] * scrap.height))
             }
         }
     }
 
-    // The cover, photocopied.
+    CardInk {
+        anchors.fill: parent
+        unit: look.u
+        fine: look.fine
+        spread: 0.8
+        wear: 1.25
+
+        CardType {
+            u: look.u
+            x: look.at(34)
+            width: look.at(330)
+            down: 22
+            tall: 112
+            size: 98
+            spaced: -0.06
+            text: "LOUD"
+            color: look.black
+            font.family: "Archivo Black"
+        }
+        Item {
+            x: look.at(352)
+            y: look.at(30)
+            width: look.at(258)
+            height: look.at(102)
+            rotation: -2.4
+
+            Scrap {
+                anchors.fill: parent
+                colour: look.black
+                edge: [[0.01, 0.04], [0.3, 0], [0.62, 0.03], [0.99, 0.01], [1, 0.5], [0.98, 0.97],
+                       [0.6, 1], [0.25, 0.97], [0, 1], [0.015, 0.6], [0.01, 0.04]]
+            }
+            CardType {
+                u: look.u
+                x: look.at(12)
+                width: parent.width - x
+                down: -4
+                tall: 108
+                size: 92
+                spaced: -0.05
+                text: "ZINE"
+                color: "#f3f1ea"
+                font.family: "Archivo Black"
+            }
+        }
+
+        Text {
+            x: look.at(464)
+            y: look.at(196)
+            width: look.at(188)
+            height: look.at(312)
+            rotation: 1.5
+            transformOrigin: Item.TopLeft
+            text: look.artist === "" ? look.title : look.title + "\n\nby\n" + look.artist
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            maximumLineCount: 9
+            elide: Text.ElideRight
+            fontSizeMode: Text.Fit
+            minimumPixelSize: look.pt(18)
+            lineHeight: 1.24
+            color: "#161616"
+            font.family: "Special Elite"
+            font.pixelSize: look.pt(27)
+        }
+
+        CardLine {
+            card: look.card
+            x: look.at(40)
+            y: look.at(772)
+            width: look.at(604)
+            height: look.at(44)
+            size: look.pt(29)
+            smallest: 0.7
+            verticalAlignment: Text.AlignVCenter
+            color: "#4b4a48"
+            font.family: "Special Elite"
+        }
+
+        Text {
+            x: look.w - width - look.at(38)
+            y: look.at(808)
+            rotation: -6
+            text: "play it loud!"
+            color: "#d52a26"
+            font.family: "Caveat Brush"
+            font.pixelSize: look.pt(56)
+        }
+    }
+
     Item {
-        x: look.px(40)
-        y: look.px(128)
-        width: look.px(330)
+        x: look.at(36)
+        y: look.at(150)
+        width: look.at(400)
         height: width
-        rotation: -4
+        rotation: -1.6
 
-        CardCover {
-            id: photo
+        CardEdge {
             anchors.fill: parent
-            art: look.card !== null ? look.card.artwork : ""
+            anchors.margins: look.px(3)
+            outside: true
+            blur: look.px(5)
+            down: look.px(2)
+            tone: Qt.rgba(0, 0, 0, 0.42)
+        }
+        CardPrint {
+            anchors.fill: parent
+            art: look.art
             colour: look.base
-            detail: 2
-            visible: false
-            // Handed to the effect at the size the turned card is drawn
-            // at, not at the screen's, so it is not blown up after.
-            layer.enabled: true
-            layer.smooth: true
-            layer.textureSize: Qt.size(Math.ceil(width * Screen.devicePixelRatio * 2),
-                                       Math.ceil(height * Screen.devicePixelRatio * 2))
-        }
-        MultiEffect {
-            anchors.fill: photo
-            source: photo
-            saturation: -1.0
-            contrast: 0.85
-            brightness: 0.05
+            unit: look.u
+            fine: look.fine
+            hard: 1.75
+            middle: 0.44
+            grain: 58
+            push: 1.35
+            torn: 7
+            ink: "#0e0e0e"
+            paper: "#f3f1eb"
         }
     }
 
-    // Tape over its corner.
-    Rectangle {
-        x: look.px(300)
-        y: look.px(110)
-        width: look.px(120)
-        height: look.px(40)
-        rotation: 24
-        color: Qt.rgba(1, 1, 0.86, 0.62)
+    component Tape: Scrap {
+        width: look.at(132)
+        height: look.at(40)
+        colour: Qt.rgba(0.98, 0.95, 0.78, 0.6)
+        edge: {
+            const path = [];
+            for (let i = 0; i <= 8; ++i) {
+                path.push([i % 2 === 0 ? 0 : 0.02, i / 8]);
+            }
+            for (let i = 8; i >= 0; --i) {
+                path.push([i % 2 === 0 ? 1 : 0.98, i / 8]);
+            }
+            path.push(path[0]);
+            return path;
+        }
+
+        CardSheen {
+            anchors.fill: parent
+            anchors.leftMargin: parent.width * 0.025
+            anchors.rightMargin: parent.width * 0.025
+            stops: Qt.vector4d(0, 0.18, 0.8, 1)
+            c0: Qt.rgba(1, 1, 1, 0.34)
+            c1: Qt.rgba(1, 1, 1, 0.06)
+            c2: Qt.rgba(1, 1, 1, 0)
+            c3: Qt.rgba(0.3, 0.25, 0.1, 0.2)
+        }
+    }
+    Tape {
+        x: look.at(362)
+        y: look.at(140)
+        rotation: 38
+    }
+    Tape {
+        x: look.at(-20)
+        y: look.at(500)
+        rotation: 42
     }
 
-    Text {
-        x: look.px(392)
-        y: look.px(210)
-        width: look.px(170)
-        rotation: 3
-        text: "issue #4\n— " + (look.card !== null && look.card.artist !== "" ? look.card.artist.toLocaleLowerCase() : "the band")
-              + " live. no barrier, no rules."
-        color: "#111111"
-        wrapMode: Text.Wrap
-        font.family: "Special Elite"
-        font.pixelSize: Math.round(look.px(22))
-    }
+    // Its staples.
+    Repeater {
+        model: [210, 640]
 
-    Text {
-        x: look.w - look.px(240)
-        y: look.h - look.px(86)
-        rotation: -7
-        text: "play it loud!"
-        color: "#d11d1d"
-        font.family: "Caveat Brush"
-        font.pixelSize: Math.round(look.px(46))
+        Rectangle {
+            required property real modelData
+
+            x: look.at(9)
+            y: look.at(modelData)
+            width: look.px(4)
+            height: look.at(34)
+            radius: width / 2
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: "#777777" }
+                GradientStop { position: 0.45; color: "#eeeeee" }
+                GradientStop { position: 1.0; color: "#888888" }
+            }
+        }
     }
 }

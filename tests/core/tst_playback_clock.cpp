@@ -22,6 +22,8 @@ private slots:
     void extrapolatesWhilePlaying();
     void standsStillWhilePaused();
     void resumesFromWhereItWasPaused();
+    void takesAPausedSongsPositionAsItIs();
+    void takesTheFirstPositionAfterGoingOnAsItIs();
     void correctsSmallDriftGradually();
     void convergesOnRepeatedDrift();
     void treatsALargeJumpAsASeek();
@@ -102,6 +104,39 @@ void TestPlaybackClock::resumesFromWhereItWasPaused() {
     m_playback->setPlaybackState(PlaybackState::Playing);
     m_clock->advanceMs(1000);
     QCOMPARE(m_playback->positionMs(), 13000);
+}
+
+void TestPlaybackClock::takesAPausedSongsPositionAsItIs() {
+    m_playback->setPlaybackState(PlaybackState::Playing);
+    m_playback->applySample(10000, m_clock->nowMs());
+    m_clock->advanceMs(2000);
+    m_playback->setPlaybackState(PlaybackState::Paused);
+
+    // It stopped a little before this heard that it had.
+    m_playback->applySample(11400, m_clock->nowMs());
+    QCOMPARE(m_playback->positionMs(), 11400);
+
+    // And a player that says where it goes on from before it says that it
+    // does is believed too.
+    m_clock->advanceMs(5000);
+    m_playback->applySample(12200, m_clock->nowMs());
+    m_playback->setPlaybackState(PlaybackState::Playing);
+    m_clock->advanceMs(1000);
+    QCOMPARE(m_playback->positionMs(), 13200);
+}
+
+void TestPlaybackClock::takesTheFirstPositionAfterGoingOnAsItIs() {
+    m_playback->setPlaybackState(PlaybackState::Paused);
+    m_playback->applySample(10000, m_clock->nowMs());
+    m_playback->setPlaybackState(PlaybackState::Playing);
+    m_clock->advanceMs(300);
+
+    m_playback->applySample(11000, m_clock->nowMs());
+    QCOMPARE(m_playback->positionMs(), 11000);
+
+    // The ones after it are drift again, and taken out a little at a time.
+    m_playback->applySample(11400, m_clock->nowMs());
+    QCOMPARE(m_playback->positionMs(), 11100);
 }
 
 void TestPlaybackClock::correctsSmallDriftGradually() {

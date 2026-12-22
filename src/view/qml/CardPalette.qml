@@ -1,143 +1,113 @@
 import QtQuick
 
-// Palette poster: the minimal album prints people hang on their walls --
-// the cover large on white, a strip of five swatches of its colours under
-// it, the song's name heavy, the band small, how far through as a bar, and
-// the line being sung at the foot.
-//
-// The swatches are the colours the cover is really made of, lightest to
-// darkest, each with its code written small on it, as on a printer's proof.
-// Until the cover has been read, they are its colour and four kept close to
-// it: lighter, warmer, deeper and darkest.
-//
-// Drawn on a print of 560 by 820 units; everything below is in those.
-Item {
+// An album print: the cover, the five colours it is made of in a row of
+// swatches under it with their codes, the song and its singer, a rule that
+// fills as the song goes, and the line being sung.
+CardPlate {
     id: look
 
-    property Item card
-    readonly property real w: look.width
-    readonly property real h: look.height
-    readonly property real u: look.w / 560
+    look: "palette"
 
-    readonly property color base: look.card !== null ? look.card.base : "#8a4f8f"
-    readonly property real hue: look.base.hslHue < 0 ? 0.08 : look.base.hslHue
-    readonly property real sat: look.base.hslSaturation < 0.08 ? 0.0 : Math.max(0.35, look.base.hslSaturation)
-
-    function px(n) {
-        return Math.max(1, Math.round(n * look.u));
-    }
-
-    Rectangle {
+    CardPaper {
         anchors.fill: parent
-        color: "#f5f3ee"
+        unit: look.u
+        seed: 81
+        base: "#f6f4ee"
+        clouds: 3
+        grain: 3.5
     }
 
     CardCover {
-        x: look.px(36)
-        y: look.px(36)
-        width: look.w - look.px(72)
-        height: width
-        art: look.card !== null ? look.card.artwork : ""
+        x: look.at(36)
+        y: look.at(36)
+        width: look.at(588)
+        height: look.at(470)
+        art: look.art
         colour: look.base
+        detail: look.fine
     }
 
-    Row {
-        x: look.px(36)
-        y: look.px(536)
+    Repeater {
+        model: look.tones.length > 0 ? look.tones : [look.base]
 
-        Repeater {
-            id: swatches
+        Rectangle {
+            id: swatch
 
-            model: look.card !== null && look.card.palette !== undefined && look.card.palette.length > 1
-                   ? look.card.palette
-                   : [
-                       Qt.hsla((look.hue + 0.06) % 1, look.sat, 0.68, 1),
-                       Qt.hsla((look.hue + 0.02) % 1, look.sat, 0.58, 1),
-                       Qt.hsla(look.hue, look.sat, 0.46, 1),
-                       Qt.hsla((look.hue + 0.96) % 1, look.sat * 0.8, 0.3, 1),
-                       Qt.hsla((look.hue + 0.94) % 1, look.sat * 0.6, 0.14, 1)
-                   ]
-            Rectangle {
-                id: swatch
+            required property color modelData
+            required property int index
 
-                required property color modelData
-                required property int index
+            readonly property int many: Math.max(1, look.tones.length)
+            readonly property real wide: (588 - 8 * (swatch.many - 1)) / swatch.many
+            readonly property real bright: 0.2126 * Math.pow(modelData.r, 2.2) + 0.7152 * Math.pow(modelData.g, 2.2)
+                                           + 0.0722 * Math.pow(modelData.b, 2.2)
 
-                // Whole pixels, the last taking what is left over.
-                width: swatch.index === swatches.count - 1
-                       ? (look.w - look.px(72)) - Math.round((look.w - look.px(72)) / swatches.count) * (swatches.count - 1)
-                       : Math.round((look.w - look.px(72)) / swatches.count)
-                height: look.px(32)
-                color: swatch.modelData
+            x: look.at(36 + swatch.index * (swatch.wide + 8))
+            y: look.at(514)
+            width: look.at(36 + swatch.index * (swatch.wide + 8) + swatch.wide) - x
+            height: look.at(88)
+            color: swatch.modelData
 
-                Text {
-                    anchors.left: parent.left
-                    anchors.leftMargin: look.px(5)
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: look.px(3)
-                    visible: parent.width > look.px(60)
-                    text: swatch.modelData.toString().toUpperCase()
-                    color: swatch.modelData.hslLightness > 0.6 ? Qt.rgba(0, 0, 0, 0.55) : Qt.rgba(1, 1, 1, 0.7)
-                    font.family: "Space Mono"
-                    font.pixelSize: Math.max(7, look.px(10))
-                }
+            CardType {
+                u: look.u
+                x: look.at(9)
+                width: parent.width - look.at(12)
+                down: 60
+                tall: 22
+                size: 14
+                spaced: -0.02
+                text: swatch.modelData.toString().slice(-6).toUpperCase()
+                // Its own colour, as deep or as light as it takes to be read.
+                color: swatch.bright > 0.3
+                       ? Qt.hsla(Math.max(0, swatch.modelData.hslHue), swatch.modelData.hslSaturation * 0.7, 0.19, 1)
+                       : swatch.bright > 0.25 ? "#1b1210" : "#ffffff"
+                font.family: "Space Mono"
+                font.weight: Font.Bold
             }
         }
     }
 
-    Text {
-        x: look.px(36)
-        y: look.px(588)
-        width: look.w - look.px(170)
-        height: look.px(66)
-        text: look.card !== null ? look.card.title.toLocaleUpperCase() : ""
+    CardType {
+        id: name
+
+        u: look.u
+        x: look.at(36)
+        width: Math.min(implicitWidth + 2, look.at(560) - Math.min(look.at(220), singer.implicitWidth))
+        down: 622
+        tall: 44
+        size: 31
+        spaced: -0.02
+        text: look.title
         color: "#111111"
-        wrapMode: Text.WordWrap
-        maximumLineCount: 2
-        elide: Text.ElideRight
-        verticalAlignment: Text.AlignVCenter
-        fontSizeMode: Text.Fit
-        minimumPixelSize: Math.round(look.px(18))
-        lineHeight: 0.92
-        font.weight: Font.Black
-        font.pixelSize: Math.round(look.px(42))
+        font.weight: Font.ExtraBold
+    }
+    CardType {
+        id: singer
+
+        u: look.u
+        x: name.x + name.width + look.at(24)
+        width: look.at(624) - x
+        down: 626
+        tall: 40
+        size: 23
+        horizontalAlignment: Text.AlignRight
+        text: look.artist
+        color: "#5e5a53"
     }
 
-    Text {
-        x: look.w - look.px(36) - width
-        y: look.px(596)
-        text: look.card !== null && look.card.lineCount > 0
-              ? String(look.card.lineNumber).padStart(2, "0") + " / " + String(look.card.lineCount).padStart(2, "0")
-              : ""
-        color: "#555555"
-        font.family: "Space Mono"
-        font.pixelSize: Math.round(look.px(20))
-    }
-
-    Text {
-        id: band
-        x: look.px(36)
-        y: look.px(680)
-        width: look.w - look.px(72)
-        text: look.card !== null ? look.card.artist : ""
-        color: "#555555"
-        elide: Text.ElideRight
-        font.pixelSize: Math.round(look.px(24))
-    }
-
-    // How far through: a thin rule with a thick part for what has played.
     Rectangle {
-        x: look.px(36)
-        y: look.px(726)
-        width: look.w - look.px(72)
-        height: look.px(3)
+        x: look.at(36)
+        y: look.at(682)
+        width: look.at(588)
+        height: look.px(2)
+        color: "#bdb7aa"
+    }
+    CardFill {
+        x: look.at(36)
+        y: look.at(683) - Math.round(height / 2)
+        width: look.at(588)
+        share: look.progress
+        least: look.px(8)
+        height: look.px(8)
         color: "#111111"
-
-        Rectangle {
-            y: -look.px(3)
-            width: parent.width * Math.max(0, Math.min(1, look.card !== null ? look.card.progress : 0))
-            height: look.px(9)
-            color: "#111111"
-        }
     }
 }

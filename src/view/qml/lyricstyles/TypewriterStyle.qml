@@ -1,5 +1,7 @@
 import QtQuick
 
+import "linestyle.js" as LineStyle
+
 // The line typed out when it starts, with the line before it fading above.
 //
 // Only when a line is sung is known, not when each of its words is, so the
@@ -20,6 +22,11 @@ Item {
     clip: true
 
     property real revealed: 1.0
+
+    // Typed in a terminal: broken over rows where it is long, and its caret a
+    // block standing after the last letter for as long as the line does.
+    readonly property bool alone: root.words !== null && root.words.card !== undefined && root.words.card !== null
+                                  && root.words.card.alone === true
 
     // How long the line takes to type: twenty-five milliseconds a character,
     // between a quarter of a second and one and a quarter.
@@ -86,7 +93,8 @@ Item {
         StyledLine {
             width: parent.width
 
-            visible: root.previousText !== ""
+            // A card that shows it in a place of its own asks for none here.
+            visible: root.previousText !== "" && !root.alone
             opacity: root.words.inactiveOpacity
 
             words: root.words
@@ -98,11 +106,44 @@ Item {
 
         Item {
             width: parent.width
-            height: typing.height
+            height: root.alone ? block.height : typing.height
+
+            Text {
+                id: block
+                objectName: root.alone ? "lineLabel" : ""
+
+                visible: root.alone
+                width: parent.width
+                text: root.alone ? root.typed + (root.words.showCaret && root.currentText !== "" ? "\u2588" : "") : ""
+                textFormat: Text.PlainText
+                color: root.host.activeColor
+                wrapMode: Text.Wrap
+                maximumLineCount: root.words.maxWrappedRows
+                elide: Text.ElideRight
+                lineHeight: root.words.leading !== undefined ? root.words.leading : 1
+                font.family: root.words.fontFamily
+                font.weight: root.words.fontWeight
+                font.pixelSize: root.alone ? fitted.size : 10
+                font.letterSpacing: (root.words.tracking !== undefined ? root.words.tracking : 0) * fitted.size
+            }
+            // The whole line's size, so that it does not change as it is typed.
+            FontMetrics {
+                id: fitted
+
+                readonly property int size: root.alone
+                    ? LineStyle.fitSize(fitted, root.currentText + "\u2588", root.words.fontSizePx,
+                                        { width: root.width, height: root.height, rows: root.words.maxWrappedRows,
+                                          lineHeight: 1, smallest: Math.round(root.words.fontSizePx * 0.5) }) : 10
+
+                font.family: root.words.fontFamily
+                font.weight: root.words.fontWeight
+                font.pixelSize: root.words.fontSizePx
+            }
 
             StyledLine {
                 id: typing
 
+                visible: !root.alone
                 width: parent.width
 
                 words: root.words
@@ -144,7 +185,7 @@ Item {
 
                 // One row only: a caret measured along a line that has
                 // wrapped would sit on the wrong row.
-                visible: root.words.showCaret && root.currentText !== ""
+                visible: root.words.showCaret && root.currentText !== "" && !root.alone
                          && typed.width <= parent.width
                          && (root.revealed < 1 || root.blinking)
 

@@ -133,7 +133,17 @@ public:
             &m_debouncer,
             &core::TrackDebouncer::trackSettled,
             &m_owner,
-            [this](const core::TrackInfo& track) { emit m_owner.trackChanged(track); });
+            [this](const core::TrackInfo& track) {
+                emit m_owner.trackChanged(track);
+
+                // Whoever hears of a track starts it from nothing, and the
+                // player says where it is only now and then -- a browser not
+                // until it is paused or moved. So what it said while this
+                // track was settling is said again.
+                if (!track.isEmpty() && m_heardAtMs >= 0 && m_heardAtMs >= m_songSinceMs) {
+                    emit m_owner.positionUpdated(m_heardPositionMs, m_heardSampledAtMs);
+                }
+            });
     }
 
     ~Impl() {
@@ -244,6 +254,11 @@ private:
         }
 
         m_session = session;
+
+        // Nothing this player says is about the song of the one before it.
+        m_sessionNamed = false;
+        m_heardAtMs = -1;
+        m_songSinceMs = m_clock.nowMs();
 
         const auto bridge = m_bridge;
         m_mediaPropertiesToken = m_session.MediaPropertiesChanged(
@@ -457,13 +472,21 @@ private:
 
         // The duration belongs to the track, but Windows reports it on the
         // timeline, so it is merged in here and settled by the debouncer
-        // together with the metadata.
-        if (durationMs != m_partialTrack.durationMs && !m_partialTrack.isEmpty()) {
+        // together with the metadata. It is kept even before this player has
+        // named its song: the name takes longer to read, and a browser says
+        // the length once and not again.
+        if (durationMs != m_partialTrack.durationMs) {
             m_partialTrack.durationMs = durationMs;
-            m_debouncer.submit(m_partialTrack);
+            if (m_sessionNamed && !m_partialTrack.isEmpty()) {
+                m_debouncer.submit(m_partialTrack);
+            }
         }
 
-        emit m_owner.positionUpdated(positionMs, m_clock.nowMs() - ageMs);
+        m_heardAtMs = m_clock.nowMs();
+        m_heardPositionMs = positionMs;
+        m_heardSampledAtMs = m_heardAtMs - ageMs;
+
+        emit m_owner.positionUpdated(m_heardPositionMs, m_heardSampledAtMs);
     }
 
     // Hands a picture back to the application, unless a later read has
@@ -485,7 +508,14 @@ private:
             for (const int laterMs : {1500, 4000}) {
                 QTimer::singleShot(laterMs, &m_owner, [this] { readMediaProperties(); });
             }
+
+            // From here on a position is this song's. The first name a player
+            // gives is of the song it was already telling the position of.
+            if (m_sessionNamed) {
+                m_songSinceMs = m_clock.nowMs();
+            }
         }
+        m_sessionNamed = true;
 
         m_partialTrack.title = metadata.title;
         m_partialTrack.artist = metadata.artist;
@@ -510,6 +540,16 @@ private:
     // Metadata and duration arrive from two different Windows notifications,
     // so the track is assembled here and published once it settles.
     core::TrackInfo m_partialTrack;
+
+    // Whether this player has named a song yet, and since when it is on the
+    // one it is on.
+    bool m_sessionNamed = false;
+    qint64 m_songSinceMs = 0;
+
+    // The last position it told, and when; -1 for none yet.
+    qint64 m_heardAtMs = -1;
+    qint64 m_heardPositionMs = 0;
+    qint64 m_heardSampledAtMs = 0;
 
     GlobalSystemMediaTransportControlsSessionManager m_manager{nullptr};
     GlobalSystemMediaTransportControlsSession m_session{nullptr};

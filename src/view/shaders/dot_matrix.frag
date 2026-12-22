@@ -5,8 +5,8 @@
 //
 // Each lamp looks at what is under its own middle and a little round it, and
 // is lit as brightly and in the colour of what it finds there; where it finds
-// nothing it stays a dim, unlit lamp. Lit lamps throw a little light past
-// their rim. A rectangle may be left out, for something else drawing its own
+// nothing it stays a dim, unlit lamp. Lit lamps throw a little light on what
+// is round them. A rectangle may be left out, for something else drawing its own
 // lamps on the same grid there.
 //
 // Asked to, each lit lamp instead takes the colour that stands out most from
@@ -114,16 +114,35 @@ void main() {
         colour = mix(colour, standOut(colour, back), against);
     }
 
-    // The lamp's disc, its edge a pixel soft, and the light past its rim.
-    // Lamps standing out from the wallpaper are a little larger, so less of
-    // the wallpaper shows between them to muddle their colour.
-    float radius = pitch * mix(0.4, 0.46, against);
+    // The lamp's disc, its edge a pixel soft: a lit one as large as its cell and
+    // hot in its middle, an unlit one smaller, a dark bead with a spark of the
+    // room on it. Lamps standing out from the wallpaper are one flat colour.
     float away = length(at - middle);
-    float disc = 1.0 - smoothstep(radius - 1.0, radius, away);
-    float halo = exp(-max(0.0, away - radius) / (pitch * 0.18)) * 0.35;
+    float dark = pitch * 0.34;
+    float radius = pitch * 0.5;
+    float bead = 1.0 - smoothstep(dark - 0.6, dark + 0.4, away);
+    float spark = (1.0 - smoothstep(pitch * 0.06, pitch * 0.16, length(at - middle + pitch * vec2(0.10, 0.12)))) * off.a * 1.1;
+    vec4 lamp = (off + vec4(spark)) * bead;
 
-    vec4 lamp = mix(off, vec4(colour * 1.08, 1.0), lit) * disc;
-    lamp += vec4(colour, 1.0) * lit * halo * (1.0 - disc);
+    float disc = 1.0 - smoothstep(radius - 1.0, radius, away);
+    float hot = 1.0 - smoothstep(0.0, pitch * 0.40, away);
+    vec3 glass = mix(colour * mix(vec3(1.0, 0.97, 0.90), vec3(1.0), against), mix(colour, vec3(1.0, 1.0, 0.92), 0.5), hot * (1.0 - against));
+    lamp = mix(lamp, vec4(glass, 1.0), lit * disc);
+
+    // And the light the lit ones throw on the board round them.
+    if (against < 0.5) {
+        vec3 thrown = vec3(0.0);
+        for (int y = -3; y <= 3; ++y) {
+            for (int x = -3; x <= 3; ++x) {
+                vec2 from = middle + vec2(float(x), float(y)) * pitch;
+                vec4 there = texture(source, from * texel);
+                vec2 far = (at - from) / pitch;
+                thrown += there.rgb * step(0.5, there.a) * (exp(-dot(far, far) * 0.55) + 0.24 * exp(-dot(far, far) * 0.17));
+            }
+        }
+        thrown *= 0.085 * (1.0 - lit * disc);
+        lamp += vec4(thrown, max(thrown.r, max(thrown.g, thrown.b)) * 0.8) * (1.0 - 0.6 * lamp.a);
+    }
 
     fragColor = lamp * qt_Opacity;
 }

@@ -37,6 +37,10 @@ class LyricsViewModel : public QObject {
     Q_PROPERTY(QString trackTitle READ trackTitle NOTIFY trackChanged)
     Q_PROPERTY(QString trackArtist READ trackArtist NOTIFY trackChanged)
 
+    // How long the song is, as the player says, or zero where it does not:
+    // a live stream, or a player that has not got to it yet.
+    Q_PROPERTY(qint64 trackDurationMs READ trackDurationMs NOTIFY trackChanged)
+
     // The lines as text, which is all the view draws. Timestamps stay behind:
     // deciding which line is current is the engine's job and is already done.
     //
@@ -83,6 +87,12 @@ class LyricsViewModel : public QObject {
     // wallpaper to take one from. Worked out when the wallpaper changes,
     // which is almost never.
     Q_PROPERTY(QColor wallpaperColor READ wallpaperColor NOTIFY wallpaperUrlChanged)
+
+    // How light the desktop is on the whole, from nought to one: the picture,
+    // or the plain colour where there is none. What a card that is light on a
+    // light desktop and dark on a dark one goes by; the colour above is the
+    // picture's liveliest, and says nothing of that.
+    Q_PROPERTY(qreal backdropLightness READ backdropLightness NOTIFY backdropLightnessChanged)
 
     // What is behind the wallpaper image, and the whole background when
     // there is no image at all. A desktop set to a plain colour is common,
@@ -140,6 +150,7 @@ public:
 
     [[nodiscard]] QString trackTitle() const;
     [[nodiscard]] QString trackArtist() const;
+    [[nodiscard]] qint64 trackDurationMs() const;
 
     [[nodiscard]] QStringList lines() const;
     [[nodiscard]] QString plainText() const;
@@ -158,6 +169,11 @@ public:
     // clock of its own while something is playing, so a view asks for it
     // once a frame and nothing is sent to say the obvious.
     [[nodiscard]] Q_INVOKABLE qint64 positionNowMs() const;
+
+    // How much of the song has been played by now, from nothing to all of it,
+    // by its own length. Where the player does not say how long it is, by
+    // when its words are over; zero where nothing says.
+    [[nodiscard]] Q_INVOKABLE qreal playedFractionNow() const;
 
     // How much of the current line has been sung by now, from nothing to all
     // of it, counted in characters so a long word fills as slowly as it is
@@ -185,6 +201,7 @@ public:
     void setWallpaperUrl(const QUrl& url);
 
     [[nodiscard]] QColor wallpaperColor() const;
+    [[nodiscard]] qreal backdropLightness() const;
 
     [[nodiscard]] QColor desktopColor() const;
     void setDesktopColor(const QColor& color);
@@ -216,10 +233,15 @@ signals:
     void linesChanged();
     void activeLineChanged();
     void playbackChanged();
+
+    // Somebody said where the song is: a seek, or a player's word on it now
+    // and then. Not sent as it runs.
+    void positionTold();
     void statusChanged();
     void lyricsVisibleChanged();
     void connectedChanged();
     void wallpaperUrlChanged();
+    void backdropLightnessChanged();
     void desktopColorChanged();
     void desktopVisibleChanged();
     void reduceMotionChanged();
@@ -245,6 +267,10 @@ private:
     QString m_plainText;
     bool m_synced = false;
 
+    // When the last of the words has been sung, or zero for lyrics that do
+    // not say.
+    qint64 m_wordsOverMs = 0;
+
     // The current line, timed. Worked out once per line rather than per
     // frame, because nothing about it changes in between.
     QList<core::SungWord> m_activeWords;
@@ -269,6 +295,8 @@ private:
     mutable quint64 m_paletteTurn = 0;
     mutable QVariantList m_palette;
     QColor m_wallpaperColor = Qt::transparent;
+    // Below nought with no picture.
+    qreal m_wallpaperLightness = -1.0;
     QColor m_desktopColor = Qt::transparent;
 
     // Read from the system now and then: it sends no word when it changes

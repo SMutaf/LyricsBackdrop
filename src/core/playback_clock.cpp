@@ -22,6 +22,7 @@ void PlaybackClock::applySample(qint64 samplePositionMs, qint64 sampledAtMs) {
     if (!m_hasPosition) {
         anchor(sanePositionMs, takenAtMs);
         m_hasPosition = true;
+        m_stateIsNew = false;
         emit changed();
         return;
     }
@@ -32,8 +33,19 @@ void PlaybackClock::applySample(qint64 samplePositionMs, qint64 sampledAtMs) {
     const qint64 errorMs = sanePositionMs - estimatedMs;
 
     if (qAbs(errorMs) > kSeekThresholdMs) {
+        m_stateIsNew = false;
         anchor(sanePositionMs, takenAtMs);
         emit seeked(positionMs());
+        emit changed();
+        return;
+    }
+
+    // Of a song that stands still, or just after it stopped or went on, the
+    // player's word is better than the estimate: see the class.
+    const bool justChanged = m_stateIsNew && takenAtMs >= m_stateSinceMs;
+    if (m_state != PlaybackState::Playing || justChanged) {
+        m_stateIsNew = false;
+        anchor(sanePositionMs, takenAtMs);
         emit changed();
         return;
     }
@@ -55,6 +67,8 @@ void PlaybackClock::setPlaybackState(PlaybackState state) {
     anchor(estimateAtMs(nowMs), nowMs);
 
     m_state = state;
+    m_stateSinceMs = nowMs;
+    m_stateIsNew = true;
     emit changed();
 }
 

@@ -20,8 +20,11 @@ Item {
     readonly property string title: look.card !== null ? look.card.title : ""
     readonly property string artist: look.card !== null ? look.card.artist : ""
     readonly property real progress: look.card !== null ? Math.max(0, Math.min(1, look.card.progress)) : 0
-    readonly property int lineNumber: look.card !== null ? look.card.lineNumber : 0
-    readonly property int lineCount: look.card !== null ? look.card.lineCount : 0
+
+    CardClock {
+        id: ticker
+        card: look.card
+    }
 
     readonly property color ink: "#232323"
     readonly property color faint: "#8d8c87"
@@ -210,8 +213,8 @@ Item {
 
     Row2 {
         y: look.u * 1.525
-        label: "LINE"
-        value: look.lineCount > 0 ? String(look.lineNumber).padStart(2, "0") + "/" + look.lineCount : "--/--"
+        label: "TIME"
+        value: ticker.now === "" ? "-:--" : ticker.both("/")
     }
 
     Row2 {

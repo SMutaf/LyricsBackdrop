@@ -1,192 +1,238 @@
 import QtQuick
+import QtQuick.Shapes
 
-import "card_specs.js" as Specs
-
-// Ticket: cream card stock with a band of the cover's colour along the top.
-// The cover at the left, "admit one", the song and its singer, the words
-// under them; past the perforation, a stub with today's date and the time,
-// and a barcode made from the song's name.
-Item {
+// A concert ticket on printed stock: the cover running off its left edge, the
+// song and its singer and the words beside it, under a band in the cover's
+// colour. The fine waves of line-work under them are what tickets carry
+// against copying. Past the perforation is the stub, with today's date, the
+// time, a barcode and a number, which belong to the song: the same song is
+// always the same ticket.
+CardPlate {
     id: look
 
-    property Item card
-    readonly property var p: look.card !== null ? look.card.parts : Specs.parts("", look.width, look.height)
-    readonly property real h: look.height
-    readonly property string title: look.card !== null ? look.card.title : ""
+    look: "ticket"
+    telling: true
 
-    property date now: new Date()
+    readonly property color red: look.inked(0.5, 0.54, "#cf4655")
 
-    Timer {
-        interval: 30000
-        running: true
-        repeat: true
-        onTriggered: look.now = new Date()
+    // A run of numbers from the song's name, for the bars and the number.
+    readonly property var drawn: {
+        let seed = 12;
+        for (let i = 0; i < look.title.length; ++i) {
+            seed = (seed * 31 + look.title.charCodeAt(i)) % 2147483647;
+        }
+        const run = [];
+        for (let i = 0; i < 160; ++i) {
+            seed = (seed * 48271 + 11) % 2147483647;
+            run.push(seed / 2147483647);
+        }
+        return run;
     }
 
-    Rectangle {
+    CardPaper {
         anchors.fill: parent
-        color: "#fff4e4"
+        unit: look.u
+        seed: 8
+        base: "#fdf3e1"
+        clouds: 5
+        grain: 4
+        fibres: 24
     }
 
-    // The stub, a little darker.
+    // The stub is a shade darker, most at the tear.
     Rectangle {
-        x: look.p.tear
-        width: look.width - look.p.tear
+        x: look.at(884)
+        width: look.w - x
         height: look.h
-        color: "#f7e8d2"
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: Qt.rgba(0.59, 0.37, 0.2, 0.2) }
+            GradientStop { position: 0.26; color: Qt.rgba(0.67, 0.43, 0.24, 0.1) }
+            GradientStop { position: 1.0; color: Qt.rgba(0.67, 0.43, 0.24, 0.1) }
+        }
     }
 
-    // The band along the top of the ticket proper.
-    Rectangle {
-        width: look.p.tear
-        height: Math.round(look.h * 0.045)
-        color: look.card !== null ? Qt.darker(look.card.base, 1.15) : "#c44"
+    // The line-work.
+    Shape {
+        x: look.at(400)
+        y: look.at(14)
+        width: look.at(780)
+        height: look.at(416)
+        opacity: 0.22
+
+        ShapePath {
+            strokeWidth: Math.max(0.6, 0.75 * look.u)
+            strokeColor: look.red
+            fillColor: "transparent"
+
+            PathSvg {
+                path: {
+                    let d = "";
+                    for (let j = 0; j < 30; ++j) {
+                        for (let x = 0; x <= 780; x += 10) {
+                            const swell = Math.sin(x / 780 * Math.PI);
+                            const y = 250 + Math.sin(x / 62 + j * 0.105) * (60 + j * 2.1) * (0.45 + 0.55 * swell)
+                                      + Math.sin(x / 23 + j * 0.21) * 13;
+                            d += (x === 0 ? "M" : "L") + (x * look.u).toFixed(1) + " " + (y * look.u).toFixed(1);
+                        }
+                    }
+                    return d;
+                }
+            }
+        }
     }
 
     CardCover {
-        x: look.p.ticketPad
-        y: look.p.ticketPad
-        width: look.p.ticketCover
-        height: look.p.ticketCover
-        radius: Math.round(look.h * 0.025)
-
-        art: look.card !== null ? look.card.artwork : ""
-        colour: look.card !== null ? look.card.base : "#888"
+        width: look.at(400)
+        height: look.h
+        art: look.art
+        colour: look.base
     }
-
-    Column {
-        x: look.p.ticketText
-        y: look.h * 0.11
-        width: look.p.tear - look.h * 0.08 - look.p.ticketText
-        spacing: look.h * 0.01
-
-        Text {
-            text: "ADMIT ONE"
-            color: "#d9452f"
-            font.family: "Consolas"
-            font.bold: true
-            font.pixelSize: Math.round(look.h * 0.05)
-            font.letterSpacing: (Math.round(look.h * 0.05)) * 0.35
-        }
-
-        Text {
-            width: parent.width
-            text: look.title
-            color: "#2b2622"
-            elide: Text.ElideRight
-            font.family: "Bahnschrift"
-            font.weight: Font.Bold
-            font.pixelSize: Math.round(look.h * 0.1)
-        }
-
-        Text {
-            width: parent.width
-            text: look.card !== null ? look.card.artist : ""
-            color: "#7c7166"
-            elide: Text.ElideRight
-            font.family: "Bahnschrift"
-            font.pixelSize: Math.round(look.h * 0.055)
+    Rectangle {
+        x: look.at(382)
+        width: look.at(400) - x
+        height: look.h
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: "transparent" }
+            GradientStop { position: 1.0; color: Qt.rgba(0.12, 0.03, 0.12, 0.36) }
         }
     }
 
-    // The perforation.
-    Repeater {
-        model: Math.max(0, Math.floor((look.h - look.p.notch * 2.4) / (look.h * 0.05)))
+    Rectangle {
+        x: look.at(400)
+        width: look.w - x
+        height: look.px(14)
+        color: look.red
+    }
 
-        Rectangle {
-            required property int index
-
-            x: look.p.tear - 1
-            y: look.p.notch * 1.2 + index * look.h * 0.05
-            width: 2
-            height: look.h * 0.026
-            color: "#cbb9a2"
-        }
+    CardType {
+        u: look.u
+        x: look.at(438)
+        width: look.at(420)
+        down: 42
+        tall: 36
+        size: 27
+        text: look.title
+        color: "#2a2420"
+        font.family: "Bahnschrift"
+        font.weight: Font.Bold
+    }
+    CardType {
+        u: look.u
+        x: look.at(438)
+        width: look.at(420)
+        down: 77
+        tall: 28
+        size: 20
+        text: look.artist
+        color: "#6f6357"
+        font.family: "Bahnschrift"
     }
 
     // The stub.
-    Column {
-        id: stub
+    component Named: Item {
+        id: named
 
-        x: look.p.tear + look.h * 0.1
-        y: look.h * 0.14
-        width: look.width - look.p.tear - look.h * 0.2
-        spacing: look.h * 0.008
+        property string name: ""
+        property string says: ""
+        property real down: 0
 
-        Text {
-            text: "DATE"
-            color: "#9c8f80"
-            font.family: "Consolas"
-            font.pixelSize: Math.round(look.h * 0.045)
-            font.letterSpacing: (Math.round(look.h * 0.045)) * 0.25
+        CardType {
+            u: look.u
+            x: look.at(924)
+            width: look.at(130)
+            down: named.down
+            tall: 22
+            size: 16
+            text: named.name
+            color: "#7d6c5b"
+            font.family: "Bahnschrift"
         }
-
-        Text {
-            text: Qt.formatDate(look.now, "dd.MM.yyyy")
-            color: "#2b2622"
+        CardType {
+            u: look.u
+            x: look.at(924)
+            width: look.at(130)
+            down: named.down + 21
+            tall: 33
+            size: 26
+            text: named.says
+            color: "#2a2420"
             font.family: "Bahnschrift"
             font.weight: Font.DemiBold
-            font.pixelSize: Math.round(look.h * 0.07)
-        }
-
-        Item { width: 1; height: look.h * 0.03 }
-
-        Text {
-            text: "TIME"
-            color: "#9c8f80"
-            font.family: "Consolas"
-            font.pixelSize: Math.round(look.h * 0.045)
-            font.letterSpacing: (Math.round(look.h * 0.045)) * 0.25
-        }
-
-        Text {
-            text: Qt.formatTime(look.now, "HH:mm")
-            color: "#2b2622"
-            font.family: "Bahnschrift"
-            font.weight: Font.DemiBold
-            font.pixelSize: Math.round(look.h * 0.07)
         }
     }
+    Named {
+        name: "Date"
+        says: Qt.formatDate(look.now, "dd.MM.yy")
+        down: 44
+    }
+    Named {
+        name: "Time"
+        says: Qt.formatTime(look.now, "HH:mm")
+        down: 118
+    }
 
-    // A barcode from the song's name, the same for the same song.
-    Row {
-        id: barcode
+    Shape {
+        x: look.w - look.at(100)
+        y: look.at(48)
+        width: look.at(66)
+        height: look.at(334)
+        preferredRendererType: Shape.CurveRenderer
 
-        x: stub.x
-        y: look.h - look.p.ticketPad - height - look.h * 0.07
-        height: look.h * 0.17
-        spacing: Math.max(1, Math.round(look.h * 0.006))
+        ShapePath {
+            strokeWidth: -1
+            fillColor: "#241d19"
 
-        Repeater {
-            model: 26
-
-            Rectangle {
-                required property int index
-
-                readonly property int code: {
-                    const t = look.title.length > 0 ? look.title : "ticket";
-                    return t.charCodeAt(index % t.length) * (index + 7);
+            PathSvg {
+                path: {
+                    let d = "";
+                    let y = 0;
+                    const wide = (66 * look.u).toFixed(1);
+                    for (let i = 0; y < 334 && i < 158; i += 2) {
+                        const tall = Math.min([2, 2, 3.5, 5][Math.floor(look.drawn[i] * 4)], 334 - y);
+                        const from = (y * look.u).toFixed(2);
+                        const to = ((y + tall) * look.u).toFixed(2);
+                        d += "M0 " + from + "L" + wide + " " + from + "L" + wide + " " + to + "L0 " + to + "Z";
+                        y += tall + [2, 2, 3.5][Math.floor(look.drawn[i + 1] * 3)];
+                    }
+                    return d;
                 }
-
-                width: Math.max(1, Math.round(look.h * (0.004 + 0.008 * (code % 3))))
-                height: barcode.height
-                color: "#2b2622"
             }
         }
     }
 
-    Text {
-        x: barcode.x
-        y: barcode.y + barcode.height + look.h * 0.01
-        text: {
-            let n = 0;
-            for (let i = 0; i < look.title.length; ++i) {
-                n = (n * 31 + look.title.charCodeAt(i)) % 1000000007;
-            }
-            return "No. " + String(n).padStart(9, "0");
+    CardInk {
+        anchors.fill: parent
+        unit: look.u
+        fine: look.fine
+        wear: 0.9
+
+        CardType {
+            u: look.u
+            x: look.at(924)
+            width: look.at(150)
+            down: 342
+            tall: 50
+            size: 34
+            spaced: 0.06
+            text: String(100000 + Math.floor(look.drawn[3] * 899999))
+            color: Qt.darker(look.red, 1.08)
+            font.family: "Oswald"
+            font.weight: Font.Medium
         }
-        color: "#9c8f80"
-        font.family: "Consolas"
-        font.pixelSize: Math.round(look.h * 0.04)
+    }
+
+    // The thickness of the card, at its top and its foot.
+    Rectangle {
+        width: look.w
+        height: 1
+        color: Qt.rgba(1, 1, 1, 0.75)
+    }
+    Rectangle {
+        y: look.h - height
+        width: look.w
+        height: look.px(1.5)
+        color: Qt.rgba(0.35, 0.2, 0.08, 0.3)
     }
 }
