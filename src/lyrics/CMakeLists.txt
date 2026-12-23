@@ -18,8 +18,6 @@ lw_add_module(lyrics
         caching_lyrics_provider.cpp
         provider_chain.h
         provider_chain.cpp
-        artwork_lookup.h
-        artwork_lookup.cpp
     PUBLIC_LIBS
         Qt6::Core
         Qt6::Network

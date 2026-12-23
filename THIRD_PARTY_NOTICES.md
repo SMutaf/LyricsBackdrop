@@ -2,13 +2,61 @@
 
 This application is its own work, with the exceptions listed here. Most of
 them are distributed under the MIT License, whose full text is reproduced
-below each entry, together with the copyright line the work carries. One is
-not: the Deep Sea shader, which is under Creative Commons
-Attribution-NonCommercial-ShareAlike and is described in its own entry at the
-end.
+below each entry, together with the copyright line the work carries. Two are
+not: the network that enlarges album covers, which is under the BSD 3-Clause
+License, and the Deep Sea shader, which is under Creative Commons
+Attribution-NonCommercial-ShareAlike. Each is described in its own entry.
 
 Qt itself is used under the LGPL and is linked dynamically; it is not
 redistributed as part of this source tree and is not listed here.
+
+---
+
+## Real-ESRGAN
+
+**Used in:** `src/artwork/cover_network.bin`, which the application carries
+and `src/artwork/cover_network.cpp` runs, to make a large album cover out of
+the small one a player hands over.
+
+**What was taken:** the numbers of the network `realesr-general-x4v3`,
+rounded to half precision by `tools/make_cover_network.py` and otherwise as
+published. The code that runs them, and what is done to the picture
+afterwards, was written here.
+
+**Upstream:** Real-ESRGAN by Xintao Wang and others,
+https://github.com/xinntao/Real-ESRGAN, release v0.2.5.0.
+
+```
+BSD 3-Clause License
+
+Copyright (c) 2021, Xintao Wang
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
 
 ---
 

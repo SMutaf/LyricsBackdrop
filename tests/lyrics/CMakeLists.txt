@@ -32,8 +32,3 @@ lw_add_test(tst_provider_chain
     SOURCES tst_provider_chain.cpp
     LIBS lw::core lw::lyrics
 )
-
-lw_add_test(tst_artwork_lookup
-    SOURCES tst_artwork_lookup.cpp
-    LIBS lw::core lw::lyrics Qt6::Network
-)

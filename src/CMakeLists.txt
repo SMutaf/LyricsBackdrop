@@ -8,6 +8,7 @@
 #   notifications -> core, classifier
 #   platform    -> core
 #   style       -> core
+#   artwork     -> (nothing)
 #   view        -> core, state, style
 #   app         -> everything
 #
@@ -21,5 +22,6 @@ add_subdirectory(classifier)
 add_subdirectory(notifications)
 add_subdirectory(platform)
 add_subdirectory(style)
+add_subdirectory(artwork)
 add_subdirectory(view)
 add_subdirectory(app)

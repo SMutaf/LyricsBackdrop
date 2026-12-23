@@ -554,6 +554,41 @@ cover is painted into it, which also means it turns with the label because it
 is part of it. The only time it is painted again is while one cover is
 becoming the next.
 
+### A cover is made large here rather than looked for
+
+A player's picture of the album is three hundred pixels across and a full
+screen shows it at a thousand. There are shops with large ones, but each has
+its rules about what its pictures may be shown for, a search by name finds
+the song on another record with another cover, and a machine that is offline
+gets nothing. The picture the player gives is always the right one. So that is
+what the large one is made from, in `src/artwork`, by a network that has
+learnt what pictures look like closer up.
+
+A library that can run any network is a lot to carry for this one, which is
+thirty-four layers of the same kind: every pixel a mix of the nine around it.
+That one step is `convolution.h`, written twice, once for any processor and
+once for those with AVX2. A cover takes about a second on four threads. The graphics card would do it in a tenth of that, but it is the one
+drawing the desktop, and a card busy for that long is a wallpaper that stands
+still.
+
+The network guesses, and two things are done about it afterwards, both by going
+back to the cover it was given. Its picture made small again should be that
+cover, and what it is off by is added back: this keeps the colours, which the
+cards and screens take from the picture, and thins the strokes of small writing.
+And where a picture is calm the network takes the texture of a photograph for
+noise and wipes it, so that skin comes out like plastic; there some of the
+cover itself is laid over it, and as much grain as the cover has.
+
+A browser hands over a hundred and fifty pixels, which makes six hundred.
+Sending those through a second time was tried: the edges are sharper, but there
+are more of them that were never on the cover, eyes above all, and measured
+against the real large covers it is further off than once.
+
+The small cover is shown at once and the large one takes its place. The last
+dozen are kept in memory, since an album has one cover for all its songs. A
+cover is not made while something covers the desktop, because that is a game or
+a film, which wants the processor, and nobody would see it.
+
 ### A record is painted once and turned by the graphics card
 
 A record is the same picture at every angle, so painting it again as it turns
@@ -1136,7 +1171,7 @@ next to it and the engine does not change.
 There is one rule: the thread that owns an object is the only one that touches
 its state.
 
-Two places have to cross threads, and they do it differently because the
+Three places have to cross threads, and they do it differently because the
 problems differ.
 
 **Windows media callbacks** arrive on operating system thread pool threads. A
@@ -1148,6 +1183,11 @@ for it and one starting afterwards finds nothing to call.
 **The lyrics cache** is SQLite, which is disk, which must never run on the
 thread drawing the screen. It lives on a thread of its own and is reached by
 queued calls.
+
+**Making a cover large** is a second of arithmetic, on a pool of one thread at
+the lowest priority with a few helpers beside it. It is handed the bytes of the
+cover and hands back bytes; the only thing shared is a flag that says the
+cover is not wanted any more, looked at between two layers.
 
 QtDBus delivers on the thread owning the connection, so the Linux media source
 has nothing to marshal at all — and says so, because the absence of

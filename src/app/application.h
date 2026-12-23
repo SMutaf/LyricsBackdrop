@@ -3,6 +3,7 @@
 #include "app/artwork_file.h"
 #include "app/settings.h"
 #include "app/single_instance.h"
+#include "artwork/cover_enlarger.h"
 #include "classifier/content_class.h"
 #include "core/lyrics_result.h"
 #include "core/monotonic_clock.h"
@@ -34,7 +35,6 @@ class SyncEngine;
 }  // namespace lw::core
 
 namespace lw::lyrics {
-class ArtworkLookup;
 class CachingLyricsProvider;
 class LrclibClient;
 class ParallelAggregator;
@@ -140,10 +140,10 @@ private:
 
     // A picture of the album, from wherever it came, made the one shown.
     void showArtwork(const QByteArray& imageData);
-    void onSystemResumed();
 
-    // How large a cover to ask for: what the largest display can show of one.
-    [[nodiscard]] static int coverSide();
+    // Has the player's cover made large while there is somebody to see it.
+    void considerEnlarging();
+    void onSystemResumed();
 
     core::MonotonicClock m_clock;
     Settings m_settings;
@@ -210,16 +210,9 @@ private:
     // open it. Made when the first picture arrives.
     std::unique_ptr<ArtworkFile> m_artwork;
 
-    // The same album art bigger than the player gives it, and the song it
-    // was found for. Shown only while it is the same picture as the
-    // player's own, the last of which is kept to compare with: a search can
-    // find the song on another record with another cover.
-    std::unique_ptr<lyrics::ArtworkLookup> m_coverLookup;
-    QByteArray m_bigCover;
+    // The album art as the player gave it, and what makes a large one of it.
     QByteArray m_playerCover;
-    QString m_bigCoverFor;
-    bool m_bigCoverOnAlbum = false;
-    QString m_playingKey;
+    artwork::CoverEnlarger m_enlarger;
 };
 
 }  // namespace lw::app

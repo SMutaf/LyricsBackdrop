@@ -11,6 +11,7 @@
 // and each step is pinned, so the same run twice gives the same frames and
 // ten seconds of ink take rather less than ten seconds to make.
 
+#include "artwork/enlarged_cover.h"
 #include "audio/simulated_rhythm_source.h"
 #include "state/in_process_state_source.h"
 #include "state/lyrics_state_publisher.h"
@@ -27,6 +28,7 @@
 #include <QCommandLineParser>
 #include <QCoreApplication>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
@@ -45,9 +47,11 @@
 #include <QSize>
 #include <QString>
 #include <QTextStream>
+#include <QThread>
 #include <QVariant>
 
 #include <algorithm>
+#include <atomic>
 #include <memory>
 #include <rhi/qrhi.h>
 
@@ -310,6 +314,12 @@ int main(int argc, char* argv[]) {
         QStringLiteral("artwork"),
         QStringLiteral("Hand this picture over as the playing song's album art."),
         QStringLiteral("file"));
+
+    const QCommandLineOption enlargeOption(
+        QStringLiteral("enlarge"),
+        QStringLiteral("Make that picture large first, as the application does with a player's, "
+                       "and leave it beside the frames as artwork-large.png."));
+    parser.addOption(enlargeOption);
 
     const QCommandLineOption noWordsOption(
         QStringLiteral("no-words"),
@@ -666,7 +676,22 @@ int main(int argc, char* argv[]) {
     }
 
     if (parser.isSet(artworkOption)) {
-        QFile art(parser.value(artworkOption));
+        QString artwork = parser.value(artworkOption);
+        if (parser.isSet(enlargeOption)) {
+            const std::atomic<bool> goOn = false;
+            QElapsedTimer took;
+            took.start();
+            const QImage large = lw::artwork::enlargedCover(
+                QImage(artwork), std::clamp(QThread::idealThreadCount() / 2, 1, 4), goOn);
+            out() << "enlarged the artwork to " << large.width() << "x" << large.height() << " in "
+                  << took.elapsed() << " ms\n";
+            const QString kept = QDir(parser.value(outOption))
+                                      .filePath(QStringLiteral("artwork-large.png"));
+            if (QDir().mkpath(parser.value(outOption)) && large.save(kept)) {
+                artwork = kept;
+            }
+        }
+        QFile art(artwork);
         if (art.open(QIODevice::ReadOnly)) {
             const QColor accent = lw::style::accentFromArtwork(art.readAll());
             publisher.setArtworkPath(QFileInfo(art).absoluteFilePath());

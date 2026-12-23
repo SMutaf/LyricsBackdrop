@@ -44,6 +44,7 @@ function(lw_add_test name)
 endfunction()
 
 add_subdirectory(app)
+add_subdirectory(artwork)
 add_subdirectory(audio)
 add_subdirectory(classifier)
 add_subdirectory(core)

@@ -14,6 +14,7 @@ target_link_libraries(ink-preview PRIVATE
     Qt6::Gui
     Qt6::GuiPrivate
     Qt6::Quick
+    lw::artwork
     lw::audio
     lw::core
     lw::state

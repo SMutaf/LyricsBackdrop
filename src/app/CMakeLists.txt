@@ -51,6 +51,7 @@ lw_add_module(app
         Qt6::Gui
         Qt6::Quick
         Qt6::Widgets
+        lw::artwork
         lw::audio
         lw::classifier
         lw::core

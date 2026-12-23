@@ -111,6 +111,7 @@ src/classifier  Music vs. non-music classification, MusicBrainz client
 src/notifications  Notification service and sinks
 src/state       Lyrics state stream contract and transports
 src/platform    Windows, Linux and KDE specific backends
+src/artwork     Album covers made large, by a small neural network run on the processor
 src/style       The style document: schema, layers, reactions, string physics
 src/view        QML lyrics view, the scene items it draws with, and their shaders
 src/app         Composition root, tray icon, settings
@@ -207,8 +208,8 @@ from edge to edge: **Blocks**, **Copy**, **Spray** and **Chant**. Eight have
 the time too: **Side**, **Halves**, **Flap**, **Desk**, **Cover**, **Ink**,
 **Night** and **Horizon**. They change with the line rather than with the word,
 since when a line begins is all that is known, and when nobody sings they show
-the song's name or the time. The ones that show the album art ask for it at the
-size of your display.
+the song's name or the time. The ones that show the album art show it large and
+sharp: see [Album covers](#album-covers).
 
 Most of them can be drawn in other colours, each in its own: beside the gallery
 are the colours of the one you chose, such as the lyrics, the clock, the
@@ -417,6 +418,22 @@ because services gain synced versions of songs they already had. What is
 already cached is kept if the second look finds nothing better.
 
 `--verbose` logs everything, including each request made.
+
+### Album covers
+
+Players hand over a small picture of the album, three hundred pixels across
+from most of them and half that from a browser, which is soft as soon as a card
+or a full screen shows it large. So the application makes a large one out of it: a small neural network,
+which comes with the application, redraws it at four times the size. This
+happens on your computer and out of that picture alone; no cover is searched
+for or downloaded.
+
+It takes about a second for each new cover, in the background and behind
+everything else the computer is doing, and the small one is shown until then.
+Nothing is made while something covers the desktop. Fine details are the
+network's guess, so very small writing on a cover can come out a little
+different from the printed one, and a cover from a browser comes out less sharp
+than one from a player.
 
 ### Lyrics and copyright
 
@@ -632,8 +649,12 @@ lyrics-wallpaper is released under the GNU GPL, version 3; see [LICENSE](LICENSE
 
 A few pieces of other people's work are used, all credited with their
 licence text in [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md). All of them
-are under the MIT License except one:
+are under the MIT License except two:
 
+- **Real-ESRGAN**, the network that enlarges album covers
+  (`src/artwork/cover_network.bin`), by Xintao Wang and others, from
+  [xinntao/Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), under the
+  BSD 3-Clause License.
 - **Deep Sea**, the shader behind the Deep Sea theme
   (`src/view/shadertoy/deep_sea.glsl`), created by
   [xbiogg](https://www.shadertoy.com/user/xbiogg) on Shadertoy (2026-11-18),
