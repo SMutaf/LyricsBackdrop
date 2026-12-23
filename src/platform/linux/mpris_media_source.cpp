@@ -105,10 +105,6 @@ QString MprisMediaSource::preferredPlayer() const {
     return m_selector.preferredPlayer();
 }
 
-QStringList MprisMediaSource::availablePlayers() const {
-    return m_selector.players();
-}
-
 QString MprisMediaSource::selectedPlayer() const {
     return m_selector.selectedPlayer();
 }

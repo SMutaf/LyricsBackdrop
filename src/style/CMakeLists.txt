@@ -10,21 +10,11 @@ lw_add_module(style
         album_accent.cpp
         property_schema.h
         property_schema.cpp
-        path_points.h
-        path_points.cpp
-        wave_strings.h
-        wave_strings.cpp
-        spinning_record.h
-        spinning_record.cpp
         spectrum_bars.h
         spectrum_bars.cpp
-        particle_ring.h
-        particle_ring.cpp
         ink_flow.h
         ink_flow.cpp
-        concert_lights.h
         drum_hits.h
-        concert_lights.cpp
         pixel_heart.h
         pixel_heart.cpp
         shadertoy_clock.h

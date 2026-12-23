@@ -1,10 +1,7 @@
 #include "style/property_schema.h"
 
-#include "style/concert_lights.h"
 #include "style/ink_flow.h"
-#include "style/particle_ring.h"
 #include "style/pixel_heart.h"
-#include "style/wave_strings.h"
 
 #include <QColor>
 #include <QHash>
@@ -183,8 +180,6 @@ const QStringList& alignments() {
     return values;
 }
 
-// How the strings are coloured. Calm is three soft neighbours of the
-// colour chosen; the others are for somebody who wants to be seen.
 // The ways ink can be coloured: one of your own, a soft palette, or the
 // colours of the album art or the wallpaper. There is no white, because
 // white ink on white paper is nothing at all — the paper is a setting of
@@ -200,19 +195,6 @@ const QStringList& inkColours() {
     return values;
 }
 
-// The ways a ring can be coloured: the same as a set of strings, less the
-// one that gives every string its own, because a ring has no strings.
-const QStringList& ringColours() {
-    static const QStringList values = {
-        QStringLiteral("white"),
-        QStringLiteral("single"),
-        QStringLiteral("gradient"),
-        QStringLiteral("album"),
-        QStringLiteral("wallpaper"),
-    };
-    return values;
-}
-
 // A pixel heart's: the colour it is given, the one that stands out most
 // against the wallpaper, or the album's.
 const QStringList& heartColours() {
@@ -220,29 +202,6 @@ const QStringList& heartColours() {
         QStringLiteral("single"),
         QStringLiteral("contrast"),
         QStringLiteral("album"),
-    };
-    return values;
-}
-
-const QStringList& stringColours() {
-    static const QStringList values = {
-        QStringLiteral("white"),
-        QStringLiteral("single"),
-        QStringLiteral("palette"),
-        QStringLiteral("gradient"),
-        QStringLiteral("album"),
-        QStringLiteral("wallpaper"),
-    };
-    return values;
-}
-
-// How a shape is mixed with what is already there. Added light is what a
-// glowing thing does over a dark wallpaper, which is most of what these
-// are for.
-const QStringList& blendModes() {
-    static const QStringList values = {
-        QStringLiteral("normal"),
-        QStringLiteral("add"),
     };
     return values;
 }
@@ -391,7 +350,7 @@ const QStringList& easings() {
 //
 // In the order the gallery shows them: records, glass panels, neon and tapes,
 // which is what people pick for a player on their desktop, and the ones that
-// catch the eye, before the quiet ones. The ones held back come last.
+// catch the eye, before the quiet ones.
 [[nodiscard]] QStringList cardStyles() {
     return {QStringLiteral("none"),
             QStringLiteral("vinyl"),
@@ -424,18 +383,7 @@ const QStringList& easings() {
             QStringLiteral("swiss"),
             QStringLiteral("letterpress"),
             QStringLiteral("booklet"),
-            QStringLiteral("sheet"),
-            QStringLiteral("letter"),
-            QStringLiteral("cd"),
-            QStringLiteral("note"),
-            QStringLiteral("holo"),
-            QStringLiteral("hifi"),
-            QStringLiteral("deck"),
-            QStringLiteral("vu"),
-            QStringLiteral("pass"),
-            QStringLiteral("setlist"),
-            QStringLiteral("cassette"),
-            QStringLiteral("receipt")};
+            QStringLiteral("sheet")};
 }
 
 [[nodiscard]] QStringList withCards() {
@@ -470,34 +418,24 @@ const QStringList& easings() {
         {QStringLiteral("vinyl"), QStringLiteral("lead")},
         {QStringLiteral("glass"), QStringLiteral("lead")},
         {QStringLiteral("polaroid"), QStringLiteral("lead")},
-        {QStringLiteral("letter"), QStringLiteral("list")},
         {QStringLiteral("minimal"), QStringLiteral("lead")},
-        {QStringLiteral("cd"), QStringLiteral("list")},
         {QStringLiteral("ticket"), QStringLiteral("lead")},
         {QStringLiteral("cinema"), QStringLiteral("subtitle")},
         {QStringLiteral("cyber"), QStringLiteral("lead")},
-        {QStringLiteral("note"), QStringLiteral("typewriter")},
-        {QStringLiteral("cassette"), QStringLiteral("single")},
-        {QStringLiteral("receipt"), QStringLiteral("list")},
         {QStringLiteral("booklet"), QStringLiteral("list")},
         {QStringLiteral("aura"), QStringLiteral("depth")},
         {QStringLiteral("gradient"), QStringLiteral("lead")},
         {QStringLiteral("led"), QStringLiteral("board")},
         {QStringLiteral("terminal"), QStringLiteral("typewriter")},
         {QStringLiteral("pocket"), QStringLiteral("karaoke")},
-        {QStringLiteral("holo"), QStringLiteral("fade")},
         {QStringLiteral("strip"), QStringLiteral("lead")},
         {QStringLiteral("brutal"), QStringLiteral("set")},
-        {QStringLiteral("hifi"), QStringLiteral("spotlight")},
         {QStringLiteral("newspaper"), QStringLiteral("lead")},
         {QStringLiteral("fold"), QStringLiteral("fold")},
         {QStringLiteral("tape"), QStringLiteral("lead")},
         {QStringLiteral("player"), QStringLiteral("lead")},
-        {QStringLiteral("deck"), QStringLiteral("twoline")},
-        {QStringLiteral("setlist"), QStringLiteral("list")},
         {QStringLiteral("capsule"), QStringLiteral("fade")},
         {QStringLiteral("festival"), QStringLiteral("set")},
-        {QStringLiteral("pass"), QStringLiteral("list")},
         {QStringLiteral("swiss"), QStringLiteral("lead")},
         {QStringLiteral("float"), QStringLiteral("lead")},
         {QStringLiteral("marquee"), QStringLiteral("board")},
@@ -507,7 +445,6 @@ const QStringList& easings() {
         {QStringLiteral("psych"), QStringLiteral("lead")},
         {QStringLiteral("palette"), QStringLiteral("lead")},
         {QStringLiteral("seven"), QStringLiteral("lead")},
-        {QStringLiteral("vu"), QStringLiteral("list")},
         {QStringLiteral("sheet"), QStringLiteral("lead")},
     };
     if (card == QStringLiteral("cyber") && cyberLook == QStringLiteral("shard")) {
@@ -527,8 +464,7 @@ const QStringList& easings() {
             QStringLiteral("glass"),
             QStringLiteral("ticket"),
             QStringLiteral("aura"),
-            QStringLiteral("gradient"),
-            QStringLiteral("holo")};
+            QStringLiteral("gradient")};
 }
 
 // The cards that mix the cover's colour into themselves by so much.
@@ -538,14 +474,9 @@ const QStringList& easings() {
 }
 
 // The cards with a colour of their own, not the cover's: a lamp's amber, a
-// screen's cyan, a dial's blue, a white shell. They can keep it, take the
-// album's or take one chosen.
+// screen's cyan. They can keep it, take the album's or take one chosen.
 [[nodiscard]] QStringList withOwnColour() {
-    return {QStringLiteral("cyber"),
-            QStringLiteral("led"),
-            QStringLiteral("hifi"),
-            QStringLiteral("deck"),
-            QStringLiteral("cassette")};
+    return {QStringLiteral("cyber"), QStringLiteral("led")};
 }
 
 // The cards that are the album's colour as drawn. They can stay so or take
@@ -559,7 +490,6 @@ const QStringList& easings() {
             QStringLiteral("player"),
             QStringLiteral("capsule"),
             QStringLiteral("festival"),
-            QStringLiteral("pass"),
             QStringLiteral("swiss"),
             QStringLiteral("float"),
             QStringLiteral("jukebox"),
@@ -1004,15 +934,13 @@ void appendCommon(LayerSchema& layer) {
         real("hueShift", "Hue shift", kGroupColors, 0.0, 0.0, 1.0, 0.005),
 
         real("opacity", "Opacity", kGroupColors, 0.9, 0.0, 1.0),
-        choice("blendMode", "Blending", kGroupColors, "normal", blendModes()),
         real("glow", "Glow", kGroupColors, 0.0, 0.0, 1.0),
     });
 }
 
-// Takes away the common settings a type of element does not draw with:
-// a shape has no blending, an image no colour, a record turns itself. A
-// setting left in the panel for one of these would be a control that moves
-// nothing.
+// Takes away the common settings a type of element does not draw with: a row
+// of bars does not turn, and ink has no glow. A setting left in the panel for
+// one of these would be a control that moves nothing.
 void withoutCommon(LayerSchema& layer, std::initializer_list<const char*> keys) {
     for (const char* key : keys) {
         const QString name = QString::fromUtf8(key);
@@ -1022,208 +950,8 @@ void withoutCommon(LayerSchema& layer, std::initializer_list<const char*> keys) 
     }
 }
 
-[[nodiscard]] LayerSchema circleLayer() {
-    LayerSchema layer;
-    layer.type = QString::fromUtf8(kCircleType);
-    layer.label = QStringLiteral("Circle");
-    layer.properties = {
-        real("radius", "Radius", kGroupShape, 0.08, 0.001, 1.5),
-    };
-
-    appendCommon(layer);
-    withoutCommon(layer, {"blendMode"});
-    return layer;
-}
-
-[[nodiscard]] LayerSchema ringLayer() {
-    LayerSchema layer;
-    layer.type = QString::fromUtf8(kRingType);
-    layer.label = QStringLiteral("Ring");
-    layer.properties = {
-        real("radius", "Radius", kGroupShape, 0.12, 0.001, 1.5),
-        real("thickness", "Thickness", kGroupShape, 0.01, 0.0005, 0.5),
-    };
-
-    appendCommon(layer);
-    withoutCommon(layer, {"blendMode"});
-    return layer;
-}
-
-[[nodiscard]] LayerSchema rectangleLayer() {
-    LayerSchema layer;
-    layer.type = QString::fromUtf8(kRectangleType);
-    layer.label = QStringLiteral("Rectangle");
-    layer.properties = {
-        real("width", "Width", kGroupShape, 0.2, 0.001, 2.0),
-        real("height", "Height", kGroupShape, 0.1, 0.001, 2.0),
-        real("cornerRadius", "Corners", kGroupShape, 0.0, 0.0, 0.5),
-    };
-
-    appendCommon(layer);
-    withoutCommon(layer, {"blendMode"});
-    return layer;
-}
-
-[[nodiscard]] LayerSchema pathLayer() {
-    LayerSchema layer;
-    layer.type = QString::fromUtf8(kPathType);
-    layer.label = QStringLiteral("Path");
-    layer.properties = {
-        // Drawn on the canvas rather than typed, so the editor leaves it
-        // to the canvas and shows no control for it.
-        shownAs(text("points", "Points", kGroupShape, "0.2,0.5 0.5,0.5 0.8,0.5"), "canvas"),
-
-        real("thickness", "Thickness", kGroupShape, 0.006, 0.0005, 0.5),
-        boolean("closed", "Closed", kGroupShape, false),
-        boolean("filled", "Filled", kGroupShape, false),
-
-        // The wave that travels along the line. Pinned at the ends of an
-        // open path, so a line across the screen stays attached to both
-        // sides however hard it moves.
-        real("wobble", "Wobble", kGroupAnimation, 0.0, 0.0, 0.5),
-        real("wobbleWaves", "Wobble waves", kGroupAnimation, 3.0, 0.25, 24.0, 0.25),
-        real("wobbleSpeed", "Wobble speed", kGroupAnimation, 1.0, 0.0, 8.0, 0.05),
-    };
-
-    appendCommon(layer);
-    withoutCommon(layer, {"rotation", "blendMode"});
-    return layer;
-}
-
-[[nodiscard]] LayerSchema imageLayer() {
-    LayerSchema layer;
-    layer.type = QString::fromUtf8(kImageType);
-    layer.label = QStringLiteral("Image");
-    layer.properties = {
-        text("source", "File", kGroupShape, ""),
-        real("width", "Width", kGroupShape, 0.25, 0.001, 2.0),
-        real("height", "Height", kGroupShape, 0.25, 0.001, 2.0),
-    };
-
-    appendCommon(layer);
-    withoutCommon(layer, {"glow", "blendMode", "color", "hueShift"});
-    return layer;
-}
-
-// Strings held at both ends, struck by the music.
-//
-// One element rather than one per string: they are a set, they move
-// together and they are dragged together, and the number of them is a
-// setting like any other.
-// The ways a set of strings can be laid out against its wave, and the
-// parts of the sound it can follow. Both lists come from the engine so that
-// a mode or a source added there is offered here.
-[[nodiscard]] QStringList stringModes() {
-    return {nameOfStringMode(StringMode::Ribbon),
-            nameOfStringMode(StringMode::Fan),
-            nameOfStringMode(StringMode::Echo),
-            nameOfStringMode(StringMode::Bell)};
-}
-
-[[nodiscard]] QStringList audioSources() {
-    QStringList names;
-    for (const SourceRange& range : sourceRanges()) {
-        names.append(nameOfWaveSource(range.source));
-    }
-    return names;
-}
-
-[[nodiscard]] LayerSchema stringsLayer() {
-    LayerSchema layer;
-    layer.type = QString::fromUtf8(kStringsType);
-    layer.label = QStringLiteral("Strings");
-    layer.properties = {
-        real("width", "Length", kGroupShape, 1.0, 0.1, 1.0),
-        integer("count", "How many", kGroupShape, 3, 1, 6),
-
-        // Close together, the way strings are. A fraction of the screen's
-        // height so a set keeps its proportions on any monitor; the
-        // default is about fourteen pixels on a usual one.
-        // One string has no other to be apart from.
-        notWhile(real("gap", "Spacing", kGroupShape, 0.013, 0.002, 0.12, 0.001), "count",
-                 {QStringLiteral("1")}),
-
-        // In pixels of a usual screen, because this is the one number
-        // somebody judges by eye rather than by proportion.
-        real("thicknessPx", "Thickness", kGroupShape, 1.8, 0.5, 12.0, 0.1, "px"),
-
-        // How many waves fit across them, which is the one number that
-        // decides whether this reads as a swell or as a sound wave.
-        real("waves", "Waves", kGroupShape, 10.0, 3.0, 30.0, 0.5),
-
-        // How the set is laid out against that one wave.
-        choice("stringMode", "Set", kGroupShape, "ribbon", stringModes()),
-
-        // What they listen to, and how far they swing with it. A bell
-        // listens to the whole spectrum, so it is not asked.
-        onlyFor(choice("audioSource", "Follows", kGroupAnimation, "guitar", audioSources()),
-                "stringMode",
-                {QStringLiteral("ribbon"), QStringLiteral("fan"), QStringLiteral("echo")}),
-        real("amplitude", "Swing", kGroupAnimation, 0.08, 0.002, 0.2, 0.002),
-
-        // And how far they may go however loud it gets, which is what
-        // keeps a loud song off the words.
-        real("maxHeight", "Maximum height", kGroupAnimation, 0.14, 0.02, 0.2, 0.005),
-
-        // The bell's own: how slowly a sound lets go, how much later the
-        // ends hear it than the middle, how strictly it keeps one smooth
-        // hump, and how fast the wave under it drifts.
-        onlyFor(integer("releaseMs", "Fade", kGroupAnimation, 300, 50, 800, 10, "ms"),
-                "stringMode",
-                {QStringLiteral("bell")}),
-        onlyFor(integer("spreadMs", "Spread", kGroupAnimation, 90, 0, 200, 10, "ms"),
-                "stringMode",
-                {QStringLiteral("bell")}),
-        onlyFor(real("smoothness", "Smoothness", kGroupAnimation, 1.0, 0.0, 1.0, 0.05),
-                "stringMode",
-                {QStringLiteral("bell")}),
-        onlyFor(real("flow", "Drift", kGroupAnimation, 0.7, 0.0, 3.0, 0.05),
-                "stringMode",
-                {QStringLiteral("bell")}),
-
-        notWhile(real("glowWidthPx", "Glow width", kGroupColors, 14.0, 2.0, 60.0, 1.0, "px"), "glow",
-                 {QStringLiteral("0")}),
-        choice("colorMode", "Colours", kGroupColors, "white", stringColours()),
-
-        // The far end of a gradient, and the two switches that apply to
-        // any of the modes.
-        color("colorTo", "Second colour", kGroupColors, "#b7a4ff"),
-        // Each string a little way round the wheel from the next: nothing
-        // to turn in white, and the palette gives each one its own already.
-        notWhile(onlyFor(boolean("perString", "A colour each", kGroupColors, false),
-                         "colorMode",
-                         {QStringLiteral("single"), QStringLiteral("gradient"), QStringLiteral("album"),
-                          QStringLiteral("wallpaper")}),
-                 "count", {QStringLiteral("1")}),
-        // White has no hue to turn, so the switch is offered only with a
-        // colour.
-        onlyFor(boolean("cycleColors", "Turn the colours", kGroupColors, false),
-                "colorMode",
-                {QStringLiteral("single"), QStringLiteral("palette"), QStringLiteral("gradient"),
-                 QStringLiteral("album"), QStringLiteral("wallpaper")}),
-    };
-
-    appendCommon(layer);
-    colouredByMode(layer);
-
-    // Strings run across the screen, so where they are is only how high:
-    // offered with their shape, centred to begin with, and never sideways
-    // or tilted.
-    for (PropertySpec& spec : layer.properties) {
-        if (spec.key == QStringLiteral("y")) {
-            spec.group = QString::fromUtf8(kGroupShape);
-            spec.label = QStringLiteral("Height on screen");
-            spec.minimum = 0.05;
-            spec.maximum = 0.95;
-        } else if (spec.key == QStringLiteral("x") || spec.key == QStringLiteral("rotation")) {
-            spec = shownAs(spec, "canvas");
-        }
-    }
-    return layer;
-}
-
-// A property every element has, starting somewhere else on this one. A
-// record is black vinyl whatever colour a shape starts as.
+// A property every element has, starting somewhere else on this one: ink is
+// black whatever colour the others start as.
 void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
     for (PropertySpec& spec : layer.properties) {
         if (spec.key == QString::fromUtf8(key)) {
@@ -1329,7 +1057,7 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
 
     appendCommon(layer);
     colouredByMode(layer);
-    withoutCommon(layer, {"rotation", "blendMode"});
+    withoutCommon(layer, {"rotation"});
 
     // Along the bottom of the screen, above whatever the desktop keeps
     // there, and softer than everything else by default: a row of bars is
@@ -1343,8 +1071,8 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
 }
 
 // The spectrum as a small desktop device: knobs for bass, mid and treble,
-// and a board of lamps lit by the bars. Placed and sized as the record is,
-// by its middle and its height, and dragged about the preview the same way.
+// and a board of lamps lit by the bars. Placed by its middle, sized by its
+// height, and dragged about the preview.
 [[nodiscard]] LayerSchema spectrumDeviceLayer() {
     LayerSchema layer;
     layer.type = QString::fromUtf8(kSpectrumDeviceType);
@@ -1367,125 +1095,12 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
     };
 
     appendCommon(layer);
-    withoutCommon(layer, {"glow", "blendMode"});
+    withoutCommon(layer, {"glow"});
 
     startsAt(layer, "color", QStringLiteral("#ffd23f"));
     startsAt(layer, "opacity", 1.0);
     startsAt(layer, "x", 0.78);
     startsAt(layer, "y", 0.8);
-
-    return layer;
-}
-
-// A record on a turntable, turning while something is playing.
-//
-// One element rather than a disc, a label and a needle: they are one thing,
-// they are moved together and the size of them is a setting like any other.
-[[nodiscard]] QStringList slideSides() {
-    return {QStringLiteral("right"), QStringLiteral("left")};
-}
-
-[[nodiscard]] LayerSchema recordLayer() {
-    LayerSchema layer;
-    layer.type = QString::fromUtf8(kRecordType);
-    layer.label = QStringLiteral("Record");
-    layer.properties = {
-        // Across the screen's height, which is what keeps a record the same
-        // size on any monitor.
-        real("size", "Size", kGroupShape, 0.42, 0.05, 1.2, 0.005),
-
-        // Slower than a real turntable on purpose: this is something to
-        // have on a desktop all day, not something to watch.
-        real("turnsPerMinute", "Spin speed", kGroupAnimation, 24.0, 2.0, 100.0, 0.5),
-
-        // How far the record is pulled out of its sleeve, as a share of how
-        // wide the sleeve is. None of it is a record put away; all of it is
-        // a record beside its sleeve.
-        real("slideOut", "Slide out", kGroupShape, 0.55, 0.0, 1.0, 0.01),
-
-        // And which way it comes out.
-        choice("slideSide", "Slides to", kGroupShape, "right", slideSides()),
-
-        // How much of a shadow the sleeve and the record throw. None of it
-        // is a flat composition, which is a choice somebody may want.
-        real("shadow", "Shadow", kGroupShape, 0.5, 0.0, 1.0, 0.05),
-
-        // The album art again, far too blurred to make out and darkened,
-        // behind the whole thing. Worked out once a track rather than once
-        // a frame.
-        boolean("backdrop", "Album backdrop", kGroupColors, true),
-
-        // The card the record came in, for when there is no album art to
-        // put on it.
-        color("sleeveColor", "Sleeve", kGroupColors, "#2b2b33"),
-
-        // The paper in the middle, when there is no album art to put there.
-        color("labelColor", "Label", kGroupColors, "#b9a07c"),
-
-        boolean("showTonearm", "Tonearm", kGroupShape, false),
-    };
-
-    appendCommon(layer);
-    withoutCommon(layer, {"glow", "blendMode", "rotation"});
-
-    // Vinyl, and all of it: a record you can see the wallpaper through is
-    // not a record.
-    startsAt(layer, "color", QStringLiteral("#131318"));
-    startsAt(layer, "opacity", 1.0);
-
-    return layer;
-}
-
-[[nodiscard]] QStringList ringQualities() {
-    return {nameOfRingQuality(RingQuality::Low),
-            nameOfRingQuality(RingQuality::Medium),
-            nameOfRingQuality(RingQuality::High)};
-}
-
-[[nodiscard]] LayerSchema particlesLayer() {
-    LayerSchema layer;
-    layer.type = QString::fromUtf8(kParticlesType);
-    layer.label = QStringLiteral("Particle ring");
-    layer.properties = {
-        // How far out the ring sits and how wide the band of smoke around
-        // it is, both across the screen's height.
-        real("radius", "Size", kGroupShape, 0.26, 0.05, 0.6, 0.005),
-        real("band", "Thickness", kGroupShape, 0.08, 0.01, 0.3, 0.005),
-
-        // How many particles. Three steps rather than a number, because
-        // the difference between four thousand and five is nothing anybody
-        // can see and the difference between four and forty is what a
-        // machine can carry.
-        choice("quality", "Particles", kGroupShape, "medium", ringQualities()),
-
-        // How big one of them is drawn, and how much light it carries.
-        // Small, because thousands of them are added together.
-        real("grainPx", "Grain", kGroupShape, 4.2, 1.0, 12.0, 0.1, "px"),
-        real("brightness", "Brightness", kGroupColors, 0.075, 0.01, 0.4, 0.005),
-
-        // How far the smoke wanders from the ring, and how fast that
-        // wandering travels.
-        real("wander", "Drift", kGroupAnimation, 0.55, 0.0, 1.5, 0.05),
-        real("swirl", "Swirl", kGroupAnimation, 0.5, 0.0, 2.0, 0.05),
-
-        // And how much a beat pushes the whole ring out.
-        real("beat", "Answers the beat", kGroupAnimation, 0.5, 0.0, 1.0, 0.05),
-
-        // The same ways of colouring it the strings have, less the one that
-        // gives every string its own: a ring has no strings to give.
-        choice("colorMode", "Colours", kGroupColors, "white", ringColours()),
-        color("colorTo", "Second colour", kGroupColors, "#b7a4ff"),
-        boolean("cycleColors", "Turn the colours", kGroupColors, false),
-    };
-
-    appendCommon(layer);
-    colouredByMode(layer);
-    withoutCommon(layer, {"glow", "blendMode"});
-
-    // Smoke is light, so it starts where light starts rather than where a
-    // shape does.
-    startsAt(layer, "color", QStringLiteral("#ffffff"));
-    startsAt(layer, "opacity", 0.9);
 
     return layer;
 }
@@ -1615,89 +1230,12 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
             }
         }
     }
-    withoutCommon(layer, {"glow", "blendMode"});
+    withoutCommon(layer, {"glow"});
 
     // Ink is ink: it starts black, and the sheet it is on is most of the
     // picture rather than something laid faintly over the wallpaper.
     startsAt(layer, "color", QStringLiteral("#101014"));
     startsAt(layer, "opacity", 1.0);
-
-    return layer;
-}
-
-[[nodiscard]] QStringList lightPalettes() {
-    return {nameOfLightPalette(LightPalette::Auto),
-            nameOfLightPalette(LightPalette::Cool),
-            nameOfLightPalette(LightPalette::Warm),
-            nameOfLightPalette(LightPalette::Mono)};
-}
-
-// A concert rig seen through haze, over the whole desktop.
-//
-// Everything here is about keeping it a desktop: the lights are added over
-// the wallpaper rather than painted on it, so where nothing is lit nothing
-// changes, and the cap on how bright any of it gets is a setting of its own
-// so that the icons stay readable under a chorus.
-[[nodiscard]] LayerSchema lightsLayer() {
-    LayerSchema layer;
-    layer.type = QString::fromUtf8(kLightsType);
-    layer.label = QStringLiteral("Concert lights");
-    layer.properties = {
-        // How many moving heads, and how wide each shaft of light is, in
-        // radians either side of where it is aimed. Narrow by default: a
-        // beam is a beam because it is narrow, and a wide one is a wash.
-        integer("beams", "Moving heads", kGroupShape, 4, 1, ConcertLights::kMostBeams),
-        real("beamWidth", "Beam width", kGroupShape, 0.09, 0.02, 0.25, 0.005),
-
-        // How much smoke the beams are seen through. None of it is beams
-        // that are plain gradients; all of it is a room you could not see
-        // across.
-        real("haze", "Haze", kGroupShape, 0.6, 0.0, 1.0, 0.05),
-
-        // A soft pool of light behind the words. It goes where the words
-        // are; where nothing says where that is, it goes where the
-        // position says.
-        boolean("followSpot", "Follow-spot on the words", kGroupShape, true),
-
-        // How fast the heads sweep when nothing in particular is
-        // happening. The music speeds them up on its own.
-        real("sweepSpeed", "Sweep speed", kGroupAnimation, 1.0, 0.0, 3.0, 0.05),
-
-        // The blinder on a drop. On but gentle by default, never more than
-        // three times a second whatever this says, and never as bright as
-        // white: the engine holds a ceiling of its own under this.
-        boolean("flashes", "Flash on drops", kGroupAnimation, true),
-        onlyFor(real("flashStrength", "Flash strength", kGroupAnimation, 0.45, 0.0, 1.0, 0.05),
-                "flashes",
-                {QStringLiteral("true")}),
-
-        // Where the colours come from: the song's own character, or a
-        // palette somebody chose, or one colour of their own.
-        choice("palette", "Palette", kGroupColors, "auto", lightPalettes()),
-
-        // How much of the coloured glow from below there is.
-        real("wash", "Wash", kGroupColors, 0.5, 0.0, 1.0, 0.05),
-
-        // The brightest anything here may make a pixel, however much light
-        // piles up on it. Modest by default: this is behind the icons.
-        real("brightnessCap", "Brightness cap", kGroupColors, 0.55, 0.1, 1.0, 0.05),
-    };
-
-    appendCommon(layer);
-    withoutCommon(layer, {"glow", "blendMode", "rotation"});
-
-    // The colour is the one colour of the mono palette, and means nothing
-    // to the others. Where the spot goes when nothing says where the words
-    // are is the position every element has.
-    for (PropertySpec& spec : layer.properties) {
-        if (spec.key == QStringLiteral("color")) {
-            spec = onlyFor(spec, "palette", {nameOfLightPalette(LightPalette::Mono)});
-        }
-    }
-
-    startsAt(layer, "color", QStringLiteral("#8fb8ff"));
-    startsAt(layer, "opacity", 0.85);
-    startsAt(layer, "y", 0.78);
 
     return layer;
 }
@@ -1813,26 +1351,6 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
     return layer;
 }
 
-[[nodiscard]] LayerSchema bloomLayer() {
-    LayerSchema layer;
-    layer.type = QString::fromUtf8(kBloomType);
-    layer.label = QStringLiteral("Bloom");
-
-    // A pass over the whole scene, so none of the common rows: it has no
-    // place, no colour and no opacity of its own.
-    layer.properties = {
-        // How much of the glow is added back, and from how bright a light
-        // starts to glow at all. Low lets the words and every grey glow;
-        // high keeps it to what really burns.
-        real("intensity", "Strength", kGroupColors, 0.6, 0.0, 2.0, 0.05),
-        real("threshold", "Glows from", kGroupColors, 0.6, 0.0, 1.0, 0.01),
-
-        // How far the glow reaches, as a multiple of its own size.
-        real("radius", "Reach", kGroupShape, 1.0, 0.25, 3.0, 0.05),
-    };
-    return layer;
-}
-
 [[nodiscard]] LayerSchema pixelHeartLayer() {
     LayerSchema layer;
     layer.type = QString::fromUtf8(kPixelHeartType);
@@ -1855,7 +1373,7 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
 
     appendCommon(layer);
     colouredByMode(layer);
-    withoutCommon(layer, {"rotation", "blendMode"});
+    withoutCommon(layer, {"rotation"});
 
     // The glow every element has is a soft light behind it, in its own
     // colour.
@@ -1952,21 +1470,11 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
 
     // The kinds a scene can be built out of. None of them is in a scene
     // until somebody adds one.
-    schema.addLayer(placed(circleLayer(), {"radius"}, true));
-    schema.addLayer(placed(ringLayer(), {"radius"}, true));
-    schema.addLayer(placed(rectangleLayer(), {"width", "height"}, true));
-    schema.addLayer(placed(pathLayer(), {}));
-    schema.addLayer(placed(imageLayer(), {"width", "height"}, true));
-    schema.addLayer(placed(stringsLayer(), {"width"}));
-    schema.addLayer(placed(recordLayer(), {"size"}, true));
     schema.addLayer(placed(spectrumLayer(), {"height"}));
     schema.addLayer(placed(spectrumDeviceLayer(), {"size"}, true));
-    schema.addLayer(placed(particlesLayer(), {"radius"}, true));
     schema.addLayer(placed(inkLayer(), {"width", "height"}));
-    schema.addLayer(placed(lightsLayer(), {}));
     schema.addLayer(placed(pixelHeartLayer(), {"size"}, true));
     schema.addLayer(placed(shadertoyLayer(), {"size"}, true));
-    schema.addLayer(bloomLayer());
 
     return schema;
 }
@@ -2013,47 +1521,30 @@ QString lyricStyleLabel(const QString& id) {
     return names.value(id, id);
 }
 
-QStringList demoCardStyles() {
-    return {QStringLiteral("letter"), QStringLiteral("cd"),   QStringLiteral("note"),
-            QStringLiteral("holo"),   QStringLiteral("hifi"), QStringLiteral("deck"),
-            QStringLiteral("vu"),     QStringLiteral("pass"), QStringLiteral("setlist"),
-            QStringLiteral("cassette"), QStringLiteral("receipt")};
-}
-
 QString cardStyleLabel(const QString& id) {
     static const QHash<QString, QString> names = {
         {QStringLiteral("none"), QStringLiteral("No card")},
         {QStringLiteral("glass"), QStringLiteral("Glass")},
         {QStringLiteral("vinyl"), QStringLiteral("Vinyl")},
         {QStringLiteral("polaroid"), QStringLiteral("Polaroid")},
-        {QStringLiteral("letter"), QStringLiteral("Letter")},
         {QStringLiteral("minimal"), QStringLiteral("Minimal")},
-        {QStringLiteral("cd"), QStringLiteral("CD")},
         {QStringLiteral("ticket"), QStringLiteral("Ticket")},
         {QStringLiteral("cinema"), QStringLiteral("Cinema")},
         {QStringLiteral("cyber"), QStringLiteral("Cyberpunk")},
-        {QStringLiteral("note"), QStringLiteral("Sticky note")},
-        {QStringLiteral("cassette"), QStringLiteral("Cassette")},
-        {QStringLiteral("receipt"), QStringLiteral("Receipt")},
         {QStringLiteral("booklet"), QStringLiteral("Lyric booklet")},
         {QStringLiteral("aura"), QStringLiteral("Aura")},
         {QStringLiteral("gradient"), QStringLiteral("Gradient")},
         {QStringLiteral("led"), QStringLiteral("LED board")},
         {QStringLiteral("terminal"), QStringLiteral("Terminal")},
         {QStringLiteral("pocket"), QStringLiteral("Pocket player")},
-        {QStringLiteral("holo"), QStringLiteral("Holo card")},
         {QStringLiteral("strip"), QStringLiteral("Photo booth")},
         {QStringLiteral("brutal"), QStringLiteral("Brutalist")},
-        {QStringLiteral("hifi"), QStringLiteral("Hi-fi receiver")},
         {QStringLiteral("newspaper"), QStringLiteral("Newspaper")},
         {QStringLiteral("fold"), QStringLiteral("Folded newspaper")},
         {QStringLiteral("tape"), QStringLiteral("Tape")},
         {QStringLiteral("player"), QStringLiteral("Player")},
-        {QStringLiteral("deck"), QStringLiteral("Hi-fi deck")},
-        {QStringLiteral("setlist"), QStringLiteral("Setlist")},
         {QStringLiteral("capsule"), QStringLiteral("Capsule")},
         {QStringLiteral("festival"), QStringLiteral("Festival poster")},
-        {QStringLiteral("pass"), QStringLiteral("Backstage pass")},
         {QStringLiteral("swiss"), QStringLiteral("Swiss poster")},
         {QStringLiteral("float"), QStringLiteral("Floating")},
         {QStringLiteral("marquee"), QStringLiteral("Marquee")},
@@ -2063,7 +1554,6 @@ QString cardStyleLabel(const QString& id) {
         {QStringLiteral("psych"), QStringLiteral("Psychedelic")},
         {QStringLiteral("palette"), QStringLiteral("Palette print")},
         {QStringLiteral("seven"), QStringLiteral("7-inch single")},
-        {QStringLiteral("vu"), QStringLiteral("VU meter")},
         {QStringLiteral("sheet"), QStringLiteral("Sheet music")},
     };
 

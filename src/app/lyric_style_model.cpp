@@ -60,16 +60,10 @@ const QString kLyricStyleKey = QStringLiteral("lyricStyle");
         return {};
     }
 
-    // The cards not ready to be offered are left out of the gallery. So is
-    // having none at all, which would be an empty picture: the window has a
-    // button for that.
+    // Having none at all is left out, which would be an empty picture: the
+    // window has a button for that.
     QStringList ids = spec->options;
     ids.removeAll(QStringLiteral("none"));
-    if (key == QStringLiteral("cardStyle")) {
-        for (const QString& demo : style::demoCardStyles()) {
-            ids.removeAll(demo);
-        }
-    }
     return ids;
 }
 

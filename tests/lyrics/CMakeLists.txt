@@ -28,7 +28,7 @@ lw_add_test(tst_lyrics_cache
     LIBS lw::core lw::lyrics
 )
 
-lw_add_test(tst_provider_chain
-    SOURCES tst_provider_chain.cpp
+lw_add_test(tst_caching_lyrics_provider
+    SOURCES tst_caching_lyrics_provider.cpp
     LIBS lw::core lw::lyrics
 )

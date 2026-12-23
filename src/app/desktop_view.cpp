@@ -96,8 +96,4 @@ void DesktopView::setScreen(QScreen* screen) {
     }
 }
 
-bool DesktopView::isOnDesktop() const {
-    return m_host != nullptr && m_host->isAttached();
-}
-
 }  // namespace lw::app

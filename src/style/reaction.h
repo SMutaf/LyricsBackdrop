@@ -2,7 +2,6 @@
 
 #include <QList>
 #include <QString>
-#include <QStringList>
 #include <QtGlobal>
 
 namespace lw::style {
@@ -73,11 +72,9 @@ struct Reaction {
 // version does not shift what the older ones mean.
 [[nodiscard]] QString nameOfSource(ReactionSource source);
 [[nodiscard]] ReactionSource sourceFromName(const QString& name, bool* known = nullptr);
-[[nodiscard]] const QStringList& reactionSourceNames();
 
 [[nodiscard]] QString nameOfCurve(ReactionCurve curve);
 [[nodiscard]] ReactionCurve curveFromName(const QString& name, bool* known = nullptr);
-[[nodiscard]] const QStringList& reactionCurveNames();
 
 // How many bands a reaction may name. The analysis offers as many as it is
 // asked for; this is what a document is allowed to refer to.

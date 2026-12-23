@@ -56,8 +56,7 @@ void TestShadertoySource::findsTheShaderItIsAskedFor() {
     QCOMPARE(shadertoy::pathOf(QStringLiteral("builtin:spectrum")),
              QStringLiteral(":/lw/shadertoy/spectrum.glsl"));
     QVERIFY(QFile::exists(shadertoy::pathOf(QStringLiteral("builtin:spectrum"))));
-    QVERIFY(QFile::exists(shadertoy::pathOf(QStringLiteral("builtin:pulse"))));
-    QVERIFY(QFile::exists(shadertoy::pathOf(QStringLiteral("builtin:sand_sim"))));
+    QVERIFY(QFile::exists(shadertoy::pathOf(QStringLiteral("builtin:stage_sim"))));
 
     // A full path is itself.
     const QString absolute = QDir::temp().filePath(QStringLiteral("mine.glsl"));
@@ -116,7 +115,7 @@ void TestShadertoySource::comesWithShadersThatBuild() {
         QSKIP("this build has no shader compiler");
     }
 
-    for (const char* name : {"spectrum", "pulse", "deep_sea", "orb_glass_sim", "orb_glass", "orb_bubble_sim", "orb_bubble", "orb_metal_sim", "orb_metal", "orb_threads_sim", "orb_threads", "sand_sim", "sand", "field_sim", "field", "synthwave", "ridge_sim", "ridge", "retro_tv", "stage_sim", "cover_lens", "silk", "block_heart", "sound_sea_sim", "sound_sea"}) {
+    for (const char* name : {"spectrum", "orb_glass_sim", "orb_glass", "orb_bubble_sim", "orb_bubble", "orb_metal_sim", "orb_metal", "orb_threads_sim", "orb_threads", "field_sim", "field", "stage_sim", "cover_lens", "silk", "block_heart", "sound_sea_sim", "sound_sea"}) {
         const QByteArray code = builtin(name);
         QVERIFY2(!code.isEmpty(), name);
 
@@ -299,7 +298,7 @@ void TestShadertoySource::comesWithItsShadersAlreadyBaked() {
         QSKIP("this build has no shader compiler");
     }
 
-    for (const char* name : {"spectrum", "orb_glass_sim", "orb_glass", "orb_bubble_sim", "orb_bubble", "orb_metal_sim", "orb_metal", "orb_threads_sim", "orb_threads", "retro_tv", "stage_sim", "cover_lens", "silk", "block_heart", "sound_sea_sim", "sound_sea"}) {
+    for (const char* name : {"spectrum", "orb_glass_sim", "orb_glass", "orb_bubble_sim", "orb_bubble", "orb_metal_sim", "orb_metal", "orb_threads_sim", "orb_threads", "stage_sim", "cover_lens", "silk", "block_heart", "sound_sea_sim", "sound_sea"}) {
         const QByteArray code = builtin(name);
         QVERIFY2(!code.isEmpty(), name);
 

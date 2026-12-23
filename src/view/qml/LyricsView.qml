@@ -173,8 +173,7 @@ Item {
 
     // How present the lyrics are: gone when nothing is playing or there are
     // to be none, a little stepped back when paused, full when playing.
-    // A holo card waiting for the next song to load is kept up too.
-    property real presence: (!showLyrics && !holding) || wordless ? 0.0
+    property real presence: !showLyrics || wordless ? 0.0
                             : (lyrics.paused ? words.pausedOpacity : 1.0)
 
     // --- The transition, as the document describes it ----------------------
@@ -296,8 +295,7 @@ Item {
                                           lyricStyle: cardStyle.layout,
                                           showCaret: cardStyle.caret === true,
                                           textAlignment: cardStyle.align,
-                                          textEffect: cardStyle.effect === "dots" || cardStyle.effect === "glow"
-                                                      ? "none" : cardStyle.effect,
+                                          textEffect: cardStyle.effect === "dots" ? "none" : cardStyle.effect,
                                           shadowColor: "#000000",
                                           shadowOpacity: 0.9,
                                           activeScale: 1.0,
@@ -367,11 +365,6 @@ Item {
 
     // --- the song's name over the words -----------------------------------
 
-    // Where the scene's record, or the one thing in it that is moved about
-    // like one, is, for the preview to take hold of. The words do not follow
-    // it: they are placed on their own.
-    readonly property var recordPlace: root.style.recordPlace
-
     // What is between the song's name, when it is shown, and the words: a
     // little air.
     readonly property real recordGap: Math.round(lineHeight * 0.5)
@@ -409,145 +402,15 @@ Item {
         font.weight: root.shownWords.fontWeight
     }
 
-    // --- a holo card between songs ------------------------------------------
-    //
-    // When the song changes, the holo card goes white. It stays so until the
-    // new song is all there -- its words found and its cover come and
-    // settled -- and then the white lifts slowly off it, the new cover and
-    // words coming up through it as the foil turns to the album's colour.
-
-    readonly property bool holo: cardShown && cardLook === "holo"
-
-    // A wait on the clock the animations run on, the same one the white
-    // fades on, so the two keep step.
-    component Wait: SequentialAnimation {
-        id: wait
-
-        property int interval: 1000
-        signal triggered
-
-        PauseAnimation { duration: wait.interval }
-        ScriptAction { script: wait.triggered() }
-    }
-
-    // Between songs: from the change until the new song is all there.
-    property bool holding: false
-
-    // How white the card is, from nought to one: quick to go white, slow to
-    // come back.
-    property real blank: 0
-    property bool blanking: false
-    Behavior on blank {
-        enabled: root.animationsEnabled
-        NumberAnimation {
-            duration: root.blanking ? 450 : 2400
-            easing.type: Easing.InOutSine
-        }
-    }
-    property bool newWordsIn: false
-    property bool newCoverIn: false
-
-    function checkDeal() {
-        if (!root.holding || !root.newWordsIn) {
-            return;
-        }
-        if (root.newCoverIn) {
-            // A cover often comes twice, the player's and then a bigger one:
-            // a moment's quiet before dealing lets the second come too.
-            coverGrace.stop();
-            settle.restart();
-        } else if (!coverGrace.running) {
-            // The next song off the same record has the same cover, which
-            // then never changes: the words alone are enough after a while.
-            coverGrace.start();
-        }
-    }
-
-    Wait {
-        id: coverGrace
-
-        interval: 2500
-        onTriggered: root.dealNow()
-    }
-
-    // The words: dealt on when they next change and there are some, since
-    // the old song's may still be there when its name changes.
-    Connections {
-        target: root.lyrics
-
-        function onLinesChanged() {
-            if (root.holding && root.lyrics.hasLyrics) {
-                root.newWordsIn = true;
-                root.checkDeal();
-            }
-        }
-
-        function onArtworkChanged() {
-            if (root.holding && root.lyrics.artworkUrl.toString() !== "") {
-                root.newCoverIn = true;
-                root.checkDeal();
-            }
-        }
-    }
-
-    Wait {
-        id: settle
-
-        interval: 900
-        onTriggered: root.dealNow()
-    }
-
-    // Everything is in: the white lifts, and the card is the new song's.
-    function dealNow() {
-        holdLimit.stop();
-        settle.stop();
-        coverGrace.stop();
-        root.holding = false;
-        root.blanking = false;
-        root.blank = 0;
-    }
-
-    // Long enough for the words and the cover to be found; a song without
-    // them is dealt anyway, and the card then goes as it would.
-    Wait {
-        id: holdLimit
-
-        interval: 8000
-        onTriggered: root.dealNow()
-    }
-
-    // The song, to know when it changes.
-    readonly property string songKey: lyrics.trackTitle + "\u0001" + lyrics.trackArtist
-    property string lastSongKey: ""
-
-
-    // The holo card breathes while a song plays, rising and sinking a hair.
-    // It settles flat when the music stops.
-    readonly property bool breathing: holo && moving && lyrics.playing
-    property real breath: 0
-    property real breathDepth: breathing ? Math.max(1.5, cardHeight * 0.007) : 0
-
-    Behavior on breathDepth {
-        NumberAnimation { duration: 1200; easing.type: Easing.InOutSine }
-    }
-
-    NumberAnimation on breath {
-        from: 0
-        to: 2 * Math.PI
-        duration: 4200
-        loops: Animation.Infinite
-        running: root.breathDepth > 0
-    }
-
     // --- a card that is a thing ---------------------------------------------
     //
-    // A tape and a pocket player are shown as the things they are: turned a
-    // little in space, so the face is seen in perspective and the body's top
-    // and right side show behind it. The face and the words on it are turned
+    // The pocket player is shown as the thing it is: turned a little in
+    // space, so the face is seen in perspective and the body's top and right
+    // side show behind it. The face and the words on it are turned
     // by one matrix; SolidBody draws the sides with the same turn. While a
     // song plays the thing sways a degree or two, as if held.
 
-    readonly property bool solid: cardShown && (cardLook === "cassette" || cardLook === "pocket")
+    readonly property bool solid: cardShown && cardLook === "pocket"
 
     property real sway: 0
 
@@ -561,10 +424,8 @@ Item {
 
     readonly property real solidTurnY: solid ? -17 + 2.5 * Math.sin(sway) : 0
     readonly property real solidTurnX: solid ? 7 + 1.2 * Math.cos(sway) : 0
-    // As thick as the real thing: a tape is 12 mm to its 100, the player
-    // about 10 to its 62.
-    readonly property real solidDepth: cardLook === "cassette" ? cardWidth * 0.12
-                                     : cardLook === "pocket" ? cardWidth * 0.16 : 0
+    // As thick as the real thing: about 10 mm to its 62.
+    readonly property real solidDepth: solid ? cardWidth * 0.16 : 0
     readonly property real solidDistance: Math.max(1200, cardWidth * 3.2)
 
     // The turn and the perspective, as a matrix for an item whose top left
@@ -595,33 +456,7 @@ Item {
             -r20 / d, -r21 / d, 0, 1 + k / d);
     }
 
-    // How far the card is lifted now.
-    function breathAt(place) {
-        return -root.breathDepth * Math.sin(root.breath - place * 0.85);
-    }
-
-    Component.onCompleted: {
-        root.lastSongKey = root.songKey;
-        root.movePlayed(0);
-    }
-
-    onSongKeyChanged: {
-        const was = root.lastSongKey;
-        root.lastSongKey = root.songKey;
-        if (was === "" || was === "\u0001" || root.songKey === "\u0001"
-                || !root.holo || !root.moving) {
-            return;
-        }
-        // Another change while waiting keeps it waiting, for this one.
-        root.newWordsIn = false;
-        root.newCoverIn = false;
-        settle.stop();
-        coverGrace.stop();
-        holdLimit.restart();
-        root.holding = true;
-        root.blanking = true;
-        root.blank = 1;
-    }
+    Component.onCompleted: root.movePlayed(0)
 
     Behavior on presence {
         enabled: root.animationsEnabled && root.words.fadeDurationMs > 0
@@ -668,25 +503,6 @@ Item {
         sourceSize.width: width
         sourceSize.height: height
     }
-    }
-
-    // The album art again, blurred past recognition and darkened, over the
-    // wallpaper and under everything else.
-    //
-    // It belongs to the record, which asks for it, but it is drawn here
-    // rather than with the record: a record may be in front of the words,
-    // and a backdrop in front of the words is a backdrop over the words.
-    AlbumBackdrop {
-        id: albumBackdrop
-
-        anchors.fill: parent
-
-        visible: root.recordPlace !== undefined && root.recordPlace.present === true
-                 && root.recordPlace.backdrop === true
-                 && root.lyrics.artworkUrl.toString() !== "" && root.presence > 0
-
-        artwork: visible ? root.lyrics.artworkUrl : ""
-        opacity: root.presence
     }
 
     // The dim area that makes the text readable over any wallpaper, light or
@@ -743,16 +559,6 @@ Item {
         }
     }
 
-    // Whatever this view is drawing is told whether a song is playing: a
-    // record turns while one is. Here rather than on the view model, because
-    // a card drawing a theme of its own draws that theme's scene and not the
-    // one the view model holds.
-    Binding {
-        target: root.style
-        property: "playing"
-        value: root.lyrics.playing && root.animationsEnabled
-    }
-
     // The scene's clock.
     //
     // Once for every frame the screen actually draws, so the motion is as
@@ -771,10 +577,8 @@ Item {
         onTriggered: root.style.advance(frameTime * 1000)
     }
 
-    // Everything drawn over the wallpaper, gathered so that the bloom can
-    // read it: the scene behind the words, the words, and the scene in
-    // front of them. The wallpaper is left out on purpose. Bloomed, a
-    // bright sky or a white wall would glow everywhere.
+    // Everything drawn over the wallpaper: the scene behind the words, the
+    // words, and the scene in front of them.
     Item {
         id: lit
 
@@ -796,7 +600,6 @@ Item {
             wallpaperColor: root.lyrics.wallpaperColor
             ground: ground
             floorY: root.floorY
-            wordsBox: Qt.rect(root.boxX, root.boxY, root.boxWidth, root.boxHeight)
             songPlayed: root.playedNow
             wallLight: root.lyrics.backdropLightness
             wallpaperUrl: root.lyrics.wallpaperUrl
@@ -825,10 +628,6 @@ Item {
             turnY: root.solidTurnY
             turnX: root.solidTurnX
             distance: root.solidDistance
-            material: root.cardLook === "pocket" ? "chrome" : "plastic"
-            colour: Qt.tint("#b9bcc8", Qt.rgba(root.lyrics.accentColor.r, root.lyrics.accentColor.g,
-                                                root.lyrics.accentColor.b, 0.18 * root.lyrics.accentColor.a))
-            seam: root.cardLook === "cassette"
         }
 
         // The card, under the words and over whatever is behind them.
@@ -854,7 +653,7 @@ Item {
                 objectName: "lyricCard"
 
                 // What a glass card is seen through, from the back forward.
-                behind: [ground, albumBackdrop, behindScene]
+                behind: [ground, behindScene]
 
                 // On whole pixels: between two, everything on the card is
                 // drawn half in each and blurs.
@@ -865,12 +664,9 @@ Item {
 
                 opacity: root.presence * root.modeFade
 
-                transform: [
-                    Translate { y: root.breathAt(0) },
-                    Matrix4x4 {
-                        matrix: root.solidMatrix(Math.round(root.outerX), Math.round(root.outerY))
-                    }
-                ]
+                transform: Matrix4x4 {
+                    matrix: root.solidMatrix(Math.round(root.outerX), Math.round(root.outerY))
+                }
 
                 look: modelData
                 artwork: root.sampled ? root.sampleArt : root.lyrics.artworkUrl
@@ -897,7 +693,6 @@ Item {
                 ownCustomColour: root.words.cardCustomColour !== undefined ? root.words.cardCustomColour : "#e2794f"
                 pickedColour: root.words.cardPickedColour !== undefined ? root.words.cardPickedColour : "#e2794f"
                 spinning: root.lyrics.playing && root.moving
-                waiting: root.holding
                 turned: root.solid
 
                 title: root.lyrics.trackTitle
@@ -909,26 +704,6 @@ Item {
 
                 progress: root.played
             }
-        }
-
-        // The white a holo card goes between songs.
-        Rectangle {
-            x: Math.round(root.outerX)
-            y: Math.round(root.outerY)
-            width: Math.round(root.cardWidth)
-            height: Math.round(root.cardHeight)
-            radius: root.card !== null && root.card.corner !== undefined ? root.card.corner : 0
-            visible: root.holo && root.blank > 0
-            opacity: root.presence * root.modeFade * root.blank
-            transform: Translate { y: root.breathAt(0) }
-
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: "#ffffff" }
-                GradientStop { position: 0.6; color: "#f6f5fa" }
-                GradientStop { position: 1.0; color: "#ecebf2" }
-            }
-            border.color: Qt.rgba(0, 0, 0, 0.08)
-            border.width: 1
         }
 
         // The song's name, between whatever is above and the words.
@@ -983,13 +758,10 @@ Item {
             // shade of their own.
             clip: !(root.carded && (root.cardLook === "fold" || root.cardStyle.loose === true))
             visible: root.words.enabled && root.presence > 0 && !root.wordless
-            // A holo card's words go with the white and come back with the
-            // card.
-            opacity: root.presence * root.modeFade * (root.holo ? 1 - root.blank : 1)
+            opacity: root.presence * root.modeFade
 
-            // On the card, rising and sinking with it, and turned with it.
+            // On the card, and turned with it.
             transform: [
-                Translate { y: root.breathAt(0) },
                 Matrix4x4 { matrix: root.solidMatrix(root.boxX, root.boxY) },
                 // As crooked as the card they are written on lies.
                 Rotation {
@@ -999,18 +771,15 @@ Item {
                 }
             ]
 
-            // On a board of lamps the words are lit on its lamps; behind glass
-            // lit from inside, they glow.
+            // On a board of lamps the words are lit on its lamps.
             // On a card turned in space the words are drawn flat first and the
             // picture of them turned, so they stay inside the box: clipping
             // is not kept to a box seen in perspective.
-            layer.enabled: root.carded && (root.cardStyle.effect === "dots" || root.cardStyle.effect === "glow"
-                                           || root.cardStyle.printed !== undefined)
+            layer.enabled: root.carded && (root.cardStyle.effect === "dots" || root.cardStyle.printed !== undefined)
                            || root.solid
             layer.smooth: true
             layer.effect: !root.carded ? null
                           : root.cardStyle.printed !== undefined ? inkEffect
-                          : root.cardStyle.effect === "glow" ? glowEffect
                           : root.cardStyle.effect === "dots" ? dotsEffect : null
 
             // Printed, they are as uneven as the rest of the card's print.
@@ -1048,19 +817,6 @@ Item {
                         return Qt.rect(at.x / root.card.width, at.y / root.card.height,
                                        box.width / root.card.width, box.height / root.card.height);
                     }
-                }
-            }
-
-            Component {
-                id: glowEffect
-
-                MultiEffect {
-                    shadowEnabled: true
-                    shadowColor: root.card !== null ? root.card.glowColour : "#7fe0ff"
-                    shadowBlur: 0.45
-                    shadowOpacity: 0.8
-                    shadowHorizontalOffset: 0
-                    shadowVerticalOffset: 0
                 }
             }
 
@@ -1102,106 +858,12 @@ Item {
             wallpaperColor: root.lyrics.wallpaperColor
             ground: ground
             floorY: root.floorY
-            wordsBox: Qt.rect(root.boxX, root.boxY, root.boxWidth, root.boxHeight)
             songPlayed: root.playedNow
             wallLight: root.lyrics.backdropLightness
             wallpaperUrl: root.lyrics.wallpaperUrl
             desktopColor: root.lyrics.desktopColor
             behindTheWords: false
             drawScale: root.drawScale
-        }
-    }
-
-    // The glow of whatever is bright in that, over all of it.
-    //
-    // Done on a quarter-sized copy, which is what keeps it cheap: the
-    // bright parts picked out, blurred across and then down, and added back
-    // on top as light. Off, and nothing here is drawn or rendered at all.
-    Item {
-        id: bloom
-
-        anchors.fill: parent
-
-        readonly property var settings: root.style.bloom
-        readonly property bool on: settings !== undefined && settings.present === true
-                                   && settings.intensity > 0.001
-                                   && width > 0 && height > 0
-
-        readonly property int smallWidth: Math.max(1, Math.round(width / 4))
-        readonly property int smallHeight: Math.max(1, Math.round(height / 4))
-
-        // How far one tap of the blur steps, in pixels of the small copy.
-        readonly property real reach: on ? Math.max(0.25, settings.radius) * 1.5 : 1.0
-
-        visible: on
-
-        ShaderEffect {
-            id: bright
-
-            width: bloom.smallWidth
-            height: bloom.smallHeight
-
-            property var source: ShaderEffectSource {
-                sourceItem: bloom.on ? lit : null
-                textureSize: Qt.size(bloom.smallWidth, bloom.smallHeight)
-                smooth: true
-                hideSource: false
-            }
-
-            property real threshold: bloom.on ? bloom.settings.threshold : 1.0
-            property real knee: 0.15
-
-            fragmentShader: "qrc:/lw/view/bloom_bright.frag.qsb"
-        }
-
-        ShaderEffect {
-            id: across
-
-            width: bloom.smallWidth
-            height: bloom.smallHeight
-
-            property var source: ShaderEffectSource {
-                sourceItem: bright
-                smooth: true
-                hideSource: true
-            }
-
-            property vector2d step: Qt.vector2d(bloom.reach / bloom.smallWidth, 0)
-
-            fragmentShader: "qrc:/lw/view/bloom_blur.frag.qsb"
-        }
-
-        ShaderEffect {
-            id: down
-
-            width: bloom.smallWidth
-            height: bloom.smallHeight
-
-            property var source: ShaderEffectSource {
-                sourceItem: across
-                smooth: true
-                hideSource: true
-            }
-
-            property vector2d step: Qt.vector2d(0, bloom.reach / bloom.smallHeight)
-
-            fragmentShader: "qrc:/lw/view/bloom_blur.frag.qsb"
-        }
-
-        ShaderEffect {
-            objectName: "bloom"
-
-            anchors.fill: parent
-
-            property var source: ShaderEffectSource {
-                sourceItem: down
-                smooth: true
-                hideSource: true
-            }
-
-            property real intensity: bloom.on ? bloom.settings.intensity : 0.0
-
-            fragmentShader: "qrc:/lw/view/bloom_add.frag.qsb"
         }
     }
 

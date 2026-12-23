@@ -19,11 +19,11 @@ using lw::style::styleSchema;
 
 namespace {
 
-// A scene with one circle in it, which is the smallest thing a reaction can
+// A scene with one heart in it, which is the simplest thing a reaction can
 // be put on.
-[[nodiscard]] StyleDocument sceneWithACircle(QString& circleId) {
+[[nodiscard]] StyleDocument sceneWithAHeart(QString& heartId) {
     StyleDocument scene = StyleDocument::defaults();
-    circleId = scene.addElement(QString::fromUtf8(lw::style::kCircleType));
+    heartId = scene.addElement(QString::fromUtf8(lw::style::kPixelHeartType));
     return scene;
 }
 
@@ -81,26 +81,26 @@ private slots:
 };
 
 void TestReactionEngine::leavesAPropertyAloneWithNoReactionOnIt() {
-    QString circle;
+    QString heart;
     ReactionEngine engine;
-    engine.setDocument(sceneWithACircle(circle));
+    engine.setDocument(sceneWithAHeart(heart));
 
     play(engine, playing(1.0), 500);
 
-    const QVariantMap drawn = engine.resolved(circle);
-    QCOMPARE(drawn.value(QStringLiteral("radius")).toDouble(), 0.08);
+    const QVariantMap drawn = engine.resolved(heart);
+    QCOMPARE(drawn.value(QStringLiteral("size")).toDouble(), 0.3);
 }
 
 void TestReactionEngine::carriesAPropertyTowardsTheMusic() {
-    QString circle;
-    StyleDocument scene = sceneWithACircle(circle);
+    QString heart;
+    StyleDocument scene = sceneWithAHeart(heart);
 
     Reaction reaction;
-    reaction.property = QStringLiteral("radius");
+    reaction.property = QStringLiteral("size");
     reaction.source = ReactionSource::Bass;
     reaction.amount = 0.2;
     reaction.curve = ReactionCurve::Linear;
-    QVERIFY(scene.addReaction(circle, reaction));
+    QVERIFY(scene.addReaction(heart, reaction));
 
     ReactionEngine engine;
     engine.setDocument(scene);
@@ -108,95 +108,95 @@ void TestReactionEngine::carriesAPropertyTowardsTheMusic() {
     play(engine, playing(1.0), 400);
 
     // Most of the way there after ten attacks.
-    QVERIFY2(engine.envelopeOf(circle, 0) > 0.95,
-             qPrintable(QString::number(engine.envelopeOf(circle, 0))));
+    QVERIFY2(engine.envelopeOf(heart, 0) > 0.95,
+             qPrintable(QString::number(engine.envelopeOf(heart, 0))));
 
-    const qreal radius = engine.resolved(circle).value(QStringLiteral("radius")).toDouble();
-    QVERIFY2(radius > 0.27 && radius <= 0.28, qPrintable(QString::number(radius)));
+    const qreal size = engine.resolved(heart).value(QStringLiteral("size")).toDouble();
+    QVERIFY2(size > 0.49 && size <= 0.5, qPrintable(QString::number(size)));
 }
 
 void TestReactionEngine::risesFasterWithAShorterAttack() {
-    QString circle;
-    StyleDocument scene = sceneWithACircle(circle);
+    QString heart;
+    StyleDocument scene = sceneWithAHeart(heart);
 
     Reaction quick;
-    quick.property = QStringLiteral("radius");
+    quick.property = QStringLiteral("size");
     quick.amount = 0.1;
     quick.attackMs = 20;
-    QVERIFY(scene.addReaction(circle, quick));
+    QVERIFY(scene.addReaction(heart, quick));
 
     Reaction slow = quick;
     slow.attackMs = 400;
-    QVERIFY(scene.addReaction(circle, slow));
+    QVERIFY(scene.addReaction(heart, slow));
 
     ReactionEngine engine;
     engine.setDocument(scene);
 
     play(engine, playing(1.0), 60);
 
-    QVERIFY2(engine.envelopeOf(circle, 0) > engine.envelopeOf(circle, 1) * 2.0,
+    QVERIFY2(engine.envelopeOf(heart, 0) > engine.envelopeOf(heart, 1) * 2.0,
              qPrintable(QStringLiteral("%1 against %2")
-                            .arg(engine.envelopeOf(circle, 0))
-                            .arg(engine.envelopeOf(circle, 1))));
+                            .arg(engine.envelopeOf(heart, 0))
+                            .arg(engine.envelopeOf(heart, 1))));
 }
 
 void TestReactionEngine::fallsSlowlyAfterTheSoundStops() {
-    QString circle;
-    StyleDocument scene = sceneWithACircle(circle);
+    QString heart;
+    StyleDocument scene = sceneWithAHeart(heart);
 
     Reaction reaction;
-    reaction.property = QStringLiteral("radius");
+    reaction.property = QStringLiteral("size");
     reaction.amount = 0.2;
     reaction.attackMs = 20;
     reaction.releaseMs = 600;
-    QVERIFY(scene.addReaction(circle, reaction));
+    QVERIFY(scene.addReaction(heart, reaction));
 
     ReactionEngine engine;
     engine.setDocument(scene);
 
     play(engine, playing(1.0), 200);
-    const qreal loud = engine.envelopeOf(circle, 0);
+    const qreal loud = engine.envelopeOf(heart, 0);
 
     // The music drops to nothing, but the sound is still being listened to.
     play(engine, playing(0.0), 100);
-    const qreal justAfter = engine.envelopeOf(circle, 0);
+    const qreal justAfter = engine.envelopeOf(heart, 0);
 
     QVERIFY(loud > 0.9);
     QVERIFY2(justAfter > 0.5 && justAfter < loud, qPrintable(QString::number(justAfter)));
 }
 
 void TestReactionEngine::decaysToNothingWhenNothingIsListening() {
-    QString circle;
-    StyleDocument scene = sceneWithACircle(circle);
+    QString heart;
+    StyleDocument scene = sceneWithAHeart(heart);
 
     Reaction reaction;
-    reaction.property = QStringLiteral("radius");
+    reaction.property = QStringLiteral("size");
     reaction.amount = 0.3;
     reaction.releaseMs = 200;
-    QVERIFY(scene.addReaction(circle, reaction));
+    QVERIFY(scene.addReaction(heart, reaction));
 
     ReactionEngine engine;
     engine.setDocument(scene);
 
     play(engine, playing(1.0), 300);
-    QVERIFY(engine.envelopeOf(circle, 0) > 0.5);
+    QVERIFY(engine.envelopeOf(heart, 0) > 0.5);
 
     // Whatever the last frame said, nothing is listening now.
     play(engine, playing(1.0), 2000, false);
 
-    QCOMPARE(engine.envelopeOf(circle, 0), 0.0);
-    QCOMPARE(engine.resolved(circle).value(QStringLiteral("radius")).toDouble(), 0.08);
+    QCOMPARE(engine.envelopeOf(heart, 0), 0.0);
+    QCOMPARE(engine.resolved(heart).value(QStringLiteral("size")).toDouble(), 0.3);
 }
 
 void TestReactionEngine::takesAwayWhenTheAmountIsNegative() {
-    QString circle;
-    StyleDocument scene = sceneWithACircle(circle);
+    QString heart;
+    StyleDocument scene = sceneWithAHeart(heart);
 
     Reaction reaction;
     reaction.property = QStringLiteral("opacity");
     reaction.amount = -0.5;
     reaction.curve = ReactionCurve::Linear;
-    QVERIFY(scene.addReaction(circle, reaction));
+    QVERIFY(scene.addReaction(heart, reaction));
 
     ReactionEngine engine;
     engine.setDocument(scene);
@@ -205,25 +205,25 @@ void TestReactionEngine::takesAwayWhenTheAmountIsNegative() {
 
     // The same reaction the other way round: it fades on the bass rather
     // than brightening.
-    const qreal opacity = engine.resolved(circle).value(QStringLiteral("opacity")).toDouble();
+    const qreal opacity = engine.resolved(heart).value(QStringLiteral("opacity")).toDouble();
     QVERIFY2(opacity > 0.39 && opacity < 0.41, qPrintable(QString::number(opacity)));
 }
 
 void TestReactionEngine::addsUpTwoReactionsOnOneProperty() {
-    QString circle;
-    StyleDocument scene = sceneWithACircle(circle);
+    QString heart;
+    StyleDocument scene = sceneWithAHeart(heart);
 
     Reaction bass;
-    bass.property = QStringLiteral("radius");
+    bass.property = QStringLiteral("size");
     bass.source = ReactionSource::Bass;
     bass.amount = 0.1;
     bass.curve = ReactionCurve::Linear;
-    QVERIFY(scene.addReaction(circle, bass));
+    QVERIFY(scene.addReaction(heart, bass));
 
     Reaction beat = bass;
     beat.source = ReactionSource::Beat;
     beat.amount = 0.2;
-    QVERIFY(scene.addReaction(circle, beat));
+    QVERIFY(scene.addReaction(heart, beat));
 
     ReactionEngine engine;
     engine.setDocument(scene);
@@ -232,18 +232,18 @@ void TestReactionEngine::addsUpTwoReactionsOnOneProperty() {
 
     // Anything more elaborate than one reaction is two reactions, so they
     // have to add up.
-    const qreal radius = engine.resolved(circle).value(QStringLiteral("radius")).toDouble();
-    QVERIFY2(radius > 0.37 && radius < 0.39, qPrintable(QString::number(radius)));
+    const qreal size = engine.resolved(heart).value(QStringLiteral("size")).toDouble();
+    QVERIFY2(size > 0.59 && size < 0.61, qPrintable(QString::number(size)));
 }
 
 void TestReactionEngine::holdsThePropertyInsideItsRange() {
-    QString circle;
-    StyleDocument scene = sceneWithACircle(circle);
+    QString heart;
+    StyleDocument scene = sceneWithAHeart(heart);
 
     Reaction reaction;
     reaction.property = QStringLiteral("opacity");
     reaction.amount = 5.0;
-    QVERIFY(scene.addReaction(circle, reaction));
+    QVERIFY(scene.addReaction(heart, reaction));
 
     ReactionEngine engine;
     engine.setDocument(scene);
@@ -251,7 +251,7 @@ void TestReactionEngine::holdsThePropertyInsideItsRange() {
     play(engine, playing(1.0), 600);
 
     // Opacity stops at one however hard the music pushes.
-    QCOMPARE(engine.resolved(circle).value(QStringLiteral("opacity")).toDouble(), 1.0);
+    QCOMPARE(engine.resolved(heart).value(QStringLiteral("opacity")).toDouble(), 1.0);
 }
 
 void TestReactionEngine::followsWhicheverSourceItWasGiven_data() {
@@ -287,20 +287,20 @@ void TestReactionEngine::readsNothingFromABandNobodyIsMeasuring() {
 }
 
 void TestReactionEngine::easesTheSmoothCurveAndNotTheLinearOne() {
-    QString circle;
-    StyleDocument scene = sceneWithACircle(circle);
+    QString heart;
+    StyleDocument scene = sceneWithAHeart(heart);
 
     Reaction smooth;
-    smooth.property = QStringLiteral("radius");
+    smooth.property = QStringLiteral("size");
     smooth.amount = 0.4;
     smooth.attackMs = 200;
     smooth.curve = ReactionCurve::Smooth;
-    QVERIFY(scene.addReaction(circle, smooth));
+    QVERIFY(scene.addReaction(heart, smooth));
 
     StyleDocument straight = scene;
-    QList<Reaction> linearOnly = straight.reactions(circle);
+    QList<Reaction> linearOnly = straight.reactions(heart);
     linearOnly[0].curve = ReactionCurve::Linear;
-    QVERIFY(straight.setReactions(circle, linearOnly));
+    QVERIFY(straight.setReactions(heart, linearOnly));
 
     ReactionEngine eased;
     eased.setDocument(scene);
@@ -313,21 +313,21 @@ void TestReactionEngine::easesTheSmoothCurveAndNotTheLinearOne() {
     play(eased, playing(1.0), 100);
     play(plain, playing(1.0), 100);
 
-    const qreal easedRadius = eased.resolved(circle).value(QStringLiteral("radius")).toDouble();
-    const qreal plainRadius = plain.resolved(circle).value(QStringLiteral("radius")).toDouble();
+    const qreal easedSize = eased.resolved(heart).value(QStringLiteral("size")).toDouble();
+    const qreal plainSize = plain.resolved(heart).value(QStringLiteral("size")).toDouble();
 
-    QVERIFY2(easedRadius < plainRadius,
-             qPrintable(QStringLiteral("%1 against %2").arg(easedRadius).arg(plainRadius)));
+    QVERIFY2(easedSize < plainSize,
+             qPrintable(QStringLiteral("%1 against %2").arg(easedSize).arg(plainSize)));
 }
 
 void TestReactionEngine::ignoresAReactionOnAPropertyThatIsNotThere() {
-    QString circle;
-    StyleDocument scene = sceneWithACircle(circle);
+    QString heart;
+    StyleDocument scene = sceneWithAHeart(heart);
 
     Reaction reaction;
     reaction.property = QStringLiteral("sparkles");
     reaction.amount = 1.0;
-    QVERIFY(scene.addReaction(circle, reaction));
+    QVERIFY(scene.addReaction(heart, reaction));
 
     ReactionEngine engine;
     engine.setDocument(scene);
@@ -335,25 +335,25 @@ void TestReactionEngine::ignoresAReactionOnAPropertyThatIsNotThere() {
     // Kept in the document, because the file may have been written by a
     // later version; it simply does nothing here.
     play(engine, playing(1.0), 300);
-    QVERIFY(!engine.resolved(circle).contains(QStringLiteral("sparkles")));
+    QVERIFY(!engine.resolved(heart).contains(QStringLiteral("sparkles")));
 }
 
 void TestReactionEngine::ignoresAReactionOnSomethingThatIsNotANumber() {
-    QString circle;
-    StyleDocument scene = sceneWithACircle(circle);
+    QString heart;
+    StyleDocument scene = sceneWithAHeart(heart);
 
     Reaction reaction;
     reaction.property = QStringLiteral("color");
     reaction.amount = 1.0;
-    QVERIFY(scene.addReaction(circle, reaction));
+    QVERIFY(scene.addReaction(heart, reaction));
 
     ReactionEngine engine;
     engine.setDocument(scene);
 
     play(engine, playing(1.0), 300);
 
-    QCOMPARE(engine.resolved(circle).value(QStringLiteral("color")),
-             scene.resolved(circle).value(QStringLiteral("color")));
+    QCOMPARE(engine.resolved(heart).value(QStringLiteral("color")),
+             scene.resolved(heart).value(QStringLiteral("color")));
 }
 
 void TestReactionEngine::keepsIntegerPropertiesWhole() {
@@ -377,13 +377,13 @@ void TestReactionEngine::keepsIntegerPropertiesWhole() {
 }
 
 void TestReactionEngine::forgetsEverythingWhenReset() {
-    QString circle;
-    StyleDocument scene = sceneWithACircle(circle);
+    QString heart;
+    StyleDocument scene = sceneWithAHeart(heart);
 
     Reaction reaction;
-    reaction.property = QStringLiteral("radius");
+    reaction.property = QStringLiteral("size");
     reaction.amount = 0.2;
-    QVERIFY(scene.addReaction(circle, reaction));
+    QVERIFY(scene.addReaction(heart, reaction));
 
     ReactionEngine engine;
     engine.setDocument(scene);
@@ -391,30 +391,30 @@ void TestReactionEngine::forgetsEverythingWhenReset() {
 
     engine.reset();
 
-    QCOMPARE(engine.envelopeOf(circle, 0), 0.0);
+    QCOMPARE(engine.envelopeOf(heart, 0), 0.0);
 }
 
 void TestReactionEngine::keepsTheEnvelopesOfReactionsThatAreStillThere() {
-    QString circle;
-    StyleDocument scene = sceneWithACircle(circle);
+    QString heart;
+    StyleDocument scene = sceneWithAHeart(heart);
 
     Reaction reaction;
-    reaction.property = QStringLiteral("radius");
+    reaction.property = QStringLiteral("size");
     reaction.amount = 0.2;
-    QVERIFY(scene.addReaction(circle, reaction));
+    QVERIFY(scene.addReaction(heart, reaction));
 
     ReactionEngine engine;
     engine.setDocument(scene);
     play(engine, playing(1.0), 300);
 
-    const qreal carried = engine.envelopeOf(circle, 0);
+    const qreal carried = engine.envelopeOf(heart, 0);
 
     // Something else is added to the scene. What was already moving keeps
     // moving rather than jumping back to where it started.
-    QVERIFY(!scene.addElement(QString::fromUtf8(lw::style::kRingType)).isEmpty());
+    QVERIFY(!scene.addElement(QString::fromUtf8(lw::style::kSpectrumType)).isEmpty());
     engine.setDocument(scene);
 
-    QCOMPARE(engine.envelopeOf(circle, 0), carried);
+    QCOMPARE(engine.envelopeOf(heart, 0), carried);
 }
 
 QTEST_APPLESS_MAIN(TestReactionEngine)

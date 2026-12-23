@@ -8,7 +8,6 @@
 #include <QHash>
 #include <QList>
 #include <QString>
-#include <QUrl>
 #include <QVariant>
 
 namespace lw::core {
@@ -34,23 +33,12 @@ namespace lw::app {
 class ThemeModel : public QAbstractListModel {
     Q_OBJECT
 
-    // What became of the last thing the user asked for, in words for the
-    // panel. Empty until they ask for something.
-    Q_PROPERTY(QString message READ message NOTIFY messageChanged)
-
-    // What to put in the name box: what the look is called already, so that
-    // saving over a theme is a click rather than a word-perfect retype.
     // Whether the look is one of these themes with something about it
     // changed, which is when there is anything to put back.
     Q_PROPERTY(bool currentEdited READ currentEdited NOTIFY currentChanged)
 
-    Q_PROPERTY(QString suggestedName READ suggestedName NOTIFY currentChanged)
-
 public:
-    // The built-in themes the gallery leaves out for now, by file name.
-    [[nodiscard]] static QStringList demoThemes();
-
-    // The order the others are shown in, by file name: the ones that catch
+    // The order the built-in ones are shown in, by file name: the ones that catch
     // the eye and the kinds people look for first. One not named here comes
     // after them, and the user's own after all of these.
     [[nodiscard]] static QStringList themeOrder();
@@ -90,7 +78,7 @@ public:
     [[nodiscard]] QHash<int, QByteArray> roleNames() const override;
 
     // The look being edited, which decides which card is marked as the one
-    // in use and what the name box offers.
+    // in use.
     void setCurrentDocument(const style::StyleDocument& document);
 
     // Reads the themes again. Cheap enough to do whenever the editor opens,
@@ -105,14 +93,7 @@ public:
 
     // The theme in use as it comes, with the words left alone.
     Q_INVOKABLE void restoreCurrent();
-    Q_INVOKABLE void saveCurrentAs(const QString& name);
 
-    // Both are given what a file dialog hands over, which is a URL.
-    Q_INVOKABLE void importFile(const QUrl& file);
-    Q_INVOKABLE void exportCurrentTo(const QUrl& file);
-
-    [[nodiscard]] QString message() const;
-    [[nodiscard]] QString suggestedName() const;
     [[nodiscard]] bool currentEdited() const;
 
 signals:
@@ -120,15 +101,13 @@ signals:
     // tried and disliked is one undo away.
     void chosen(const lw::style::StyleDocument& document);
 
-    // This is the look now, exactly: a theme just saved or opened, or put
-    // back to how it comes. Nothing kept of it from before counts.
+    // This is the look now, exactly: a theme put back to how it comes.
+    // Nothing kept of it from before counts.
     void taken(const lw::style::StyleDocument& document);
 
-    void messageChanged();
     void currentChanged();
 
 private:
-    void setMessage(const QString& message);
     void markCurrent();
 
     ThemeLibrary& m_library;
@@ -147,7 +126,6 @@ private:
     core::IRhythmSource* m_rhythm = nullptr;
 
     style::StyleDocument m_current = style::StyleDocument::defaults();
-    QString m_message;
     int m_currentRow = -1;
 };
 

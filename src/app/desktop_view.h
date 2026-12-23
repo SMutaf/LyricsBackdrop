@@ -39,8 +39,6 @@ public:
 
     void setScreen(QScreen* screen);
 
-    [[nodiscard]] bool isOnDesktop() const;
-
 private:
     void followWallpaper();
 

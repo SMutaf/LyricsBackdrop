@@ -81,10 +81,6 @@ inline constexpr int kChannels = 4;
 // lines after one are still counted as the shader's own file has them.
 [[nodiscard]] QByteArray withParts(const QByteArray& source, const QString& folder);
 
-// How many lines go ahead of the shader's own, so that a line a compiler
-// complains about can be told back as the line in the file.
-[[nodiscard]] int linesAhead();
-
 // The shader turned into what the graphics device runs, or why not.
 struct Baked {
     QShader shader;

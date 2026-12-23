@@ -46,7 +46,6 @@ enum class InkLook {
 };
 
 [[nodiscard]] QString nameOfInkLook(InkLook look);
-[[nodiscard]] InkLook inkLookFromName(const QString& name);
 
 // The shape the ink has: what it gathers into when the music stops and
 // breathes as, and the shape of the core it is thrown out of while the

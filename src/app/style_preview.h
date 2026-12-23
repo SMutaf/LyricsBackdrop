@@ -96,7 +96,6 @@ public:
     // How long a line stays. Replaceable so that a test does not have to sit
     // through a song to watch the loop go round.
     void setLineIntervalMs(int intervalMs);
-    [[nodiscard]] int lineIntervalMs() const;
 
     // Which line the loop is showing, for a test that has to know.
     [[nodiscard]] int activeLine() const;

@@ -159,10 +159,6 @@ double InputGain::gain() const {
     return m_settings.enabled ? m_gain : 1.0;
 }
 
-double InputGain::heardLevel() const {
-    return m_quick;
-}
-
 bool InputGain::isFollowingAStep() const {
     return m_hurrying;
 }

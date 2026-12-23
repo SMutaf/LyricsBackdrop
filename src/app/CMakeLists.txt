@@ -80,7 +80,6 @@ qt_add_resources(lw_app "lw_app_qml"
         qml/EditorScrollBar.qml
         qml/EditorHistoryButton.qml
         qml/EditorModeSwitch.qml
-        qml/EditorLed.qml
         qml/EditorLcd.qml
         qml/EditorMeter.qml
         qml/EditorMixerTab.qml

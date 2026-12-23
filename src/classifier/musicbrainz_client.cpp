@@ -75,10 +75,6 @@ QString MusicBrainzClient::userAgent() {
         .arg(QStringLiteral(LW_VERSION));
 }
 
-int MusicBrainzClient::pendingCount() const {
-    return static_cast<int>(m_pending.size());
-}
-
 void MusicBrainzClient::lookup(quint64 requestId, const QString& artist, const QString& title) {
     cancel(requestId);
 

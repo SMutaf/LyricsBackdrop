@@ -51,12 +51,7 @@ Item {
     // Whether a song is playing, which turns the record.
     property bool spinning: false
 
-    // True while the card waits behind the last song's to be dealt: a look
-    // that turns to the new album's colour can keep the old one till then,
-    // and turn in sight.
-    property bool waiting: false
-
-    // Turned in space by the view, as a tape or a player is: drawn the way a
+    // Turned in space by the view, as the pocket player is: drawn the way a
     // crooked card is, larger and with a clear margin, so that its edges
     // come out smooth rather than stepped once turned.
     property bool turned: false
@@ -104,7 +99,6 @@ Item {
     readonly property int fontWeight: card.style.weight
     readonly property string textAlignment: card.style.align
     readonly property color ink: card.style.ink
-    readonly property color inkQuiet: card.style.quiet
     readonly property rect wordsArea: Specs.wordsArea(card.look, card.width, card.height)
 
     // Where its colour comes from: "own", as the card is drawn; "album",
@@ -128,10 +122,10 @@ Item {
 
     property string colourChoice: "own"
     property string colourSource: "album"
-    readonly property bool ownColour: ["cyber", "cybershard", "cybersign", "led", "hifi", "deck", "cassette"].indexOf(card.look) >= 0
+    readonly property bool ownColour: ["cyber", "cybershard", "cybersign", "led"].indexOf(card.look) >= 0
     readonly property bool albumColour: ["vinyl", "glass", "terminal", "brutal", "tape", "tapeclear", "tapepocket",
                                          "player", "capsule", "capsuleclassic",
-                                                   "festival", "pass", "swiss", "float", "jukebox", "seven"].indexOf(card.look) >= 0
+                                                   "festival", "swiss", "float", "jukebox", "seven"].indexOf(card.look) >= 0
     readonly property string colourMode: card.ownColour ? card.colourChoice
                                        : card.albumColour && card.colourSource === "custom" ? "custom" : "own"
     // The colour chosen, kept apart for the two kinds of card.
@@ -362,14 +356,10 @@ Item {
     // The words' colours on the cards whose words are lit in the card's own
     // colour; the rest keep the ink of their paper or glass.
     readonly property color wordsInk: card.look === "led" ? card.keyed(card.style.ink, false)
-                                    : card.look === "hifi" && card.colourMode !== "own"
-                                      ? Qt.tint("#f6f6f6", Qt.rgba(card.glowColour.r, card.glowColour.g, card.glowColour.b, 0.25))
                                     : card.look === "vinyl" ? card.plinthInk
                                     : card.look === "psych" ? card.inks[4]
                                     : card.style.ink
     readonly property color wordsQuiet: card.look === "led" || card.look === "cyber" ? card.keyed(card.style.quiet, true)
-                                      : card.look === "hifi" && card.colourMode !== "own"
-                                        ? Qt.rgba(card.glowColour.r, card.glowColour.g, card.glowColour.b, 0.45)
                                       : card.look === "vinyl" ? card.plinthInk
                                       : card.look === "psych" ? card.inks[4]
                                       : card.style.quiet
@@ -380,15 +370,13 @@ Item {
                                        ? Qt.hsla(Math.max(0, card.plinthRoom.hslHue),
                                                  Math.min(0.5, card.plinthRoom.hslSaturation), 0.13, 1)
                                        : "#eef2f5"
-    // The glow round words behind lit glass.
-    readonly property color glowColour: card.keyed("#7fe0ff", false)
 
     // What is behind the card, from the back forward, for the glass to be
     // seen through. Empty, and the glass stands on the cover's colour.
     property var behind: []
 
     // The card is drawn into pictures that are then rounded, shadowed and,
-    // for the note, turned. A card that stands straight is drawn one pixel
+    // for some, turned. A card that stands straight is drawn one pixel
     // of the picture to one of the screen, which is as sharp as it can be:
     // anything else has to be shrunk again and softens. A turned one is
     // drawn at twice that and smoothed down, or its edges and letters step
@@ -419,27 +407,22 @@ Item {
     readonly property color glassMiddle: Qt.tint(Qt.darker(card.base, 1.9),
                                                  Qt.rgba(0.35, 0.3, 0.55, 0.35 * (1.0 - card.tint)))
 
-    // Corners: paper is only a little round, a ticket and a note have their
-    // own shape, and the rest are as round as asked.
+    // Corners: paper is only a little round, a ticket has its own shape, and
+    // the rest are as round as asked.
     readonly property real corner: card.look === "polaroid" ? Math.round(card.width * 7 / 640)
                                    : card.look === "ticket" ? card.drawnCorner(card.width * 16 / 1180)
-                                   : card.look === "letter" || card.look === "minimal" || card.look === "note"
+                                   : card.look === "minimal"
                                    || card.look === "booklet" || card.look === "strip"
-                                   || card.look === "setlist"
                                    || card.look === "festival" || card.look === "swiss"
                                    || card.look === "letterpress" || card.look === "zine"
                                    || card.look === "palette"
                                    || card.look === "sheet"
                                    ? Math.min(card.radius, 4)
-                                   : card.look === "brutal" || card.look === "receipt" ? 0
-                                   : card.look === "cd" || card.look === "hifi"
-                                   ? Math.min(card.radius, 8)
+                                   : card.look === "brutal" ? 0
                                    : card.look === "terminal" ? Math.round(card.width * 14 / 1080)
                                    : card.look === "led" ? Math.round(card.width * 12 / 1300)
                                    : card.look === "marquee" ? Math.round(card.width * 16 / 1240)
                                    : card.look === "jukebox" ? Math.round(card.width * 34 / 980)
-                                   : card.look === "cassette" ? Math.min(card.radius, Math.round(card.width * 0.018))
-                                   : card.look === "holo" ? Math.min(card.radius, Math.round(card.width * 0.045))
                                    : card.look === "pocket" ? Math.round(card.width * 0.1)
                                    : card.look === "tape" ? Math.round(card.width * 46 / 1100)
                                    : card.look === "tapeclear" ? Math.round(card.width * 0.035)
@@ -454,11 +437,8 @@ Item {
                                    : card.look === "psych" ? Math.round(card.width * 12 / 600)
                                    // A pill: its ends half circles.
                                    : card.look === "capsule" || card.look === "capsuleclassic" ? card.height / 2
-                                   : card.look === "pass" ? Math.round(card.width * 0.04)
-                                   : card.look === "vu" ? Math.min(card.radius, 10)
                                    // Nothing round them to round.
                                    : card.look === "float" || card.look === "seven" || card.look === "fold" ? 0
-                                   : card.look === "deck" ? Math.min(card.radius, Math.round(card.width * 0.008))
                                    // A screen in a dark room: its edge is square.
                                    : card.look === "cinema" ? 0
                                    : card.look === "cybersign" ? Math.round(card.width * 0.02)
@@ -469,8 +449,7 @@ Item {
     }
 
     // Lying a little crooked, as a thing put down by hand does.
-    rotation: card.look === "note" ? -1.6 : card.look === "setlist" ? -1.2
-            : card.look === "pass" ? -3 : card.style.turn !== undefined ? card.style.turn : 0
+    rotation: card.style.turn !== undefined ? card.style.turn : 0
 
     // Neo-brutalism throws no soft shadow but a hard block of black.
     readonly property bool hardShadow: card.look === "brutal"
@@ -937,115 +916,6 @@ Item {
             width: card.width
             height: card.height
 
-            // ---- letter
-
-            Item {
-                anchors.fill: parent
-                visible: card.look === "letter"
-
-                Rectangle {
-                    anchors.fill: parent
-                    color: "#efe8d8"
-                }
-
-                // A little darker at the edges, the way old paper is.
-                Rectangle {
-                    anchors.fill: parent
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0.0; color: Qt.rgba(0.4, 0.3, 0.15, 0.1) }
-                        GradientStop { position: 0.15; color: "transparent" }
-                        GradientStop { position: 0.85; color: "transparent" }
-                        GradientStop { position: 1.0; color: Qt.rgba(0.4, 0.3, 0.15, 0.1) }
-                    }
-                }
-
-                // The double border.
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.margins: Math.round(card.width * 0.045)
-                    color: "transparent"
-                    border.width: Math.max(2, Math.round(card.width * 0.006))
-                    border.color: "#3a2e28"
-                }
-
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.margins: Math.round(card.width * 0.045) + Math.max(5, Math.round(card.width * 0.014))
-                    color: "transparent"
-                    border.width: 1
-                    border.color: "#3a2e28"
-                }
-
-                // The song's name at the head, and a rule under it.
-                Text {
-                    id: heading
-
-                    x: card.wordsArea.x
-                    width: card.wordsArea.width
-                    y: card.height * 0.1
-                    height: card.height * 0.09
-
-                    text: card.title
-                    color: "#241b15"
-                    elide: Text.ElideRight
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                    font.family: "Georgia"
-                    font.pixelSize: Math.round(card.fontPx * 1.3)
-                    font.weight: Font.Bold
-                }
-
-                Rectangle {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: heading.y + heading.height + card.height * 0.015
-                    width: card.width * 0.28
-                    height: 1
-                    color: "#bab1a4"
-                }
-
-                // The singer's seal, in red, and their name beside it.
-                Rectangle {
-                    id: seal
-
-                    readonly property real side: Math.round(card.width * 0.085)
-
-                    x: card.width - card.width * 0.13 - seal.side
-                    y: card.height - card.height * 0.1 - seal.side
-                    width: seal.side
-                    height: seal.side
-                    radius: Math.max(2, Math.round(seal.side * 0.08))
-                    color: "#8c2218"
-                    visible: card.artist !== ""
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: card.artist.length > 0 ? card.artist.charAt(0).toUpperCase() : ""
-                        color: "#efe8d8"
-                        font.family: "Georgia"
-                        font.pixelSize: Math.round(seal.side * 0.6)
-                        font.weight: Font.Bold
-                    }
-                }
-
-                Text {
-                    anchors.right: seal.left
-                    anchors.rightMargin: Math.round(card.width * 0.03)
-                    anchors.verticalCenter: seal.verticalCenter
-                    width: card.width * 0.55
-
-                    text: card.artist
-                    color: "#5a4e46"
-                    elide: Text.ElideLeft
-                    horizontalAlignment: Text.AlignRight
-                    font.family: "Georgia"
-                    font.italic: true
-                    font.pixelSize: Math.round(card.fontPx * 0.75)
-                }
-            }
-
-            // ---- the looks drawn in files of their own
-
             Loader {
                 anchors.fill: parent
 
@@ -1054,37 +924,28 @@ Item {
                     polaroid: "CardPolaroid.qml",
                     glass: "CardGlass.qml",
                     minimal: "CardMinimal.qml",
-                    cd: "CardCd.qml",
                     ticket: "CardTicket.qml",
                     cinema: "CardCinema.qml",
                     cinemawide: "CardCinemaWide.qml",
                     cyber: "CardCyber.qml",
                     cybershard: "CardCyberShard.qml",
                     cybersign: "CardCyberSign.qml",
-                    note: "CardNote.qml",
-                    cassette: "CardCassette.qml",
-                    receipt: "CardReceipt.qml",
                     booklet: "CardBooklet.qml",
                     aura: "CardAura.qml",
                     gradient: "CardGradient.qml",
                     led: "CardLed.qml",
                     terminal: "CardTerminal.qml",
                     pocket: "CardPocket.qml",
-                    holo: "CardHolo.qml",
                     strip: "CardStrip.qml",
                     brutal: "CardBrutal.qml",
-                    hifi: "CardHifi.qml",
                     newspaper: "CardNewspaper.qml",
                     tape: "CardTape.qml",
                     tapeclear: "CardTapeClear.qml",
                     tapepocket: "CardTapePocket.qml",
                     player: "CardPlayer.qml",
-                    deck: "CardDeck.qml",
-                    setlist: "CardSetlist.qml",
                     capsule: "CardCapsule.qml",
                     capsuleclassic: "CardCapsuleClassic.qml",
                     festival: "CardFestival.qml",
-                    pass: "CardPass.qml",
                     swiss: "CardSwiss.qml",
                     float: "CardFloat.qml",
                     marquee: "CardMarquee.qml",
@@ -1094,7 +955,6 @@ Item {
                     psych: "CardPsych.qml",
                     palette: "CardPalette.qml",
                     seven: "CardSeven.qml",
-                    vu: "CardVu.qml",
                     sheet: "CardSheet.qml"
                 })
 

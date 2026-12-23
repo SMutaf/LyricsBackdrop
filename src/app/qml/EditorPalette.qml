@@ -42,7 +42,6 @@ QtObject {
     // darker than the window so what is on show stands out of it. Nearly
     // free of tint, so the colours on the wallpaper read as what they are.
     readonly property color stage: dark ? "#1b1a19" : "#e4e3df"
-    readonly property color surround: stage
 
     // The track a slider runs along. Dark enough against the panel to be
     // seen as a control, not as decoration.
@@ -76,5 +75,4 @@ QtObject {
 
     readonly property int fontSize: 13
     readonly property int smallFontSize: 11
-    readonly property int titleFontSize: 15
 }

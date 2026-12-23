@@ -126,10 +126,6 @@ void NotificationService::setCurrentTrack(const core::TrackInfo& track) {
     }
 }
 
-const core::TrackInfo& NotificationService::currentTrack() const {
-    return m_currentTrack;
-}
-
 void NotificationService::setContentClass(classifier::ContentClass contentClass) {
     m_contentClass = contentClass;
     releaseHeldAlert();

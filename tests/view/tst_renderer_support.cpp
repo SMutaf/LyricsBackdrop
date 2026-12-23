@@ -70,8 +70,8 @@ void TestRendererSupport::bakesEveryShaderTheSceneAsksFor_data() {
 
     for (const QString& name : QStringList{QStringLiteral("bar.vert"),
                                            QStringLiteral("bar.frag"),
-                                           QStringLiteral("string.vert"),
-                                           QStringLiteral("string.frag"),
+                                           QStringLiteral("glass_bar.vert"),
+                                           QStringLiteral("glass_bar.frag"),
                                            QStringLiteral("sheen.frag"),
                                            QStringLiteral("shadow.frag")}) {
         QTest::newRow(qPrintable(name)) << name;

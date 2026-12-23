@@ -82,7 +82,7 @@ struct Pass {
 
     // What the buffer drew last frame, for a buffer that reads itself as
     // iChannel1 -- the way a Shadertoy buffer keeps state from one frame to
-    // the next: sand that has gathered, a fluid that has moved. Made only
+    // the next: points that have drifted, a surface that has moved. Made only
     // for a buffer that asks for it, and copied into before each frame.
     std::unique_ptr<QRhiTexture> previous;
     bool previousCleared = false;

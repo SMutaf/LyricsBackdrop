@@ -41,13 +41,6 @@ lw_add_test(tst_screen_view
     LIBS Qt6::Quick lw::core lw::state lw::view
 )
 
-# The record: that it is there, the size it was asked for, and that it turns
-# while something is playing and stops when nothing is.
-lw_add_test(tst_record_view
-    SOURCES tst_record_view.cpp
-    LIBS Qt6::Quick lw::core lw::state lw::style lw::view
-)
-
 # Ink: where the sheet is, how many filaments it holds, and above all that
 # the still sheet is what a machine that cannot simulate shows.
 lw_add_test(tst_ink_view
@@ -55,32 +48,10 @@ lw_add_test(tst_ink_view
     LIBS Qt6::Quick lw::core lw::state lw::style lw::view
 )
 
-# The ring of smoke: where it stands, how many particles it is made of, and
-# above all that the quiet ring is what a machine with no shader shows.
-lw_add_test(tst_ring_view
-    SOURCES tst_ring_view.cpp
-    LIBS Qt6::Quick lw::core lw::state lw::style lw::view
-)
-
-# The concert lights: that they cover the screen, that the heads reach the
-# item, that the spot finds the words, and that the quiet rig is what a
-# machine with no shader shows.
-lw_add_test(tst_lights_view
-    SOURCES tst_lights_view.cpp
-    LIBS Qt6::Quick lw::core lw::state lw::style lw::view
-)
-
 # The row of bars: where it stands, how wide it is, and that it moves only
 # while something is playing.
 lw_add_test(tst_spectrum_view
     SOURCES tst_spectrum_view.cpp
-    LIBS Qt6::Quick lw::core lw::state lw::style lw::view
-)
-
-# The strings as they are drawn: one wave handed to all of them, and what
-# each mode does to its size.
-lw_add_test(tst_strings_view
-    SOURCES tst_strings_view.cpp
     LIBS Qt6::Quick lw::core lw::state lw::style lw::view
 )
 

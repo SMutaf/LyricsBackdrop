@@ -122,10 +122,6 @@ QString nameOfInkLook(InkLook look) {
     return QStringLiteral("drop");
 }
 
-InkLook inkLookFromName(const QString& name) {
-    return name == QStringLiteral("filaments") ? InkLook::Filaments : InkLook::Drop;
-}
-
 QString nameOfInkShape(InkShape shape) {
     switch (shape) {
     case InkShape::Heart:

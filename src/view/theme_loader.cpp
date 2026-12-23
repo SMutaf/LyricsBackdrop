@@ -55,10 +55,6 @@ void ThemeLoader::setSearchPaths(const QStringList& directories) {
     m_searchPaths = directories;
 }
 
-QStringList ThemeLoader::searchPaths() const {
-    return m_searchPaths;
-}
-
 QStringList ThemeLoader::availableThemes() const {
     QStringList names;
 

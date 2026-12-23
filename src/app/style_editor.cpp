@@ -175,8 +175,7 @@ QVariantList StyleEditor::categoriesIn(const QString& scope) const {
 bool StyleEditor::hasScene() const {
     for (const style::StyleLayer& layer : m_document.layers()) {
         if (layer.id != QString::fromUtf8(style::kLyricsLayerId) &&
-            layer.id != QString::fromUtf8(style::kBackgroundLayerId) &&
-            layer.type != QString::fromUtf8(style::kBloomType)) {
+            layer.id != QString::fromUtf8(style::kBackgroundLayerId)) {
             return true;
         }
     }

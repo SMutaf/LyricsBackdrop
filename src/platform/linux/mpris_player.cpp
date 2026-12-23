@@ -133,10 +133,6 @@ void MprisPlayer::setPositionPollingEnabled(bool enabled) {
     }
 }
 
-bool MprisPlayer::isPositionPollingEnabled() const {
-    return m_pollingEnabled;
-}
-
 void MprisPlayer::refresh() {
     QDBusMessage request = QDBusMessage::createMethodCall(
         m_service, kObjectPath, kPropertiesInterface, QStringLiteral("GetAll"));

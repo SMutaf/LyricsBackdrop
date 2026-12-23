@@ -1,17 +1,13 @@
 #pragma once
 
 #include "core/i_rhythm_source.h"
-#include "style/concert_lights.h"
 #include "style/pixel_heart.h"
 #include "style/shadertoy_clock.h"
 #include "style/ink_flow.h"
-#include "style/particle_ring.h"
 #include "style/reaction_engine.h"
 #include "style/scene_element_model.h"
 #include "style/spectrum_bars.h"
-#include "style/spinning_record.h"
 #include "style/style_document.h"
-#include "style/wave_strings.h"
 
 #include <QElapsedTimer>
 #include <QHash>
@@ -51,21 +47,13 @@ class StyleModel : public QObject {
     Q_PROPERTY(QVariantMap background READ background NOTIFY changed)
 
     // Everything drawn, in the order it is drawn, as the music has it this
-    // instant. A path's points arrive already waved.
+    // instant.
     //
     // The list is for C++ and for tests. What draws the scene uses the model
     // beside it, because a list handed over sixty times a second is a list
     // the view rebuilds sixty times a second.
     Q_PROPERTY(QVariantList elements READ elements NOTIFY elementsChanged)
     Q_PROPERTY(QAbstractItemModel* scene READ scene CONSTANT)
-
-    // Where the record is, for whatever has to be put beside it: a map of
-    // present, x, y and size, with size as a fraction of the screen's
-    // height like the element's own. Empty of a record when there is none.
-    //
-    // It changes with the document rather than with the frame: a record
-    // turning does not move.
-    Q_PROPERTY(QVariantMap recordPlace READ recordPlace NOTIFY changed)
 
     // Everything in the scene that sits somewhere and can be dragged, as
     // maps: which layer, the two keys a drag writes and what each is
@@ -75,11 +63,6 @@ class StyleModel : public QObject {
     // Where the scene is among the words and their card: "back", "middle"
     // or "front", and empty with no scene.
     Q_PROPERTY(QString sceneStacking READ sceneStacking NOTIFY changed)
-
-    // The bloom over the scene: intensity, threshold and radius, and
-    // `present` saying whether there is one. Re-read with the elements,
-    // so that a reaction can carry its strength with the music.
-    Q_PROPERTY(QVariantMap bloom READ bloom NOTIFY elementsChanged)
 
     // True while anything in this scene follows the music.
     Q_PROPERTY(bool reacting READ isReacting NOTIFY changed)
@@ -93,11 +76,6 @@ class StyleModel : public QObject {
     // the music goes -- thirty of them stepping sixty times a second for
     // nobody was what made the settings window crawl.
     Q_PROPERTY(bool resting READ isResting WRITE setResting NOTIFY restingChanged)
-
-    // Whether a song is playing, which is a different question from whether
-    // anybody is listening to the speakers: a record turns while a song
-    // plays, whatever is coming out of them.
-    Q_PROPERTY(bool playing READ isPlaying WRITE setPlaying NOTIFY playingChanged)
 
 public:
     explicit StyleModel(QObject* parent = nullptr);
@@ -120,10 +98,8 @@ public:
     [[nodiscard]] QVariantMap lyrics() const;
     [[nodiscard]] QVariantMap background() const;
     [[nodiscard]] QVariantList elements() const;
-    [[nodiscard]] QVariantMap recordPlace() const;
     [[nodiscard]] QVariantList places() const;
     [[nodiscard]] QString sceneStacking() const;
-    [[nodiscard]] QVariantMap bloom() const;
     [[nodiscard]] QAbstractItemModel* scene();
 
     [[nodiscard]] bool isResting() const;
@@ -131,14 +107,7 @@ public:
 
     [[nodiscard]] bool isReacting() const;
 
-    [[nodiscard]] bool isPlaying() const;
-    void setPlaying(bool playing);
-
-    // True while every string in the scene is straight, which is what says
-    // a scene the music has left has finished settling.
-    [[nodiscard]] bool areStringsAtRest() const;
-
-    // And true once every drop of ink has finished drawing itself in. The
+    // True once every drop of ink has finished drawing itself in. The
     // ink is the one thing here that cannot simply stop where it is, so a
     // scene holding any has to keep being drawn after the music has gone.
     [[nodiscard]] bool isInkAtRest() const;
@@ -162,26 +131,15 @@ signals:
     void changed();
     void elementsChanged();
     void movingChanged();
-    void playingChanged();
     void restingChanged();
 
 private:
     void step(int elapsedMs);
     void rebuild();
-    void configureStrings();
     void configureSpectra();
-    void advanceStrings(const core::RhythmFrame& frame, bool active, int elapsedMs);
-    void advanceRecords(int elapsedMs);
-    [[nodiscard]] bool areRecordsAtRest() const;
 
     void advanceSpectra(const core::RhythmFrame& frame, bool active, int elapsedMs);
     [[nodiscard]] bool areSpectraAtRest() const;
-
-    void advanceRings(const core::RhythmFrame& frame, bool active, int elapsedMs);
-    [[nodiscard]] bool areRingsAtRest() const;
-
-    void advanceLights(const core::RhythmFrame& frame, bool active, int elapsedMs);
-    [[nodiscard]] bool areLightsAtRest() const;
 
     void advanceHearts(const core::RhythmFrame& frame, bool active, int elapsedMs);
     [[nodiscard]] bool areHeartsAtRest() const;
@@ -189,7 +147,6 @@ private:
     [[nodiscard]] bool areShadertoysAtRest() const;
 
     void advanceInk(const core::RhythmFrame& frame, bool active, int elapsedMs);
-    [[nodiscard]] QVariantList stateOfStrings(const QString& layerId) const;
     void considerTicking();
     void tick();
 
@@ -208,36 +165,19 @@ private:
     // something changed rather than just the scene.
     bool m_wordsReact = false;
 
-    // One set of strings per element that has them, kept between frames
-    // because a ringing string is a thing with a memory.
-    QHash<QString, WaveStrings> m_strings;
-
-    // One per record in the scene, kept between frames because a record
-    // that is slowing down is a thing with a memory.
-    QHash<QString, SpinningRecord> m_records;
-
     // One row of bars per spectrum in the scene, kept between frames
     // because a bar on its way down is a thing with a memory.
     QHash<QString, SpectrumBars> m_spectra;
 
-    // One ring per set of particles in the scene, kept between frames
-    // because a ring letting go of a beat is a thing with a memory.
-    QHash<QString, ParticleRing> m_rings;
-
     // One flow per drop of ink in the scene, kept between frames because
     // ink still carrying the last beat is a thing with a memory.
     QHash<QString, InkFlow> m_ink;
-
-    // One rig per set of concert lights, kept between frames because a
-    // head on its way to a new aim is a thing with a memory.
-    QHash<QString, ConcertLights> m_lights;
 
     // One per pixel heart, kept because a pixel thrown out by the last beat
     // is still on its way home.
     QHash<QString, PixelHeart> m_hearts;
     QHash<QString, ShadertoyClock> m_shadertoys;
 
-    bool m_playing = false;
     bool m_resting = false;
 
     // Only used while nothing else is advancing the scene. Something that
@@ -250,8 +190,8 @@ private:
     // sixty frames of sixteen and two thirds add up to a second.
     qreal m_owedMs = 0.0;
 
-    // How far through the scene's own clock, for the waves that travel
-    // along paths. It runs only while the scene is moving.
+    // How far through the scene's own clock, for the colours that turn. It
+    // runs only while the scene is moving.
     qreal m_sceneTimeMs = 0.0;
 
     bool m_moving = false;

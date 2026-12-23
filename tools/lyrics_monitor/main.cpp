@@ -19,7 +19,7 @@
 #include "core/track_info.h"
 #include "lyrics/caching_lyrics_provider.h"
 #include "lyrics/lrclib_client.h"
-#include "lyrics/provider_chain.h"
+#include "lyrics/parallel_aggregator.h"
 #include "notifications/i_status_sink.h"
 #include "notifications/notice.h"
 #include "notifications/notification_service.h"
@@ -171,8 +171,8 @@ int main(int argc, char* argv[]) {
     lw::core::SyncEngine engine(playbackClock);
 
     lw::lyrics::LrclibClient lrclib;
-    lw::lyrics::ProviderChain chain;
-    chain.addProvider(&lrclib);
+    lw::lyrics::ParallelAggregator aggregator;
+    aggregator.addSource(&lrclib);
 
     lw::state::LyricsStatePublisher statePublisher;
     std::unique_ptr<lw::state::LocalSocketStateServer> stateServer;
@@ -202,10 +202,10 @@ int main(int argc, char* argv[]) {
     }
 
     std::unique_ptr<lw::lyrics::CachingLyricsProvider> cache;
-    lw::core::ILyricsProvider* lyricsProvider = &chain;
+    lw::core::ILyricsProvider* lyricsProvider = &aggregator;
     if (!parser.isSet(noCacheOption)) {
-        cache =
-            std::make_unique<lw::lyrics::CachingLyricsProvider>(chain, parser.value(cacheOption));
+        cache = std::make_unique<lw::lyrics::CachingLyricsProvider>(aggregator,
+                                                                    parser.value(cacheOption));
         lyricsProvider = cache.get();
     }
 

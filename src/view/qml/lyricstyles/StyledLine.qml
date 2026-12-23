@@ -122,12 +122,6 @@ Item {
                                     && natural.advanceWidth * root.smallestPixelSize / root.pixelSize > root.width
     readonly property bool oneRow: root.cardRow || (root.fitsWidth && !root.tooLong)
 
-    // Two rows lose a little to where the words break.
-    readonly property int brokenPixelSize: root.tooLong
-                                           ? Math.max(10, Math.min(root.pixelSize,
-                                                                   Math.floor(root.pixelSize * root.width * 1.75
-                                                                              / Math.max(1, natural.advanceWidth))))
-                                           : root.pixelSize
 
     // What the words ended up being drawn in, for a style that has to
     // measure them to put something beside them.

@@ -81,7 +81,7 @@ public:
 
     // True when anything in this scene follows the music at all, whether
     // through a reaction or by being the kind of element that listens on
-    // its own, as a set of strings does.
+    // its own, as a row of bars does.
     //
     // This is what decides whether this machine listens: a scene that
     // follows nothing needs no audio device opened for it. Asked in one
@@ -89,14 +89,8 @@ public:
     // draws the scene can never disagree about it.
     [[nodiscard]] bool followsTheMusic() const;
 
-    // True when anything in this scene moves with the playing rather than
-    // with the sound: a record turns while a song is playing whether or not
-    // anybody is listening to the speakers.
-    [[nodiscard]] bool movesWithPlayback() const;
-
     // True when anything in this scene moves whatever the music is doing:
-    // a shader goes on flowing and a ring of smoke goes on breathing when
-    // the song is paused or there is none. A scene that froze there looked
+    // a shader goes on flowing when the song is paused or there is none. A scene that froze there looked
     // broken rather than quiet.
     [[nodiscard]] bool movesOnItsOwn() const;
 

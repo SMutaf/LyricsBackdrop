@@ -1,7 +1,7 @@
 import QtQuick
 
-// The body of a card that is a thing with depth -- a tape, a pocket player --
-// seen turned a little in space: its sides, drawn in true perspective behind
+// The body of a card that is a thing with depth, the pocket player, seen
+// turned a little in space: its sides, drawn in true perspective behind
 // the face, which is turned with the same matrix by whoever shows it.
 //
 // The face's outline, a rounded rectangle, is walked round in short steps;
@@ -9,10 +9,9 @@ import QtQuick
 // side. Every facet is turned and projected as a point of the real object
 // would be, and only those turned towards the eye are drawn, each lit by how
 // squarely it faces the light: a key light from above and to the left of
-// the viewer, a little light from all round, and for polished metal the
-// bright and dark bands of the room reflected in it. Along the face's edge
-// a fine line catches the light where the edge turns towards it, and a
-// moulded shell gets the seam where its two halves meet.
+// the viewer, and the bright and dark bands of the room reflected in the
+// polished metal. Along the face's edge a fine line catches the light where
+// the edge turns towards it.
 Canvas {
     id: body
 
@@ -34,18 +33,12 @@ Canvas {
     // How far the eye is from the face, in pixels.
     property real distance: 1600
 
-    // "plastic" or "chrome".
-    property string material: "plastic"
-    property color colour: "#9a9ca3"
-    property bool seam: false
-
     // The light, towards which a facet must face to be lit.
     readonly property vector3d light: Qt.vector3d(-0.45, -0.62, 0.64).normalized()
 
     onTurnYChanged: requestPaint()
     onTurnXChanged: requestPaint()
     onDepthChanged: requestPaint()
-    onColourChanged: requestPaint()
     onFaceWidthChanged: requestPaint()
     onFaceHeightChanged: requestPaint()
     onFaceXChanged: requestPaint()
@@ -102,22 +95,15 @@ Canvas {
     function shade(normal) {
         const n = body.rotated(normal);
         const facing = Math.max(0, n.x * body.light.x + n.y * body.light.y + n.z * body.light.z);
-        if (body.material === "chrome") {
-            // Polished steel shows the room more than its own colour: a
-            // bright band of the sky where it faces up and toward the eye,
-            // dark where it turns to the floor, and a hot line where it
-            // throws the key light straight back.
-            const up = -n.y;
-            const sky = 0.5 + 0.5 * Math.tanh(up * 3.0 + n.x * -1.2);
-            const glint = Math.pow(facing, 18);
-            const v = 0.18 + 0.7 * sky + 0.5 * glint;
-            return Qt.rgba(Math.min(1, v * 0.97), Math.min(1, v * 0.99), Math.min(1, v * 1.02), 1);
-        }
-        const lit = 0.38 + 0.62 * facing;
-        const glint = Math.pow(facing, 30) * 0.35;
-        return Qt.rgba(Math.min(1, body.colour.r * lit + glint),
-                       Math.min(1, body.colour.g * lit + glint),
-                       Math.min(1, body.colour.b * lit + glint), 1);
+        // Polished steel shows the room more than its own colour: a bright
+        // band of the sky where it faces up and toward the eye, dark where
+        // it turns to the floor, and a hot line where it throws the key
+        // light straight back.
+        const up = -n.y;
+        const sky = 0.5 + 0.5 * Math.tanh(up * 3.0 + n.x * -1.2);
+        const glint = Math.pow(facing, 18);
+        const v = 0.18 + 0.7 * sky + 0.5 * glint;
+        return Qt.rgba(Math.min(1, v * 0.97), Math.min(1, v * 0.99), Math.min(1, v * 1.02), 1);
     }
 
     onPaint: {
@@ -166,30 +152,6 @@ Canvas {
             // Closes the hairline gaps between facets.
             ctx.strokeStyle = g;
             ctx.lineWidth = 0.8;
-            ctx.stroke();
-        }
-
-        // The seam of a moulded shell, half way back.
-        if (body.seam) {
-            ctx.lineWidth = Math.max(1, body.depth * 0.06);
-            ctx.strokeStyle = Qt.rgba(0, 0, 0, 0.35);
-            ctx.beginPath();
-            let drawing = false;
-            for (let i = 0; i <= ring.length; ++i) {
-                const a = ring[i % ring.length];
-                const n = body.rotated(Qt.vector3d(a.nx, a.ny, 0));
-                const p = body.seen(a.x, a.y, back * 0.5);
-                if (n.z > 0.0001) {
-                    if (!drawing) {
-                        ctx.moveTo(p.x, p.y);
-                        drawing = true;
-                    } else {
-                        ctx.lineTo(p.x, p.y);
-                    }
-                } else {
-                    drawing = false;
-                }
-            }
             ctx.stroke();
         }
 

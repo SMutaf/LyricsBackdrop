@@ -429,7 +429,7 @@ void TestMainWindow::drawsEachCardWithItsOwnTheme() {
 
 void TestMainWindow::opensTheSettingsOfWhateverIsPressedOnThePreview() {
     lw::style::StyleDocument document = lw::style::StyleDocument::defaults();
-    QVERIFY(!document.addElement(QString::fromUtf8(lw::style::kStringsType)).isEmpty());
+    QVERIFY(!document.addElement(QString::fromUtf8(lw::style::kSpectrumType)).isEmpty());
     m_editor->setDocument(document);
     show();
     openSection(QStringLiteral("lyricStyle"));

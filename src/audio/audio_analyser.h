@@ -86,12 +86,10 @@ public:
     // than a measurement, so they are the one thing about the music state
     // anybody is offered.
     void setMusicStateSettings(const MusicStateSettings& settings);
-    [[nodiscard]] MusicStateSettings musicStateSettings() const;
 
     // Undoing the player's volume knob, which is in front of everything
     // else here because what is captured is what came out of the speakers.
     void setInputGainSettings(const InputGainSettings& settings);
-    [[nodiscard]] InputGainSettings inputGainSettings() const;
 
     // What it is multiplying by at the moment, for a meter to show.
     [[nodiscard]] qreal inputGain() const;
@@ -112,10 +110,6 @@ public slots:
 signals:
     void analysed(const lw::core::RhythmFrame& frame);
     void beatDetected(qreal strength);
-
-    // A drop landed. The frame carries it too, held for a breath, so this
-    // is for whoever wants the moment rather than the value.
-    void dropDetected(qreal strength);
 
     // The beat, or any of the drums, landed in the frame just sent.
     void struck();

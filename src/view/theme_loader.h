@@ -42,7 +42,6 @@ public:
     // Directories are searched in the order given, before the compiled-in
     // themes. Replaces the default search path.
     void setSearchPaths(const QStringList& directories);
-    [[nodiscard]] QStringList searchPaths() const;
 
     // Theme names, without the .json, in the order they would be found, with
     // a name appearing in two places listed once.

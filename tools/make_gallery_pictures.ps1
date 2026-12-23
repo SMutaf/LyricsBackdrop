@@ -37,15 +37,19 @@ function Draw([string]$theme, [string]$file, [string[]]$extra, [int]$seconds = 3
     Write-Host "  $file"
 }
 
-# Themes: the scene alone, without the words, as the gallery shows them.
+# Themes: the scene alone, without the words or the song's name, as the gallery
+# shows them.
 if ("themes" -in $Only) {
 Write-Host "themes"
 # These move with the beat and stand almost still between two, so they are
-# caught on one: the pretended drum lands a moment before the 204th frame.
+# caught on one: the pretended drum lands a moment before the 184th frame, a few
+# frames sooner or later each time. Draw one again if it came out between two.
 $onTheBeat = "cover_lens", "silk", "block_heart", "sound_sea", "orb"
+# And these where they are at their fullest.
+$fullest = @{ "filaments" = 168; "spectrum_device" = 156; "pixel_heart" = 156 }
 Get-ChildItem (Join-Path $root "themes") -Filter *.json | ForEach-Object {
-    $at = if ($_.BaseName -in $onTheBeat) { 204 } else { 0 }
-    Draw $_.BaseName ("themes\" + $_.BaseName + ".jpg") @("--no-words") $(if ($at -gt 0) { 4 } else { 3 }) $at
+    $at = if ($_.BaseName -in $onTheBeat) { 184 } else { [int]$fullest[$_.BaseName] }
+    Draw $_.BaseName ("themes\" + $_.BaseName + ".jpg") @("--no-words", "--set", "lyrics.showTrackLine=false") $(if ($at -gt 180) { 4 } else { 3 }) $at
 }
 }
 # Lyric styles have no pictures here: they show the user's own look in each
@@ -55,11 +59,11 @@ Get-ChildItem (Join-Path $root "themes") -Filter *.json | ForEach-Object {
 # window's own sample cover.
 if ("cards" -in $Only) {
 Write-Host "cards"
-foreach ($card in "vinyl", "glass", "polaroid", "letter", "minimal", "cd", "ticket",
-                  "cinema", "cyber", "note", "cassette", "receipt", "booklet", "aura", "gradient", "led",
-                  "terminal", "pocket", "holo", "strip", "brutal", "hifi", "newspaper", "fold",
-                  "tape", "player", "deck", "setlist", "capsule",
-                  "festival", "pass", "swiss", "float", "marquee", "letterpress", "jukebox", "zine", "psych", "palette", "seven", "vu", "sheet") {
+foreach ($card in "vinyl", "glass", "polaroid", "minimal", "ticket", "cinema", "cyber",
+                  "booklet", "aura", "gradient", "led", "terminal", "pocket", "strip",
+                  "brutal", "newspaper", "fold", "tape", "player", "capsule", "festival",
+                  "swiss", "float", "marquee", "letterpress", "jukebox", "zine", "psych",
+                  "palette", "seven", "sheet") {
     # The widest two would fill the picture at the others' size.
     $size = if ($card -in "vinyl", "glass") { "0.58" } else { "0.85" }
     # The folded newspaper is shut between two lines, and open again a second on.

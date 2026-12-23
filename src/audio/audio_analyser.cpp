@@ -348,9 +348,6 @@ void AudioAnalyser::analyseBlock(const std::vector<float>& block) {
     if (landed) {
         emit beatDetected(m_frame.beatStrength);
     }
-    if (m_music.justDropped()) {
-        emit dropDetected(m_frame.music.drop);
-    }
     if (landed || drummed) {
         emit struck();
     }
@@ -496,20 +493,12 @@ void AudioAnalyser::setInputGainSettings(const InputGainSettings& settings) {
     m_gain.configure(settings);
 }
 
-InputGainSettings AudioAnalyser::inputGainSettings() const {
-    return m_gain.settings();
-}
-
 qreal AudioAnalyser::inputGain() const {
     return m_gain.gain();
 }
 
 void AudioAnalyser::setMusicStateSettings(const MusicStateSettings& settings) {
     m_music.configure(settings);
-}
-
-MusicStateSettings AudioAnalyser::musicStateSettings() const {
-    return m_music.settings();
 }
 
 qreal AudioAnalyser::levelBetween(const std::vector<float>& magnitudes,

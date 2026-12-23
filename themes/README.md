@@ -4,9 +4,8 @@ A theme is a saved style document: one JSON file in this directory, no code.
 
 The files here are the presets the application ships with, and they are also
 compiled into the binary, so there is a card for each of them on a machine
-where nothing was installed beside it. A theme you save from the style editor
-goes to the `themes` directory inside your configuration directory, named
-after what you called it.
+where nothing was installed beside it. A theme of your own goes in the `themes`
+directory inside your configuration directory.
 
 The look is a scene made of layers. Each layer has typed properties, and the
 property list lives in the schema in `src/style/property_schema.cpp` rather
@@ -17,7 +16,7 @@ added in a later version arrives at its default too rather than missing.
 ```json
 {
     "schemaVersion": 1,
-    "name": "Sidebar",
+    "name": "On the left",
 
     "layers": [
         {
@@ -59,13 +58,15 @@ cannot be added twice; the rest are there because somebody added them.
 | --- | --- |
 | `background` | The dim area behind the words that makes them readable over any wallpaper. |
 | `lyrics` | The box of words: where it sits, how big it is, how it moves. There is exactly one, and it cannot be removed. |
-| `circle`, `ring`, `rectangle` | Shapes, placed and sized as fractions of the screen. |
-| `path` | A drawn line, open or closed, optionally filled. Its `points` are pairs of fractions: `"0.2,0.5 0.5,0.4 0.8,0.5"`. |
-| `image` | A picture from a file. |
+| `spectrum` | A row of bars or lamps that follows the music, above the taskbar. |
+| `spectrumDevice` | The same music on a small device with a screen of lamps. |
+| `ink` | Filaments carried about by a curling flow. |
+| `pixelHeart` | A heart of pixels that fills with the music. |
+| `shadertoy` | A shader written the way Shadertoy has them: one of the application's own, as `builtin:silk`, or a file of yours beside the theme. |
 
-Every drawn element has the same named properties where they make sense:
-`x`, `y`, `rotation`, `color`, `opacity`, `blendMode` and `glow`. A second
-element of the same kind is named after it with a number: `ring`, `ring-2`.
+They have the same named properties where they make sense: `x`, `y`,
+`color`, `opacity` and `glow`. A second element of the same kind is named
+after it with a number: `spectrum`, `spectrum-2`.
 
 The layers are drawn in the order they are listed, and the view draws the
 ones it recognises and says so about the ones it does not, so a document
@@ -78,12 +79,12 @@ it moves, so deleting that element takes its reactions with it.
 
 ```json
 {
-    "id": "circle",
-    "type": "circle",
-    "properties": { "radius": 0.1 },
+    "id": "pixelHeart",
+    "type": "pixelHeart",
+    "properties": { "size": 0.3 },
     "reactions": [
         {
-            "property": "radius",
+            "property": "size",
             "source": "bass",
             "amount": 0.08,
             "attackMs": 30,
@@ -105,10 +106,6 @@ it moves, so deleting that element takes its reactions with it.
 Two reactions on one property add up, which is how anything more elaborate
 is written. A reaction naming a property that does not exist is kept and
 does nothing: the file may have been written by a newer version.
-
-A path has three more properties for the wave that runs along it: `wobble`,
-`wobbleWaves` and `wobbleSpeed`. The ends of an open path never move, so a
-line across the screen stays attached to both sides.
 
 ## The properties
 
@@ -157,26 +154,15 @@ theme you wrote wins over an installed one of the same name.
 
 The editor shows them in that order too, your own last, under a heading of
 their own. A file that does not name itself is named after the file, so a
-theme somebody sent you is never called the same thing as everybody else's.
-
-## Moving one between machines
-
-**Export** writes the look being edited to wherever you say; **import** reads
-such a file, uses it, and keeps a copy in your own themes directory so that it
-is a card from then on. Both are plain JSON of the shape above, so a theme can
-equally be written by hand or dropped into the directory while the application
-is running: the editor reads them again every time it opens.
+theme somebody sent you is never called the same thing as everybody else's. A
+file dropped into the directory while the application is running is found too:
+the editor reads them again every time it opens.
 
 ## Credits
 
 A theme can say whose work is in it with a `credits` object at the top of
 the file, beside `name`. The application does not read it; it is there so
 that the credit travels with the file.
-
-`deep_sea.json` uses it: its shader, `src/view/shadertoy/deep_sea.glsl`,
-was created by [xbiogg](https://www.shadertoy.com/user/xbiogg) on Shadertoy
-(2026-11-18), from [XBio](https://xbio.gg), and is under
-[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 
 `orb.json` is written for this application, under its own licence. It has
 four looks, chosen in its settings, each a shader of its own in
@@ -195,19 +181,7 @@ that of the glowing orbs of voice assistants and agents, such as the Orb in
 ball whose parts the spectrum pushes out is that of
 [Phonon](https://github.com/nehasriva/phonon) (MIT); none of their code.
 
-`cymatic_sand.json` is written for this application, under its own licence:
-its shaders, `src/view/shadertoy/sand_sim.glsl` and
-`src/view/shadertoy/sand.glsl`, take their method from the Chladni demo in
-[Alexandru Dan's GPU particle gallery](https://github.com/danlex/particles)
-and an idea from [Niko Dellic's Wavefield](https://github.com/niko-dellic/wavefield),
-both MIT, and none of their code. The plate rings four figures at once,
-each as hard as its part of the spectrum, an idea from
-[rafiatasafi's Chladni](https://github.com/rafiatasafi/Chladni), and the
-sand rolls back onto the crests in a quiet bar, as van Gerner et al. found
-real sand does (Phys. Rev. E 82, 2010). See
-[THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md).
-
-`particle_field.json` is written for this application too, under its own
+`particle_field.json` is written for this application, under its own
 licence: its shaders, `src/view/shadertoy/field_sim.glsl` and
 `src/view/shadertoy/field.glsl`, keep a million particles in a Shadertoy
 buffer (the layer's `particles` setting) and draw each as a point of light.
@@ -248,26 +222,6 @@ here is told what is round it in `lw_scene`: how far through the song it is,
 how far down the screen the taskbar starts, and how light the wallpaper is,
 each from nought to one.
 
-`synthwave_horizon.json`, `ridgelines.json` and `retro_tv.json` are written
-for this application, under its own licence, with shaders of their own in
-`src/view/shadertoy/`:
-
-- Synthwave Horizon (`synthwave.glsl`) takes the idea of mountains the
-  music raises from [sunsetgrid](https://github.com/johnstoecker/sunsetgrid),
-  which has no licence: the idea only.
-- Ridgelines (`ridge_sim.glsl`, `ridge.glsl`) takes the idea of a song's
-  spectrum as stacked ridgelines from
-  [joy-divisions-cover-generation](https://github.com/0xekez/joy-divisions-cover-generation)
-  (MIT), and no code.
-- Retro TV (`retro_tv.glsl`) takes the idea of a television showing what is
-  playing from the Music TV sample in
-  [Lively's music wallpapers](https://github.com/rocksdanister/audio-visualizer-wallpaper)
-  (MIT), and none of its code, model or textures. Its tube is drawn the
-  way the [libretro CRT shader documentation](https://docs.libretro.com/shader/crt/)
-  describes one, from the description and not from any of their code.
-
-See [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md).
-
 `spectrum.json` and `pixel_heart.json` are written for this application,
 under its own licence, and are drawn by the application itself rather than
 by a shader. Spectrum is drawn as light added to the wallpaper rather than
@@ -285,5 +239,4 @@ under gravity, as in
 [audioMotion-analyzer](https://github.com/hvianna/audioMotion-analyzer)
 (AGPL-3.0); both ideas only, and none of either's code. Pixel Heart's
 chequered shading and its swell in whole pixels are the ordinary habits of
-pixel art, and it fills against the song's own recent loudest, as the beat
-state credited below does. See [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md).
+pixel art, and it fills against the song's own recent loudest. See [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md).

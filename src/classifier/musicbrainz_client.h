@@ -44,9 +44,6 @@ public:
 
     [[nodiscard]] static QString userAgent();
 
-    // How many lookups are waiting, either for their turn or for an answer.
-    [[nodiscard]] int pendingCount() const;
-
 private:
     struct Pending;
 

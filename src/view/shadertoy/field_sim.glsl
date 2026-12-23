@@ -37,8 +37,8 @@
 //            z  ten, and the loudest
 //            w  the kick as it was last frame, to see it start
 //
-// The level against the song's own range is the idea credited for
-// beat_state.glsl in THIRD_PARTY_NOTICES.md.
+// The level against the song's own range is an idea credited in
+// THIRD_PARTY_NOTICES.md.
 //
 // iChannel0 is the sound; iChannel1 is this buffer last frame; iChannel2
 // is last frame's points, whose size is the screen's.

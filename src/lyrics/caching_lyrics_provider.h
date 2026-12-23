@@ -23,7 +23,7 @@ namespace lw::lyrics {
 // recorded, including the fact that nothing was found, so the same fruitless
 // search is not repeated for a week.
 //
-// The cache is wrapped around the chain rather than placed inside it because
+// The cache is wrapped around the sources rather than being one of them because
 // only a wrapper can do both halves of the job: short-circuiting a lookup and
 // recording its answer. It also means a remembered "nothing found" can stop a
 // request before it is made, which is the whole point of recording one.

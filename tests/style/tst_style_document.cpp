@@ -430,7 +430,8 @@ void TestStyleDocument::dropsALayerWhoseShaderIsGone() {
     };
 
     for (const auto& [name, shader] : {std::pair{"Circular Equalizer", "builtin:equalizer"},
-                                       std::pair{"Milkdrop Flow", "builtin:flow"}}) {
+                                       std::pair{"Milkdrop Flow", "builtin:flow"},
+                                       std::pair{"Deep Sea", "builtin:deep_sea"}}) {
         QStringList problems;
         const StyleDocument document = read(name, shader, &problems);
         QVERIFY2(problems.isEmpty(), qPrintable(problems.join(QLatin1Char('\n'))));
@@ -438,6 +439,25 @@ void TestStyleDocument::dropsALayerWhoseShaderIsGone() {
         QCOMPARE(document.name(), StyleDocument::defaults().name());
         QCOMPARE(document.value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 40);
     }
+
+    // So does one made of a kind of layer there no longer is.
+    QStringList problems;
+    const StyleDocument vinyl = StyleDocument::fromJson(jsonFrom(R"({
+        "schemaVersion": 1, "name": "Vinyl",
+        "layers": [{"id": "record", "type": "record", "properties": {"size": 0.4}},
+                   {"id": "lyrics", "type": "lyrics", "properties": {"fontSizePx": 40}}]
+    })"),
+                                                        &problems);
+    QVERIFY2(problems.isEmpty(), qPrintable(problems.join(QLatin1Char('\n'))));
+    QCOMPARE(vinyl.name(), StyleDocument::defaults().name());
+    QVERIFY(!vinyl.hasLayer(QStringLiteral("record")));
+
+    // And a card there no longer is leaves the words with no card.
+    const StyleDocument carded = StyleDocument::fromJson(jsonFrom(R"({
+        "schemaVersion": 1,
+        "layers": [{"id": "lyrics", "type": "lyrics", "properties": {"cardStyle": "holo"}}]
+    })"));
+    QCOMPARE(carded.value(kLyrics, QStringLiteral("cardStyle")).toString(), QStringLiteral("none"));
 
     // A theme of the user's own keeps its name, and any other shader stays.
     QCOMPARE(read("Mine", "builtin:flow", nullptr).name(), QStringLiteral("Mine"));

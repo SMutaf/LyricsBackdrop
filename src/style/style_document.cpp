@@ -114,13 +114,29 @@ void note(QStringList* problems, const QString& problem) {
     return retired.contains(key);
 }
 
-// Shaders that came with the application once and no longer do. A layer that
-// names one has nothing left to draw, so it is dropped the same way, and a
-// look that was one of the themes made of them is a look with no theme.
+// Kinds of layer, and shaders, that came with the application once and no
+// longer do. A layer of one, or that names one, has nothing left to draw, so
+// it is dropped the same way, and a look that was one of the themes made of
+// them is a look with no theme.
+[[nodiscard]] bool wasRetiredType(const QString& type) {
+    static const QStringList retired = {
+        QStringLiteral("circle"),    QStringLiteral("ring"),   QStringLiteral("rectangle"),
+        QStringLiteral("path"),      QStringLiteral("image"),  QStringLiteral("strings"),
+        QStringLiteral("record"),    QStringLiteral("lights"), QStringLiteral("bloom"),
+        QStringLiteral("particles"),
+    };
+
+    return retired.contains(type);
+}
+
 [[nodiscard]] bool wasRetiredShader(const QString& shader) {
     static const QStringList retired = {
-        QStringLiteral("builtin:equalizer"),
-        QStringLiteral("builtin:flow"),
+        QStringLiteral("builtin:equalizer"), QStringLiteral("builtin:flow"),
+        QStringLiteral("builtin:galaxy"),    QStringLiteral("builtin:spiral"),
+        QStringLiteral("builtin:glass_bars"), QStringLiteral("builtin:deep_sea"),
+        QStringLiteral("builtin:retro_tv"),  QStringLiteral("builtin:ridge"),
+        QStringLiteral("builtin:sand"),      QStringLiteral("builtin:synthwave"),
+        QStringLiteral("builtin:pulse"),
     };
 
     return retired.contains(shader);
@@ -128,8 +144,12 @@ void note(QStringList* problems, const QString& problem) {
 
 [[nodiscard]] bool wasRetiredTheme(const QString& name) {
     static const QStringList retired = {
-        QStringLiteral("Circular Equalizer"),
-        QStringLiteral("Milkdrop Flow"),
+        QStringLiteral("Circular Equalizer"), QStringLiteral("Milkdrop Flow"),
+        QStringLiteral("Galaxy"),             QStringLiteral("Spiral Galaxy"),
+        QStringLiteral("Glass Bars"),         QStringLiteral("Three lines"),
+        QStringLiteral("Synthwave Horizon"),  QStringLiteral("Ridgelines"),
+        QStringLiteral("Retro TV"),           QStringLiteral("Deep Sea"),
+        QStringLiteral("Cymatic Sand"),       QStringLiteral("Vinyl"),
     };
 
     return retired.contains(name);
@@ -290,12 +310,9 @@ bool StyleDocument::followsTheMusic() const {
     }
 
     // The kinds that listen on their own rather than through a binding.
-    const QStringList listeners = {QString::fromUtf8(kStringsType),
-                                   QString::fromUtf8(kSpectrumType),
+    const QStringList listeners = {QString::fromUtf8(kSpectrumType),
                                    QString::fromUtf8(kSpectrumDeviceType),
-                                   QString::fromUtf8(kParticlesType),
                                    QString::fromUtf8(kInkType),
-                                   QString::fromUtf8(kLightsType),
                                    QString::fromUtf8(kPixelHeartType),
                                    QString::fromUtf8(kShadertoyType)};
 
@@ -306,21 +323,17 @@ bool StyleDocument::followsTheMusic() const {
     }
 
     // And the cards that move with the sound: level meters, a spectrum, a
-    // glow or a foil that leans with the bass.
-    const QStringList metered = {QStringLiteral("hifi"),
-                                 QStringLiteral("deck"),
-                                 QStringLiteral("capsule"),
+    // glow that leans with the bass.
+    const QStringList metered = {QStringLiteral("capsule"),
                                  QStringLiteral("float"),
                                  QStringLiteral("psych"),
                                  QStringLiteral("sheet"),
-                                 QStringLiteral("vu"),
                                  QStringLiteral("tape"),
                                  QStringLiteral("player"),
                                  QStringLiteral("cyber"),
                                  QStringLiteral("terminal"),
                                  QStringLiteral("aura"),
-                                 QStringLiteral("gradient"),
-                                 QStringLiteral("holo")};
+                                 QStringLiteral("gradient")};
     const QString lyrics = QString::fromUtf8(kLyricsLayerId);
     return std::any_of(m_layers.cbegin(), m_layers.cend(), [&](const StyleLayer& layer) {
         return layer.enabled && layer.id == lyrics
@@ -328,21 +341,11 @@ bool StyleDocument::followsTheMusic() const {
     });
 }
 
-bool StyleDocument::movesWithPlayback() const {
-    // A record turns with the song.
-    const QString record = QString::fromUtf8(kRecordType);
-    return std::any_of(m_layers.cbegin(), m_layers.cend(), [&record](const StyleLayer& layer) {
-        return layer.enabled && layer.type == record;
-    });
-}
-
 bool StyleDocument::movesOnItsOwn() const {
     const QString shadertoy = QString::fromUtf8(kShadertoyType);
-    const QString ring = QString::fromUtf8(kParticlesType);
-    return std::any_of(
-        m_layers.cbegin(), m_layers.cend(), [&shadertoy, &ring](const StyleLayer& layer) {
-            return layer.enabled && (layer.type == shadertoy || layer.type == ring);
-        });
+    return std::any_of(m_layers.cbegin(), m_layers.cend(), [&shadertoy](const StyleLayer& layer) {
+        return layer.enabled && layer.type == shadertoy;
+    });
 }
 
 QList<Reaction> StyleDocument::reactions(const QString& layerId) const {
@@ -627,17 +630,21 @@ StyleDocument StyleDocument::fromJson(const QJsonObject& object, QStringList* pr
         const QString type = source.value(kTypeKey).toString();
         const QString id = source.value(kIdKey).toString(type);
 
-        const LayerSchema* schema = styleSchema().layer(type);
-        if (schema == nullptr) {
-            note(problems, QStringLiteral("unknown layer type \"%1\" was dropped").arg(type));
-            continue;
-        }
-
-        if (type == QString::fromUtf8(kShadertoyType) &&
-            wasRetiredShader(source.value(kPropertiesKey).toObject().value(QStringLiteral("shader")).toString())) {
+        if (wasRetiredType(type) ||
+            (type == QString::fromUtf8(kShadertoyType) &&
+             wasRetiredShader(source.value(kPropertiesKey)
+                                  .toObject()
+                                  .value(QStringLiteral("shader"))
+                                  .toString()))) {
             if (wasRetiredTheme(document.m_name)) {
                 document.m_name = fallback.m_name;
             }
+            continue;
+        }
+
+        const LayerSchema* schema = styleSchema().layer(type);
+        if (schema == nullptr) {
+            note(problems, QStringLiteral("unknown layer type \"%1\" was dropped").arg(type));
             continue;
         }
 

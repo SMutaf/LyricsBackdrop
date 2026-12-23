@@ -32,32 +32,8 @@ void writeFloat(char* block, int at, float value) {
     std::memcpy(block + at, &value, sizeof(float));
 }
 
-}  // namespace
-
-bool blendAsLight(QSGMaterialShader::GraphicsPipelineState* state, bool additive) {
-    if (!additive) {
-        return false;
-    }
-
-    using State = QSGMaterialShader::GraphicsPipelineState;
-
-    state->blendEnable = true;
-    state->srcColor = State::One;
-    state->dstColor = State::One;
-
-    // What is left of the alpha is still painted, so that whatever this is
-    // drawn into -- a layer, a texture -- still knows something is there.
-    state->separateBlendFactors = true;
-    state->srcAlpha = State::One;
-    state->dstAlpha = State::OneMinusSrcAlpha;
-
-    return true;
-}
-
-namespace {
-
-// The shaders themselves. Each is built once by the renderer and asked for
-// its numbers every frame it draws.
+// The shader itself. It is built once by the renderer and asked for its
+// numbers every frame it draws.
 class BarShader final : public QSGMaterialShader {
 public:
     BarShader() {
@@ -82,89 +58,6 @@ public:
         writeFloat(block, 68, material->glow);
         writeFloat(block, 72, material->glowMargin);
         writeFloat(block, 76, material->fadeAtTheFloor);
-
-        return true;
-    }
-};
-
-class StringShader final : public QSGMaterialShader {
-public:
-    StringShader() {
-        setShaderFileName(VertexStage, QStringLiteral(":/lw/view/string.vert.qsb"));
-        setShaderFileName(FragmentStage, QStringLiteral(":/lw/view/string.frag.qsb"));
-        setFlag(UpdatesGraphicsPipelineState, true);
-    }
-
-    bool updateGraphicsPipelineState(RenderState& state,
-                                     GraphicsPipelineState* pipeline,
-                                     QSGMaterial* newMaterial,
-                                     QSGMaterial* oldMaterial) override {
-        Q_UNUSED(state)
-        Q_UNUSED(oldMaterial)
-        return blendAsLight(pipeline, static_cast<const StringMaterial*>(newMaterial)->additive);
-    }
-
-    bool updateUniformData(RenderState& state,
-                           QSGMaterial* newMaterial,
-                           QSGMaterial* oldMaterial) override {
-        Q_UNUSED(oldMaterial)
-
-        QByteArray* uniforms = state.uniformData();
-        char* block = uniforms->data();
-
-        writeCommon(state, block);
-
-        const auto* material = static_cast<const StringMaterial*>(newMaterial);
-        writeFloat(block, 68, material->glowWidth);
-
-        return true;
-    }
-};
-
-class RingShader final : public QSGMaterialShader {
-public:
-    RingShader() {
-        setShaderFileName(VertexStage, QStringLiteral(":/lw/view/ring.vert.qsb"));
-        setShaderFileName(FragmentStage, QStringLiteral(":/lw/view/ring.frag.qsb"));
-    }
-
-    bool updateUniformData(RenderState& state,
-                           QSGMaterial* newMaterial,
-                           QSGMaterial* oldMaterial) override {
-        Q_UNUSED(oldMaterial)
-
-        QByteArray* uniforms = state.uniformData();
-        char* block = uniforms->data();
-
-        writeCommon(state, block);
-
-        const auto* material = static_cast<const RingMaterial*>(newMaterial);
-
-        writeFloat(block, 68, material->radius);
-        writeFloat(block, 72, material->band);
-        writeFloat(block, 76, material->swell);
-        writeFloat(block, 80, material->spread);
-        writeFloat(block, 84, material->drift);
-        writeFloat(block, 88, material->wander);
-        writeFloat(block, 92, material->grain);
-
-        // A pair of floats of its own, which std140 puts on an even eight.
-        writeFloat(block, 96, material->centreX);
-        writeFloat(block, 100, material->centreY);
-
-        writeFloat(block, 104, material->gradient);
-        writeFloat(block, 108, material->brightness);
-
-        // And the two colours, which std140 puts on a sixteen.
-        writeFloat(block, 112, material->red);
-        writeFloat(block, 116, material->green);
-        writeFloat(block, 120, material->blue);
-        writeFloat(block, 124, material->alpha);
-
-        writeFloat(block, 128, material->redTo);
-        writeFloat(block, 132, material->greenTo);
-        writeFloat(block, 136, material->blueTo);
-        writeFloat(block, 140, material->alphaTo);
 
         return true;
     }
@@ -235,136 +128,6 @@ const QSGGeometry::AttributeSet& barAttributes() {
     return set;
 }
 
-void StringVertex::set(qreal atX,
-                       qreal atY,
-                       uchar r,
-                       uchar g,
-                       uchar b,
-                       uchar a,
-                       qreal acrossPx,
-                       qreal halfThickPx,
-                       qreal litHere) {
-    x = static_cast<float>(atX);
-    y = static_cast<float>(atY);
-
-    red = r;
-    green = g;
-    blue = b;
-    alpha = a;
-
-    across = static_cast<float>(acrossPx);
-    halfThick = static_cast<float>(halfThickPx);
-    lit = static_cast<float>(litHere);
-}
-
-const QSGGeometry::AttributeSet& stringAttributes() {
-    static QSGGeometry::Attribute attributes[] = {
-        QSGGeometry::Attribute::createWithAttributeType(
-            0, 2, QSGGeometry::FloatType, QSGGeometry::PositionAttribute),
-        QSGGeometry::Attribute::createWithAttributeType(
-            1, 4, QSGGeometry::UnsignedByteType, QSGGeometry::ColorAttribute),
-        QSGGeometry::Attribute::createWithAttributeType(
-            2, 3, QSGGeometry::FloatType, QSGGeometry::UnknownAttribute),
-    };
-
-    static QSGGeometry::AttributeSet set = {3, sizeof(StringVertex), attributes};
-    return set;
-}
-
-void RingVertex::set(qreal atX,
-                     qreal atY,
-                     qreal turnRound,
-                     qreal acrossBand,
-                     qreal ownPhase,
-                     qreal ownSize,
-                     qreal quadX,
-                     qreal quadY) {
-    x = static_cast<float>(atX);
-    y = static_cast<float>(atY);
-
-    turn = static_cast<float>(turnRound);
-    across = static_cast<float>(acrossBand);
-    phase = static_cast<float>(ownPhase);
-    size = static_cast<float>(ownSize);
-
-    cornerX = static_cast<float>(quadX);
-    cornerY = static_cast<float>(quadY);
-}
-
-const QSGGeometry::AttributeSet& ringAttributes() {
-    static QSGGeometry::Attribute attributes[] = {
-        QSGGeometry::Attribute::createWithAttributeType(
-            0, 2, QSGGeometry::FloatType, QSGGeometry::PositionAttribute),
-        QSGGeometry::Attribute::createWithAttributeType(
-            1, 4, QSGGeometry::FloatType, QSGGeometry::UnknownAttribute),
-        QSGGeometry::Attribute::createWithAttributeType(
-            2, 2, QSGGeometry::FloatType, QSGGeometry::UnknownAttribute),
-    };
-
-    static QSGGeometry::AttributeSet set = {3, sizeof(RingVertex), attributes};
-    return set;
-}
-
-RingMaterial::RingMaterial() {
-    setFlag(Blending, true);
-}
-
-QSGMaterialType* RingMaterial::type() const {
-    static QSGMaterialType kind;
-    return &kind;
-}
-
-QSGMaterialShader* RingMaterial::createShader(QSGRendererInterface::RenderMode mode) const {
-    Q_UNUSED(mode)
-
-    return new RingShader;
-}
-
-int RingMaterial::compare(const QSGMaterial* other) const {
-    const auto* theirs = static_cast<const RingMaterial*>(other);
-
-    const float ours[] = {radius,
-                          band,
-                          centreX,
-                          centreY,
-                          swell,
-                          spread,
-                          drift,
-                          wander,
-                          grain,
-                          brightness,
-                          red,
-                          green,
-                          blue,
-                          alpha,
-                          redTo,
-                          greenTo,
-                          blueTo,
-                          alphaTo,
-                          gradient};
-    const float them[] = {theirs->radius,
-                          theirs->band,
-                          theirs->centreX,
-                          theirs->centreY,
-                          theirs->swell,
-                          theirs->spread,
-                          theirs->drift,
-                          theirs->wander,
-                          theirs->grain,
-                          theirs->brightness,
-                          theirs->red,
-                          theirs->green,
-                          theirs->blue,
-                          theirs->alpha,
-                          theirs->redTo,
-                          theirs->greenTo,
-                          theirs->blueTo,
-                          theirs->alphaTo,
-                          theirs->gradient};
-
-    return comparedAsFloats(ours, them, 19);
-}
-
 BarMaterial::BarMaterial() {
     setFlag(Blending, true);
 }
@@ -389,34 +152,6 @@ int BarMaterial::compare(const QSGMaterial* other) const {
     const float them[] = {theirs->glow, theirs->glowMargin, theirs->fadeAtTheFloor};
 
     return comparedAsFloats(ours, them, 3);
-}
-
-StringMaterial::StringMaterial() {
-    setFlag(Blending, true);
-}
-
-QSGMaterialType* StringMaterial::type() const {
-    static QSGMaterialType kind;
-    return &kind;
-}
-
-QSGMaterialShader* StringMaterial::createShader(QSGRendererInterface::RenderMode mode) const {
-    Q_UNUSED(mode)
-
-    return new StringShader;
-}
-
-int StringMaterial::compare(const QSGMaterial* other) const {
-    const auto* theirs = static_cast<const StringMaterial*>(other);
-
-    if (additive != theirs->additive) {
-        return additive ? 1 : -1;
-    }
-
-    const float ours[] = {glowWidth};
-    const float them[] = {theirs->glowWidth};
-
-    return comparedAsFloats(ours, them, 1);
 }
 
 }  // namespace lw::view

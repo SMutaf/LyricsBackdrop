@@ -1,24 +1,16 @@
 #include "core/i_rhythm_source.h"
-#include "style/concert_lights.h"
 #include "style/drum_hits.h"
 #include "style/ink_flow.h"
-#include "style/particle_ring.h"
 #include "style/reaction.h"
-#include "style/wave_strings.h"
 
 #include <QObject>
 #include <QTest>
 #include <QtGlobal>
 
-#include <algorithm>
-
 using lw::core::RhythmFrame;
-using lw::style::ConcertLights;
 using lw::style::DrumHits;
 using lw::style::InkFlow;
-using lw::style::ParticleRing;
 using lw::style::ReactionSource;
-using lw::style::WaveSource;
 
 namespace {
 
@@ -71,11 +63,9 @@ class TestDrumsEverywhere : public QObject {
 private slots:
     void aHitIsTheJumpNotTheLevel();
     void forgetsTheDrumsWhenTheyStop();
-    void theRingSwellsOnTheKickAndSpreadsOnTheSnare();
     void theInkBeatsToTheKickAndThrowsOnTheSnare();
     void theInkBrightensOnTheHiHat();
-    void theLightsAnswerEachDrum();
-    void stringsAndReactionsCanFollowADrum();
+    void reactionsCanFollowADrum();
 };
 
 void TestDrumsEverywhere::aHitIsTheJumpNotTheLevel() {
@@ -109,38 +99,6 @@ void TestDrumsEverywhere::forgetsTheDrumsWhenTheyStop() {
     QVERIFY(!drums.apart);
 }
 
-void TestDrumsEverywhere::theRingSwellsOnTheKickAndSpreadsOnTheSnare() {
-    {
-        ParticleRing ring;
-        play(ring, quiet(), 500);
-        const qreal before = ring.swell();
-
-        // On the ring in the very frame it is heard.
-        ring.advance(withKick(), true, kFrameMs);
-        QVERIFY(ring.swell() > before + 0.2);
-    }
-
-    {
-        ParticleRing ring;
-        play(ring, quiet(), 500);
-        const qreal swellBefore = ring.swell();
-        const qreal spreadBefore = ring.spread();
-
-        play(ring, withSnare(), 300);
-
-        // The snare spreads the smoke without pushing the ring out.
-        QVERIFY(ring.spread() > spreadBefore + 0.1);
-        QVERIFY(ring.swell() < swellBefore + 0.05);
-    }
-
-    {
-        ParticleRing ring;
-        play(ring, quiet(), 500);
-        ring.advance(withHat(), true, kFrameMs);
-        QVERIFY(ring.high() > 0.5);
-    }
-}
-
 void TestDrumsEverywhere::theInkBeatsToTheKickAndThrowsOnTheSnare() {
     InkFlow kicked;
     play(kicked, quiet(), 500);
@@ -167,54 +125,7 @@ void TestDrumsEverywhere::theInkBrightensOnTheHiHat() {
     QVERIFY(ink.brightness() < before + 0.05);
 }
 
-void TestDrumsEverywhere::theLightsAnswerEachDrum() {
-    const auto brightest = [](const ConcertLights& lights) {
-        qreal most = 0.0;
-        for (int beam = 0; beam < lights.settings().beams; ++beam) {
-            most = std::max(most, lights.level(beam));
-        }
-        return most;
-    };
-
-    // The kick throws the heads, which light up as they go.
-    {
-        ConcertLights lights;
-        play(lights, quiet(), 1500);
-        const qreal before = brightest(lights);
-        lights.advance(withKick(), true, kFrameMs);
-        QVERIFY(brightest(lights) > before + 0.2);
-    }
-
-    // The snare punches the wash from below.
-    {
-        ConcertLights lights;
-        play(lights, quiet(), 1500);
-        const qreal before = lights.wash();
-        lights.advance(withSnare(), true, kFrameMs);
-        QVERIFY(lights.wash() > before + 0.2);
-    }
-
-    // The hi-hat is a shimmer on every head, a small one.
-    {
-        ConcertLights lights;
-        play(lights, quiet(), 1500);
-        const qreal before = lights.level(0);
-        lights.advance(withHat(), true, kFrameMs);
-        QVERIFY(lights.level(0) > before + 0.05);
-        QVERIFY(lights.level(0) < before + 0.3);
-    }
-}
-
-void TestDrumsEverywhere::stringsAndReactionsCanFollowADrum() {
-    QCOMPARE(lw::style::levelOf(withKick(0.7), WaveSource::Kick), 0.7);
-    QCOMPARE(lw::style::levelOf(withSnare(0.6), WaveSource::Snare), 0.6);
-    QCOMPARE(lw::style::levelOf(withHat(0.5), WaveSource::HiHat), 0.5);
-    QCOMPARE(lw::style::levelOf(withKick(0.7), WaveSource::Snare), 0.0);
-
-    for (const WaveSource source : {WaveSource::Kick, WaveSource::Snare, WaveSource::HiHat}) {
-        QCOMPARE(lw::style::waveSourceFromName(lw::style::nameOfWaveSource(source)), source);
-    }
-
+void TestDrumsEverywhere::reactionsCanFollowADrum() {
     for (const ReactionSource source :
          {ReactionSource::Kick, ReactionSource::Snare, ReactionSource::HiHat}) {
         bool known = false;

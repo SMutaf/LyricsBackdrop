@@ -122,12 +122,11 @@ where **every** source managed to look and none of them had anything. One
 source down, or one still out at the deadline, and the answer is a failure
 instead — nothing is recorded and the next play tries again.
 
-### The cache wraps the chain rather than joining it
+### The cache wraps the sources rather than joining them
 
-Lyrics sources are asked in order and the first that finds something wins.
-The cache is not one of them. It wraps the whole chain, because only a wrapper
-can do both halves of the job: answer a lookup before it is made, and record
-what came back.
+The cache is not one of the lyrics sources. It wraps them all, because only a
+wrapper can do both halves of the job: answer a lookup before it is made, and
+record what came back.
 
 It also records that **nothing** was found, which expires after a week. That
 record is what stops the same fruitless search running on every play, and the
@@ -141,7 +140,7 @@ leaves the user exactly where they were — which is the only way a re-check is
 worth doing automatically.
 
 A source that *failed* is remembered separately from one that found nothing.
-If nobody could look, the chain reports a failure rather than "no lyrics
+If nobody could look, the lookup reports a failure rather than "no lyrics
 exist" — otherwise a momentary outage would be cached as a verdict and hide
 the lyrics for a week.
 

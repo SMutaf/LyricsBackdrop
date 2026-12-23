@@ -43,7 +43,6 @@ public:
     // Only the player the application follows samples its position, so an
     // unfollowed player costs nothing while it plays.
     void setPositionPollingEnabled(bool enabled);
-    [[nodiscard]] bool isPositionPollingEnabled() const;
 
     // Asks the player for everything it currently knows. Answers arrive
     // through the signals below.

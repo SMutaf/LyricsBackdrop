@@ -46,10 +46,6 @@ ReactionSource sourceFromName(const QString& name, bool* known) {
     return index >= 0 ? static_cast<ReactionSource>(index) : ReactionSource::Bass;
 }
 
-const QStringList& reactionSourceNames() {
-    return sourceNames();
-}
-
 QString nameOfCurve(ReactionCurve curve) {
     const int index = static_cast<int>(curve);
     return index >= 0 && index < curveNames().size() ? curveNames().at(index)
@@ -64,10 +60,6 @@ ReactionCurve curveFromName(const QString& name, bool* known) {
     }
 
     return index >= 0 ? static_cast<ReactionCurve>(index) : ReactionCurve::Smooth;
-}
-
-const QStringList& reactionCurveNames() {
-    return curveNames();
 }
 
 }  // namespace lw::style

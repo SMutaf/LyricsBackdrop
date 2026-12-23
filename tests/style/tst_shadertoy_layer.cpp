@@ -41,10 +41,9 @@ namespace {
 
 }  // namespace
 
-// The two things added under the scene: a shader from Shadertoy with its
-// clock and its sound, and a bloom over everything. Neither is in any scene
-// until a theme or the user puts it there.
-class TestShadertoyAndBloom : public QObject {
+// A shader from Shadertoy under the scene, with its clock and its sound. It is
+// in no scene until a theme or the user puts it there.
+class TestShadertoyLayer : public QObject {
     Q_OBJECT
 
 private slots:
@@ -56,14 +55,12 @@ private slots:
     void handsOutPicturesThatAddUpToTheSong();
     void handsOutTheSameSoundBetweenPictures();
 
-    void bothAreLayersTheEditorKnows();
-    void thereIsNoBloomUntilOneIsAdded();
-    void aBloomIsReadAndIsNotDrawnAsAnElement();
+    void isALayerTheEditorKnows();
     void aShaderInTheSceneCarriesItsClockAndSound();
     void aShaderMovesWithTheSong();
 };
 
-void TestShadertoyAndBloom::theClockRunsOnlyWhileTheSongPlays() {
+void TestShadertoyLayer::theClockRunsOnlyWhileTheSongPlays() {
     ShadertoyClock clock;
     clock.advance(heard(), true, true, 500);
     QCOMPARE(clock.time(), 0.5);
@@ -78,7 +75,7 @@ void TestShadertoyAndBloom::theClockRunsOnlyWhileTheSongPlays() {
     QVERIFY(clock.isAtRest());
 }
 
-void TestShadertoyAndBloom::theClockRunsAtTheSpeedItIsGiven() {
+void TestShadertoyLayer::theClockRunsAtTheSpeedItIsGiven() {
     ShadertoyClock clock;
     clock.setSpeed(2.0);
     clock.advance(heard(), true, true, 250);
@@ -86,7 +83,7 @@ void TestShadertoyAndBloom::theClockRunsAtTheSpeedItIsGiven() {
     QCOMPARE(clock.timeDelta(), 0.5);
 }
 
-void TestShadertoyAndBloom::handsOutNoMorePicturesThanItIsAllowed() {
+void TestShadertoyLayer::handsOutNoMorePicturesThanItIsAllowed() {
     // Ten seconds of a sixty a second screen, whose steps come as 16 and
     // 17 milliseconds, and of a 144 a second one.
     for (const QList<int>& steps : {QList<int>{16, 17, 17}, QList<int>{7}}) {
@@ -119,7 +116,7 @@ void TestShadertoyAndBloom::handsOutNoMorePicturesThanItIsAllowed() {
     QCOMPARE(every.frameCount(), 10);
 }
 
-void TestShadertoyAndBloom::handsOutPicturesThatAddUpToTheSong() {
+void TestShadertoyLayer::handsOutPicturesThatAddUpToTheSong() {
     ShadertoyClock clock;
     clock.setFrameRate(30);
 
@@ -136,7 +133,7 @@ void TestShadertoyAndBloom::handsOutPicturesThatAddUpToTheSong() {
     QVERIFY(qAbs(clock.time() - 0.067) < 1e-9);
 }
 
-void TestShadertoyAndBloom::handsOutTheSameSoundBetweenPictures() {
+void TestShadertoyLayer::handsOutTheSameSoundBetweenPictures() {
     ShadertoyClock clock;
     clock.setFrameRate(30);
     clock.advance(heard(), true, true, 34);
@@ -147,7 +144,7 @@ void TestShadertoyAndBloom::handsOutTheSameSoundBetweenPictures() {
     QCOMPARE(clock.audio(), before);
 }
 
-void TestShadertoyAndBloom::theSoundIsSilentWhenNothingIsHeard() {
+void TestShadertoyLayer::theSoundIsSilentWhenNothingIsHeard() {
     // Not moved on at all yet.
     {
         const ShadertoyClock clock;
@@ -171,7 +168,7 @@ void TestShadertoyAndBloom::theSoundIsSilentWhenNothingIsHeard() {
     }
 }
 
-void TestShadertoyAndBloom::handsTheSoundOverAsShadertoyLaysItOut() {
+void TestShadertoyLayer::handsTheSoundOverAsShadertoyLaysItOut() {
     ShadertoyClock clock;
     clock.advance(heard(), true, true, 16);
 
@@ -191,7 +188,7 @@ void TestShadertoyAndBloom::handsTheSoundOverAsShadertoyLaysItOut() {
     QCOMPARE(audio.at(drums + 3), 1.0F);
 }
 
-void TestShadertoyAndBloom::bothAreLayersTheEditorKnows() {
+void TestShadertoyLayer::isALayerTheEditorKnows() {
     const auto* shadertoy = styleSchema().layer(QString::fromUtf8(lw::style::kShadertoyType));
     QVERIFY(shadertoy != nullptr);
     QVERIFY(shadertoy->property(QStringLiteral("shader")) != nullptr);
@@ -208,52 +205,14 @@ void TestShadertoyAndBloom::bothAreLayersTheEditorKnows() {
     QVERIFY(shadertoy->defaults().value(QStringLiteral("bufferA")).toString().isEmpty());
     QCOMPARE(shadertoy->defaults().value(QStringLiteral("shader")).toString(),
              QStringLiteral("builtin:spectrum"));
-
-    const auto* bloom = styleSchema().layer(QString::fromUtf8(lw::style::kBloomType));
-    QVERIFY(bloom != nullptr);
-    QVERIFY(bloom->property(QStringLiteral("intensity")) != nullptr);
-    QVERIFY(bloom->property(QStringLiteral("threshold")) != nullptr);
-    QVERIFY(bloom->property(QStringLiteral("radius")) != nullptr);
-    QVERIFY(!bloom->inEveryScene);
 }
 
-void TestShadertoyAndBloom::thereIsNoBloomUntilOneIsAdded() {
-    StyleModel model;
-    model.setDocument(StyleDocument::defaults());
-    QCOMPARE(model.bloom().value(QStringLiteral("present")).toBool(), false);
-}
-
-void TestShadertoyAndBloom::aBloomIsReadAndIsNotDrawnAsAnElement() {
-    StyleDocument scene = StyleDocument::defaults();
-    const QString id = scene.addElement(QString::fromUtf8(lw::style::kBloomType));
-    QVERIFY(!id.isEmpty());
-    QVERIFY(scene.setValue(id, QStringLiteral("intensity"), 1.2));
-
-    StyleModel model;
-    model.setDocument(scene);
-
-    const QVariantMap bloom = model.bloom();
-    QCOMPARE(bloom.value(QStringLiteral("present")).toBool(), true);
-    QCOMPARE(bloom.value(QStringLiteral("intensity")).toReal(), 1.2);
-    QVERIFY(bloom.contains(QStringLiteral("threshold")));
-    QVERIFY(bloom.contains(QStringLiteral("radius")));
-
-    // A pass over the scene, not a thing in it.
-    QVERIFY(elementOfType(model, lw::style::kBloomType).isEmpty());
-
-    // Switched off, it is not there.
-    QVERIFY(scene.setLayerEnabled(id, false));
-    model.setDocument(scene);
-    QCOMPARE(model.bloom().value(QStringLiteral("present")).toBool(), false);
-}
-
-void TestShadertoyAndBloom::aShaderInTheSceneCarriesItsClockAndSound() {
+void TestShadertoyLayer::aShaderInTheSceneCarriesItsClockAndSound() {
     StyleDocument scene = StyleDocument::defaults();
     QVERIFY(!scene.addElement(QString::fromUtf8(lw::style::kShadertoyType)).isEmpty());
 
     StyleModel model;
     model.setDocument(scene);
-    model.setPlaying(true);
     for (int frame = 0; frame < 30; ++frame) {
         model.advance(16);
     }
@@ -267,7 +226,7 @@ void TestShadertoyAndBloom::aShaderInTheSceneCarriesItsClockAndSound() {
              ShadertoyClock::kAudioSize);
 }
 
-void TestShadertoyAndBloom::aShaderMovesWithTheSong() {
+void TestShadertoyLayer::aShaderMovesWithTheSong() {
     StyleDocument scene = StyleDocument::defaults();
     QVERIFY(!scene.movesOnItsOwn());
 
@@ -280,8 +239,7 @@ void TestShadertoyAndBloom::aShaderMovesWithTheSong() {
     StyleModel model;
     model.setDocument(scene);
     QVERIFY(model.isMoving());
-    QCOMPARE(model.isPlaying(), false);
 }
 
-QTEST_GUILESS_MAIN(TestShadertoyAndBloom)
-#include "tst_shadertoy_and_bloom.moc"
+QTEST_GUILESS_MAIN(TestShadertoyLayer)
+#include "tst_shadertoy_layer.moc"

@@ -3,8 +3,8 @@ import QtQuick.Shapes
 
 // The outline of a card, filled: what its shadow is cast from and what its
 // face is cut to. Most cards are a rounded rectangle; a ticket has a notch
-// bitten out above and below its perforation, a cyberpunk card has two
-// corners cut off, and a sticky note curls at one corner.
+// bitten out above and below its perforation, and a cyberpunk card has two
+// corners cut off.
 Item {
     id: outline
 
@@ -25,7 +25,7 @@ Item {
 
     readonly property bool drawn: outline.look === "ticket" || outline.look === "cyber"
                                   || outline.look === "cybershard"
-                                  || outline.look === "receipt" || outline.look === "capsule"
+                                  || outline.look === "capsule"
                                   || outline.look === "newspaper"
 
     // The small holes a ticket tears along, between its two bites.
@@ -65,74 +65,12 @@ Item {
         return path;
     }
 
-    // A till roll's torn ends. Torn against the printer's serrated bar, a
-    // roll leaves fine, shallow teeth -- forty or so across eighty
-    // millimetres -- that are never quite even: each a little wider or
-    // narrower, deeper or shallower, with a fibre left standing here and
-    // there, and the whole tear running a little askew. Drawn from a fixed
-    // seed, so the same card always tears the same way.
-    readonly property var teeth: {
-        if (outline.look !== "receipt" || outline.width <= 0) {
-            return [];
-        }
-        let seed = 20261212;
-        const random = () => {
-            seed = (seed * 1103515245 + 12345) % 2147483648;
-            return seed / 2147483648;
-        };
-        const w = outline.width;
-        const h = outline.height;
-        const count = 38;
-        const step = w / count;
-        const deep = w * 0.011;
-
-        // One edge, as offsets into the paper from the line it is torn along.
-        const edge = (skew) => {
-            const points = [];
-            for (let i = 0; i <= count; ++i) {
-                const x = i === 0 || i === count ? i * step
-                                                 : (i + (random() - 0.5) * 0.35) * step;
-                const lean = skew * (x / w - 0.5) + 0.0035 * w * Math.sin(x / w * 5.3 + skew * 40);
-                points.push(Qt.point(x, lean));
-                if (i < count) {
-                    // The tooth's point, off its middle, and now and then a
-                    // fibre beside it.
-                    const tip = (i + 0.5 + (random() - 0.5) * 0.3) * step;
-                    const depth = deep * (0.55 + random() * 0.9);
-                    points.push(Qt.point(tip, lean + depth));
-                    if (random() < 0.18) {
-                        points.push(Qt.point(tip + step * 0.12, lean + depth * 0.45));
-                        points.push(Qt.point(tip + step * 0.2, lean + depth * 0.8));
-                    }
-                }
-            }
-            return points;
-        };
-
-        const top = edge(w * 0.006);
-        const foot = edge(-w * 0.008);
-        const lift = deep * 1.2;
-        const points = [];
-        for (let i = 0; i < top.length; ++i) {
-            points.push(Qt.point(top[i].x, lift - top[i].y + deep));
-        }
-        for (let i = foot.length - 1; i >= 0; --i) {
-            points.push(Qt.point(foot[i].x, h - lift + foot[i].y - deep));
-        }
-        points.push(points[0]);
-        return points;
-    }
-
     Rectangle {
         anchors.fill: parent
         visible: !outline.drawn
 
         color: outline.colour
-        radius: outline.look === "note" ? 0 : outline.radius
-        topLeftRadius: outline.look === "note" ? 2 : outline.radius
-        topRightRadius: outline.look === "note" ? 2 : outline.radius
-        bottomLeftRadius: outline.look === "note" ? 2 : outline.radius
-        bottomRightRadius: outline.look === "note" ? Math.round(outline.width * 0.12) : outline.radius
+        radius: outline.radius
         antialiasing: true
     }
 
@@ -227,21 +165,6 @@ Item {
             PathLine { x: outline.cut; y: outline.height }
             PathLine { x: 0; y: outline.height - outline.cut }
             PathLine { x: 0; y: 0 }
-        }
-    }
-
-    Shape {
-        anchors.fill: parent
-        visible: outline.look === "receipt"
-        preferredRendererType: Shape.CurveRenderer
-
-        ShapePath {
-            strokeWidth: -1
-            fillColor: outline.colour
-
-            PathPolyline {
-                path: outline.teeth
-            }
         }
     }
 

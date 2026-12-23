@@ -5,28 +5,14 @@ lw_add_module(view
         theme_loader.cpp
         lyrics_view_model.h
         lyrics_view_model.cpp
-        strings_item.h
-        strings_item.cpp
-        record_item.h
-        record_item.cpp
-        artwork_backdrop.h
-        artwork_backdrop.cpp
         renderer_support.h
         renderer_support.cpp
         scene_materials.h
         scene_materials.cpp
-        ring_item.h
-        ring_item.cpp
         ink_item.h
         ink_item.cpp
         quiet_ink_item.h
         quiet_ink_item.cpp
-        quiet_ring_item.h
-        quiet_ring_item.cpp
-        lights_item.h
-        lights_item.cpp
-        quiet_lights_item.h
-        quiet_lights_item.cpp
         pixel_heart_item.h
         pixel_heart_item.cpp
         shadertoy_source.h
@@ -128,12 +114,9 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/CardTapePocket.qml
         qml/CardReel.qml
         qml/CardPlayer.qml
-        qml/CardDeck.qml
-        qml/CardSetlist.qml
         qml/CardCapsule.qml
         qml/CardCapsuleClassic.qml
         qml/CardFestival.qml
-        qml/CardPass.qml
         qml/CardSwiss.qml
         qml/CardFloat.qml
         qml/CardMarquee.qml
@@ -143,17 +126,12 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/CardPsych.qml
         qml/CardPalette.qml
         qml/CardSeven.qml
-        qml/CardVu.qml
         qml/CardSheet.qml
         qml/SolidBody.qml
         qml/CardMinimal.qml
-        qml/CardCd.qml
         qml/CardTicket.qml
         qml/CardCinema.qml
         qml/CardCyber.qml
-        qml/CardNote.qml
-        qml/CardCassette.qml
-        qml/CardReceipt.qml
         qml/CardBooklet.qml
         qml/CardAura.qml
         qml/CardGradient.qml
@@ -181,10 +159,8 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/CardLed.qml
         qml/CardTerminal.qml
         qml/CardPocket.qml
-        qml/CardHolo.qml
         qml/CardStrip.qml
         qml/CardBrutal.qml
-        qml/CardHifi.qml
         qml/CardNewspaper.qml
         qml/DotMatrix.qml
         qml/card_specs.js
@@ -241,7 +217,6 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/lyricstyles/SetStyle.qml
         qml/lyricstyles/BoardStyle.qml
         qml/lyricstyles/StripsStyle.qml
-        qml/images/cassette_shell.jpg
         qml/fonts/Jersey10-Regular.ttf
         qml/fonts/Micro5-Regular.ttf
         qml/fonts/CaveatBrush-Regular.ttf
@@ -262,8 +237,6 @@ qt_add_resources(lw_view "lw_view_qml"
 # made further down where the kit can bake.
 set(lw_shadertoy_files
         shadertoy/spectrum.glsl
-        shadertoy/pulse.glsl
-        shadertoy/deep_sea.glsl
         shadertoy/orb_glass_sim.glsl
         shadertoy/orb_glass.glsl
         shadertoy/orb_bubble_sim.glsl
@@ -272,15 +245,8 @@ set(lw_shadertoy_files
         shadertoy/orb_metal.glsl
         shadertoy/orb_threads_sim.glsl
         shadertoy/orb_threads.glsl
-        shadertoy/sand_sim.glsl
-        shadertoy/sand.glsl
         shadertoy/field_sim.glsl
         shadertoy/field.glsl
-        shadertoy/synthwave.glsl
-        shadertoy/ridge_sim.glsl
-        shadertoy/ridge.glsl
-        shadertoy/retro_tv.glsl
-        shadertoy/beat_state.glsl
         shadertoy/stage_sim.glsl
         shadertoy/cover_lens.glsl
         shadertoy/silk.glsl
@@ -308,23 +274,12 @@ qt_add_resources(lw_view "lw_view_themes"
     BASE "${PROJECT_SOURCE_DIR}/themes"
     FILES
         "${PROJECT_SOURCE_DIR}/themes/default.json"
-        "${PROJECT_SOURCE_DIR}/themes/sidebar.json"
-        "${PROJECT_SOURCE_DIR}/themes/cinema.json"
-        "${PROJECT_SOURCE_DIR}/themes/quiet.json"
-        "${PROJECT_SOURCE_DIR}/themes/spotlight.json"
-        "${PROJECT_SOURCE_DIR}/themes/poster.json"
-        "${PROJECT_SOURCE_DIR}/themes/vinyl.json"
         "${PROJECT_SOURCE_DIR}/themes/spectrum.json"
         "${PROJECT_SOURCE_DIR}/themes/spectrum_device.json"
         "${PROJECT_SOURCE_DIR}/themes/filaments.json"
         "${PROJECT_SOURCE_DIR}/themes/pixel_heart.json"
-        "${PROJECT_SOURCE_DIR}/themes/deep_sea.json"
         "${PROJECT_SOURCE_DIR}/themes/orb.json"
-        "${PROJECT_SOURCE_DIR}/themes/cymatic_sand.json"
         "${PROJECT_SOURCE_DIR}/themes/particle_field.json"
-        "${PROJECT_SOURCE_DIR}/themes/synthwave_horizon.json"
-        "${PROJECT_SOURCE_DIR}/themes/ridgelines.json"
-        "${PROJECT_SOURCE_DIR}/themes/retro_tv.json"
         "${PROJECT_SOURCE_DIR}/themes/cover_lens.json"
         "${PROJECT_SOURCE_DIR}/themes/silk.json"
         "${PROJECT_SOURCE_DIR}/themes/block_heart.json"
@@ -347,9 +302,6 @@ if(TARGET Qt6::ShaderTools)
         FILES
             shaders/bar.vert
             shaders/glass_bar.vert
-            shaders/string.vert
-            shaders/ring.vert
-            shaders/lights.vert
     )
 
     # The ink's vertex shaders are not a material's, so they are baked
@@ -361,11 +313,8 @@ if(TARGET Qt6::ShaderTools)
         FILES
             shaders/bar.frag
             shaders/glass_bar.frag
-            shaders/string.frag
             shaders/sheen.frag
             shaders/shadow.frag
-            shaders/ring.frag
-            shaders/lights.frag
             shaders/ink_quad.vert
             shaders/ink_line.vert
             shaders/ink_sim.frag
@@ -374,9 +323,6 @@ if(TARGET Qt6::ShaderTools)
             shaders/ink_fade.frag
             shaders/ink_veil.frag
             shaders/ink_contrast.frag
-            shaders/bloom_bright.frag
-            shaders/bloom_blur.frag
-            shaders/bloom_add.frag
             shaders/card_glass.frag
             shaders/card_melt.frag
             shaders/card_rim.frag
@@ -404,7 +350,6 @@ if(TARGET Qt6::ShaderTools)
             shaders/soft_dim.frag
             shaders/dot_matrix.frag
             shaders/led_board.frag
-            shaders/holo_foil.frag
             shaders/text_through.frag
             shaders/text_outline.frag
             shaders/screen_bars.frag

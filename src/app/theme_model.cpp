@@ -8,15 +8,11 @@
 #include <QCryptographicHash>
 #include <QFile>
 #include <QJsonDocument>
-#include <QFileInfo>
-#include <QLoggingCategory>
 
 #include <algorithm>
 
 namespace lw::app {
 namespace {
-
-Q_LOGGING_CATEGORY(logThemes, "lw.app.themes")
 
 // The two headings the cards fall under. Written here rather than in the
 // QML because the list has to be grouped by something the model offers.
@@ -61,12 +57,6 @@ const QString kYours = QStringLiteral("Your themes");
                                QJsonDocument(document.toJson()).toJson(QJsonDocument::Compact);
     return QString::fromLatin1(
         QCryptographicHash::hash(written, QCryptographicHash::Sha1).toHex().left(24));
-}
-
-// A file dialog hands over a URL; a file dialog on a desktop hands over a
-// local one.
-[[nodiscard]] QString pathOf(const QUrl& file) {
-    return file.isLocalFile() ? file.toLocalFile() : file.toString();
 }
 
 }  // namespace
@@ -122,14 +112,6 @@ QHash<int, QByteArray> ThemeModel::roleNames() const {
     };
 }
 
-QStringList ThemeModel::demoThemes() {
-    // Themes not ready to be offered: still drawn for anyone using one, but
-    // left out of the gallery until they have been thought over again.
-    return {QStringLiteral("synthwave_horizon"), QStringLiteral("ridgelines"),
-            QStringLiteral("retro_tv"), QStringLiteral("deep_sea"),
-            QStringLiteral("cymatic_sand"), QStringLiteral("vinyl")};
-}
-
 QStringList ThemeModel::themeOrder() {
     return {QStringLiteral("silk"), QStringLiteral("orb"),
             QStringLiteral("spectrum"), QStringLiteral("particle_field"),
@@ -157,14 +139,9 @@ void ThemeModel::refresh() {
         return placeOf(left) < placeOf(right);
     });
 
-    const QStringList demos = demoThemes();
-
     for (const ThemeLibrary::Theme& theme : all) {
         if (!theme.yours && theme.fileName == QStringLiteral("default")) {
             m_plain = theme.document;
-        }
-        if (!theme.yours && demos.contains(theme.fileName)) {
-            continue;
         }
         if (theme.yours || hasScene(theme.document)) {
             m_themes.append(theme);
@@ -258,20 +235,15 @@ void ThemeModel::choose(int row) {
         return;
     }
 
-    // Nothing to say: the preview is already showing what happened.
-    setMessage({});
-
     emit chosen(withWordsOf(m_themes.at(row).document, m_current));
 }
 
 void ThemeModel::chooseNone() {
-    setMessage({});
     emit chosen(withWordsOf(m_plain, m_current));
 }
 
 void ThemeModel::restoreCurrent() {
     if (currentEdited()) {
-        setMessage({});
         emit taken(withWordsOf(m_themes.at(m_currentRow).document, m_current));
     }
 }
@@ -279,80 +251,6 @@ void ThemeModel::restoreCurrent() {
 bool ThemeModel::currentEdited() const {
     return m_currentRow >= 0 && m_currentRow < m_themes.size()
            && withWordsOf(m_themes.at(m_currentRow).document, m_current) != m_current;
-}
-
-void ThemeModel::saveCurrentAs(const QString& name) {
-    ThemeLibrary::Theme saved;
-    QString error;
-
-    if (!m_library.save(name, m_current, &saved, &error)) {
-        setMessage(error);
-        return;
-    }
-
-    refresh();
-
-    // The look is that theme now, name and all, which is what marks the new
-    // card as the one in use.
-    setMessage(tr("Saved as “%1”.").arg(saved.name));
-    emit taken(saved.document);
-}
-
-void ThemeModel::importFile(const QUrl& file) {
-    const QString path = pathOf(file);
-
-    ThemeLibrary::Theme opened;
-    QString error;
-    if (!m_library.read(path, &opened, &error)) {
-        setMessage(error);
-        return;
-    }
-
-    // Kept as well as used, so that a theme brought in once is a card from
-    // then on rather than a file to go and find again.
-    ThemeLibrary::Theme saved;
-    QString keepError;
-    if (!m_library.save(opened.name, opened.document, &saved, &keepError)) {
-        qCWarning(logThemes) << "could not keep" << path << ":" << keepError;
-
-        setMessage(tr("Using “%1”, but it could not be kept: %2").arg(opened.name, keepError));
-        emit taken(opened.document);
-        return;
-    }
-
-    refresh();
-
-    setMessage(tr("“%1” is in your themes.").arg(saved.name));
-    emit taken(saved.document);
-}
-
-void ThemeModel::exportCurrentTo(const QUrl& file) {
-    QString error;
-
-    const QString written = m_library.exportTo(pathOf(file), m_current, &error);
-    if (written.isEmpty()) {
-        setMessage(error);
-        return;
-    }
-
-    setMessage(tr("Written to %1.").arg(QFileInfo(written).fileName()));
-}
-
-QString ThemeModel::message() const {
-    return m_message;
-}
-
-void ThemeModel::setMessage(const QString& message) {
-    if (m_message == message) {
-        return;
-    }
-
-    m_message = message;
-    emit messageChanged();
-}
-
-QString ThemeModel::suggestedName() const {
-    return m_current.name();
 }
 
 }  // namespace lw::app

@@ -135,7 +135,7 @@ struct PropertySpec {
 };
 
 // One kind of thing a scene can hold: the words, the backdrop behind them,
-// a circle, a drawn path. The registry below is the only place that knows
+// a row of bars, a shader. The registry below is the only place that knows
 // which kinds exist, so a new one is an entry here and nothing else.
 struct LayerSchema {
     QString type;
@@ -189,45 +189,27 @@ private:
 // What to call a card the words can sit in, by the id the document holds.
 [[nodiscard]] QString cardStyleLabel(const QString& id);
 
-// Cards still being worked on: drawn as ever for anyone who has one chosen,
-// but not offered in the settings until they are finished.
-[[nodiscard]] QStringList demoCardStyles();
-
 // The schema this build knows. A constant table, built once and never
 // changed, so there is nothing here for anybody to own.
 [[nodiscard]] const StyleSchema& styleSchema();
 
-// The two every scene has. Everything else is added by the user and named
+// The two every scene has. Everything else comes with a theme and is named
 // after its type with a number after it.
 inline constexpr const char* kBackgroundLayerId = "background";
 inline constexpr const char* kLyricsLayerId = "lyrics";
 
 // The kinds of thing that can be added to a scene.
-inline constexpr const char* kCircleType = "circle";
-inline constexpr const char* kRingType = "ring";
-inline constexpr const char* kRectangleType = "rectangle";
-inline constexpr const char* kPathType = "path";
-inline constexpr const char* kImageType = "image";
-inline constexpr const char* kStringsType = "strings";
-inline constexpr const char* kRecordType = "record";
 inline constexpr const char* kSpectrumType = "spectrum";
 // The spectrum as a small device with knobs and a board of lamps: a row of
 // bars like the one above, measured the same way, drawn as a thing that
 // stands somewhere on the screen.
 inline constexpr const char* kSpectrumDeviceType = "spectrumDevice";
-inline constexpr const char* kParticlesType = "particles";
 inline constexpr const char* kInkType = "ink";
-inline constexpr const char* kLightsType = "lights";
 inline constexpr const char* kPixelHeartType = "pixelHeart";
 
 // A shader written for Shadertoy, run over the whole screen with the sound
 // handed to it the way Shadertoy hands it.
 inline constexpr const char* kShadertoyType = "shadertoy";
-
-// Not a thing in the scene but a pass over all of it: whatever is drawn over
-// the wallpaper, its bright parts spread out as a glow. The view draws it;
-// the first enabled one in a scene is the one that counts.
-inline constexpr const char* kBloomType = "bloom";
 
 // Group ids, named so that a property spec cannot refer to a group that does
 // not exist without the compiler saying so.

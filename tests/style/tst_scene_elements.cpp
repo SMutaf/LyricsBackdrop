@@ -1,4 +1,3 @@
-#include "style/path_points.h"
 #include "style/property_schema.h"
 #include "style/reaction.h"
 #include "style/style_document.h"
@@ -7,21 +6,15 @@
 #include <QJsonObject>
 #include <QList>
 #include <QObject>
-#include <QPointF>
 #include <QString>
 #include <QStringList>
 #include <QTest>
 
-#include <cmath>
-
-using lw::style::formatPoints;
-using lw::style::parsePoints;
 using lw::style::Reaction;
 using lw::style::ReactionCurve;
 using lw::style::ReactionSource;
 using lw::style::StyleDocument;
 using lw::style::styleSchema;
-using lw::style::wobbled;
 
 namespace {
 
@@ -64,31 +57,18 @@ private slots:
     void keepsAnOldThemeThatHasNoReactions();
     void saysNothingFollowsTheMusicInAStillScene();
     void saysAReactionFollowsTheMusic();
-    void saysStringsFollowTheMusicOnTheirOwn();
-    void saysStringsNobodyHasOnFollowNothing();
-    void saysARecordMovesWithThePlayingRatherThanWithTheSound();
-
-    void writesAPathAsSomethingLegible();
-    void readsBackWhatItWrote();
-    void skipsThePartsOfAPathItCannotRead();
-
-    void runsAWaveAlongAPath();
-    void keepsTheEndsOfAnOpenPathWhereTheyWere();
-    void movesTheEndsOfAClosedPathToo();
-    void leavesAPathAloneWithNothingToWobble();
-    void movesAcrossTheLineRatherThanAlongIt();
+    void saysBarsFollowTheMusicOnTheirOwn();
+    void saysBarsNobodyHasOnFollowNothing();
 };
 
 void TestSceneElements::offersEveryKindOfElement_data() {
     QTest::addColumn<QString>("type");
 
-    QTest::newRow("circle") << QString::fromUtf8(lw::style::kCircleType);
-    QTest::newRow("ring") << QString::fromUtf8(lw::style::kRingType);
-    QTest::newRow("rectangle") << QString::fromUtf8(lw::style::kRectangleType);
-    QTest::newRow("path") << QString::fromUtf8(lw::style::kPathType);
-    QTest::newRow("image") << QString::fromUtf8(lw::style::kImageType);
-    QTest::newRow("strings") << QString::fromUtf8(lw::style::kStringsType);
-    QTest::newRow("record") << QString::fromUtf8(lw::style::kRecordType);
+    QTest::newRow("spectrum") << QString::fromUtf8(lw::style::kSpectrumType);
+    QTest::newRow("spectrum device") << QString::fromUtf8(lw::style::kSpectrumDeviceType);
+    QTest::newRow("ink") << QString::fromUtf8(lw::style::kInkType);
+    QTest::newRow("pixel heart") << QString::fromUtf8(lw::style::kPixelHeartType);
+    QTest::newRow("shadertoy") << QString::fromUtf8(lw::style::kShadertoyType);
     QTest::newRow("lyrics") << QString::fromUtf8(lw::style::kLyricsLayerId);
     QTest::newRow("background") << QString::fromUtf8(lw::style::kBackgroundLayerId);
 }
@@ -112,15 +92,15 @@ void TestSceneElements::givesEveryDrawnElementTheSameCommonProperties() {
     };
 
     static const QStringList drawn = {
-        QString::fromUtf8(lw::style::kCircleType),
-        QString::fromUtf8(lw::style::kRingType),
-        QString::fromUtf8(lw::style::kRectangleType),
-        QString::fromUtf8(lw::style::kPathType),
-        QString::fromUtf8(lw::style::kImageType),
+        QString::fromUtf8(lw::style::kSpectrumType),
+        QString::fromUtf8(lw::style::kSpectrumDeviceType),
+        QString::fromUtf8(lw::style::kInkType),
+        QString::fromUtf8(lw::style::kPixelHeartType),
+        QString::fromUtf8(lw::style::kShadertoyType),
     };
 
     // Where they make sense they are the same named properties, so a
-    // reaction written for one shape means the same thing on another.
+    // reaction written for one thing means the same on another.
     for (const QString& type : drawn) {
         const lw::style::LayerSchema* schema = styleSchema().layer(type);
         QVERIFY(schema != nullptr);
@@ -134,9 +114,9 @@ void TestSceneElements::givesEveryDrawnElementTheSameCommonProperties() {
 void TestSceneElements::addsAnElementOnTopOfTheRest() {
     StyleDocument scene = StyleDocument::defaults();
 
-    const QString id = scene.addElement(QString::fromUtf8(lw::style::kCircleType));
+    const QString id = scene.addElement(QString::fromUtf8(lw::style::kPixelHeartType));
 
-    QCOMPARE(id, QStringLiteral("circle"));
+    QCOMPARE(id, QStringLiteral("pixelHeart"));
     QCOMPARE(scene.layerIds().last(), id);
     QCOMPARE(scene.layers().size(), 3);
 }
@@ -144,13 +124,13 @@ void TestSceneElements::addsAnElementOnTopOfTheRest() {
 void TestSceneElements::namesASecondElementOfAKindApart() {
     StyleDocument scene = StyleDocument::defaults();
 
-    const QString first = scene.addElement(QString::fromUtf8(lw::style::kRingType));
-    const QString second = scene.addElement(QString::fromUtf8(lw::style::kRingType));
-    const QString third = scene.addElement(QString::fromUtf8(lw::style::kRingType));
+    const QString first = scene.addElement(QString::fromUtf8(lw::style::kSpectrumType));
+    const QString second = scene.addElement(QString::fromUtf8(lw::style::kSpectrumType));
+    const QString third = scene.addElement(QString::fromUtf8(lw::style::kSpectrumType));
 
-    QCOMPARE(first, QStringLiteral("ring"));
-    QCOMPARE(second, QStringLiteral("ring-2"));
-    QCOMPARE(third, QStringLiteral("ring-3"));
+    QCOMPARE(first, QStringLiteral("spectrum"));
+    QCOMPARE(second, QStringLiteral("spectrum-2"));
+    QCOMPARE(third, QStringLiteral("spectrum-3"));
 }
 
 void TestSceneElements::refusesAKindNobodyDeclared() {
@@ -170,7 +150,7 @@ void TestSceneElements::refusesASecondBackground() {
 
 void TestSceneElements::takesAnElementAway() {
     StyleDocument scene = StyleDocument::defaults();
-    const QString id = scene.addElement(QString::fromUtf8(lw::style::kCircleType));
+    const QString id = scene.addElement(QString::fromUtf8(lw::style::kPixelHeartType));
 
     QVERIFY(scene.removeElement(id));
     QVERIFY(!scene.hasLayer(id));
@@ -188,7 +168,7 @@ void TestSceneElements::keepsTheWordsWhateverIsAsked() {
 
 void TestSceneElements::movesAnElementUpAndDownTheOrder() {
     StyleDocument scene = StyleDocument::defaults();
-    const QString id = scene.addElement(QString::fromUtf8(lw::style::kCircleType));
+    const QString id = scene.addElement(QString::fromUtf8(lw::style::kPixelHeartType));
 
     QVERIFY(scene.moveElement(id, 0));
     QCOMPARE(scene.layerIds().first(), id);
@@ -202,20 +182,20 @@ void TestSceneElements::movesAnElementUpAndDownTheOrder() {
 
 void TestSceneElements::callsAnElementAfterItsKindUntilItIsRenamed() {
     StyleDocument scene = StyleDocument::defaults();
-    const QString id = scene.addElement(QString::fromUtf8(lw::style::kRectangleType));
+    const QString id = scene.addElement(QString::fromUtf8(lw::style::kPixelHeartType));
 
-    QCOMPARE(scene.elementName(id), QStringLiteral("Rectangle"));
+    QCOMPARE(scene.elementName(id), QStringLiteral("Pixel heart"));
 
-    QVERIFY(scene.setElementName(id, QStringLiteral("Left speaker")));
-    QCOMPARE(scene.elementName(id), QStringLiteral("Left speaker"));
+    QVERIFY(scene.setElementName(id, QStringLiteral("My heart")));
+    QCOMPARE(scene.elementName(id), QStringLiteral("My heart"));
 }
 
 void TestSceneElements::keepsReactionsWithTheElementTheyMove() {
     StyleDocument scene = StyleDocument::defaults();
-    const QString id = scene.addElement(QString::fromUtf8(lw::style::kCircleType));
+    const QString id = scene.addElement(QString::fromUtf8(lw::style::kPixelHeartType));
 
     Reaction reaction;
-    reaction.property = QStringLiteral("radius");
+    reaction.property = QStringLiteral("size");
     reaction.amount = 0.1;
 
     QVERIFY(scene.addReaction(id, reaction));
@@ -228,10 +208,10 @@ void TestSceneElements::keepsReactionsWithTheElementTheyMove() {
 
 void TestSceneElements::takesReactionsAwayWithTheElement() {
     StyleDocument scene = StyleDocument::defaults();
-    const QString id = scene.addElement(QString::fromUtf8(lw::style::kCircleType));
+    const QString id = scene.addElement(QString::fromUtf8(lw::style::kPixelHeartType));
 
     Reaction reaction;
-    reaction.property = QStringLiteral("radius");
+    reaction.property = QStringLiteral("size");
     QVERIFY(scene.addReaction(id, reaction));
     QVERIFY(scene.removeElement(id));
 
@@ -242,10 +222,10 @@ void TestSceneElements::takesReactionsAwayWithTheElement() {
 
 void TestSceneElements::writesAReactionOutAndReadsItBack() {
     StyleDocument scene = StyleDocument::defaults();
-    const QString id = scene.addElement(QString::fromUtf8(lw::style::kCircleType));
+    const QString id = scene.addElement(QString::fromUtf8(lw::style::kPixelHeartType));
 
     Reaction reaction;
-    reaction.property = QStringLiteral("radius");
+    reaction.property = QStringLiteral("size");
     reaction.source = ReactionSource::Bin;
     reaction.bin = 7;
     reaction.amount = -0.25;
@@ -262,10 +242,10 @@ void TestSceneElements::writesAReactionOutAndReadsItBack() {
 
 void TestSceneElements::writesNoBandUnlessTheSourceIsOne() {
     StyleDocument scene = StyleDocument::defaults();
-    const QString id = scene.addElement(QString::fromUtf8(lw::style::kCircleType));
+    const QString id = scene.addElement(QString::fromUtf8(lw::style::kPixelHeartType));
 
     Reaction reaction;
-    reaction.property = QStringLiteral("radius");
+    reaction.property = QStringLiteral("size");
     reaction.source = ReactionSource::Bass;
     reaction.bin = 7;
     QVERIFY(scene.addReaction(id, reaction));
@@ -281,16 +261,16 @@ void TestSceneElements::readsAReactionThatNamesSomethingUnknown() {
     const StyleDocument scene = StyleDocument::fromJson(jsonFrom(R"({
         "schemaVersion": 1,
         "layers": [
-            {"id": "circle", "type": "circle", "properties": {},
-             "reactions": [{"property": "radius", "source": "sparkle", "amount": 0.2}]}
+            {"id": "pixelHeart", "type": "pixelHeart", "properties": {},
+             "reactions": [{"property": "size", "source": "sparkle", "amount": 0.2}]}
         ]
     })"),
                                                         &problems);
 
     // Kept and said out loud: the file may have been written by a later
     // version, and throwing it away would lose somebody's work.
-    QCOMPARE(scene.reactions(QStringLiteral("circle")).size(), 1);
-    QVERIFY(scene.reactions(QStringLiteral("circle")).first().source == ReactionSource::Bass);
+    QCOMPARE(scene.reactions(QStringLiteral("pixelHeart")).size(), 1);
+    QVERIFY(scene.reactions(QStringLiteral("pixelHeart")).first().source == ReactionSource::Bass);
     QVERIFY(!problems.isEmpty());
 }
 
@@ -316,172 +296,40 @@ void TestSceneElements::keepsAnOldThemeThatHasNoReactions() {
 }
 
 void TestSceneElements::saysNothingFollowsTheMusicInAStillScene() {
-    StyleDocument scene = StyleDocument::defaults();
-    QVERIFY(!scene.addElement(QString::fromUtf8(lw::style::kCircleType)).isEmpty());
-
-    // The question the application asks before it opens an audio device.
-    QVERIFY(!scene.followsTheMusic());
+    // The question the application asks before it opens an audio device: no
+    // for the words alone.
+    QVERIFY(!StyleDocument::defaults().followsTheMusic());
 }
 
 void TestSceneElements::saysAReactionFollowsTheMusic() {
     StyleDocument scene = StyleDocument::defaults();
-    const QString id = scene.addElement(QString::fromUtf8(lw::style::kCircleType));
-
     Reaction reaction;
-    reaction.property = QStringLiteral("radius");
+    reaction.property = QStringLiteral("fontSizePx");
     reaction.source = ReactionSource::Bass;
-    reaction.amount = 0.2;
-    QVERIFY(scene.addReaction(id, reaction));
+    reaction.amount = 6.0;
+    QVERIFY(scene.addReaction(QString::fromUtf8(lw::style::kLyricsLayerId), reaction));
 
     QVERIFY(scene.followsTheMusic());
 }
 
-void TestSceneElements::saysStringsFollowTheMusicOnTheirOwn() {
+void TestSceneElements::saysBarsFollowTheMusicOnTheirOwn() {
     StyleDocument scene = StyleDocument::defaults();
-    QVERIFY(!scene.addElement(QString::fromUtf8(lw::style::kStringsType)).isEmpty());
+    QVERIFY(!scene.addElement(QString::fromUtf8(lw::style::kSpectrumType)).isEmpty());
 
-    // A set of strings is plucked by what it hears rather than by a
-    // binding, so it is music that is being followed with nothing bound to
-    // anything.
+    // A row of bars is moved by what it hears rather than by a binding, so
+    // it is music that is being followed with nothing bound to anything.
     QVERIFY(!scene.hasAnyReaction());
     QVERIFY(scene.followsTheMusic());
 }
 
-void TestSceneElements::saysStringsNobodyHasOnFollowNothing() {
+void TestSceneElements::saysBarsNobodyHasOnFollowNothing() {
     StyleDocument scene = StyleDocument::defaults();
-    const QString id = scene.addElement(QString::fromUtf8(lw::style::kStringsType));
+    const QString id = scene.addElement(QString::fromUtf8(lw::style::kSpectrumType));
     QVERIFY(scene.setLayerEnabled(id, false));
 
     // Switched off is switched off: nothing is drawn, so nothing has to be
     // listened to.
     QVERIFY(!scene.followsTheMusic());
-}
-
-void TestSceneElements::saysARecordMovesWithThePlayingRatherThanWithTheSound() {
-    StyleDocument scene = StyleDocument::defaults();
-    const QString id = scene.addElement(QString::fromUtf8(lw::style::kRecordType));
-    QVERIFY(!id.isEmpty());
-
-    // A record turns while a song is playing, whatever is coming out of the
-    // speakers, so it is not a reason to open an audio device.
-    QVERIFY(scene.movesWithPlayback());
-    QVERIFY(!scene.followsTheMusic());
-
-    QVERIFY(scene.setLayerEnabled(id, false));
-    QVERIFY(!scene.movesWithPlayback());
-
-    QVERIFY(!StyleDocument::defaults().movesWithPlayback());
-}
-
-void TestSceneElements::writesAPathAsSomethingLegible() {
-    const QString written = formatPoints({QPointF(0.1, 0.5), QPointF(0.42, 0.33)});
-
-    QCOMPARE(written, QStringLiteral("0.1000,0.5000 0.4200,0.3300"));
-}
-
-void TestSceneElements::readsBackWhatItWrote() {
-    const QList<QPointF> points = {QPointF(0.1, 0.5), QPointF(0.42, 0.33), QPointF(0.9, 0.1)};
-    const QList<QPointF> read = parsePoints(formatPoints(points));
-
-    QCOMPARE(read.size(), points.size());
-    for (int index = 0; index < points.size(); ++index) {
-        QVERIFY(qFuzzyCompare(read.at(index).x(), points.at(index).x()));
-        QVERIFY(qFuzzyCompare(read.at(index).y(), points.at(index).y()));
-    }
-}
-
-void TestSceneElements::skipsThePartsOfAPathItCannotRead() {
-    // Half a path is still a path: a theme somebody typed by hand should
-    // not disappear over a stray comma.
-    const QList<QPointF> read = parsePoints(QStringLiteral("0.1,0.5 nonsense 0.3 0.7,0.2"));
-
-    QCOMPARE(read.size(), 2);
-    QVERIFY(qFuzzyCompare(read.first().x(), 0.1));
-    QVERIFY(qFuzzyCompare(read.last().y(), 0.2));
-}
-
-namespace {
-
-// A straight line across the middle of the screen, which is what the three
-// wave lines preset is made of.
-[[nodiscard]] QList<QPointF> straightLine(int points = 9) {
-    QList<QPointF> line;
-    for (int index = 0; index < points; ++index) {
-        line.append(QPointF(static_cast<double>(index) / (points - 1), 0.5));
-    }
-    return line;
-}
-
-}  // namespace
-
-void TestSceneElements::runsAWaveAlongAPath() {
-    const QList<QPointF> line = straightLine();
-    const QList<QPointF> moved = wobbled(line, 0.1, 1.0, 0.0, false);
-
-    QCOMPARE(moved.size(), line.size());
-
-    // Something in the middle has moved, and the line is still a line of
-    // the same length.
-    bool anyMoved = false;
-    for (int index = 0; index < line.size(); ++index) {
-        if (std::abs(moved.at(index).y() - line.at(index).y()) > 1e-6) {
-            anyMoved = true;
-        }
-    }
-
-    QVERIFY(anyMoved);
-}
-
-void TestSceneElements::keepsTheEndsOfAnOpenPathWhereTheyWere() {
-    const QList<QPointF> line = straightLine();
-
-    for (const qreal phase : {0.0, 0.25, 0.5, 0.75}) {
-        const QList<QPointF> moved = wobbled(line, 0.4, 3.0, phase, false);
-
-        // A line drawn from one side of the screen to the other stays
-        // attached to both sides, however hard the music pushes it.
-        QVERIFY(qFuzzyCompare(moved.first().x(), line.first().x()));
-        QVERIFY(qFuzzyCompare(moved.first().y(), line.first().y()));
-        QVERIFY(qFuzzyCompare(moved.last().x(), line.last().x()));
-        QVERIFY(qFuzzyCompare(moved.last().y(), line.last().y()));
-    }
-}
-
-void TestSceneElements::movesTheEndsOfAClosedPathToo() {
-    QList<QPointF> ring;
-    for (int index = 0; index < 8; ++index) {
-        const double angle = index * 2.0 * 3.14159265358979 / 8.0;
-        ring.append(QPointF(0.5 + 0.2 * std::cos(angle), 0.5 + 0.2 * std::sin(angle)));
-    }
-
-    // A quarter of the way through the wave, where it is at its fullest at
-    // the start of the path rather than crossing zero there.
-    const QList<QPointF> moved = wobbled(ring, 0.1, 2.0, 0.25, true);
-
-    // A closed path has no ends to pin, so its first point is pushed like
-    // any other.
-    const bool firstMoved = std::abs(moved.first().x() - ring.first().x()) > 1e-6 ||
-                            std::abs(moved.first().y() - ring.first().y()) > 1e-6;
-    QVERIFY(firstMoved);
-}
-
-void TestSceneElements::leavesAPathAloneWithNothingToWobble() {
-    const QList<QPointF> line = straightLine();
-
-    QCOMPARE(wobbled(line, 0.0, 3.0, 0.5, false), line);
-    QCOMPARE(wobbled({QPointF(0.1, 0.1)}, 0.5, 3.0, 0.5, false).size(), 1);
-}
-
-void TestSceneElements::movesAcrossTheLineRatherThanAlongIt() {
-    const QList<QPointF> line = straightLine();
-    const QList<QPointF> moved = wobbled(line, 0.2, 1.0, 0.25, false);
-
-    // The line runs across the screen, so the wave has to move its points
-    // up and down and never sideways.
-    for (int index = 0; index < line.size(); ++index) {
-        QVERIFY2(qFuzzyCompare(moved.at(index).x(), line.at(index).x()),
-                 qPrintable(QString::number(moved.at(index).x())));
-    }
 }
 
 QTEST_APPLESS_MAIN(TestSceneElements)

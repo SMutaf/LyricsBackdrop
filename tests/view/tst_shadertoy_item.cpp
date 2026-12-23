@@ -97,7 +97,7 @@ void TestShadertoyItem::makesBufferASmallAndThePictureSharp() {
 
     // With a Buffer A the scale is Buffer A's, which the renderer sizes;
     // the picture on the item is every pixel.
-    item.setBufferA(QStringLiteral("builtin:sand_sim"));
+    item.setBufferA(QStringLiteral("builtin:stage_sim"));
     QCOMPARE(item.fixedColorBufferWidth(), 0);
     QCOMPARE(item.fixedColorBufferHeight(), 0);
 
@@ -108,9 +108,9 @@ void TestShadertoyItem::makesBufferASmallAndThePictureSharp() {
 
 void TestShadertoyItem::readsBothShadersOfATwoPassOne() {
     ShadertoyItem item;
-    item.setShader(QStringLiteral("builtin:sand"));
+    item.setShader(QStringLiteral("builtin:silk"));
     const int before = item.codeVersion();
-    item.setBufferA(QStringLiteral("builtin:sand_sim"));
+    item.setBufferA(QStringLiteral("builtin:stage_sim"));
 
     QVERIFY(item.codeVersion() != before);
     QVERIFY(item.code().contains("iChannel0"));
@@ -120,7 +120,7 @@ void TestShadertoyItem::readsBothShadersOfATwoPassOne() {
 
 void TestShadertoyItem::drawsNothingWhenBufferACannotBeRead() {
     ShadertoyItem item;
-    item.setShader(QStringLiteral("builtin:sand"));
+    item.setShader(QStringLiteral("builtin:silk"));
     item.setBufferA(QStringLiteral("builtin:no_such_shader"));
 
     // Not the picture alone, reading a black Buffer A as if all were well:

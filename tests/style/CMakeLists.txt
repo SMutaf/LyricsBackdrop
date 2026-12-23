@@ -42,37 +42,10 @@ lw_add_test(tst_reaction_engine
     LIBS lw::core lw::style
 )
 
-# A record that winds up and runs down. All numbers, so it runs anywhere.
-lw_add_test(tst_spinning_record
-    SOURCES tst_spinning_record.cpp
-    LIBS lw::style
-)
-
-# One wave drawn several times, and what the music does to its size. All
-# numbers, so it runs anywhere.
-lw_add_test(tst_wave_strings
-    SOURCES tst_wave_strings.cpp
-    LIBS lw::core lw::style
-)
-
 # What the music does to a drop of ink, which is all the engine knows about
 # it: the filaments themselves never leave the graphics card.
 lw_add_test(tst_ink_flow
     SOURCES tst_ink_flow.cpp
-    LIBS lw::core lw::style
-)
-
-# A ring of smoke, as the handful of numbers it really is: what the music
-# does to it, and what it does on its own.
-lw_add_test(tst_particle_ring
-    SOURCES tst_particle_ring.cpp
-    LIBS lw::core lw::style
-)
-
-# A concert rig, as the numbers it hands the shader, and above all the
-# safety rules on the blinder that no setting and no music reaches past.
-lw_add_test(tst_concert_lights
-    SOURCES tst_concert_lights.cpp
     LIBS lw::core lw::style
 )
 
@@ -95,7 +68,7 @@ lw_add_test(tst_drums_everywhere
     LIBS lw::core lw::style
 )
 
-lw_add_test(tst_shadertoy_and_bloom
-    SOURCES tst_shadertoy_and_bloom.cpp
+lw_add_test(tst_shadertoy_layer
+    SOURCES tst_shadertoy_layer.cpp
     LIBS lw::core lw::style
 )

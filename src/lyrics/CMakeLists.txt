@@ -16,8 +16,6 @@ lw_add_module(lyrics
         lyrics_cache.cpp
         caching_lyrics_provider.h
         caching_lyrics_provider.cpp
-        provider_chain.h
-        provider_chain.cpp
     PUBLIC_LIBS
         Qt6::Core
         Qt6::Network

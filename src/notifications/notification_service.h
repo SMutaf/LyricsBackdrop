@@ -60,7 +60,6 @@ public:
     // A new track is playing. Everything said about the previous one is
     // forgotten, including which alerts were already given.
     void setCurrentTrack(const core::TrackInfo& track);
-    [[nodiscard]] const core::TrackInfo& currentTrack() const;
 
     // The classifier's verdict for the current track. Setting it may release
     // an alert that was waiting for it.

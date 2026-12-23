@@ -1,6 +1,5 @@
 #include "style/style_model.h"
 
-#include "style/path_points.h"
 #include "style/property_schema.h"
 #include "style/style_migration.h"
 
@@ -38,75 +37,6 @@ constexpr qreal kColourTurnSeconds = 120.0;
 }
 
 }  // namespace
-
-// The settings a set of strings is made of, as the document has them this
-// instant: a reaction may be moving any of them.
-namespace {
-
-[[nodiscard]] StringSettings settingsFrom(const QVariantMap& values) {
-    StringSettings settings;
-    settings.count = std::clamp(values.value(QStringLiteral("count")).toInt(), 1, 6);
-    settings.waves = values.value(QStringLiteral("waves")).toReal();
-    settings.amplitude = values.value(QStringLiteral("amplitude")).toReal();
-    settings.maxHeight = values.value(QStringLiteral("maxHeight")).toReal();
-    settings.mode = stringModeFromName(values.value(QStringLiteral("stringMode")).toString());
-    settings.source = waveSourceFromName(values.value(QStringLiteral("audioSource")).toString());
-    settings.releaseMs = values.value(QStringLiteral("releaseMs"), settings.releaseMs).toInt();
-    settings.spreadMs = values.value(QStringLiteral("spreadMs"), settings.spreadMs).toInt();
-    settings.smoothness = values.value(QStringLiteral("smoothness"), settings.smoothness).toReal();
-    settings.flow = values.value(QStringLiteral("flow"), settings.flow).toReal();
-    return settings;
-}
-
-}  // namespace
-
-// Makes sure every set of strings in the scene exists and is the size it
-// says it is, so that a scene nobody has played yet still has strings to
-// draw: straight ones.
-void StyleModel::configureStrings() {
-    QStringList wanted;
-
-    for (const StyleLayer& layer : m_document.layers()) {
-        if (layer.type != QString::fromUtf8(kStringsType)) {
-            continue;
-        }
-
-        wanted.append(layer.id);
-        m_strings[layer.id].configure(settingsFrom(m_engine.resolved(layer.id)));
-    }
-
-    // A set that is no longer in the scene is a set nothing will ask about
-    // again.
-    for (const QString& id : m_strings.keys()) {
-        if (!wanted.contains(id)) {
-            m_strings.remove(id);
-        }
-    }
-
-    QStringList turning;
-    QStringList rows;
-
-    for (const StyleLayer& layer : m_document.layers()) {
-        if (layer.type == QString::fromUtf8(kRecordType)) {
-            turning.append(layer.id);
-        }
-        if (isRowOfBars(layer.type)) {
-            rows.append(layer.id);
-        }
-    }
-
-    for (const QString& id : m_records.keys()) {
-        if (!turning.contains(id)) {
-            m_records.remove(id);
-        }
-    }
-
-    for (const QString& id : m_spectra.keys()) {
-        if (!rows.contains(id)) {
-            m_spectra.remove(id);
-        }
-    }
-}
 
 // Makes sure every row of bars in the scene exists and is the size it says
 // it is, so that a scene nobody has played anything to still has bars to
@@ -163,7 +93,6 @@ void StyleModel::setDocument(const StyleDocument& document) {
 
     m_document = document;
     m_engine.setDocument(m_document);
-    configureStrings();
     configureSpectra();
 
     m_wordsReact = !m_document.reactions(QString::fromUtf8(kLyricsLayerId)).isEmpty() ||
@@ -259,90 +188,6 @@ QAbstractItemModel* StyleModel::scene() {
     return &m_scene;
 }
 
-QVariantMap StyleModel::recordPlace() const {
-    QVariantMap where;
-    where.insert(QStringLiteral("present"), false);
-
-    for (const StyleLayer& layer : m_document.layers()) {
-        if (layer.type != QString::fromUtf8(kRecordType) || !layer.enabled) {
-            continue;
-        }
-
-        const QVariantMap values = m_document.resolved(layer.id);
-
-        where.insert(QStringLiteral("present"), true);
-        where.insert(QStringLiteral("x"), values.value(QStringLiteral("x")));
-        where.insert(QStringLiteral("y"), values.value(QStringLiteral("y")));
-        where.insert(QStringLiteral("size"), values.value(QStringLiteral("size")));
-
-        // How far the record is out of its sleeve, because the whole
-        // composition is wider than the sleeve and whatever grabs hold of
-        // it needs to know by how much.
-        where.insert(QStringLiteral("slideOut"), values.value(QStringLiteral("slideOut")));
-
-        // Whether it wants the album art blurred behind the whole screen.
-        // The view draws that rather than the scene does: a record may be
-        // in front of the words, and a backdrop in front of the words is a
-        // backdrop over the words.
-        where.insert(QStringLiteral("backdrop"), values.value(QStringLiteral("backdrop")));
-        where.insert(QStringLiteral("id"), layer.id);
-        return where;
-    }
-
-    // With no record, a spectrum device is the thing to drag and size: by
-    // its middle and its height, and 2.8 times as wide as that, which is
-    // what a record pulled 1.8 of the way out of its sleeve measures.
-    for (const StyleLayer& layer : m_document.layers()) {
-        if (layer.type != QString::fromUtf8(kSpectrumDeviceType) || !layer.enabled) {
-            continue;
-        }
-
-        const QVariantMap values = m_document.resolved(layer.id);
-
-        where.insert(QStringLiteral("present"), true);
-        where.insert(QStringLiteral("x"), values.value(QStringLiteral("x")));
-        where.insert(QStringLiteral("y"), values.value(QStringLiteral("y")));
-        where.insert(QStringLiteral("size"), values.value(QStringLiteral("size")));
-        where.insert(QStringLiteral("slideOut"), 1.8);
-        where.insert(QStringLiteral("backdrop"), false);
-        where.insert(QStringLiteral("id"), layer.id);
-        return where;
-    }
-
-    // With no record, a shader that can be put anywhere -- the
-    // cover lens, which draws itself where it is put, or the orb, drawn in
-    // a square of its own -- is the thing in the scene to drag and size, in
-    // the same terms: where its middle is, and how big across its height.
-    for (const StyleLayer& layer : m_document.layers()) {
-        if (layer.type != QString::fromUtf8(kShadertoyType) || !layer.enabled) {
-            continue;
-        }
-
-        const QVariantMap values = m_document.resolved(layer.id);
-        const QStringList features =
-            values.value(QStringLiteral("features")).toString().split(QLatin1Char(','));
-        bool placed = false;
-        for (const QString& feature : features) {
-            placed = placed || feature.trimmed() == QStringLiteral("place") ||
-                     feature.trimmed() == QStringLiteral("box");
-        }
-        if (!placed) {
-            continue;
-        }
-
-        where.insert(QStringLiteral("present"), true);
-        where.insert(QStringLiteral("x"), values.value(QStringLiteral("x")));
-        where.insert(QStringLiteral("y"), values.value(QStringLiteral("y")));
-        where.insert(QStringLiteral("size"), values.value(QStringLiteral("size")));
-        where.insert(QStringLiteral("slideOut"), 0.0);
-        where.insert(QStringLiteral("backdrop"), false);
-        where.insert(QStringLiteral("id"), layer.id);
-        break;
-    }
-
-    return where;
-}
-
 QVariantList StyleModel::places() const {
     QVariantList found;
 
@@ -370,11 +215,7 @@ QVariantList StyleModel::places() const {
         bool upAndDown = false;
         bool fromTheMiddle = false;
 
-        if (is(kRecordType)) {
-            // The record out of its sleeve makes the whole of it wider.
-            down = number("size");
-            acrossOfHeight = down * (1.0 + number("slideOut"));
-        } else if (is(kSpectrumDeviceType)) {
+        if (is(kSpectrumDeviceType)) {
             down = number("size");
             acrossOfHeight = down * 2.8;
         } else if (is(kPixelHeartType)) {
@@ -403,21 +244,11 @@ QVariantList StyleModel::places() const {
             down = 0.45;
             acrossOfHeight = 0.45;
             fromTheMiddle = true;
-        } else if (is(kStringsType)) {
-            down = std::max(0.08, number("maxHeight") + number("gap") * (number("count") - 1.0));
-            acrossOfWidth = number("width");
-            upAndDown = true;
         } else if (is(kSpectrumType)) {
             down = number("height");
             acrossOfWidth = std::max(0.0, 1.0 - 2.0 * number("sideMargin"));
             stands = true;
             upAndDown = acrossOfWidth > 0.98;
-        } else if (is(kCircleType) || is(kRingType) || is(kParticlesType)) {
-            down = number("radius") * 2.0;
-            acrossOfHeight = down;
-        } else if (is(kRectangleType) || is(kImageType)) {
-            down = number("height");
-            acrossOfWidth = number("width");
         } else {
             continue;
         }
@@ -455,47 +286,8 @@ QString StyleModel::sceneStacking() const {
     return found;
 }
 
-QVariantMap StyleModel::bloom() const {
-    for (const StyleLayer& layer : m_document.layers()) {
-        if (layer.type != QString::fromUtf8(kBloomType) || !layer.enabled) {
-            continue;
-        }
-
-        QVariantMap values = m_engine.resolved(layer.id);
-        values.insert(QStringLiteral("present"), true);
-        return values;
-    }
-
-    return {{QStringLiteral("present"), false}};
-}
-
 bool StyleModel::isReacting() const {
     return m_document.followsTheMusic();
-}
-
-bool StyleModel::areStringsAtRest() const {
-    for (const WaveStrings& strings : m_strings) {
-        if (!strings.isAtRest()) {
-            return false;
-        }
-    }
-
-    return true;
-}
-
-bool StyleModel::isPlaying() const {
-    return m_playing;
-}
-
-void StyleModel::setPlaying(bool playing) {
-    if (m_playing == playing) {
-        return;
-    }
-
-    m_playing = playing;
-    emit playingChanged();
-
-    considerTicking();
 }
 
 bool StyleModel::isMoving() const {
@@ -537,17 +329,13 @@ void StyleModel::step(int elapsedMs) {
     const core::RhythmFrame frame = m_rhythm == nullptr ? core::RhythmFrame{} : m_rhythm->frame();
 
     m_engine.advance(frame, listening, taken);
-    advanceStrings(frame, listening, taken);
     advanceSpectra(frame, listening, taken);
-    advanceRings(frame, listening, taken);
     advanceInk(frame, listening, taken);
-    advanceLights(frame, listening, taken);
     advanceHearts(frame, listening, taken);
     advanceShadertoys(frame, listening, taken);
-    advanceRecords(taken);
 
-    // The scene's own clock, which is what carries a wave along a path. It
-    // stands still when the scene does.
+    // The scene's own clock, which is what turns the colours. It stands
+    // still when the scene does.
     m_sceneTimeMs += taken;
 
     rebuild();
@@ -592,10 +380,6 @@ void StyleModel::considerTicking() {
     // Kept running while something is still letting go, so a scene settles
     // instead of freezing where the music left it.
     //
-    // Two reasons for a scene to move, and they are different questions.
-    // Something bound to the music moves while the music is heard; a record
-    // turns while a song is playing, whatever is coming out of the speakers.
-    //
     // The ink has to be asked as well, and for a long time it was not.
     // Everything else in a scene can stop the instant the music does; the
     // ink has somewhere to go first -- it draws itself into a cluster over
@@ -603,14 +387,12 @@ void StyleModel::considerTicking() {
     // left it frozen in mid-air with the filaments visibly on their way
     // somewhere. The settle it had been given never once ran.
     const bool followsMusic =
-        isReacting() && (listening || !m_engine.atRest() || !areStringsAtRest() ||
-                         !areSpectraAtRest() || !areRingsAtRest() || !isInkAtRest() ||
-                         !areLightsAtRest() || !areHeartsAtRest() || !areShadertoysAtRest());
-    const bool turning = m_document.movesWithPlayback() && (m_playing || !areRecordsAtRest());
+        isReacting() && (listening || !m_engine.atRest() || !areSpectraAtRest() ||
+                         !isInkAtRest() || !areHeartsAtRest() || !areShadertoysAtRest());
 
-    // And what moves whatever the music does: a shader flowing, a ring of
-    // smoke breathing. Stopped with the song, they froze mid-movement.
-    const bool wanted = followsMusic || turning || m_document.movesOnItsOwn();
+    // And what moves whatever the music does: a shader flowing. Stopped with
+    // the song, it froze mid-movement.
+    const bool wanted = followsMusic || m_document.movesOnItsOwn();
 
     // The timer is the fallback for a scene nobody is drawing frame by
     // frame. Where something is, this is only the record of whether the
@@ -639,35 +421,6 @@ void StyleModel::tick() {
     // Whether there is any reason to carry on.
     considerTicking();
 }
-
-void StyleModel::advanceStrings(const core::RhythmFrame& frame, bool active, int elapsedMs) {
-    for (const StyleLayer& layer : m_document.layers()) {
-        if (layer.type != QString::fromUtf8(kStringsType)) {
-            continue;
-        }
-
-        WaveStrings& strings = m_strings[layer.id];
-        strings.configure(settingsFrom(m_engine.resolved(layer.id)));
-        strings.advance(frame, active, elapsedMs);
-    }
-}
-
-namespace {
-
-// What a ring was asked for, as the engine reads it.
-[[nodiscard]] RingSettings ringSettingsFrom(const QVariantMap& values) {
-    RingSettings settings;
-    settings.quality = ringQualityFromName(values.value(QStringLiteral("quality")).toString());
-    settings.radius = values.value(QStringLiteral("radius")).toReal();
-    settings.spread = values.value(QStringLiteral("band")).toReal();
-    settings.drift = values.value(QStringLiteral("wander")).toReal();
-    settings.swirl = values.value(QStringLiteral("swirl")).toReal();
-    settings.beat = values.value(QStringLiteral("beat")).toReal();
-
-    return settings;
-}
-
-}  // namespace
 
 void StyleModel::advanceInk(const core::RhythmFrame& frame, bool active, int elapsedMs) {
     QStringList wanted;
@@ -712,91 +465,6 @@ void StyleModel::advanceInk(const core::RhythmFrame& frame, bool active, int ela
 bool StyleModel::isInkAtRest() const {
     for (const InkFlow& flow : m_ink) {
         if (!flow.isAtRest()) {
-            return false;
-        }
-    }
-
-    return true;
-}
-
-void StyleModel::advanceRings(const core::RhythmFrame& frame, bool active, int elapsedMs) {
-    for (const StyleLayer& layer : m_document.layers()) {
-        if (layer.type != QString::fromUtf8(kParticlesType)) {
-            continue;
-        }
-
-        ParticleRing& ring = m_rings[layer.id];
-        ring.configure(ringSettingsFrom(m_engine.resolved(layer.id)));
-        ring.advance(frame, active && layer.enabled, elapsedMs);
-    }
-
-    // A ring that is no longer in the scene is a ring nothing will ask
-    // about again.
-    QStringList wanted;
-    for (const StyleLayer& layer : m_document.layers()) {
-        if (layer.type == QString::fromUtf8(kParticlesType)) {
-            wanted.append(layer.id);
-        }
-    }
-
-    for (const QString& id : m_rings.keys()) {
-        if (!wanted.contains(id)) {
-            m_rings.remove(id);
-        }
-    }
-}
-
-namespace {
-
-// What a rig was asked for, as the engine reads it.
-[[nodiscard]] LightSettings lightSettingsFrom(const QVariantMap& values) {
-    LightSettings settings;
-    settings.beams = std::clamp(values.value(QStringLiteral("beams")).toInt(),
-                                1,
-                                ConcertLights::kMostBeams);
-    settings.sweepSpeed = values.value(QStringLiteral("sweepSpeed")).toReal();
-    settings.flashes = values.value(QStringLiteral("flashes")).toBool();
-    settings.flashStrength = values.value(QStringLiteral("flashStrength")).toReal();
-    settings.palette = lightPaletteFromName(values.value(QStringLiteral("palette")).toString());
-    settings.followSpot = values.value(QStringLiteral("followSpot")).toBool();
-
-    const QColor mono = values.value(QStringLiteral("color")).value<QColor>();
-    if (mono.isValid()) {
-        settings.monoColor = mono;
-    }
-
-    return settings;
-}
-
-}  // namespace
-
-void StyleModel::advanceLights(const core::RhythmFrame& frame, bool active, int elapsedMs) {
-    QStringList wanted;
-
-    for (const StyleLayer& layer : m_document.layers()) {
-        if (layer.type != QString::fromUtf8(kLightsType)) {
-            continue;
-        }
-
-        wanted.append(layer.id);
-
-        ConcertLights& rig = m_lights[layer.id];
-        rig.configure(lightSettingsFrom(m_engine.resolved(layer.id)));
-        rig.advance(frame, active && layer.enabled, elapsedMs);
-    }
-
-    // A rig that is no longer in the scene is one nothing will ask about
-    // again.
-    for (const QString& id : m_lights.keys()) {
-        if (!wanted.contains(id)) {
-            m_lights.remove(id);
-        }
-    }
-}
-
-bool StyleModel::areLightsAtRest() const {
-    for (const ConcertLights& rig : m_lights) {
-        if (!rig.isAtRest()) {
             return false;
         }
     }
@@ -893,16 +561,6 @@ bool StyleModel::areHeartsAtRest() const {
     return true;
 }
 
-bool StyleModel::areRingsAtRest() const {
-    for (const ParticleRing& ring : m_rings) {
-        if (!ring.isAtRest()) {
-            return false;
-        }
-    }
-
-    return true;
-}
-
 void StyleModel::advanceSpectra(const core::RhythmFrame& frame, bool active, int elapsedMs) {
     for (const StyleLayer& layer : m_document.layers()) {
         if (!isRowOfBars(layer.type)) {
@@ -935,72 +593,6 @@ bool StyleModel::areSpectraAtRest() const {
     return true;
 }
 
-void StyleModel::advanceRecords(int elapsedMs) {
-    for (const StyleLayer& layer : m_document.layers()) {
-        if (layer.type != QString::fromUtf8(kRecordType)) {
-            continue;
-        }
-
-        SpinSettings settings;
-        settings.turnsPerMinute =
-            m_engine.resolved(layer.id).value(QStringLiteral("turnsPerMinute")).toReal();
-
-        SpinningRecord& record = m_records[layer.id];
-        record.configure(settings);
-        record.advance(m_playing && layer.enabled, elapsedMs);
-    }
-}
-
-bool StyleModel::areRecordsAtRest() const {
-    for (const SpinningRecord& record : m_records) {
-        if (!record.isAtRest()) {
-            return false;
-        }
-    }
-
-    return true;
-}
-
-QVariantList StyleModel::stateOfStrings(const QString& layerId) const {
-    QVariantList states;
-
-    const auto found = m_strings.constFind(layerId);
-    if (found == m_strings.constEnd()) {
-        return states;
-    }
-
-    const WaveStrings& strings = found.value();
-    const int count = strings.settings().count;
-
-    for (int index = 0; index < count; ++index) {
-        QVariantMap state;
-
-        // The same wave for all of them: how far this one swings, how faint
-        // it is, and where the two waves have travelled to.
-        state.insert(QStringLiteral("amplitude"), strings.amplitudeOf(index));
-        state.insert(QStringLiteral("fade"), strings.fadeOf(index));
-        state.insert(QStringLiteral("phaseOne"), strings.phaseOne());
-        state.insert(QStringLiteral("phaseTwo"), strings.phaseTwo());
-        state.insert(QStringLiteral("energy"), strings.energyOf(index));
-
-        // The bell's own shape, which the two travelling waves above do not
-        // describe: its outline and where its wave has drifted to.
-        if (strings.settings().mode == StringMode::Bell) {
-            QVariantList outline;
-            outline.reserve(strings.outline().size());
-            for (const qreal height : strings.outline()) {
-                outline.append(height);
-            }
-            state.insert(QStringLiteral("outline"), outline);
-            state.insert(QStringLiteral("carrier"), strings.carrierPhase());
-        }
-
-        states.append(state);
-    }
-
-    return states;
-}
-
 void StyleModel::rebuild() {
     QVariantList drawn;
 
@@ -1011,11 +603,8 @@ void StyleModel::rebuild() {
             continue;
         }
 
-        // The backdrop is drawn by the view itself, as it always was, and
-        // so is the bloom, which is a pass over the scene rather than a
-        // thing in it.
-        if (layer.id == QString::fromUtf8(kBackgroundLayerId) ||
-            layer.type == QString::fromUtf8(kBloomType)) {
+        // The backdrop is drawn by the view itself, as it always was.
+        if (layer.id == QString::fromUtf8(kBackgroundLayerId)) {
             continue;
         }
 
@@ -1025,27 +614,6 @@ void StyleModel::rebuild() {
         element.insert(QStringLiteral("enabled"), layer.enabled);
         element.insert(QStringLiteral("behindTheWords"),
                        element.value(QStringLiteral("stacking")).toString() == QStringLiteral("back"));
-
-        if (layer.type == QString::fromUtf8(kPathType)) {
-            const QList<QPointF> points =
-                parsePoints(element.value(QStringLiteral("points")).toString());
-
-            const qreal amount = element.value(QStringLiteral("wobble")).toReal();
-            const qreal waves = element.value(QStringLiteral("wobbleWaves")).toReal();
-            const qreal speed = element.value(QStringLiteral("wobbleSpeed")).toReal();
-            const bool closed = element.value(QStringLiteral("closed")).toBool();
-
-            // Where the wave has got to. One turn a second at a speed of
-            // one, which is slow enough to watch and fast enough to feel.
-            const qreal phase = m_sceneTimeMs / 1000.0 * speed;
-
-            QVariantList drawnPoints;
-            for (const QPointF& point : wobbled(points, amount, waves, phase, closed)) {
-                drawnPoints.append(point);
-            }
-
-            element.insert(QStringLiteral("drawnPoints"), drawnPoints);
-        }
 
         if (isRowOfBars(layer.type)) {
             const auto found = m_spectra.constFind(layer.id);
@@ -1084,36 +652,6 @@ void StyleModel::rebuild() {
                 // Round the wheel on the scene's own clock, which only runs
                 // while something is playing. Slow: a full turn takes about
                 // two minutes.
-                const qreal turned = std::fmod(m_sceneTimeMs / 1000.0 / kColourTurnSeconds, 1.0);
-
-                element.insert(
-                    QStringLiteral("hueShift"),
-                    std::fmod(element.value(QStringLiteral("hueShift")).toReal() + turned, 1.0));
-            }
-        }
-
-        if (layer.type == QString::fromUtf8(kParticlesType)) {
-            const auto found = m_rings.constFind(layer.id);
-
-            // Four numbers for a ring of forty thousand: what the music has
-            // done to it, and how far the wandering has travelled. Where any
-            // one particle ends up is not worked out here and is not worked
-            // out per frame at all.
-            element.insert(QStringLiteral("swell"),
-                           found == m_rings.constEnd() ? 0.0 : found.value().swell());
-            element.insert(QStringLiteral("spreadNow"),
-                           found == m_rings.constEnd() ? 0.0 : found.value().spread());
-            element.insert(QStringLiteral("drift"),
-                           found == m_rings.constEnd() ? 0.0 : found.value().drift());
-
-            // How many of them there are, as a number rather than as the
-            // word the document holds, so the view does not have to know
-            // what a quality is.
-            element.insert(QStringLiteral("particles"),
-                           particlesIn(ringQualityFromName(
-                               element.value(QStringLiteral("quality")).toString())));
-
-            if (element.value(QStringLiteral("cycleColors")).toBool()) {
                 const qreal turned = std::fmod(m_sceneTimeMs / 1000.0 / kColourTurnSeconds, 1.0);
 
                 element.insert(
@@ -1201,33 +739,6 @@ void StyleModel::rebuild() {
             }
         }
 
-        if (layer.type == QString::fromUtf8(kLightsType)) {
-            const auto found = m_lights.constFind(layer.id);
-
-            // A rig nobody has played anything to yet is still a rig: the
-            // house lights, worked out from the settings alone.
-            ConcertLights resting;
-            if (found == m_lights.constEnd()) {
-                resting.configure(lightSettingsFrom(element));
-            }
-
-            const ConcertLights& rig = found == m_lights.constEnd() ? resting : found.value();
-
-            // A few dozen numbers for the whole rig. Every pixel of it is
-            // lit by the shader from these; nothing here knows how big the
-            // screen is.
-            element.insert(QStringLiteral("beamList"), QVariant::fromValue(rig.beamList()));
-            element.insert(QStringLiteral("gather"), rig.gather());
-            element.insert(QStringLiteral("washNow"), rig.wash());
-            element.insert(QStringLiteral("washColor"), rig.washColor());
-            element.insert(QStringLiteral("spotNow"), rig.spot());
-            element.insert(QStringLiteral("spotColor"), rig.spotColor());
-            element.insert(QStringLiteral("flash"), rig.flash());
-            element.insert(QStringLiteral("hazeTravelled"), rig.hazeTravelled());
-            element.insert(QStringLiteral("warmth"), rig.warmth());
-            element.insert(QStringLiteral("presence"), rig.presence());
-        }
-
         if (layer.type == QString::fromUtf8(kPixelHeartType)) {
             const auto found = m_hearts.constFind(layer.id);
 
@@ -1256,36 +767,6 @@ void StyleModel::rebuild() {
             element.insert(QStringLiteral("timeDelta"), clock.timeDelta());
             element.insert(QStringLiteral("frameCount"), clock.frameCount());
             element.insert(QStringLiteral("audio"), QVariant::fromValue(clock.audio()));
-        }
-
-        if (layer.type == QString::fromUtf8(kRecordType)) {
-            const auto found = m_records.constFind(layer.id);
-
-            // Where it has turned to and how fast it is going, which is all
-            // the drawing needs: a record is the same picture at every
-            // angle.
-            element.insert(QStringLiteral("angle"),
-                           found == m_records.constEnd() ? 0.0 : found.value().angleDegrees());
-            element.insert(QStringLiteral("spin"),
-                           found == m_records.constEnd() ? 0.0 : found.value().speed());
-        }
-
-        if (layer.type == QString::fromUtf8(kStringsType)) {
-            // What each string is carrying, for whoever draws the curve.
-            // The curve itself is not worked out here: it is thousands of
-            // points a second, and the thing drawing it knows how many it
-            // needs.
-            element.insert(QStringLiteral("strings"), stateOfStrings(layer.id));
-
-            if (element.value(QStringLiteral("cycleColors")).toBool()) {
-                // Round the wheel on the scene's own clock, slowly: this is
-                // a wallpaper, not a light show.
-                const qreal turned = std::fmod(m_sceneTimeMs / 1000.0 / kColourTurnSeconds, 1.0);
-
-                element.insert(
-                    QStringLiteral("hueShift"),
-                    std::fmod(element.value(QStringLiteral("hueShift")).toReal() + turned, 1.0));
-            }
         }
 
         drawn.append(element);

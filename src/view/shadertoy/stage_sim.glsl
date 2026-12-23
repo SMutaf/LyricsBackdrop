@@ -338,8 +338,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         return;
     }
 
-    // As beat_state.glsl has it: how loud the song is against its own quiet
-    // and loud parts of the last minute or so.
+    // How loud the song is against its own quiet and loud parts of the last
+    // minute or so.
     float now = mix(b.x, heard, 1.0 - exp(-dt / 0.12));
     float quietest = b.y;
     float loudest = b.z;

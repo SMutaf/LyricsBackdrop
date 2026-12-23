@@ -200,10 +200,6 @@ void StylePreview::setLineIntervalMs(int intervalMs) {
     m_timer.setInterval(qMax(1, intervalMs));
 }
 
-int StylePreview::lineIntervalMs() const {
-    return m_timer.interval();
-}
-
 int StylePreview::activeLine() const {
     return m_line;
 }

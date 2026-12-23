@@ -7,6 +7,7 @@
 #include <QByteArray>
 #include <QDir>
 #include <QFile>
+#include <QJsonDocument>
 #include <QList>
 #include <QModelIndex>
 #include <QObject>
@@ -14,7 +15,6 @@
 #include <QString>
 #include <QTemporaryDir>
 #include <QTest>
-#include <QUrl>
 #include <QVariant>
 
 using lw::app::ThemeLibrary;
@@ -107,18 +107,6 @@ private slots:
     void handsOverTheWholeThemeWhenACardIsChosen();
     void ignoresACardThatIsNotThere();
     void takesTheThemeAwayAndLeavesTheWords();
-
-    void addsACardWhenTheLookIsSaved();
-    void takesTheSavedThemeAsTheLook();
-    void saysWhyALookCouldNotBeSaved();
-    void offersTheNameOfTheLookForSaving();
-
-    void bringsInAThemeFromAFile();
-    void keepsAThemeItBroughtIn();
-    void saysWhyAFileCouldNotBeBroughtIn();
-
-    void writesTheLookToAFile();
-    void saysWhyItCouldNotWriteTheFile();
 };
 
 void TestThemeModel::initTestCase() {
@@ -129,14 +117,10 @@ void TestThemeModel::offersACardForEveryTheme() {
     const Isolated world;
 
     // A theme is what moves to the music, so the themes of words alone are
-    // not among them; the words are chosen apart, and the built-in ones
-    // held back for now are not offered. Nor is having none, which is a
-    // button of its own.
+    // not among them; the words are chosen apart. Nor is having none, which
+    // is a button of its own.
     int withScene = 0;
     for (const ThemeLibrary::Theme& theme : world.library.themes()) {
-        if (!theme.yours && ThemeModel::demoThemes().contains(theme.fileName)) {
-            continue;
-        }
         if (sceneOf(theme.document)) {
             ++withScene;
         }
@@ -159,10 +143,10 @@ void TestThemeModel::offersACardForEveryTheme() {
     // And the ones taken out are gone, the glass bars being one of the
     // spectrum's looks instead.
     for (const char* name : {"Circular Equalizer", "Milkdrop Flow", "Glass Bars", "Galaxy",
-                             "Spiral Galaxy", "Three lines"}) {
+                             "Spiral Galaxy", "Three lines", "Synthwave Horizon",
+                             "Ridgelines", "Retro TV", "Deep Sea", "Cymatic Sand", "Vinyl"}) {
         QVERIFY2(rowCalled(world.model, QString::fromUtf8(name)) == -1, name);
     }
-    QCOMPARE(rowCalled(world.model, QStringLiteral("Sidebar")), -1);
 }
 
 void TestThemeModel::saysEnoughAboutEachCardToDrawIt() {
@@ -177,7 +161,10 @@ void TestThemeModel::saysEnoughAboutEachCardToDrawIt() {
 
 void TestThemeModel::groupsThePresetsApartFromTheUsersOwn() {
     Isolated world;
-    QVERIFY(world.library.save(QStringLiteral("Mine"), someLook(), nullptr, nullptr));
+    StyleDocument document = someLook();
+    document.setName(QStringLiteral("Mine"));
+    QVERIFY(writeFile(QDir(world.directory.path()).filePath(QStringLiteral("mine.json")),
+                      QJsonDocument(document.toJson()).toJson()));
     world.model.refresh();
 
     // After all of the others.
@@ -315,154 +302,6 @@ void TestThemeModel::ignoresACardThatIsNotThere() {
     world.model.choose(world.model.rowCount());
 
     QCOMPARE(spy.count(), 0);
-}
-
-void TestThemeModel::addsACardWhenTheLookIsSaved() {
-    Isolated world;
-    const int before = world.model.rowCount();
-
-    world.model.setCurrentDocument(someLook());
-    world.model.saveCurrentAs(QStringLiteral("Night sky"));
-
-    QCOMPARE(world.model.rowCount(), before + 1);
-
-    const int row = rowCalled(world.model, QStringLiteral("Night sky"));
-    QVERIFY(row >= 0);
-    QVERIFY(roleOf(world.model, row, ThemeModel::YoursRole).toBool());
-    QVERIFY(!world.model.message().isEmpty());
-}
-
-void TestThemeModel::takesTheSavedThemeAsTheLook() {
-    Isolated world;
-    QSignalSpy spy(&world.model, &ThemeModel::taken);
-    QVERIFY(spy.isValid());
-
-    world.model.setCurrentDocument(someLook());
-    world.model.saveCurrentAs(QStringLiteral("Night sky"));
-
-    // The look is that theme from now on, name and all, which is what marks
-    // the new card as the one in use.
-    QCOMPARE(spy.count(), 1);
-    QCOMPARE(spy.at(0).at(0).value<StyleDocument>().name(), QStringLiteral("Night sky"));
-}
-
-void TestThemeModel::saysWhyALookCouldNotBeSaved() {
-    Isolated world;
-    const int before = world.model.rowCount();
-
-    QSignalSpy spy(&world.model, &ThemeModel::taken);
-    QVERIFY(spy.isValid());
-
-    world.model.saveCurrentAs(QStringLiteral("   "));
-
-    QVERIFY(!world.model.message().isEmpty());
-    QCOMPARE(world.model.rowCount(), before);
-    QCOMPARE(spy.count(), 0);
-}
-
-void TestThemeModel::offersTheNameOfTheLookForSaving() {
-    Isolated world;
-
-    StyleDocument document = someLook();
-    document.setName(QStringLiteral("Night sky"));
-    world.model.setCurrentDocument(document);
-
-    // Saving over the theme being edited is a click rather than a
-    // word-perfect retype.
-    QCOMPARE(world.model.suggestedName(), QStringLiteral("Night sky"));
-}
-
-void TestThemeModel::bringsInAThemeFromAFile() {
-    Isolated world;
-    QSignalSpy spy(&world.model, &ThemeModel::taken);
-    QVERIFY(spy.isValid());
-
-    QTemporaryDir elsewhere;
-    QVERIFY(elsewhere.isValid());
-
-    StyleDocument sent = someLook();
-    sent.setName(QStringLiteral("Handed over"));
-
-    const QString path = QDir(elsewhere.path()).filePath(QStringLiteral("handed-over.json"));
-    QVERIFY(!world.library.exportTo(path, sent, nullptr).isEmpty());
-
-    world.model.importFile(QUrl::fromLocalFile(path));
-
-    QCOMPARE(spy.count(), 1);
-    QCOMPARE(spy.at(0).at(0).value<StyleDocument>(), sent);
-}
-
-void TestThemeModel::keepsAThemeItBroughtIn() {
-    Isolated world;
-    const int before = world.model.rowCount();
-
-    QTemporaryDir elsewhere;
-    QVERIFY(elsewhere.isValid());
-
-    StyleDocument sent = someLook();
-    sent.setName(QStringLiteral("Handed over"));
-
-    const QString path = QDir(elsewhere.path()).filePath(QStringLiteral("handed-over.json"));
-    QVERIFY(!world.library.exportTo(path, sent, nullptr).isEmpty());
-
-    world.model.importFile(QUrl::fromLocalFile(path));
-
-    // A theme brought in once is a card from then on, rather than a file to
-    // go and find again.
-    QCOMPARE(world.model.rowCount(), before + 1);
-
-    const int row = rowCalled(world.model, QStringLiteral("Handed over"));
-    QVERIFY(row >= 0);
-    QVERIFY(roleOf(world.model, row, ThemeModel::YoursRole).toBool());
-}
-
-void TestThemeModel::saysWhyAFileCouldNotBeBroughtIn() {
-    Isolated world;
-    const int before = world.model.rowCount();
-
-    QSignalSpy spy(&world.model, &ThemeModel::taken);
-    QVERIFY(spy.isValid());
-
-    QTemporaryDir elsewhere;
-    QVERIFY(elsewhere.isValid());
-
-    const QString path = QDir(elsewhere.path()).filePath(QStringLiteral("not-a-theme.json"));
-    QVERIFY(writeFile(path, QByteArrayLiteral("this is not a theme")));
-
-    world.model.importFile(QUrl::fromLocalFile(path));
-
-    QVERIFY(!world.model.message().isEmpty());
-    QCOMPARE(world.model.rowCount(), before);
-    QCOMPARE(spy.count(), 0);
-}
-
-void TestThemeModel::writesTheLookToAFile() {
-    Isolated world;
-    world.model.setCurrentDocument(someLook());
-
-    QTemporaryDir elsewhere;
-    QVERIFY(elsewhere.isValid());
-
-    const QString path = QDir(elsewhere.path()).filePath(QStringLiteral("sent-on.json"));
-    world.model.exportCurrentTo(QUrl::fromLocalFile(path));
-
-    QVERIFY(QFile::exists(path));
-    QVERIFY(!world.model.message().isEmpty());
-
-    ThemeLibrary::Theme theme;
-    QVERIFY(world.library.read(path, &theme, nullptr));
-    QCOMPARE(theme.document, someLook());
-}
-
-void TestThemeModel::saysWhyItCouldNotWriteTheFile() {
-    Isolated world;
-
-    const QString path =
-        QDir(world.directory.path()).filePath(QStringLiteral("nowhere/deeper/theme.json"));
-    world.model.exportCurrentTo(QUrl::fromLocalFile(path));
-
-    QVERIFY(!world.model.message().isEmpty());
-    QVERIFY(!QFile::exists(path));
 }
 
 QTEST_GUILESS_MAIN(TestThemeModel)

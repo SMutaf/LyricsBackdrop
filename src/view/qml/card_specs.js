@@ -6,12 +6,12 @@
 // and by the view, which places the card and the words before the card is
 // even made -- one table, so the two cannot disagree.
 
-var looks = ["vinyl", "glass", "polaroid", "letter", "minimal", "cd",
-             "ticket", "cinema", "cinemawide", "cyber", "cybershard", "cybersign", "note",
-             "cassette", "receipt", "booklet", "aura", "gradient", "led", "terminal",
-             "pocket", "holo", "strip", "brutal", "hifi", "newspaper", "fold",
-             "tape", "tapeclear", "tapepocket", "player", "deck", "setlist", "capsule", "capsuleclassic",
-             "festival", "pass", "swiss", "float", "marquee", "letterpress", "jukebox", "zine", "psych", "palette", "seven", "vu", "sheet"];
+var looks = ["vinyl", "glass", "polaroid", "minimal",
+             "ticket", "cinema", "cinemawide", "cyber", "cybershard", "cybersign",
+             "booklet", "aura", "gradient", "led", "terminal",
+             "pocket", "strip", "brutal", "newspaper", "fold",
+             "tape", "tapeclear", "tapepocket", "player", "capsule", "capsuleclassic",
+             "festival", "swiss", "float", "marquee", "letterpress", "jukebox", "zine", "psych", "palette", "seven", "sheet"];
 
 // The system's own type, for the cards written plainly: Windows 11's, or the
 // one before it, or whatever this desktop writes in.
@@ -71,8 +71,7 @@ function flatColour(colour) {
 //   ink, quiet   the line being sung, and the lines either side of it
 //   around       how many lines either side of it are shown
 //   effect       an edge round the letters: none, shadow or outline; or
-//                dots, for words lit on a board of lamps; or glow, for words
-//                lit behind glass
+//                dots, for words lit on a board of lamps
 //   fade         how far the words fade out at the room's top and foot, in
 //                sizes of type; left out, as far as the look asks
 //   layout       the lyric layout the card shows its words in. Every card has
@@ -134,10 +133,6 @@ var styles = {
                 ink: "#23232b", quiet: "#23232b", around: 1, above: 0, effect: "none", rows: 3,
                 small: 0.7, quietAt: 0.7, spacing: 0.24, leading: 0.94, quietRows: 2, writes: true,
                 layout: "lead" },
-    // A letter on old paper: the lines one under another, read down the page.
-    letter:   { aspect: 0.72, share: 1.0,  family: "Georgia",     weight: 400, align: "center",
-                ink: "#241b15", quiet: "#7d6c58", around: 1, effect: "none",
-                layout: "list" },
     // Swiss and plain: the line set as a block of heavy type, and the next one
     // going on from it in grey.
     minimal:  { sheet: [680, 900], type: 71, room: [78, 76, 524, 630],
@@ -145,10 +140,6 @@ var styles = {
                 ink: "#101010", quiet: "#101010", around: 1, above: 0, effect: "none", rows: 5,
                 small: 1, quietAt: 0.49, spacing: 0.05, tracking: -0.042, leading: 0.77, quietRows: 4,
                 layout: "lead" },
-    // A jewel case: the words as its booklet prints them, a column.
-    cd:       { aspect: 0.8,  share: 1.0,  family: "Bahnschrift", weight: 600, align: "left",
-                ink: "#1c1c1e", quiet: "#8e8e93", around: 1, effect: "none",
-                layout: "list" },
     // A ticket: the words printed under the song, the next line smaller.
     ticket:   { sheet: [1180, 430], type: 42, room: [438, 142, 420, 250],
                 share: 0.52, family: "Bahnschrift", weight: 600, align: "left",
@@ -181,21 +172,7 @@ var styles = {
     cybersign: { aspect: 1.53, share: 0.7, family: "Segoe UI", weight: 600, align: "left",
                  ink: "#ffffff", quiet: "#6c6888", around: 1, effect: "none",
                  layout: "neon" },
-    // A sticky note: the words written on it in pen as they are sung.
-    note:     { aspect: 0.92, share: 1.0,  family: "Ink Free",    weight: 700, align: "left",
-                ink: "#1f3a8a", quiet: "#7f8fb8", around: 1, effect: "none",
-                layout: "typewriter", caret: false },
 
-    // A compact cassette, 100.4 by 63.8 mm: the words written on its label,
-    // which has room for one line.
-    cassette: { aspect: 1.565, share: 0.62, family: "Ink Free",   weight: 700, align: "center",
-                ink: "#1d2a5a", quiet: "#8790ad", around: 0, effect: "none", fade: 0.4,
-                layout: "single" },
-    // A till roll, 80 mm wide, printed in the thermal printer's one grey:
-    // each line printed and the paper fed up past it.
-    receipt:  { aspect: 0.46, share: 1.0,  family: "Consolas",    weight: 400, align: "left",
-                ink: "#1b1b1b", quiet: "#8d8c87", around: 1, effect: "none", fade: 0.8,
-                layout: "list" },
     // A CD booklet opened flat: two 120 mm pages, the cover and the words,
     // set as a column with the line being sung picked out.
     booklet:  { aspect: 2.0,  share: 0.6,  family: "Georgia",     weight: 400, align: "left",
@@ -230,11 +207,6 @@ var styles = {
     pocket:   { aspect: 0.597, share: 1.0, family: "Arial",       weight: 700, align: "left",
                 ink: "#111111", quiet: "#8a8a8a", around: 0, effect: "none", fade: 0.5,
                 layout: "karaoke" },
-    // A trading card, 63 by 88 mm: the words its flavour text, one line at
-    // a time.
-    holo:     { aspect: 0.716, share: 1.0, family: "Georgia",     weight: 400, align: "center",
-                ink: "#22190f", quiet: "#857862", around: 1, effect: "none", fade: 0.6,
-                layout: "fade" },
     // A photo-booth strip: the line written by hand under it.
     strip:    { sheet: [430, 900], type: 39, room: [20, 684, 390, 198], turn: 1.7,
                 share: 1.0, family: "Ink Free", weight: 700, align: "center",
@@ -248,11 +220,6 @@ var styles = {
                 ink: "#0b0b0b", quiet: "#0b0b0b", around: 0, effect: "none", fade: 0, rows: 5,
                 tracking: -0.04, leading: 0.9, gap: 9, boxed: 1, capitals: true,
                 layout: "set" },
-    // A stereo receiver's faceplate; the words lit in its tuning dial, which
-    // has room above its scale for one line and a smaller one under it.
-    hifi:     { aspect: 2.5,  share: 0.5,  family: "Bahnschrift", weight: 600, align: "center",
-                ink: "#e9fbff", quiet: Qt.rgba(0.75, 0.93, 1, 0.38), around: 0, effect: "glow", fade: 0.2, rows: 1,
-                layout: "spotlight" },
     // A front page: the line is its headline.
     newspaper:{ sheet: [690, 930], type: 61, room: [30, 166, 630, 212],
                 share: 1.0, family: "Georgia", weight: 700, align: "center",
@@ -266,10 +233,6 @@ var styles = {
                 ink: "#17130e", quiet: "#4c443a", around: 0, effect: "none", fade: 0, rows: 3,
                 layout: "fold" },
 
-    // Three of one family, each a piece of music hardware with the words made
-    // the larger part of it: a tape's label, a pocket player's screen, and a
-    // hi-fi deck's faceplate.
-    //
     // The label written down, a line at a time, its counter counting them.
     // Three ways, chosen in the tape card's settings. A cassette in the
     // cover's own colours, its reels in the window over the words.
@@ -292,16 +255,7 @@ var styles = {
                 ink: "#ffffff", quiet: "#ffffff", around: 1, above: 0, effect: "none", rows: 3,
                 small: 0.61, quietAt: 0.66, spacing: 0.42, tracking: -0.012,
                 layout: "lead" },
-    // A deck's long display: two rows across it, taking turns.
-    deck:     { aspect: 2.87,  share: 0.48, family: "Bahnschrift", weight: 300, align: "left",
-                ink: "#f1e9d8", quiet: Qt.rgba(0.945, 0.914, 0.847, 0.66), around: 1, effect: "none", fade: 1.4, rows: 1,
-                layout: "twoline" },
 
-    // The sheet taped to a stage's floor: the words written down it in
-    // marker, as a set's songs are, the one being sung the dark one.
-    setlist:  { aspect: 0.72, share: 1.0,  family: "Caveat Brush", weight: 400, align: "left",
-                ink: "#161514", quiet: "#6f6a62", around: 2, effect: "none", fade: 1.0,
-                layout: "list" },
     // Two drops of glass run into one: one line at a time beside the turning
     // cover, in the system's own type.
     capsule:  { aspect: 1080 / 168, share: 0.28, family: face, weight: 650, align: "left",
@@ -320,10 +274,6 @@ var styles = {
                 ink: "#fff0d2", quiet: "#ff8a76", around: 0, effect: "none", fade: 0, rows: 5,
                 leading: 0.98, gap: 3, printed: [0.8, 0.9, 0],
                 layout: "set" },
-    // A laminated backstage pass: the words printed on it, a line either side.
-    pass:     { aspect: 0.697, share: 1.0, family: "", weight: 600, align: "left",
-                ink: "#111111", quiet: "#8a8a8a", around: 1, effect: "none", fade: 0.8,
-                layout: "list" },
     // A Swiss concert poster: the line a block of heavy type at its foot, the
     // next one going on from it in grey.
     swiss:    { sheet: [660, 920], type: 57, room: [38, 656, 590, 250],
@@ -383,10 +333,6 @@ var styles = {
                 small: 0.65, quietAt: 0.82, spacing: 0.26, tracking: -0.028, leading: 0.82, lighter: 600, quietRows: 2,
                 halos: [["#00081e", 16, 2, 0.45]], loose: true,
                 layout: "lead" },
-    // A level meter: the line beside the cover under its face.
-    vu:       { aspect: 1.435, share: 0.62, family: "", weight: 600, align: "left",
-                ink: "#f3dfa6", quiet: Qt.rgba(0.95, 0.87, 0.65, 0.45), around: 0, effect: "none", fade: 0.3,
-                layout: "list" },
     // An old sheet-music cover: the line under the bar of the tune.
     sheet:    { sheet: [660, 920], type: 45, room: [58, 632, 544, 238],
                 share: 1.0, family: "Playfair Display", weight: 500, align: "center",
@@ -438,29 +384,18 @@ function fontPx(look, w, h) {
     case "glass":    px = h * 38 / 456; break;
     case "cinema":   px = h * 0.062; break;
     case "cinemawide": px = h * 40 / 486; break;
-    case "letter":   px = w * 0.055; break;
-    case "cd":       px = w * 0.048; break;
     case "cybershard": px = h * 0.05; break;
     case "cybersign": px = h * 0.052; break;
-    case "note":     px = w * 0.058; break;
-    case "cassette": px = h * 0.052; break;
-    case "receipt":  px = w * 0.05; break;
     case "booklet":  px = h * 0.048; break;
     case "aura":     px = w * 0.068; break;
     case "gradient": px = w * 46 / 620; break;
     case "pocket":   px = w * 0.05; break;
-    case "holo":     px = w * 0.047; break;
-    case "hifi":     px = h * 0.064; break;
     case "tapeclear": px = h * 0.05; break;
     case "tapepocket": px = h * 0.034; break;
     case "player":   px = w * 38 / 520; break;
-    case "deck":     px = h * 0.095; break;
-    case "setlist":  px = w * 0.066; break;
     case "capsule":  px = h * 30 / 168; break;
     case "capsuleclassic": px = h * 0.2; break;
-    case "pass":      px = w * 0.052; break;
     case "psych":     px = w * 35 / 600; break;
-    case "vu":        px = h * 0.055; break;
     default:         px = w * 0.048; break;
     }
     return Math.max(9, Math.round(px));
@@ -473,14 +408,6 @@ function parts(look, w, h) {
     p.pad = Math.round(w * 0.075);
     p.font = fontPx(look, w, h);
 
-    // The compact disc: the case's hinge, the cover and the disc beside it.
-    p.hinge = Math.round(w * 0.06);
-    p.cdLeft = Math.round(w * 0.135);
-    p.cdTop = Math.round(w * 0.08);
-    p.cdCover = Math.round(w * 0.56);
-    p.cdDisc = Math.round(w * 0.5);
-    p.cdFoot = Math.round(w * 0.16);
-
     // The ticket: where it tears, and the bites at either end of that.
     p.tear = Math.round(w * 884 / 1180);
     p.notch = Math.round(w * 21 / 1180);
@@ -488,17 +415,9 @@ function parts(look, w, h) {
     // The cinema: the black bars above and below the picture.
     p.bar = Math.round(h * 0.13);
 
-    // The cyberpunk card: its cut corners and the frame inside them.
+    // The cyberpunk card: its cut corners.
     p.cut = look === "cybershard" ? Math.round(h * 0.16)
           : look === "cyber" ? w * 68 / 1180 : Math.round(w * 0.08);
-    p.frame = Math.round(w * 0.05);
-
-    // The sticky note: the photo pinned at the top.
-    p.notePad = Math.round(w * 0.09);
-    p.notePhoto = Math.round(w * 0.3);
-
-    // The cassette, in millimetres of its 100.4 across.
-    p.mm = w / 100.4;
 
     // The LED board: its panel and the pitch of its lamps, whole pixels so
     // that the words' lamps and the panel's fall on one grid.
@@ -510,20 +429,12 @@ function parts(look, w, h) {
     p.ledRows = grid.rows;
     p.ledFrame = grid.frame;
 
-    // The receiver: its walnut cheeks and its tuning dial.
-    p.cheek = Math.round(h * 0.09);
-    p.dialX = Math.round(p.cheek + h * 0.07);
-    p.dialY = Math.round(h * 0.09);
-    p.dialW = Math.round(w - p.dialX * 2);
-    p.dialH = Math.round(h * 0.42);
-
     return p;
 }
 
 // Where in a card this size the words go.
 function wordsArea(look, w, h) {
     var p = parts(look, w, h);
-    var top;
     if (style(look).room !== undefined) {
         var unit = w / style(look).sheet[0];
         var room = style(look).room;
@@ -531,8 +442,6 @@ function wordsArea(look, w, h) {
                        Math.round(room[2] * unit), Math.round(room[3] * unit));
     }
     switch (look) {
-    case "letter":
-        return Qt.rect(w * 0.14, h * 0.24, w * 0.72, h * 0.5);
     // In each one's own units: see CardVinyl, CardGlass and CardGradient.
     case "vinyl":
         return Qt.rect(w * 664 / 1120, h * 184 / 540, w * 412 / 1120, h * 316 / 540);
@@ -540,9 +449,6 @@ function wordsArea(look, w, h) {
         return Qt.rect(w * 480 / 960, h * 116 / 456, w * 446 / 960, h * 264 / 456);
     case "gradient":
         return Qt.rect(w * 52 / 620, h * 186 / 660, w * 526 / 620, h * 430 / 660);
-    case "cd":
-        top = p.cdTop + p.cdCover + w * 0.06;
-        return Qt.rect(p.cdLeft, top, w * 0.73, Math.max(1, h - top - p.cdFoot - w * 0.04));
     case "cinema":
         // One line, like a subtitle: the box holds only the line being sung.
         return Qt.rect(w * 0.08, h * 0.6, w * 0.84, p.font * 2.7);
@@ -555,13 +461,6 @@ function wordsArea(look, w, h) {
         return Qt.rect(w * 140 / 1040, h * 430 / 680, w * 800 / 1040, h * 160 / 680);
     case "cybersign":
         return Qt.rect(w * 56 / 1040, h * 466 / 680, w * 920 / 1040, h * 180 / 680);
-    case "note":
-        top = p.notePad + p.notePhoto + w * 0.08;
-        return Qt.rect(p.notePad, top, w - p.notePad * 2, Math.max(1, h - top - p.notePad * 1.2));
-    case "cassette":
-        return Qt.rect(w * 0.08, h * 0.176, w * 0.84, h * 0.142);
-    case "receipt":
-        return Qt.rect(w * 0.08, w * 0.9, w * 0.84, w * 0.55);
     case "booklet":
         return Qt.rect(h * 1.1, h * 0.31, w - h * 1.2, h * 0.56);
     case "aura":
@@ -577,34 +476,22 @@ function wordsArea(look, w, h) {
         var mm = w / 61.8;
         return Qt.rect(7.4 * mm, 29.2 * mm, 47 * mm, 10.2 * mm);
     }
-    case "holo":
-        return Qt.rect(w * 0.12, w * 0.86, w * 0.76, w * 0.36);
-    case "hifi":
-        return Qt.rect(p.dialX + h * 0.06, p.dialY + h * 0.07, w * 0.56, h * 0.15);
     case "fold":
         return Qt.rect(0, 0, w, h);
-    // On each plate, in its units: see CardTape, CardPlayer and CardDeck.
+    // On each plate, in its units: see CardTape and CardPlayer.
     case "tapeclear":
         return Qt.rect(w * 88 / 1040, h * 126 / 660, w * 750 / 1040, h * 150 / 660);
     case "tapepocket":
         return Qt.rect(w * 696 / 1040, h * 200 / 660, w * 272 / 1040, h * 214 / 660);
     case "player":
         return Qt.rect(w * 40 / 520, h * 396 / 760, w * 440 / 520, h * 240 / 760);
-    case "deck":
-        return Qt.rect(w * 56 / 1320, h * 92 / 460, w * 880 / 1320, h * 224 / 460);
-    // On the sheet and the pill, in their units: see CardSetlist and CardCapsule.
-    case "setlist":
-        return Qt.rect(w * 56 / 720, h * 335 / 1000, w * 608 / 720, h * 530 / 1000);
+    // In its units: see CardCapsule.
     case "capsule":
         return Qt.rect(w * 236 / 1080, h * 74 / 168, w * 690 / 1080, h * 46 / 168);
     case "capsuleclassic":
         return Qt.rect(w * 268 / 1200, h * 120 / 260, w * 702 / 1200, h * 110 / 260);
-    case "pass":
-        return Qt.rect(w * 24 / 460, h * 392 / 660, w * 412 / 460, h * 150 / 660);
     case "psych":
         return Qt.rect(w * 48 / 600, h * 640 / 840, w * 504 / 600, h * 138 / 840);
-    case "vu":
-        return Qt.rect(w * 170 / 660, h * 308 / 460, w * 466 / 660, h * 88 / 460);
     default:
         return Qt.rect(p.pad, p.pad, w - p.pad * 2, Math.max(1, h - p.pad * 2));
     }

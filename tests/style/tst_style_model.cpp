@@ -81,15 +81,11 @@ private slots:
     void offersTheSceneInTheOrderItIsDrawn();
     void saysWhichSideOfTheWordsEachElementIsOn();
     void offersWhatSitsSomewhereToBeDragged();
-    void wavesAPathAsTheSceneGoesOn();
     void standsStillWithNothingBoundToTheMusic();
     void keepsDrawingUntilTheInkHasDrawnItselfIn();
     void burstsTheInkApartAgainWhenTheMusicComesBack();
-    void followsTheMusicWithStringsInTheSceneAndNoReactions();
-    void saysWhatEachStringIsDoing();
+    void followsTheMusicWithBarsInTheSceneAndNoReactions();
     void keepsTheSameRowsWhileOnlyTheNumbersChange();
-    void turnsARecordWhileSomethingIsPlaying();
-    void letsARecordRunDownRatherThanStoppingIt();
     void offersTheTwoLayersTheViewDrawsOnTheirOwn();
     void saysWhetherALayerIsOn();
     void coloursArriveAsColours();
@@ -151,31 +147,36 @@ void TestStyleModel::offersEveryLayerByName() {
     QVERIFY(layers.contains(kBackground));
 }
 
-void TestStyleModel::followsTheMusicWithStringsInTheSceneAndNoReactions() {
+void TestStyleModel::followsTheMusicWithBarsInTheSceneAndNoReactions() {
     StyleDocument scene = StyleDocument::defaults();
-    QVERIFY(!scene.addElement(QString::fromUtf8(lw::style::kStringsType)).isEmpty());
-    QVERIFY2(!scene.hasAnyReaction(), "the strings were given a reaction by somebody");
+    QVERIFY(!scene.addElement(QString::fromUtf8(lw::style::kSpectrumType)).isEmpty());
+    QVERIFY2(!scene.hasAnyReaction(), "the bars were given a reaction by somebody");
 
     StyleModel model;
     model.setDocument(scene);
 
-    // A set of strings is plucked by what it hears rather than by a binding,
-    // so a scene holding one follows the music with nothing bound to
-    // anything. Without this the strings never move at all.
+    // A row of bars is moved by what it hears rather than by a binding, so a
+    // scene holding one follows the music with nothing bound to anything.
+    // Without this the bars never move at all.
     QVERIFY(model.isReacting());
     QVERIFY(!model.isMoving());
 
     Speakers speakers;
     model.setRhythmSource(&speakers);
-    speakers.play(0.1, 0.1, 0.1);
+    speakers.play(0.6, 0.5, 0.4);
 
     QVERIFY(model.isMoving());
+
+    // Let it run for a moment so there are bars standing up to come down.
+    for (int frame = 0; frame < 30; ++frame) {
+        model.advance(16);
+    }
 
     speakers.stop();
     model.advance(16);
 
-    // It carries on until the last string is straight again, rather than
-    // freezing bent where the music left it.
+    // It carries on until the last bar is down again, rather than freezing
+    // where the music left it.
     int frames = 0;
     while (model.isMoving() && frames < 2000) {
         model.advance(16);
@@ -183,7 +184,7 @@ void TestStyleModel::followsTheMusicWithStringsInTheSceneAndNoReactions() {
     }
 
     QVERIFY2(!model.isMoving(), "the scene never settled");
-    QVERIFY(model.areStringsAtRest());
+    QVERIFY2(frames > 0, "the bars stopped the moment the music did");
 }
 
 void TestStyleModel::keepsDrawingUntilTheInkHasDrawnItselfIn() {
@@ -263,75 +264,12 @@ void TestStyleModel::burstsTheInkApartAgainWhenTheMusicComesBack() {
         qPrintable(QString::number(apart) + QStringLiteral(" from ") + QString::number(gathered)));
 }
 
-void TestStyleModel::saysWhatEachStringIsDoing() {
-    StyleDocument scene = StyleDocument::defaults();
-    const QString id = scene.addElement(QString::fromUtf8(lw::style::kStringsType));
-    QVERIFY(!id.isEmpty());
-    QVERIFY(scene.setValue(id, QStringLiteral("count"), 4));
-
-    Speakers speakers;
-
-    StyleModel model;
-    model.setDocument(scene);
-    model.setRhythmSource(&speakers);
-
-    // Quiet, so that the loud frame after it is a jump and not a level.
-    speakers.play(0.02, 0.02, 0.02);
-    for (int frame = 0; frame < 20; ++frame) {
-        model.advance(16);
-    }
-
-    speakers.play(0.9, 0.9, 0.9);
-    model.advance(16);
-
-    QVariantList strings;
-    for (const QVariant& entry : model.elements()) {
-        const QVariantMap element = entry.toMap();
-        if (element.value(QStringLiteral("type")).toString() ==
-            QString::fromUtf8(lw::style::kStringsType)) {
-            strings = element.value(QStringLiteral("strings")).toList();
-        }
-    }
-
-    // One entry per string: how far it swings, how faint it is, and the
-    // wave every one of them shares. What colour it is drawn in is not
-    // here: that is worked out where the album art and the wallpaper are
-    // known, which is in the view.
-    QCOMPARE(strings.size(), 4);
-
-    bool moving = false;
-    qreal phaseOne = 0.0;
-    bool first = true;
-
-    for (const QVariant& entry : strings) {
-        const QVariantMap state = entry.toMap();
-
-        QVERIFY(state.contains(QStringLiteral("amplitude")));
-        QVERIFY(!state.contains(QStringLiteral("color")));
-        QVERIFY(state.value(QStringLiteral("fade")).toReal() > 0.0);
-
-        // The same wave for all of them, which is what keeps a set of
-        // strings one thing rather than several.
-        if (first) {
-            phaseOne = state.value(QStringLiteral("phaseOne")).toReal();
-            first = false;
-        } else {
-            QCOMPARE(state.value(QStringLiteral("phaseOne")).toReal(), phaseOne);
-        }
-
-        moving = moving || state.value(QStringLiteral("energy")).toReal() > 0.0;
-    }
-
-    QVERIFY2(moving, "the music moved nothing");
-}
-
 void TestStyleModel::keepsTheSameRowsWhileOnlyTheNumbersChange() {
     StyleDocument scene = StyleDocument::defaults();
-    QVERIFY(!scene.addElement(QString::fromUtf8(lw::style::kRecordType)).isEmpty());
+    QVERIFY(!scene.addElement(QString::fromUtf8(lw::style::kShadertoyType)).isEmpty());
 
     StyleModel model;
     model.setDocument(scene);
-    model.setPlaying(true);
 
     QAbstractItemModel* rows = model.scene();
     QVERIFY(rows != nullptr);
@@ -346,78 +284,16 @@ void TestStyleModel::keepsTheSameRowsWhileOnlyTheNumbersChange() {
 
     // A scene that moves is handed over on every frame. The rows are the
     // same rows, so whoever is drawing them keeps what it built instead of
-    // building a record from scratch sixty times a second.
+    // building it from scratch sixty times a second.
     QCOMPARE(reset.count(), 0);
     QVERIFY2(changed.count() >= 20, qPrintable(QString::number(changed.count())));
 
     // A different scene is a different scene.
-    QVERIFY(!scene.addElement(QString::fromUtf8(lw::style::kCircleType)).isEmpty());
+    QVERIFY(!scene.addElement(QString::fromUtf8(lw::style::kPixelHeartType)).isEmpty());
     model.setDocument(scene);
 
     QCOMPARE(rows->rowCount(), 2);
     QCOMPARE(reset.count(), 1);
-}
-
-void TestStyleModel::turnsARecordWhileSomethingIsPlaying() {
-    StyleDocument scene = StyleDocument::defaults();
-    const QString id = scene.addElement(QString::fromUtf8(lw::style::kRecordType));
-    QVERIFY(!id.isEmpty());
-
-    StyleModel model;
-    model.setDocument(scene);
-
-    // Nothing is playing, so nothing turns, and there is no clock for it.
-    QVERIFY(!model.isMoving());
-
-    model.setPlaying(true);
-    QVERIFY(model.isMoving());
-
-    for (int frame = 0; frame < 120; ++frame) {
-        model.advance(16);
-    }
-
-    QVariantMap record;
-    for (const QVariant& entry : model.elements()) {
-        const QVariantMap element = entry.toMap();
-        if (element.value(QStringLiteral("type")).toString() ==
-            QString::fromUtf8(lw::style::kRecordType)) {
-            record = element;
-        }
-    }
-
-    // Where it has turned to and how fast it is going, which is what the
-    // drawing needs. Nothing about the music: no source was ever set.
-    QVERIFY2(record.value(QStringLiteral("angle")).toReal() > 0.0,
-             qPrintable(QString::number(record.value(QStringLiteral("angle")).toReal())));
-    QVERIFY(record.value(QStringLiteral("spin")).toReal() > 0.5);
-}
-
-void TestStyleModel::letsARecordRunDownRatherThanStoppingIt() {
-    StyleDocument scene = StyleDocument::defaults();
-    QVERIFY(!scene.addElement(QString::fromUtf8(lw::style::kRecordType)).isEmpty());
-
-    StyleModel model;
-    model.setDocument(scene);
-    model.setPlaying(true);
-
-    for (int frame = 0; frame < 200; ++frame) {
-        model.advance(16);
-    }
-
-    model.setPlaying(false);
-
-    // Still moving: a record that stopped dead when the song was paused
-    // would be a picture being switched off.
-    QVERIFY(model.isMoving());
-
-    int frames = 0;
-    while (model.isMoving() && frames < 2000) {
-        model.advance(16);
-        ++frames;
-    }
-
-    QVERIFY2(!model.isMoving(), "the record never came to a stop");
-    QVERIFY2(frames > 20, qPrintable(QString::number(frames)));
 }
 
 void TestStyleModel::offersTheTwoLayersTheViewDrawsOnTheirOwn() {
@@ -524,8 +400,8 @@ void TestStyleModel::readsOneValueOnItsOwn() {
 
 void TestStyleModel::offersTheSceneInTheOrderItIsDrawn() {
     StyleDocument scene = StyleDocument::defaults();
-    const QString circle = scene.addElement(QString::fromUtf8(lw::style::kCircleType));
-    const QString ring = scene.addElement(QString::fromUtf8(lw::style::kRingType));
+    const QString heart = scene.addElement(QString::fromUtf8(lw::style::kPixelHeartType));
+    const QString bars = scene.addElement(QString::fromUtf8(lw::style::kSpectrumType));
 
     StyleModel model;
     model.setDocument(scene);
@@ -535,16 +411,16 @@ void TestStyleModel::offersTheSceneInTheOrderItIsDrawn() {
     // The backdrop and the words are drawn by the view itself; everything
     // else is the scene, in the order it was put there.
     QCOMPARE(drawn.size(), 2);
-    QCOMPARE(drawn.at(0).toMap().value(QStringLiteral("id")).toString(), circle);
-    QCOMPARE(drawn.at(1).toMap().value(QStringLiteral("id")).toString(), ring);
+    QCOMPARE(drawn.at(0).toMap().value(QStringLiteral("id")).toString(), heart);
+    QCOMPARE(drawn.at(1).toMap().value(QStringLiteral("id")).toString(), bars);
     QCOMPARE(drawn.at(0).toMap().value(QStringLiteral("type")).toString(),
-             QString::fromUtf8(lw::style::kCircleType));
+             QString::fromUtf8(lw::style::kPixelHeartType));
 }
 
 void TestStyleModel::saysWhichSideOfTheWordsEachElementIsOn() {
     StyleDocument scene = StyleDocument::defaults();
-    const QString behind = scene.addElement(QString::fromUtf8(lw::style::kCircleType));
-    const QString inFront = scene.addElement(QString::fromUtf8(lw::style::kRingType));
+    const QString behind = scene.addElement(QString::fromUtf8(lw::style::kPixelHeartType));
+    const QString inFront = scene.addElement(QString::fromUtf8(lw::style::kSpectrumType));
 
     // Behind until asked otherwise, whatever order they were added in.
     StyleModel model;
@@ -581,8 +457,8 @@ void TestStyleModel::offersWhatSitsSomewhereToBeDragged() {
         return model.places();
     };
 
-    for (const char* type : {lw::style::kPixelHeartType, lw::style::kRecordType, lw::style::kSpectrumDeviceType,
-                             lw::style::kSpectrumType, lw::style::kStringsType, lw::style::kInkType}) {
+    for (const char* type : {lw::style::kPixelHeartType, lw::style::kSpectrumDeviceType,
+                             lw::style::kSpectrumType, lw::style::kInkType}) {
         QCOMPARE(placesOf(type).size(), 1);
     }
     QCOMPARE(placesOf(lw::style::kShadertoyType, QStringLiteral("speed,box")).size(), 1);
@@ -597,45 +473,12 @@ void TestStyleModel::offersWhatSitsSomewhereToBeDragged() {
     QVERIFY(placesOf(lw::style::kShadertoyType, QStringLiteral("speed")).isEmpty());
 
     // And a row the width of the screen only goes up and down.
-    QVERIFY(placesOf(lw::style::kStringsType).first().toMap().value(QStringLiteral("keyX")).toString().isEmpty());
-}
-
-void TestStyleModel::wavesAPathAsTheSceneGoesOn() {
-    StyleDocument scene = StyleDocument::defaults();
-    const QString path = scene.addElement(QString::fromUtf8(lw::style::kPathType));
-
-    QVERIFY(scene.setValue(path,
-                           QStringLiteral("points"),
-                           QStringLiteral("0.0,0.5 0.25,0.5 0.5,0.5 0.75,0.5 1.0,0.5")));
-    QVERIFY(scene.setValue(path, QStringLiteral("wobble"), 0.2));
-    QVERIFY(scene.setValue(path, QStringLiteral("wobbleSpeed"), 2.0));
-
-    StyleModel model;
-    model.setDocument(scene);
-
-    const auto pointsOf = [&model]() {
-        return model.elements().first().toMap().value(QStringLiteral("drawnPoints")).toList();
-    };
-
-    const QVariantList before = pointsOf();
-    QCOMPARE(before.size(), 5);
-
-    // Half a second later the wave has travelled, so the middle of the
-    // line is somewhere else and both ends are exactly where they were.
-    model.advance(500);
-    const QVariantList after = pointsOf();
-
-    QVERIFY(before.at(2).toPointF() != after.at(2).toPointF());
-    QCOMPARE(before.first().toPointF(), after.first().toPointF());
-    QCOMPARE(before.last().toPointF(), after.last().toPointF());
+    QVERIFY(placesOf(lw::style::kSpectrumType).first().toMap().value(QStringLiteral("keyX")).toString().isEmpty());
 }
 
 void TestStyleModel::standsStillWithNothingBoundToTheMusic() {
-    StyleDocument scene = StyleDocument::defaults();
-    QVERIFY(!scene.addElement(QString::fromUtf8(lw::style::kCircleType)).isEmpty());
-
     StyleModel model;
-    model.setDocument(scene);
+    model.setDocument(StyleDocument::defaults());
 
     // A scene with no reactions in it costs nothing: no clock, no frames,
     // and nothing for the machine to do between songs.

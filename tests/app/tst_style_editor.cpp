@@ -144,7 +144,7 @@ void TestStyleEditor::keepsTheSettingsOfEachThemeApart() {
         theme.addElement(QString::fromUtf8(type));
         return theme;
     };
-    const StyleDocument one = themed(QStringLiteral("One"), lw::style::kCircleType);
+    const StyleDocument one = themed(QStringLiteral("One"), lw::style::kPixelHeartType);
     const StyleDocument two = themed(QStringLiteral("Two"), lw::style::kInkType);
     const QString shape = one.layerIds().last();
     const QString colour = QStringLiteral("color");
@@ -213,7 +213,7 @@ void TestStyleEditor::drawsAKeptThemeAsTheThemeIsNow() {
 
 void TestStyleEditor::showsOnlyTheSettingsOfTheThingInHand() {
     StyleDocument document = StyleDocument::defaults();
-    const QString shape = document.addElement(QString::fromUtf8(lw::style::kCircleType));
+    const QString shape = document.addElement(QString::fromUtf8(lw::style::kPixelHeartType));
     QVERIFY(!shape.isEmpty());
 
     StyleEditor editor;
@@ -272,10 +272,10 @@ void TestStyleEditor::offersEveryCategoryTheLookHasSomethingIn() {
     QVERIFY(!idsOf(editor.categories()).contains(QString::fromUtf8(lw::style::kGroupShape)));
 
     StyleDocument withAShape = StyleDocument::defaults();
-    QVERIFY(!withAShape.addElement(QString::fromUtf8(lw::style::kCircleType)).isEmpty());
+    QVERIFY(!withAShape.addElement(QString::fromUtf8(lw::style::kPixelHeartType)).isEmpty());
     editor.setDocument(withAShape);
 
-    // A circle's size, like where it is, is under Place.
+    // A heart's size, like where it is, is under Place.
     QVERIFY(idsOf(editor.categories()).contains(QString::fromUtf8(lw::style::kGroupPlace)));
 }
 

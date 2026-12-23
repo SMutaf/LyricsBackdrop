@@ -2,10 +2,9 @@
 
 This application is its own work, with the exceptions listed here. Most of
 them are distributed under the MIT License, whose full text is reproduced
-below each entry, together with the copyright line the work carries. Two are
+below each entry, together with the copyright line the work carries. One is
 not: the network that enlarges album covers, which is under the BSD 3-Clause
-License, and the Deep Sea shader, which is under Creative Commons
-Attribution-NonCommercial-ShareAlike. Each is described in its own entry.
+License. Each is described in its own entry.
 
 Qt itself is used under the LGPL and is linked dynamically; it is not
 redistributed as part of this source tree and is not listed here.
@@ -62,8 +61,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Simplex noise for GLSL
 
-**Used in:** `src/view/shaders/ring.vert` and `src/view/shaders/ink_sim.frag`,
-where it sits inline above `main` in each.
+**Used in:** `src/view/shaders/ink_sim.frag`, where it sits inline above
+`main`.
 
 **What was taken:** the three-dimensional simplex noise function and the
 permutation helpers it is built from. The code was adapted rather than
@@ -146,136 +145,6 @@ SOFTWARE.
 
 ---
 
-## Interactive Particles Music Visualizer
-
-**Used in:** nothing, directly. No line of its code is in this tree.
-
-**What was taken:** the approach. Reading it is what settled how the
-particle ring is built — that the particles are laid out once and displaced
-by noise in the vertex shader every frame, with nothing kept between frames,
-rather than advanced through a pair of render targets; and that a handful of
-audio bands driving a handful of uniforms is enough to make a ring answer
-music.
-
-It is listed because that is what was studied, and because being open about
-where an idea came from costs nothing. Its licence is reproduced for the same
-reason.
-
-**Upstream:** a Codrops demo accompanying their article on the technique.
-
-```
-Copyright (c) 2009-2022 Codrops
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
----
-
-## Chladni sand (GPU particle gallery)
-
-**Used in:** `src/view/shadertoy/sand_sim.glsl`, which is what the Cymatic
-Sand theme moves its sand with.
-
-**What was taken:** the method. That sand on a Chladni plate is moved down
-the slope of the plate's shape towards its nodal lines, with a random jolt
-that keeps it from sticking anywhere else, and that the figure changes by
-changing the plate's two mode numbers. The code here is not theirs: theirs
-moves a list of particles in three.js, and this moves an amount of sand per
-texel in a Shadertoy buffer, gathering what lands on each texel so that sand
-is neither made nor lost.
-
-**Upstream:** the Chladni demo in Alexandru Dan's GPU particle gallery,
-https://github.com/danlex/particles.
-
-```
-Copyright (c) 2026 Alexandru DAN
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
----
-
-## Wavefield
-
-**Used in:** `src/view/shadertoy/sand_sim.glsl`.
-
-**What was taken:** an idea. That the plate's figure is chosen from the
-sound, so that more treble draws a finer figure. No code.
-
-**Upstream:** Wavefield by Niko Dellic, https://github.com/niko-dellic/wavefield.
-
-```
-Copyright (c) 2026 Niko Dellic
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
----
-
-## Chladni (rafiatasafi) and the inversion of Chladni patterns
-
-**Used in:** `src/view/shadertoy/sand_sim.glsl`.
-
-**What was taken:** two ideas, and no code. From rafiatasafi's Chladni
-tuner, https://github.com/rafiatasafi/Chladni, which shows no licence:
-that a plate's figures can be ordered by how many half-waves they have,
-and that several sounding at once -- a chord -- are drawn by adding their
-figures together. From van Gerner, van der Hoef, van der Meer and van der
-Weele, "Inversion of Chladni patterns by tuning the vibrational
-acceleration", Physical Review E 82, 012301 (2010): that sand only leaves
-the plate for the nodal lines when the plate accelerates harder than
-gravity, and below that rolls the other way, to the crests.
-
----
-
 ## web-audio-viz
 
 **Used in:** `src/view/shadertoy/cover_lens.glsl`, the Cover Lens theme.
@@ -312,53 +181,12 @@ SOFTWARE.
 
 ---
 
-## Deep Sea (Shadertoy shader)
+## How loud a song is against itself
 
-**Used in:** `src/view/shadertoy/deep_sea.glsl`, which the Deep Sea theme
-(`themes/deep_sea.json`) draws through its `shadertoy` layer.
-
-**What was taken:** the whole shader, with its own header kept as it was,
-changed in how it answers the music. Its flow ran on the song's time
-multiplied by the music's level, so the picture jumped whenever the level
-changed; it now flows at a steady pace and the music changes a little how
-far it swirls. It reads the low end of the spectrum once a pixel, and it
-answers the drums this application hands to a shader: a kick draws it in
-and brings up its accent colour and veins, a snare and a hi-hat light the
-veins. Since then it also reads what the music has been doing from a
-buffer of this application's own (`beat_state.glsl`, GPL): its flow runs
-faster on every kick, each kick sends a ring out from the middle, and its
-veins are as bright as the song is far into its own loud part. The file
-lists every change in its header.
-
-**Upstream:** created by xbiogg on Shadertoy, 2026-11-18 —
-<https://www.shadertoy.com/user/xbiogg> — from XBio, <https://xbio.gg>,
-whose bio pages it is one of the backgrounds of.
-
-**Licence:** Creative Commons Attribution-NonCommercial-ShareAlike 4.0
-International (CC BY-NC-SA 4.0), as its Shadertoy page gives it —
-<https://creativecommons.org/licenses/by-nc-sa/4.0/>. The shader's own
-header gives version 3.0 of the same licence. Both ask for the same three
-things.
-
-This licence is not the MIT License and does not become one by being in this
-repository. It covers that file, and anything made from it:
-
-- **Attribution:** XBio and the link above go with it wherever it goes.
-- **NonCommercial:** it may not be used for commercial purposes. A copy of
-  this application sold, or shipped as part of something sold, must leave
-  this shader (and the Deep Sea theme) out.
-- **ShareAlike:** a changed version of the shader is shared under the same
-  licence.
-
----
-
-## The beat state shared by Deep Sea and Particle Field
-
-**Used in:** `src/view/shadertoy/beat_state.glsl`, and the same reckoning
-kept inside `src/view/shadertoy/field_sim.glsl` for Particle Field and inside
+**Used in:** `src/view/shadertoy/field_sim.glsl` for Particle Field, and
 `stage_sim.glsl` and `sound_sea_sim.glsl` beside it for Cover Lens, Silk,
-Block Heart and Sound Sea, all
-written for this application under its own licence.
+Block Heart and Sound Sea, all written for this application under its own
+licence.
 
 **What was taken:** ideas, no code. That a level means loud or quiet only
 against the song's own recent range, kept as a slow average and a slowly
@@ -425,98 +253,17 @@ SOFTWARE.
 
 ---
 
-## joy-divisions-cover-generation
-
-**Used in:** `src/view/shadertoy/ridge_sim.glsl` and `src/view/shadertoy/ridge.glsl`, the Ridgelines theme.
-
-**What was taken:** an idea. Drawing a song's spectrum over time as stacked ridgelines, each hiding the ones behind it, in the style of the well-known plot of a pulsar's signal. Theirs draws a still picture from a recording; this keeps the last few seconds in a Shadertoy buffer and draws them live. No code, and no album's name or art.
-
-**Upstream:** joy-divisions-cover-generation by Zeke Medley, https://github.com/0xekez/joy-divisions-cover-generation.
-
-```
-Copyright (c) 2018 Zeke Medley
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
----
-
-## Lively Wallpaper's music wallpapers
-
-**Used in:** `src/view/shadertoy/retro_tv.glsl`, the Retro TV theme.
-
-**What was taken:** an idea. A television in a room showing what is playing, as the Music TV sample does. Theirs is a 3D model ("Old TV" by visualdiscette, CC BY 4.0) in a three.js scene; none of it is used here -- the set, the room and the screen are drawn by the shader itself. No code, no model, no texture.
-
-How the tube's picture is made up -- a beam that widens as it brightens, light caught in the glass, the stripes of the mask -- follows what the libretro documentation describes for its CRT shaders (https://docs.libretro.com/shader/crt/ and https://docs.libretro.com/shader/crt_royale/). That is a description read, not code: none of those shaders' code is used.
-
-**Upstream:** audio-visualizer-wallpaper by Rocksdanister, https://github.com/rocksdanister/audio-visualizer-wallpaper.
-
-```
-Copyright (c) 2023 Rocksdanister
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
----
-
-## sunsetgrid
-
-**Used in:** `src/view/shadertoy/synthwave.glsl`, the Synthwave Horizon
-theme.
-
-**What was taken:** an idea only. An outrun scene -- grid, striped sun,
-mountains -- whose mountains the music raises. The repository has no
-licence, so nothing of it is used but that idea, and the look itself is
-the common outrun style. No code.
-
-**Upstream:** sunsetgrid by johnstoecker on GitHub,
-https://github.com/johnstoecker/sunsetgrid.
-
 ## Ideas behind the cards and lyric layouts
 
-**Used in:** `src/view/qml/Card*.qml` (the Cassette, Receipt, Lyric booklet,
-Aura, LED board, Terminal, Pocket player, Holo card, Photo booth, Brutalist,
-Hi-fi receiver and Newspaper cards) and `src/view/qml/lyricstyles/` (the
+**Used in:** `src/view/qml/Card*.qml` (the Lyric booklet, Aura, LED board,
+Terminal, Pocket player, Photo booth, Brutalist and Newspaper cards) and `src/view/qml/lyricstyles/` (the
 Depth, Spotlight, Subtitles, Two lines, Focus pull, Card stack, Chat,
 Poster, Split-flap and Neon layouts).
 
 **What was taken:** ideas only, and no code, text or pictures from any of
 them. Everything here was written for this application, under its own
 licence. The cards' sizes come from the real objects they are drawn after
-(a compact cassette, an 80 mm till roll, a trading card, a photo-booth
-strip), not from anyone's design files.
+(a CD's booklet, a pocket player, a photo-booth strip), not from anyone's design files.
 
 - The lyric list whose lines move one after another, each a little after
   the one before, and blur the further they are from the line being sung:
@@ -526,9 +273,6 @@ strip), not from anyone's design files.
 - The background made of the album's own colours, blurred and slowly
   turning, behind the Aura card: an idea seen in beautiful-lyrics by
   surfbryce, https://github.com/surfbryce/beautiful-lyrics, which has no
-  licence; the idea only.
-- A song set out as a till receipt: an idea seen in Receiptify by
-  michellexliu, https://github.com/michellexliu/receiptify, which has no
   licence; the idea only.
 - A player drawn in a terminal's panes, with a block-character spectrum:
   ideas seen in spotify-player by aome510,
@@ -541,21 +285,6 @@ strip), not from anyone's design files.
   the late 2000s, drawn from their published measurements (61.8 by
   103.5 mm, a 2.5-inch screen, the wheel under it). It carries no maker's
   name, mark or artwork, and none of anyone's code or pictures.
-
-## Unlabelled audio cassette (Wikimedia Commons)
-
-**Used in:** `src/view/qml/images/cassette_shell.jpg`, the Cassette card's
-shell.
-
-**What was taken:** the picture, cropped to the cassette's edges. It is a
-scan of a blank, unbranded compact cassette, given to the public domain by
-its author under CC0 1.0, so it may be used for anything, without
-conditions. The label, the turning hubs and the counter mark drawn over it
-are this application's own.
-
-**Upstream:** "Unlabelled audio cassette.jpg" by Ubcule, Wikimedia Commons,
-https://commons.wikimedia.org/wiki/File:Unlabelled_audio_cassette.jpg
-(CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/).
 
 ## Jersey 10 and Micro 5 (fonts)
 
@@ -572,7 +301,8 @@ https://github.com/scfried/soft-type-micro, as published on Google Fonts.
 
 ## Caveat Brush (font)
 
-**Used in:** `src/view/qml/fonts/`, the marker the setlist card is written in.
+**Used in:** `src/view/qml/fonts/`, the marker the Tape card's clear
+cassette, the Zine card and the Cue screen are written in.
 
 **What was taken:** the font file, unchanged and compiled into the
 application. It is under the SIL Open Font License 1.1, whose text is beside
@@ -585,9 +315,9 @@ on Google Fonts.
 
 ## Poster and stage faces (fonts)
 
-**Used in:** `src/view/qml/fonts/`, the faces the festival poster, backstage
-pass, marquee, letterpress poster, jukebox, zine, psychedelic poster,
-7-inch single, VU meter and sheet-music cards are set in.
+**Used in:** `src/view/qml/fonts/`, the faces the festival poster, marquee,
+letterpress poster, jukebox, zine, psychedelic poster, 7-inch single and
+sheet-music cards are set in.
 
 **What was taken:** the font files, unchanged and compiled into the
 application; each licence's text is beside its font. All may be bundled and

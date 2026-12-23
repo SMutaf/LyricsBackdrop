@@ -20,7 +20,7 @@ The look is a style document: a layered scene described in JSON, which a
 theme is a saved copy of. The same song with the words moved to the side, in
 another colour, showing more of what is coming:
 
-![The same lyrics with a different theme](docs/images/lyrics-sidebar.png)
+![The same lyrics on the left of the screen](docs/images/lyrics-sidebar.png)
 
 > Both are the `view-preview` tool, which shows the view in a window. On the
 > desktop the lyrics sit between your wallpaper and your icons, and the icons
@@ -195,9 +195,8 @@ cannot say.
 
 A **card** shows its words its own way, not in the style chosen here: the
 way the thing it is drawn from shows words. The film frame has subtitles, the
-terminal types each line out, the booklet and the receipt are a column of
-text, the neon card lights its line as a sign, the newspaper sets it as a
-pull-quote. Choosing a lyric style while a card is up puts the words back on
+terminal types each line out, the booklet is a column of text, the neon card
+lights its line as a sign, the newspaper sets it as a pull-quote. Choosing a lyric style while a card is up puts the words back on
 the wallpaper in that style, and one undo brings the card back. **No lyrics**
 is about the words on the wallpaper alone: a card up then stays as it is, with
 its own words in it.
@@ -241,33 +240,6 @@ The window is made when it is asked for and thrown away when it is closed, the
 wallpaper behind it stops being drawn, and the display is kept on while a song
 plays.
 
-**Vinyl** is a theme built around a record and the sleeve it came in: the
-album art square on one side, the record pulled part of the way out of it and
-turning there, with the sleeve's shadow lying across it so that one is
-plainly in front of the other. The vinyl has fine grooves, a sheen that stays
-put while the record turns under it, the album art on its label and a spindle
-hole in the middle. A new song changes the record rather than the picture:
-one cover fades into the next.
-
-It winds up over about a second when a song starts and runs down to a stop
-when it is paused, the way a turntable does, and it turns while a song is
-playing whether or not anything is listening to the speakers.
-
-Behind the whole thing, the album art again, blurred past recognition and
-darkened, so the desktop takes its colour from whatever is playing. It is
-worked out once when the track changes rather than once a frame, and it can
-be turned off.
-
-How far the record slides out and which side it comes out of are settings, as
-are the size of the sleeve, the speed, how much of a shadow there is, the
-backdrop, and the colours of the sleeve, the vinyl and the label. With no
-album art the sleeve is a plain card rather than something invented. The
-composition is dragged and sized in the preview like the words are, and the
-words sit under it and follow it wherever it goes — unlink them in
-**Position** if you would rather place them yourself. **Title and artist**, in
-**Text**, puts the song's name between the two. The record is an element
-anybody can add to a scene of their own.
-
 **Spectrum** is a row of bars along the bottom of the screen, following what
 is playing. It stands on the room the desktop leaves free, so it sits above
 the taskbar wherever that is, and each bar measures itself against its own
@@ -297,32 +269,6 @@ under the row. The colours can be white, one of your own, a gradient across
 the row, or borrowed from the wallpaper or the album art, with an optional
 slow turn through the wheel. Bass can sit in the middle instead of at one
 end.
-
-**Halo** is a ring of smoke that breathes with the music: thousands of soft
-points of light laid out round a circle and carried about by a slow
-wandering, so the ring is never quite the same shape twice. A beat pushes the
-whole ring out and opens the smoke a little; the ring answers the drum and
-the smoke draws itself back in over the bar, which is what keeps it calm
-rather than twitchy. With nothing playing it is still, and a slow breath
-underneath means it is never a perfect circle while a song is on.
-
-**Particles** is low, medium or high — four thousand, twelve thousand or
-forty thousand. They cost the same to work out, because none of them is moved
-by the processor: each one is laid out once and displaced by a function of
-where it sits and what time it is, which the graphics card works out as it
-draws. What changes with the setting is how dense the smoke looks.
-
-How big the ring is, how thick its band of smoke, how far and how fast the
-smoke wanders, how much a beat moves it, how big one speck is and how much
-light it carries are all settings. The colours are the strings' — white by
-default, or one of your own, a gradient round the ring, or borrowed from the
-album art or your wallpaper, with an optional slow turn through the wheel.
-
-It needs a graphics device that can run the shaders this ships with. On one
-that cannot — a machine falling back to software drawing — the ring is drawn
-as a still soft band of colour instead. That is deliberately a picture of
-what the ring is rather than a worse copy of what it does: a hundred specks
-drawn by a painter is a hundred specks, not smoke.
 
 **Ink** is a few hundred filaments carried about by a flow that curls,
 drawn straight over your own wallpaper. There is no panel behind them:
@@ -399,8 +345,8 @@ that cannot, a still ink drawing is shown instead.
 **Themes**, at the top of the same list, is a set of looks to start from. Each
 card is the real view drawing that theme over your own wallpaper, so what a
 card shows is what picking it does, and picking one is a single undo away.
-Whatever you have made can be kept as a theme of your own, and a theme can be
-written to a file to carry to another machine or read back from one.
+A theme is one file, and one of your own can be put beside them: see
+[themes/README.md](themes/README.md).
 
 Starting it a second time opens the window of the copy already running.
 
@@ -489,9 +435,8 @@ sent anywhere. What leaves the analysis is a handful of numbers.
 Nothing is listened to until something needs it. The device is opened only
 while a look that reacts is on screen, music is playing and the desktop can
 be seen; pausing, silence, hiding the lyrics or anything covering the
-desktop closes it again. A look that reacts is one with a reaction on
-something or with strings in it; with any other theme chosen, which is every
-theme but one, no device is opened at all.
+desktop closes it again. A look that reacts is one whose theme or card moves
+with the music; with no theme and any other card, no device is opened at all.
 
 ## Debug tools
 
@@ -650,16 +595,13 @@ directory automatically.
     4. Presets and themes: preset cards, saving, import and export *(done)*
 18. **Audio-reactive scene editor** — effects that move with the music
     1. Audio capture and analysis: levels, beat, tempo, frequency bands *(done)*
-    2. Scene elements and reactions: shapes, paths, and properties that follow the music *(done)*
+    2. Scene elements and reactions: properties that follow the music *(done)*
     3. The first reacting theme, drawn and gated on what is playing *(done)*
-    4. Strings: plucked by the music, drawn as geometry rather than stroked *(done)*
-    5. Lyric styles: word timing, seven ways to show the words, cards to pick one *(done)*
-    6. Vinyl: a record that spins up and runs down, with the album art on its label *(done)*
-    7. Spectrum: a row of bars above the taskbar, each measuring itself *(done)*
-    8. Shaders, with the plainer drawing kept as the fallback *(done)*
-    9. Halo: a ring of smoke that breathes with the music *(done)*
-    10. Ink: filaments carried by a curling flow, simulated on the card *(done)*
-    11. An editor for building scenes by hand — later
+    4. Lyric styles: word timing, seven ways to show the words, cards to pick one *(done)*
+    5. Spectrum: a row of bars above the taskbar, each measuring itself *(done)*
+    6. Shaders, with the plainer drawing kept as the fallback *(done)*
+    7. Ink: filaments carried by a curling flow, simulated on the card *(done)*
+    8. An editor for building scenes by hand — later
 
 ## License
 
@@ -667,17 +609,9 @@ lyrics-wallpaper is released under the GNU GPL, version 3; see [LICENSE](LICENSE
 
 A few pieces of other people's work are used, all credited with their
 licence text in [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md). All of them
-are under the MIT License except two:
-
-- **Real-ESRGAN**, the network that enlarges album covers
-  (`src/artwork/cover_network.bin`), by Xintao Wang and others, from
-  [xinntao/Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), under the
-  BSD 3-Clause License.
-- **Deep Sea**, the shader behind the Deep Sea theme
-  (`src/view/shadertoy/deep_sea.glsl`), created by
-  [xbiogg](https://www.shadertoy.com/user/xbiogg) on Shadertoy (2026-11-18),
-  from [XBio](https://xbio.gg), under
-  [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
-  (its own header says 3.0): a copy that is sold has to leave it out.
+are under the MIT License except **Real-ESRGAN**, the network that enlarges
+album covers (`src/artwork/cover_network.bin`), by Xintao Wang and others, from
+[xinntao/Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), which is under
+the BSD 3-Clause License.
 
 Qt is used under the LGPL v3 and is linked dynamically.

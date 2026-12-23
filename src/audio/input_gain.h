@@ -98,10 +98,9 @@ public:
     // multiply it by.
     [[nodiscard]] double gainFor(const float* samples, int count, double forMs);
 
-    // What it settled on last, the level it heard before any of it, and
-    // whether it is currently hurrying after a volume change.
+    // What it settled on last, and whether it is currently hurrying after a
+    // volume change.
     [[nodiscard]] double gain() const;
-    [[nodiscard]] double heardLevel() const;
     [[nodiscard]] bool isFollowingAStep() const;
 
 private:

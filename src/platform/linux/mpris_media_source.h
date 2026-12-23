@@ -52,9 +52,6 @@ public:
     void setPreferredPlayer(const QString& service);
     [[nodiscard]] QString preferredPlayer() const;
 
-    // Bus names of the players currently on the session bus.
-    [[nodiscard]] QStringList availablePlayers() const;
-
     [[nodiscard]] QString selectedPlayer() const;
 
     // For the settings a player is its application: the bus name without what

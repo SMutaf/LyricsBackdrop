@@ -143,12 +143,6 @@ QByteArray withParts(const QByteArray& source, const QString& folder) {
     return whole;
 }
 
-int linesAhead() {
-    // The #line directive makes the shader's own first line line one, so
-    // nothing has to be taken off; kept so that a caller need not know.
-    return 0;
-}
-
 namespace {
 
 #ifdef LW_HAS_SHADER_BAKER
