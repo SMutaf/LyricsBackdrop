@@ -5,6 +5,10 @@
 #include "lyrics/title_normalizer.h"
 
 #include <QObject>
+#include <QSqlDatabase>
+#include <QSqlError>
+#include <QSqlQuery>
+#include <QTemporaryDir>
 #include <QTest>
 
 #include <memory>
@@ -84,6 +88,7 @@ private slots:
     void replacesAnEntryForTheSameTrack();
     void clearEmptiesEverything();
     void doesNothingWithoutATitle();
+    void takesOutWhatNetEaseGave();
 
 private:
     std::unique_ptr<LyricsCache> m_cache;
@@ -344,6 +349,46 @@ void TestLyricsCache::doesNothingWithoutATitle() {
     m_cache->store(nameless, syncedResult(), kNow);
     QCOMPARE(m_cache->entryCount(), 0);
     QVERIFY(!m_cache->lookup(nameless, kNow).has_value());
+}
+
+void TestLyricsCache::takesOutWhatNetEaseGave() {
+    const QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QString path = directory.filePath(QStringLiteral("cache.sqlite"));
+
+    core::LyricsResult fromNetEase = syncedResult();
+    fromNetEase.providerId = QStringLiteral("netease");
+
+    const NormalizedTrack kept = makeTrack(QStringLiteral("First Song"));
+    const NormalizedTrack gone = makeTrack(QStringLiteral("Second Song"));
+
+    {
+        LyricsCache cache;
+        QVERIFY(cache.open(path));
+        cache.store(kept, syncedResult(), kNow);
+        cache.store(gone, fromNetEase, kNow);
+        QCOMPARE(cache.entryCount(), 2);
+    }
+
+    // As the version before this one left it.
+    {
+        QSqlDatabase database =
+            QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), QStringLiteral("older"));
+        database.setDatabaseName(path);
+        QVERIFY(database.open());
+        QSqlQuery query(database);
+        QVERIFY2(query.exec(QStringLiteral("PRAGMA user_version = 1")),
+                 qPrintable(query.lastError().text()));
+        query.finish();
+        database.close();
+    }
+    QSqlDatabase::removeDatabase(QStringLiteral("older"));
+
+    LyricsCache cache;
+    QVERIFY(cache.open(path));
+    QCOMPARE(cache.entryCount(), 1);
+    QVERIFY(cache.lookup(kept, kNow).has_value());
+    QVERIFY(!cache.lookup(gone, kNow).has_value());
 }
 
 QTEST_GUILESS_MAIN(TestLyricsCache)

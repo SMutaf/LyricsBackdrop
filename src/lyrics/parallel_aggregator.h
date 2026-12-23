@@ -28,7 +28,9 @@ namespace lw::lyrics {
 // A lookup ends the moment a source returns timed words whose length fits the
 // track, because nothing still in flight could beat that. Otherwise it runs
 // until every source has answered or the deadline passes, whichever comes
-// first, and the best answer so far is used.
+// first, and the best answer so far is used. The deadline is there so that one
+// slow source does not keep back what another has already found; a source with
+// no other beside it is left to its own timeout and its own retries.
 //
 // Nothing found is only reported as "no lyrics" when every source managed to
 // look and none of them had any. If one failed, or one never answered in
@@ -53,12 +55,6 @@ public:
     void addSource(core::ILyricsProvider* source);
     [[nodiscard]] int sourceCount() const;
 
-    // A source can be turned off and on again while the program runs: one
-    // that is off is not asked, and the lookups already under way finish
-    // as they started. Matched by the source's id.
-    void setSourceEnabled(const QString& sourceId, bool enabled);
-    [[nodiscard]] bool isSourceEnabled(const QString& sourceId) const;
-
     // Replaceable so the deadline can be tested without waiting for it.
     void setDeadlineMs(int deadlineMs);
     [[nodiscard]] int deadlineMs() const;
@@ -77,7 +73,6 @@ private:
     void cancelSources(quint64 requestId);
 
     QList<core::ILyricsProvider*> m_sources;
-    QStringList m_turnedOff;
 
     // Move-only values, so not a QHash: every mutating call on a Qt container
     // may detach, and detaching copies.

@@ -68,11 +68,7 @@ private slots:
     void keepsWhatIsChosenAboutAScreen();
     void clampsTheOffsetToACorrection();
     void keepsMutedArtistsTidy();
-    void everyLyricsSourceStartsOn();
-    void turnsALyricsSourceOffAndOnAgain();
-    void aSourceNobodyMentionedIsOn();
-    void keepsTheDisabledSourceListTidy();
-    void reportsNothingWhenASourceIsAlreadyInThatState();
+    void forgetsTheLyricsSourcesOnceTurnedOff();
     void unmutesCaseInsensitively();
 
     void readsAFileWrittenByThisVersion();
@@ -135,7 +131,6 @@ void TestSettings::survivesARoundTrip() {
     original.setStyle(documentWithABiggerFont());
     original.setManualOffsetMs(-250);
     original.setPreferredPlayer(QStringLiteral("org.mpris.MediaPlayer2.placeholder"));
-    original.setLyricsSourceEnabled(QStringLiteral("netease"), false);
     original.setNotificationsEnabled(false);
     original.setMutedArtists({QStringLiteral("First Artist")});
     original.setScreenName(QStringLiteral("DISPLAY2"));
@@ -153,8 +148,6 @@ void TestSettings::survivesARoundTrip() {
     QCOMPARE(restored.style(), documentWithABiggerFont());
     QCOMPARE(restored.manualOffsetMs(), -250);
     QCOMPARE(restored.preferredPlayer(), QStringLiteral("org.mpris.MediaPlayer2.placeholder"));
-    QVERIFY(!restored.isLyricsSourceEnabled(QStringLiteral("netease")));
-    QVERIFY(restored.isLyricsSourceEnabled(QStringLiteral("lrclib")));
     QVERIFY(!restored.notificationsEnabled());
     QCOMPARE(restored.mutedArtists(), QStringList({QStringLiteral("First Artist")}));
     QCOMPARE(restored.screenName(), QStringLiteral("DISPLAY2"));
@@ -304,60 +297,24 @@ void TestSettings::unmutesCaseInsensitively() {
     QVERIFY(settings.mutedArtists().isEmpty());
 }
 
-void TestSettings::everyLyricsSourceStartsOn() {
+void TestSettings::forgetsTheLyricsSourcesOnceTurnedOff() {
+    // An earlier version had a switch for each source. With the switches gone,
+    // nobody could turn one back on, so what they said no longer counts.
+    QVERIFY(writeFile(m_path,
+                      QByteArrayLiteral(R"({"schemaVersion":2,"sources":{)"
+                                        R"("preferredPlayer":"placeholder",)"
+                                        R"("disabledLyricsSources":["lrclib"]}})")));
+
     Settings settings;
+    QVERIFY(settings.load(m_path));
+    QCOMPARE(settings.preferredPlayer(), QStringLiteral("placeholder"));
+    QVERIFY(settings.save());
 
-    QVERIFY(settings.isLyricsSourceEnabled(QStringLiteral("lrclib")));
-    QVERIFY(settings.isLyricsSourceEnabled(QStringLiteral("netease")));
-    QVERIFY(settings.disabledLyricsSources().isEmpty());
-}
-
-void TestSettings::turnsALyricsSourceOffAndOnAgain() {
-    Settings settings;
-
-    settings.setLyricsSourceEnabled(QStringLiteral("netease"), false);
-    QVERIFY(!settings.isLyricsSourceEnabled(QStringLiteral("netease")));
-    QVERIFY(settings.isLyricsSourceEnabled(QStringLiteral("lrclib")));
-
-    settings.setLyricsSourceEnabled(QStringLiteral("netease"), true);
-    QVERIFY(settings.isLyricsSourceEnabled(QStringLiteral("netease")));
-    QVERIFY(settings.disabledLyricsSources().isEmpty());
-}
-
-void TestSettings::aSourceNobodyMentionedIsOn() {
-    Settings settings;
-    settings.setDisabledLyricsSources({QStringLiteral("netease")});
-
-    // Which sources are off is what gets stored, so a source added in a
-    // later version arrives switched on rather than missing from everybody's
-    // settings file and therefore silently unused.
-    QVERIFY(settings.isLyricsSourceEnabled(QStringLiteral("some-later-source")));
-}
-
-void TestSettings::keepsTheDisabledSourceListTidy() {
-    Settings settings;
-    settings.setDisabledLyricsSources({QStringLiteral("netease"),
-                                       QStringLiteral("  netease  "),
-                                       QStringLiteral("NETEASE"),
-                                       QString{}});
-
-    QCOMPARE(settings.disabledLyricsSources(), QStringList({QStringLiteral("netease")}));
-    QVERIFY(!settings.isLyricsSourceEnabled(QStringLiteral("NetEase")));
-}
-
-void TestSettings::reportsNothingWhenASourceIsAlreadyInThatState() {
-    Settings settings;
-    QSignalSpy spy(&settings, &Settings::changed);
-    QVERIFY(spy.isValid());
-
-    settings.setLyricsSourceEnabled(QStringLiteral("netease"), true);
-    QCOMPARE(spy.count(), 0);
-
-    settings.setLyricsSourceEnabled(QStringLiteral("netease"), false);
-    QCOMPARE(spy.count(), 1);
-
-    settings.setLyricsSourceEnabled(QStringLiteral("netease"), false);
-    QCOMPARE(spy.count(), 1);
+    const QJsonObject sources = QJsonDocument::fromJson(readFile(m_path))
+                                    .object()
+                                    .value(QStringLiteral("sources"))
+                                    .toObject();
+    QCOMPARE(sources.keys(), QStringList({QStringLiteral("preferredPlayer")}));
 }
 
 void TestSettings::readsAFileWrittenByThisVersion() {

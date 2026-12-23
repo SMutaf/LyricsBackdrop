@@ -136,7 +136,7 @@ private slots:
 
     void cancellingStopsEverySource();
     void answersAtOnceWithNoSources();
-    void leavesATurnedOffSourceUnasked();
+    void leavesALoneSourceToItsOwnTimeout();
 
 private:
     [[nodiscard]] lw::core::LyricsResult answer(const QSignalSpy& ready) const;
@@ -375,29 +375,34 @@ void TestParallelAggregator::answersAtOnceWithNoSources() {
 
     empty.request(kRequestId, aTrack());
 
-    // Every source turned off in the settings. Nothing looked, but nothing
-    // is broken either.
+    // Nothing looked, but nothing is broken either.
     QCOMPARE(ready.count(), 1);
     QCOMPARE(failed.count(), 0);
     QVERIFY(!ready.at(0).at(1).value<lw::core::LyricsResult>().found());
 }
 
-void TestParallelAggregator::leavesATurnedOffSourceUnasked() {
-    QSignalSpy ready(m_aggregator.get(), &lw::core::ILyricsProvider::resultReady);
+void TestParallelAggregator::leavesALoneSourceToItsOwnTimeout() {
+    FakeSource only(QStringLiteral("only"));
+    ParallelAggregator alone;
+    alone.setDeadlineMs(50);
+    alone.addSource(&only);
 
-    m_aggregator->setSourceEnabled(QStringLiteral("second"), false);
-    m_aggregator->request(kRequestId, aTrack());
+    QSignalSpy ready(&alone, &lw::core::ILyricsProvider::resultReady);
+    QSignalSpy failed(&alone, &lw::core::ILyricsProvider::requestFailed);
+    QVERIFY(ready.isValid());
+    QVERIFY(failed.isValid());
 
-    // Only the one still on is asked, and its answer alone ends the lookup.
-    QCOMPARE(m_first->requestCount(), 1);
-    QCOMPARE(m_second->requestCount(), 0);
-    m_first->answerWith(kRequestId, lw::core::LyricsResult::notFound(QStringLiteral("first")));
+    // Well past the deadline, which is there to keep one slow source from
+    // holding back another: here there is no other, and the source asks again
+    // by itself when its first try comes to nothing.
+    alone.request(kRequestId, aTrack());
+    QTest::qWait(200);
+    QCOMPARE(failed.count(), 0);
+    QCOMPARE(ready.count(), 0);
+
+    only.answerWith(kRequestId, lw::core::LyricsResult::notFound(QStringLiteral("only")));
     QCOMPARE(ready.count(), 1);
-
-    // And turned back on, it is asked again from the next lookup.
-    m_aggregator->setSourceEnabled(QStringLiteral("second"), true);
-    m_aggregator->request(kRequestId + 1, aTrack());
-    QCOMPARE(m_second->requestCount(), 1);
+    QCOMPARE(failed.count(), 0);
 }
 
 QTEST_GUILESS_MAIN(TestParallelAggregator)

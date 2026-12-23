@@ -25,7 +25,6 @@
 #include "lyrics/artwork_lookup.h"
 #include "lyrics/caching_lyrics_provider.h"
 #include "lyrics/lrclib_client.h"
-#include "lyrics/netease_client.h"
 #include "lyrics/parallel_aggregator.h"
 #include "notifications/status_notices.h"
 #include "platform/i_audio_capture.h"
@@ -211,17 +210,12 @@ void Application::buildMedia() {
 
 void Application::buildLyrics() {
     m_lrclib = std::make_unique<lyrics::LrclibClient>();
-    m_netease = std::make_unique<lyrics::NeteaseClient>();
 
-    // Every source is asked at once and the best answer wins, so a song that
-    // only one of them has timings for still gets them. The order they are
-    // added in is what settles two equally good answers.
+    // The one source there is today. Another joins it here: all of them are
+    // asked at once and the best answer wins, and the order they are added in
+    // settles two equally good answers.
     m_aggregator = std::make_unique<lyrics::ParallelAggregator>();
-    for (core::ILyricsProvider* source : {static_cast<core::ILyricsProvider*>(m_lrclib.get()),
-                                          static_cast<core::ILyricsProvider*>(m_netease.get())}) {
-        m_aggregator->addSource(source);
-        m_aggregator->setSourceEnabled(source->id(), m_settings.isLyricsSourceEnabled(source->id()));
-    }
+    m_aggregator->addSource(m_lrclib.get());
 
     // The cache wraps the sources rather than sitting among them: only a
     // wrapper can both answer a lookup before it is made and record what
@@ -416,13 +410,6 @@ void Application::buildView() {
 
 void Application::applySettings() {
     m_offset->setOffsetMs(m_settings.manualOffsetMs());
-
-    // The sources asked for words, turned on and off as the switches are.
-    if (m_aggregator) {
-        for (const QString& source : {m_lrclib->id(), m_netease->id()}) {
-            m_aggregator->setSourceEnabled(source, m_settings.isLyricsSourceEnabled(source));
-        }
-    }
 
     m_notifications.setAlertsEnabled(m_settings.notificationsEnabled());
     m_notifications.setMutedArtists(m_settings.mutedArtists());

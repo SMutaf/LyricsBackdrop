@@ -25,7 +25,6 @@ Item {
         switch (id) {
         case "sync": return syncPage;
         case "players": return playersPage;
-        case "lyrics": return lyricsPage;
         case "alerts": return alertsPage;
         case "screen": return screenPage;
         case "general": return generalPage;
@@ -175,47 +174,6 @@ Item {
 
                 onEdited: function(typed) { settings.preferredPlayer = typed; }
                 onAccepted: function(typed) { settings.preferredPlayer = typed; }
-            }
-        }
-    }
-
-    // --- Lyrics sources -----------------------------------------------------
-
-    Component {
-        id: lyricsPage
-
-        Column {
-            spacing: 14
-
-            SettingsHeading {
-                width: parent.width
-                title: qsTr("Lyrics sources")
-            }
-
-            SettingsNote {
-                width: parent.width
-                text: qsTr("All of these are asked at once and the best answer wins. Turning "
-                           + "one off makes lookups slightly quicker and finds timed lyrics "
-                           + "for fewer songs.")
-            }
-
-            SettingsSwitch {
-                width: parent.width
-
-                label: qsTr("LRCLIB")
-                checked: settings.disabledLyricsSources.indexOf("lrclib") < 0
-                onToggled: function(state) { settings.setLyricsSourceEnabled("lrclib", state); }
-            }
-
-            SettingsSwitch {
-                width: parent.width
-
-                label: qsTr("NetEase Cloud Music (unofficial)")
-                note: qsTr("Reached through the interface its own website uses, which carries "
-                           + "no promise that it will keep working. It holds timed lyrics for "
-                           + "many songs LRCLIB does not.")
-                checked: settings.disabledLyricsSources.indexOf("netease") < 0
-                onToggled: function(state) { settings.setLyricsSourceEnabled("netease", state); }
             }
         }
     }

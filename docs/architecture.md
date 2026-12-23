@@ -107,8 +107,9 @@ The grading lives in one small function with no network in it, which is what
 makes "which answer is better" a question with a test rather than an opinion
 buried in a callback.
 
-An unofficial source is treated as something that may vanish: it is one among
-several, it can be switched off, and nothing depends on it being there.
+Today there is one source, LRCLIB, and with nothing beside it the deadline does
+not apply: it is there so that one slow source cannot hold back another, and
+cutting a lone one short would only lose what its second try was about to find.
 
 ### Nothing found is not the same as nobody looked
 

@@ -179,14 +179,8 @@ QJsonObject Settings::toJson() const {
     QJsonObject sync;
     sync.insert(QStringLiteral("manualOffsetMs"), static_cast<double>(m_manualOffsetMs));
 
-    QJsonArray disabledLyricsSources;
-    for (const QString& id : m_disabledLyricsSources) {
-        disabledLyricsSources.append(id);
-    }
-
     QJsonObject sources;
     sources.insert(QStringLiteral("preferredPlayer"), m_preferredPlayer);
-    sources.insert(QStringLiteral("disabledLyricsSources"), disabledLyricsSources);
 
     QJsonArray muted;
     for (const QString& artist : m_mutedArtists) {
@@ -267,16 +261,6 @@ void Settings::fromJson(const QJsonObject& object) {
 
     const QJsonObject sources = object.value(QStringLiteral("sources")).toObject();
     m_preferredPlayer = sources.value(QStringLiteral("preferredPlayer")).toString();
-
-    m_disabledLyricsSources.clear();
-    const QJsonArray disabledLyricsSources =
-        sources.value(QStringLiteral("disabledLyricsSources")).toArray();
-    for (const QJsonValue& value : disabledLyricsSources) {
-        const QString id = value.toString().trimmed();
-        if (!id.isEmpty() && !m_disabledLyricsSources.contains(id, Qt::CaseInsensitive)) {
-            m_disabledLyricsSources.append(id);
-        }
-    }
 
     const QJsonObject notifications = object.value(QStringLiteral("notifications")).toObject();
     m_notificationsEnabled = notifications.value(QStringLiteral("enabled")).toBool(true);
@@ -388,44 +372,6 @@ bool Settings::notificationsEnabled() const {
 
 void Settings::setNotificationsEnabled(bool enabled) {
     assign(m_notificationsEnabled, enabled);
-}
-
-QStringList Settings::disabledLyricsSources() const {
-    return m_disabledLyricsSources;
-}
-
-void Settings::setDisabledLyricsSources(const QStringList& ids) {
-    QStringList cleaned;
-    for (const QString& id : ids) {
-        const QString trimmed = id.trimmed();
-        if (!trimmed.isEmpty() && !cleaned.contains(trimmed, Qt::CaseInsensitive)) {
-            cleaned.append(trimmed);
-        }
-    }
-
-    assign(m_disabledLyricsSources, cleaned);
-}
-
-bool Settings::isLyricsSourceEnabled(const QString& id) const {
-    return !m_disabledLyricsSources.contains(id.trimmed(), Qt::CaseInsensitive);
-}
-
-void Settings::setLyricsSourceEnabled(const QString& id, bool enabled) {
-    const QString trimmed = id.trimmed();
-    if (trimmed.isEmpty() || isLyricsSourceEnabled(trimmed) == enabled) {
-        return;
-    }
-
-    QStringList disabled = m_disabledLyricsSources;
-    if (enabled) {
-        disabled.removeIf([&trimmed](const QString& each) {
-            return each.compare(trimmed, Qt::CaseInsensitive) == 0;
-        });
-    } else {
-        disabled.append(trimmed);
-    }
-
-    setDisabledLyricsSources(disabled);
 }
 
 QStringList Settings::mutedArtists() const {

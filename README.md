@@ -142,8 +142,8 @@ that song for good, so it is only ever corrected once.
 There is one window, and everything a person can change is in it. Down the
 left is what there is to change, in two groups: **Look**, which is the themes
 and the categories of the style document, and **Settings**, which is the sync
-offset, which player to follow, the lyrics sources, the notifications, the
-screen and the general housekeeping. The tray's two entries are two doors into
+offset, which player to follow, the notifications, the screen and the general
+housekeeping. The tray's two entries are two doors into
 the same room: **Change how the lyrics look** opens it at the themes and
 **Settings** opens it at the settings.
 
@@ -430,21 +430,11 @@ General page offers, can never touch a setting.
 
 ### Where the lyrics come from
 
-Every source is asked at the same time and the best answer wins, so a song
-only one of them has timings for still gets them. Timed words whose length
-matches the recording end a lookup immediately; otherwise the best answer
-within three and a half seconds is used. Each can be turned off in the
-settings.
+From [LRCLIB](https://lrclib.net), a public API meant to be used this way,
+with no key and no account. The application says who it is when it asks.
 
-| Source | | |
-| --- | --- | --- |
-| [LRCLIB](https://lrclib.net) | official | A public API meant to be used this way, with no key and no account. |
-| NetEase Cloud Music | **unofficial** | Reached through the interface the site's own pages call. Not documented, not promised, and liable to change or refuse without notice. It is here because it holds timed lyrics for a great many songs LRCLIB does not. |
-
-The unofficial one is treated as something that may vanish: it is one source
-among several, it can be switched off, and nothing breaks when it stops
-answering. If you would rather not use it, turn it off in **Settings → Lyrics
-sources**.
+Timed words whose length matches the recording are preferred, then timed words
+written for another recording of the song, then words with no timing at all.
 
 Words that arrive with no timings are asked about again after a few days,
 because services gain synced versions of songs they already had. What is
@@ -460,14 +450,12 @@ This application holds none of them and gives none away:
 - **None ship with it.** Not in the source, not in the themes, not in the
   installer. The screenshots and previews show placeholder lines.
 - **They are fetched when you play a song.** The title and the artist of
-  what is playing go to the sources above, and their answer is shown.
+  what is playing go to LRCLIB, and its answer is shown.
 - **What is fetched stays on your computer.** It is kept in the lyrics cache
   so that the same song is not asked for again, and nothing in the
   application uploads, shares or exports it. Emptying the cache removes it.
-- **The sources are not this project's.** What they hold, and the right to
-  hold it, is theirs; this project has no licence from them or from any
-  publisher. NetEase Cloud Music is reached unofficially, as described
-  above, and can be turned off.
+- **LRCLIB is not this project's.** What it holds, and the right to hold it,
+  is its own affair; this project has no licence from any publisher.
 
 It is meant for showing you the words of what you are listening to, on your
 own desktop. Anything beyond that -- showing them to an audience, putting

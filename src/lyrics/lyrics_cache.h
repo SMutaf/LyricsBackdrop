@@ -44,7 +44,10 @@ public:
     // treated as different recordings.
     static constexpr qint64 kDurationToleranceMs = 2000;
 
-    static constexpr int kSchemaVersion = 1;
+    // 2: what NetEase Cloud Music gave is taken out, the application no
+    // longer asking it. Most of it was somebody else's words, put to videos
+    // that are not songs.
+    static constexpr int kSchemaVersion = 2;
 
     // What a lookup found.
     struct Entry {
@@ -88,6 +91,7 @@ public:
 
 private:
     [[nodiscard]] bool createSchema();
+    [[nodiscard]] bool bringUpToDate();
     void write(const NormalizedTrack& track,
                const core::LyricsResult& result,
                qint64 nowMs,

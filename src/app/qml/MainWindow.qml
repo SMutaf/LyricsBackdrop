@@ -26,7 +26,6 @@ Item {
     readonly property var settingsSections: [
         { "id": "sync", "label": qsTr("Sync") },
         { "id": "players", "label": qsTr("Players") },
-        { "id": "lyrics", "label": qsTr("Lyrics sources") },
         { "id": "alerts", "label": qsTr("Notifications") },
         { "id": "screen", "label": qsTr("Display") },
         { "id": "general", "label": qsTr("General") }

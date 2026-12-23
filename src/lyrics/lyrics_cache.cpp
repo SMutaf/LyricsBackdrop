@@ -141,9 +141,39 @@ bool LyricsCache::createSchema() {
         return false;
     }
 
+    if (!bringUpToDate()) {
+        return false;
+    }
+
     if (!query.exec(QStringLiteral("PRAGMA user_version = %1").arg(kSchemaVersion))) {
         qCWarning(logCache) << "could not record the schema version:" << query.lastError().text();
         return false;
+    }
+
+    return true;
+}
+
+bool LyricsCache::bringUpToDate() {
+    QSqlQuery query(QSqlDatabase::database(m_connectionName));
+    if (!query.exec(QStringLiteral("PRAGMA user_version")) || !query.next()) {
+        qCWarning(logCache) << "could not read the schema version:" << query.lastError().text();
+        return false;
+    }
+
+    // Read out and let go of first: a statement still open on the database
+    // would stand in the way of changing it.
+    const int version = query.value(0).toInt();
+    query.finish();
+
+    if (version < 2) {
+        if (!query.exec(QStringLiteral("DELETE FROM lyrics WHERE provider = 'netease'"))) {
+            qCWarning(logCache) << "could not take out the NetEase entries:"
+                                << query.lastError().text();
+            return false;
+        }
+        if (query.numRowsAffected() > 0) {
+            qCInfo(logCache) << "took out" << query.numRowsAffected() << "entries from NetEase";
+        }
     }
 
     return true;

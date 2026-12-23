@@ -37,7 +37,6 @@ namespace lw::lyrics {
 class ArtworkLookup;
 class CachingLyricsProvider;
 class LrclibClient;
-class NeteaseClient;
 class ParallelAggregator;
 }  // namespace lw::lyrics
 
@@ -156,7 +155,6 @@ private:
     std::unique_ptr<core::ManualOffsetProvider> m_offset;
 
     std::unique_ptr<lyrics::LrclibClient> m_lrclib;
-    std::unique_ptr<lyrics::NeteaseClient> m_netease;
     std::unique_ptr<lyrics::ParallelAggregator> m_aggregator;
     std::unique_ptr<lyrics::CachingLyricsProvider> m_lyrics;
 

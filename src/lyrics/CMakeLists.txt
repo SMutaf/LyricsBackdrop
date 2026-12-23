@@ -8,10 +8,6 @@ lw_add_module(lyrics
         lrclib_response.cpp
         lrclib_client.h
         lrclib_client.cpp
-        netease_response.h
-        netease_response.cpp
-        netease_client.h
-        netease_client.cpp
         lyrics_score.h
         lyrics_score.cpp
         parallel_aggregator.h
