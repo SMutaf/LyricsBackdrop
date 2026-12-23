@@ -875,6 +875,8 @@ Item {
                 unlitStrength: root.words.cardUnlitStrength !== undefined ? root.words.cardUnlitStrength : 0.07
                 blend: root.words.cardBlend === true
                 wallpaper: root.lyrics.wallpaperColor
+                // The colour behind a picture is not seen, and says nothing.
+                desktop: String(root.lyrics.wallpaperUrl) === "" ? root.lyrics.desktopColor : "transparent"
                 wallLight: root.lyrics.backdropLightness
                 song: root.lyrics
                 colourChoice: root.words.cardColour !== undefined ? root.words.cardColour : "own"

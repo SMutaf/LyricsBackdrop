@@ -237,6 +237,7 @@ void TestPropertySchema::offersTheCapsuleCardItsTwoLooks() {
     const PropertySpec* blend = lyrics->property(QStringLiteral("cardBlend"));
     QVERIFY(look != nullptr && blend != nullptr);
     QCOMPARE(look->options, QStringList({QStringLiteral("classic"), QStringLiteral("glass")}));
+    QCOMPARE(look->defaultValue.toString(), QStringLiteral("classic"));
 
     for (const QString& card : lyrics->property(QStringLiteral("cardStyle"))->options) {
         QVariantMap values = lyrics->defaults();

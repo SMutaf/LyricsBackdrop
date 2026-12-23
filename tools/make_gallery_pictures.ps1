@@ -58,8 +58,11 @@ foreach ($card in "none", "vinyl", "glass", "polaroid", "letter", "minimal", "cd
     $size = if ($card -in "vinyl", "glass") { "0.58" } else { "0.85" }
     # The folded newspaper is shut between two lines, and open again a second on.
     $long = if ($card -eq "fold") { 6 } else { 5 }
+    # These two come blended with the desktop, on a pane made of it.
+    $blend = if ($card -in "float", "seven") { "true" } else { "false" }
     Draw "default" ("cardStyle\" + $card + ".jpg") @("--set", "lyrics.cardStyle=$card",
                                                     "--set", "lyrics.cardSize=$size",
+                                                    "--set", "lyrics.cardBlend=$blend",
                                                     "--set", "lyrics.anchor=center") $long
 }
 

@@ -148,8 +148,10 @@ Item {
 
     // --- blending with the desktop ---------------------------------------------
 
-    // Asked for, and the wallpaper's colour, when there is one to blend with.
+    // Asked for, and what there is to blend with: the wallpaper's colour,
+    // when it has one, or the desktop's own where there is no picture on it.
     property bool blend: false
+    property color desktop: "transparent"
 
     // The colours the cover is made of, lightest first, for the cards that
     // show them.
@@ -177,7 +179,7 @@ Item {
         return Math.max(0.05, Math.min(1, card.height * share / 64));
     }
 
-    readonly property bool blending: card.blend && card.wallpaper.a > 0 && !card.ownLight
+    readonly property bool blending: card.blend && !card.ownLight
 
     // The looks that blending leaves alone: screens and lamps, which give
     // light rather than catch the room's; glass, which already shows what
@@ -186,9 +188,16 @@ Item {
     // list, in property_schema.cpp, to offer the switch only where it works.
     readonly property bool ownLight: ["terminal", "cyber", "cybershard", "cybersign", "led", "glass", "capsule", "brutal"].indexOf(card.look) >= 0
 
-    // The wallpaper's hue, in turns, and how much colour it has.
-    readonly property real wallHue: Math.max(0, card.wallpaper.hslHue)
-    readonly property real wallSaturation: card.wallpaper.hslSaturation
+    // The colour of the room the card is in. A black and white photograph has
+    // none to give, and is a grey room, as light as it is.
+    readonly property color room: card.wallpaper.a > 0 ? card.wallpaper
+                                : card.desktop.a > 0 ? card.desktop : Qt.hsla(0, 0, card.wallLight, 1)
+    // Its hue, in turns, and how much colour it has.
+    readonly property real wallHue: Math.max(0, card.room.hslHue)
+    readonly property real wallSaturation: card.room.hslSaturation
+    function richer(by, most) {
+        return card.wallSaturation < 0.08 ? card.wallSaturation : Math.min(most, card.wallSaturation + by);
+    }
 
     // A colour turned towards the wallpaper's hue: half the way, and never
     // more than fifteen degrees, so the cover's colour stays itself but
@@ -208,12 +217,21 @@ Item {
     // The shadow in the wallpaper's own darkest colour, not in black: a
     // shadow on a blue wall is a darker blue.
     readonly property color shadowTone: card.blending
-                                        ? Qt.hsla(card.wallHue, Math.min(0.7, card.wallSaturation + 0.15), 0.08, 1)
+                                        ? Qt.hsla(card.wallHue, card.richer(0.15, 0.7), 0.08, 1)
                                         : "black"
-    // The room's light falling on the card.
+    // The room's light falling on the card, as bright as the room is: on a
+    // dark desktop a bright one would be a mist over the card.
     readonly property color roomLight: card.blending
-                                       ? Qt.hsla(card.wallHue, Math.min(0.85, card.wallSaturation + 0.2), 0.68, 1)
+                                       ? Qt.hsla(card.wallHue, card.richer(0.2, 0.85),
+                                                 Math.min(0.74, 0.26 + 0.7 * card.wallLight), 1)
                                        : "transparent"
+    // How dark the room is, from nought to one: white paper in a dark room is
+    // not white.
+    readonly property real gloom: card.blending ? Math.max(0, 1 - card.wallLight / 0.42) : 0
+    // Whether the card itself is dark, which its light words tell. A dark
+    // thing gives little of the light back, and needs no dimming.
+    readonly property bool darkFace: card.wordsInk.hslLightness > 0.6
+    readonly property real lightTaken: card.darkFace ? 0.12 : 0.28
 
     // A colour a card is drawn in of its own -- an LED's amber, a deck's
     // lamps -- as the colour setting has it: as drawn; in the cover's hue,
@@ -377,7 +395,7 @@ Item {
     // from one row of pixels to the next.
     readonly property real sharpScale: card.rotation !== 0 || card.turned ? 2 : 1
     // One with nothing round it has room for the shadows of what lies on it.
-    readonly property real bleed: card.look === "float" || card.look === "seven" ? Math.ceil(card.width * 0.045)
+    readonly property real bleed: card.look === "float" || card.look === "seven" ? Math.ceil(card.width * (card.look === "seven" ? 0.054 : 0.045))
                                   : card.rotation !== 0 || card.turned ? 4 : 0
     readonly property size sharpSize: Qt.size(Math.max(1, Math.ceil((card.width + card.bleed * 2) * Screen.devicePixelRatio * card.sharpScale)),
                                               Math.max(1, Math.ceil((card.height + card.bleed * 2) * Screen.devicePixelRatio * card.sharpScale)))
@@ -608,16 +626,16 @@ Item {
             id: below
 
             property Item card
-            readonly property real u: below.width / 1120
+            readonly property real u: below.width / 940
 
             CardVeil {
                 card: below.card
                 x: -420 * below.u
                 y: 330 * below.u
-                width: 1920 * below.u
+                width: 1740 * below.u
                 height: 620 * below.u
                 blur: 54 * below.u
-                held: Qt.vector4d(0.33, 0.68, 0.42, 0.58)
+                held: Qt.vector4d(0.36, 0.65, 0.42, 0.58)
                 opacity: below.card !== null ? Math.min(1, below.card.shadow / 0.5) : 1
             }
         }
@@ -752,7 +770,7 @@ Item {
     Item {
         id: mica
 
-        readonly property real margin: Math.round(card.height * 0.06)
+        readonly property real margin: Math.round(card.height * 0.08)
 
         x: -margin
         y: -margin
@@ -1085,14 +1103,24 @@ Item {
                 onLoaded: item.card = card
             }
 
-            // Blending: the room's light on the card, from the top and
+            // Blending: a pale card dimmed to the room it is in.
+            Rectangle {
+                anchors.fill: parent
+                visible: card.gloom > 0 && !card.darkFace && !card.frameless
+                color: card.shadowTone
+                opacity: 0.3 * card.gloom
+            }
+            // The room's light on the card, from the top and
             // fading down, and a little shade gathering at its foot, the
             // way light falls on paper lying on a desk.
             Rectangle {
                 anchors.fill: parent
                 visible: card.blending && !card.frameless
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.rgba(card.roomLight.r, card.roomLight.g, card.roomLight.b, 0.28) }
+                    GradientStop {
+                        position: 0.0
+                        color: Qt.rgba(card.roomLight.r, card.roomLight.g, card.roomLight.b, card.lightTaken)
+                    }
                     GradientStop { position: 0.5; color: "transparent" }
                     GradientStop { position: 1.0; color: Qt.rgba(card.shadowTone.r, card.shadowTone.g, card.shadowTone.b, 0.14) }
                 }
@@ -1102,7 +1130,7 @@ Item {
                 width: parent.width
                 height: 1
                 visible: card.blending && !card.frameless
-                color: Qt.rgba(1, 1, 1, 0.5)
+                color: Qt.rgba(1, 1, 1, (card.darkFace ? 0.12 : 0.18) + 0.5 * card.wallLight * (card.darkFace ? 0.5 : 1))
             }
         }
     }

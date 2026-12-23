@@ -75,10 +75,10 @@ void putShadersOf(const style::StyleDocument& theme, style::StyleDocument& kept)
     document.setValue(lyricsId(), kLyricStyle, lyricStyle);
     document.setValue(lyricsId(), kCardStyle, card);
 
-    // The floating card is the words lying on the desktop with nothing
-    // round them: it is meant to take its shade and light from the
-    // wallpaper, and comes that way.
-    if (card == QStringLiteral("float")) {
+    // The floating card and the single are things lying on the desktop with
+    // no card round them: they are meant to take their shade and light from
+    // the wallpaper, and come that way.
+    if (card == QStringLiteral("float") || card == QStringLiteral("seven")) {
         document.setValue(lyricsId(), QStringLiteral("cardBlend"), true);
     }
 

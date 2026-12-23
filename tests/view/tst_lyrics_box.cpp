@@ -19,12 +19,14 @@
 #include <QSGRendererInterface>
 #include <QString>
 #include <QStringList>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QUrl>
 #include <QVariant>
 #include <QVariantMap>
 
 #include <algorithm>
+#include <cmath>
 #include <memory>
 
 using lw::style::StyleDocument;
@@ -93,6 +95,8 @@ private slots:
     void stopsEverythingWhenTheDesktopIsCovered();
     void runsACardsBarByTheSongAndNotByItsWords();
     void keepsACardsBarEvenWhenTheSongIsToldOfAgain();
+
+    void blendsACardWithADesktopOfAnyColour();
 
     void borrowsTheColourFromTheAlbumArtWhenAsked();
     void keepsItsOwnColourWhenThereIsNothingToBorrow();
@@ -597,6 +601,53 @@ void TestLyricsBox::keepsACardsBarEvenWhenTheSongIsToldOfAgain() {
     QVERIFY2(hop < 150, qPrintable(QStringLiteral("hopped %1 ms ahead").arg(hop)));
     QVERIFY2(back < 60, qPrintable(QStringLiteral("fell %1 ms back").arg(back)));
     QVERIFY2(moves > 60, qPrintable(QStringLiteral("moved only %1 times").arg(moves)));
+}
+
+// A black and white wallpaper has no colour to take, and a desktop without a
+// picture has only its own: a card asked to blend does so on either, and is
+// lit as brightly as the desktop is.
+void TestLyricsBox::blendsACardWithADesktopOfAnyColour() {
+    QTemporaryDir folder;
+    const auto picture = [&](const char* name, const QColor& colour) {
+        QImage flat(64, 40, QImage::Format_RGB32);
+        flat.fill(colour);
+        const QString path = folder.filePath(QString::fromLatin1(name));
+        return flat.save(path) ? QUrl::fromLocalFile(path) : QUrl();
+    };
+
+    StyleDocument document = StyleDocument::defaults();
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("cardStyle"), QStringLiteral("polaroid")));
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("cardBlend"), true));
+    m_model->setWallpaperUrl(picture("grey.png", QColor(190, 190, 190)));
+    m_publisher->setLyrics(syncedSong(4));
+    m_publisher->setActiveLineIndex(0);
+
+    // The card after, as in the tests of its bar.
+    show(StyleDocument::defaults());
+    m_publisher->setStyle(document.toJson());
+
+    const auto* card = root()->property("card").value<QQuickItem*>();
+    QVERIFY(card != nullptr);
+    const auto light = [card] { return card->property("roomLight").value<QColor>(); };
+    const auto gloom = [card] { return card->property("gloom").toReal(); };
+
+    QVERIFY(card->property("blending").toBool());
+    QVERIFY(light().alphaF() > 0.9 && light().hslSaturationF() < 0.05);
+    QCOMPARE(gloom(), 0.0);
+    const qreal bright = light().lightnessF();
+
+    m_model->setWallpaperUrl(picture("dark.png", QColor(24, 24, 24)));
+    QVERIFY(card->property("blending").toBool());
+    QVERIFY(light().lightnessF() < bright - 0.2);
+    QVERIFY(gloom() > 0.5);
+
+    m_model->setWallpaperUrl(QUrl{});
+    m_model->setDesktopColor(QColor(30, 60, 160));
+    QVERIFY(card->property("blending").toBool());
+    QVERIFY(std::abs(light().hslHueF() - QColor(30, 60, 160).hslHueF()) < 0.02);
+
+    // It may still have one of the pictures open, and the folder goes first.
+    m_view.reset();
 }
 
 void TestLyricsBox::borrowsTheColourFromTheAlbumArtWhenAsked() {

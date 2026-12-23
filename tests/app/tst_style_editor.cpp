@@ -874,17 +874,27 @@ void TestStyleEditor::ignoresAThemeThatIsTheLookAlready() {
     QVERIFY(!editor.canUndo());
 }
 
-// The floating card takes its shade from the wallpaper and comes blended;
-// no other card does until asked to.
+// The floating card and the single take their shade from the wallpaper and
+// come blended; no other card does until asked to.
 void TestStyleEditor::bringsTheFloatingCardBlended() {
     StyleEditor editor;
     const QString lyrics = QStringLiteral("lyrics");
 
-    editor.setValue(lyrics, QStringLiteral("cardStyle"), QStringLiteral("polaroid"));
-    QCOMPARE(editor.document().resolved(lyrics).value(QStringLiteral("cardBlend")).toBool(), false);
+    const QString blend = QStringLiteral("cardBlend");
+    for (const QString& card : lw::style::styleSchema().layer(lyrics)->property(QStringLiteral("cardStyle"))->options) {
+        editor.setValue(lyrics, QStringLiteral("cardStyle"), card);
+        const bool comesBlended = card == QStringLiteral("float") || card == QStringLiteral("seven");
+        QVERIFY2(editor.document().resolved(lyrics).value(blend).toBool() == comesBlended, qPrintable(card));
 
+        // Switched the other way and put back, it is as it came.
+        editor.setValue(lyrics, blend, !comesBlended);
+        editor.resetValue(lyrics, blend);
+        QVERIFY2(editor.document().resolved(lyrics).value(blend).toBool() == comesBlended, qPrintable(card));
+    }
+
+    editor.setValue(lyrics, QStringLiteral("cardStyle"), QStringLiteral("polaroid"));
     editor.setValue(lyrics, QStringLiteral("cardStyle"), QStringLiteral("float"));
-    QCOMPARE(editor.document().resolved(lyrics).value(QStringLiteral("cardBlend")).toBool(), true);
+    QCOMPARE(editor.document().resolved(lyrics).value(blend).toBool(), true);
 
     // And one undo takes both back.
     editor.undo();

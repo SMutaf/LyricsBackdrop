@@ -377,7 +377,7 @@ var styles = {
                 small: 0.62, quietAt: 0.6, spacing: 0.36, tracking: -0.028, leading: 0.83, lighter: 500, quietRows: 2,
                 layout: "lead" },
     // A single out of its sleeve, with no card round it: the line under them.
-    seven:    { sheet: [1120, 760], type: 49, room: [0, 562, 1120, 198],
+    seven:    { sheet: [940, 760], type: 49, room: [0, 562, 940, 198],
                 share: 0.76, family: face, weight: 750, align: "left",
                 ink: "#ffffff", quiet: "#ffffff", around: 1, above: 0, effect: "none", rows: 3,
                 small: 0.65, quietAt: 0.82, spacing: 0.26, tracking: -0.028, leading: 0.82, lighter: 600, quietRows: 2,

@@ -420,7 +420,14 @@ Item {
                 yScale: panel.backFlip === 2 ? -1 : 1
             }
         }
-        // Blended: the room's light on it, falling from the top of the
+        // Blended: the paper dimmed to a dark room.
+        Rectangle {
+            anchors.fill: parent
+            visible: root.blending && root.card.gloom > 0
+            color: root.shadowTone
+            opacity: root.blending ? 0.3 * root.card.gloom : 0
+        }
+        // And the room's light on it, falling from the top of the
         // sheet and fading down, and a little shade gathering at the foot.
         Rectangle {
             anchors.fill: parent

@@ -771,7 +771,8 @@ const QStringList& easings() {
         // The card's shadow, light and accent taken from the wallpaper, and
         // a frosted pane under a card with no frame, so the card looks as if
         // it lies on this desktop and no other. Off until asked for, but on
-        // the floating card, which comes with it: see StyleEditor.
+        // the floating card and the single, which come with it: see
+        // StyleEditor.
         onlyFor(boolean("cardBlend", "Blend with the desktop", kGroupCards, false),
                 kCardDrawn,
                 withBlending()),
@@ -832,7 +833,7 @@ const QStringList& easings() {
                 {QStringLiteral("cinema")}),
         // How the capsule card is drawn, shown as pictures: a flat dark pill,
         // or two drops of glass run into one.
-        onlyFor(shownAs(choice("cardCapsuleLook", "Look", kGroupCards, "glass",
+        onlyFor(shownAs(choice("cardCapsuleLook", "Look", kGroupCards, "classic",
                                {QStringLiteral("classic"), QStringLiteral("glass")}),
                         "pictures:capsule-looks"),
                 "cardStyle",
