@@ -49,7 +49,7 @@ constexpr double kRhythmLoudness = 0.27;
 }
 
 // A kick: a low sine falling in pitch, gone in a tenth of a second.
-[[nodiscard]] double kick(double sinceBeat) {
+[[nodiscard]] double drumAt(double sinceBeat) {
     if (sinceBeat < 0.0 || sinceBeat > 0.14) {
         return 0.0;
     }
@@ -270,7 +270,7 @@ QList<float> TestTrack::soundFor(qreal toMs) {
             // than the swell before it, which is the opposite of a drop.
             value =
                 kDropLoudness * (0.85 * sine(seconds, 55.0) + 0.45 * pad(seconds, 2.0) +
-                                 1.1 * onTheFour * kick(sinceBeat) +
+                                 1.1 * onTheFour * drumAt(sinceBeat) +
                                  0.35 * onTheFour * std::exp(-sinceBeat * 26.0) * hiss(m_noise));
             break;
 
@@ -279,7 +279,7 @@ QList<float> TestTrack::soundFor(qreal toMs) {
             // well above.
             value =
                 kRhythmLoudness * (0.5 * sine(seconds, 55.0) + 0.45 * pad(seconds, 1.0) +
-                                   1.0 * onTheFour * kick(sinceBeat) +
+                                   1.0 * onTheFour * drumAt(sinceBeat) +
                                    0.28 * onTheFour * std::exp(-sinceBeat * 30.0) * hiss(m_noise));
             break;
 

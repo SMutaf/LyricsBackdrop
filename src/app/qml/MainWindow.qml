@@ -15,8 +15,9 @@ Item {
     id: root
 
     // Which section is open: "lyricStyle", "themes" or "cards" for the three
-    // things on the wallpaper, one of the schema's groups for a set of
-    // controls on the mixer, or one of the settings pages.
+    // things on the wallpaper, "screens" for the full-screen ones, one of the
+    // schema's groups for a set of controls on the mixer, or one of the
+    // settings pages.
     property string section: "themes"
 
     // Which of the three is on the monitor, whatever group the mixer shows.
@@ -27,7 +28,7 @@ Item {
         { "id": "players", "label": qsTr("Players") },
         { "id": "lyrics", "label": qsTr("Lyrics sources") },
         { "id": "alerts", "label": qsTr("Notifications") },
-        { "id": "screen", "label": qsTr("Screen") },
+        { "id": "screen", "label": qsTr("Display") },
         { "id": "general", "label": qsTr("General") }
     ]
 
@@ -113,6 +114,7 @@ Item {
     // True while the section being shown is one about the look, which is
     // what decides whether there is a preview and an undo history.
     readonly property bool looking: root.section === "themes" || root.section === "cards"
+                                    || root.section === "screens"
                                     || root.isCategory(root.section)
 
     // Whether anybody can actually see this. Nothing in the window moves
@@ -121,6 +123,10 @@ Item {
     // "visible" to Qt then.
     readonly property bool onScreen: Window.window !== null && Window.window.visible
                                      && Window.visibility !== Window.Minimized
+
+    // A full screen is on: nothing under it needs to move.
+    readonly property bool covered: typeof screenShow !== "undefined" && screenShow !== null && screenShow.open
+    readonly property bool onScreens: root.main === "screens"
 
     function firstTab() {
         return root.tabs.length > 0 ? root.tabs[0].id : "";
@@ -133,6 +139,10 @@ Item {
             root.main = "cards";
         } else if (root.section === "lyricStyle") {
             root.main = "lyrics";
+        } else if (root.section === "screens") {
+            // Nothing of the wallpaper's look is changed there.
+            root.main = "screens";
+            return;
         } else if (root.isCategory(root.section)) {
             // A group: on the mixer of whichever of the three has it,
             // the one open if it does.
@@ -181,7 +191,7 @@ Item {
     Binding {
         target: preview
         property: "running"
-        value: root.looking && root.onScreen
+        value: root.looking && root.onScreen && !root.covered
     }
 
     // --- The bar across the top ---------------------------------------------
@@ -215,7 +225,7 @@ Item {
                 }
 
                 Text {
-                    text: root.looking ? editor.styleName : qsTr("Settings")
+                    text: !root.looking ? qsTr("Settings") : root.onScreens ? qsTr("Screens") : editor.styleName
                     color: ui.textDim
                     font.pixelSize: ui.smallFontSize
                 }
@@ -259,7 +269,7 @@ Item {
             // Only the look has a history. A setting takes effect as it is
             // made and is its own undo.
             EditorHistoryButton {
-                visible: root.looking
+                visible: root.looking && !root.onScreens
                 anchors.verticalCenter: parent.verticalCenter
                 tip: qsTr("Undo (Ctrl+Z)")
                 enabled: editor.canUndo
@@ -267,7 +277,7 @@ Item {
             }
 
             EditorHistoryButton {
-                visible: root.looking
+                visible: root.looking && !root.onScreens
                 anchors.verticalCenter: parent.verticalCenter
                 forward: true
                 tip: qsTr("Redo (Ctrl+Y)")
@@ -279,7 +289,7 @@ Item {
                 // Everything about the one thing being looked at, and
                 // nothing about the rest.
                 objectName: "resetChosen"
-                visible: root.looking
+                visible: root.looking && !root.onScreens
                 label: root.main === "themes" ? qsTr("Reset theme")
                        : root.main === "cards" ? qsTr("Reset card") : qsTr("Reset lyrics")
                 enabled: root.main === "themes" ? themes.currentEdited
@@ -375,7 +385,7 @@ Item {
                 anchors.leftMargin: ui.pad
                 anchors.rightMargin: ui.pad
 
-                label: qsTr("Mixer")
+                label: root.onScreens ? qsTr("Full screen") : qsTr("Mixer")
             }
 
             Flow {
@@ -419,7 +429,7 @@ Item {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: tabRow.bottom
-                anchors.topMargin: 12
+                anchors.topMargin: root.onScreens ? 0 : 12
                 height: 1
                 color: ui.line
             }
@@ -433,7 +443,7 @@ Item {
                 anchors.bottom: parent.bottom
 
                 active: root.looking
-                sourceComponent: propertyPanel
+                sourceComponent: root.onScreens ? screenMixer : propertyPanel
                 opacity: root.arrival
                 transform: Translate { y: (1.0 - root.arrival) * 10 }
             }
@@ -476,12 +486,21 @@ Item {
 
                 EditorPreviewPane {
                     anchors.fill: parent
+                    visible: !root.onScreens
 
                     // How the things in the preview show they can be taken
                     // hold of: the words' frame for the words, the card's
                     // outline for a card, the scene's things on a theme.
                     mode: root.main
                     onPicked: function(thing) { root.pick(thing); }
+                }
+
+                // The screens have a preview of their own, made when they
+                // are first looked at.
+                Loader {
+                    anchors.fill: parent
+                    active: root.onScreens
+                    sourceComponent: screenPreview
                 }
             }
 
@@ -507,8 +526,9 @@ Item {
                         anchors.baseline: parent.bottom
                         anchors.baselineOffset: -8
                         text: root.main === "themes" ? qsTr("Themes")
-                                                     : (root.main === "cards" ? qsTr("Cards")
-                                                                              : qsTr("Lyric styles"))
+                                                     : root.main === "cards" ? qsTr("Cards")
+                                                     : root.onScreens ? qsTr("Screens")
+                                                                      : qsTr("Lyric styles")
                         color: ui.text
                         font.pixelSize: ui.fontSize
                         font.weight: Font.DemiBold
@@ -544,6 +564,9 @@ Item {
                         if (root.main === "cards") {
                             return cardPanel;
                         }
+                        if (root.onScreens) {
+                            return screenPanel;
+                        }
                         return lyricStylePanel;
                     }
                 }
@@ -560,6 +583,24 @@ Item {
                          : root.main === "lyrics" ? qsTr("Choose a lyric style to change it")
                          : qsTr("Nothing to change here")
             }
+        }
+
+        Component {
+            id: screenMixer
+
+            EditorScreenMixer {}
+        }
+
+        Component {
+            id: screenPreview
+
+            EditorScreenPreview { live: root.onScreen && !root.covered }
+        }
+
+        Component {
+            id: screenPanel
+
+            EditorScreenPanel { live: root.onScreen && !root.covered }
         }
 
         Component {

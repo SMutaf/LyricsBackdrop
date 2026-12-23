@@ -38,6 +38,7 @@
 #include <QQmlEngine>
 #include <QQmlProperty>
 #include <QQuickItem>
+#include <QQuickGraphicsConfiguration>
 #include <QQuickRenderControl>
 #include <QQuickRenderTarget>
 #include <QQuickWindow>
@@ -393,6 +394,30 @@ int main(int argc, char* argv[]) {
                        "are on this machine."),
         QStringLiteral("on|off"));
     parser.addOption(motionOption);
+    // One of the full-screen screens instead of the wallpaper.
+    const QCommandLineOption screenOption(
+        QStringLiteral("screen"),
+        QStringLiteral("Draw this full-screen screen instead of the wallpaper: belt, side and so on."),
+        QStringLiteral("name"));
+    parser.addOption(screenOption);
+    const QCommandLineOption clockOption(
+        QStringLiteral("clock"),
+        QStringLiteral("The time of day a screen shows, as hours:minutes."),
+        QStringLiteral("time"),
+        QStringLiteral("10:09"));
+    parser.addOption(clockOption);
+    const QCommandLineOption screenSetOption(
+        QStringLiteral("screen-set"),
+        QStringLiteral("Something chosen about that screen, as name=value: lyrics=#ffffff, "
+                       "background=#101010, swap=false. May be given more than once."),
+        QStringLiteral("name=value"));
+    parser.addOption(screenSetOption);
+    const QCommandLineOption timesOption(
+        QStringLiteral("times"),
+        QStringLiteral("When each line of --words begins, in seconds from the start of the drawing, "
+                       "with commas between, instead of one every four seconds."),
+        QStringLiteral("seconds"));
+    parser.addOption(timesOption);
     parser.process(app);
     struct Later {
         qreal atMs;
@@ -618,9 +643,15 @@ int main(int argc, char* argv[]) {
         QFile file(parser.value(wordsOption));
         if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
             QList<lw::core::LyricsLine> lines;
+            const QStringList told = parser.isSet(timesOption)
+                                         ? parser.value(timesOption).split(QLatin1Char(','))
+                                         : QStringList{};
             for (const QString& line : QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'))) {
                 if (!line.trimmed().isEmpty()) {
-                    lines.append({songAtMs + static_cast<qint64>(lines.size()) * 4000, line.trimmed()});
+                    const qint64 at = lines.size() < told.size()
+                                          ? static_cast<qint64>(told.at(lines.size()).toDouble() * 1000.0)
+                                          : static_cast<qint64>(lines.size()) * 4000;
+                    lines.append({songAtMs + at, line.trimmed()});
                 }
             }
             ownLines = static_cast<int>(lines.size());
@@ -646,6 +677,11 @@ int main(int argc, char* argv[]) {
     auto window = std::make_unique<QQuickWindow>(&control);
     window->setGeometry(0, 0, size.width(), size.height());
     window->setColor(Qt::black);
+
+    // The card is asked to time itself, for saying what a frame costs it.
+    QQuickGraphicsConfiguration graphics;
+    graphics.setTimestamps(true);
+    window->setGraphicsConfiguration(graphics);
 
     if (!control.initialize()) {
         out() << "no graphics device to draw with\n";
@@ -691,22 +727,46 @@ int main(int argc, char* argv[]) {
     window->setRenderTarget(QQuickRenderTarget::fromRhiRenderTarget(target.get()));
 
     QQmlEngine engine;
-    QQmlComponent component(&engine, QUrl(QStringLiteral("qrc:/lw/view/LyricsView.qml")));
+    const bool drawsScreen = parser.isSet(screenOption);
+    QQmlComponent component(&engine,
+                            QUrl(drawsScreen ? QStringLiteral("qrc:/lw/view/ScreenView.qml")
+                                             : QStringLiteral("qrc:/lw/view/LyricsView.qml")));
 
     if (component.isError()) {
         out() << component.errorString();
         return 1;
     }
 
-    std::unique_ptr<QObject> made(component.createWithInitialProperties(
-        {{QStringLiteral("lyrics"), QVariant::fromValue(static_cast<QObject*>(&model))}}));
+    QVariantMap first{{QStringLiteral("lyrics"), QVariant::fromValue(static_cast<QObject*>(&model))}};
+    if (drawsScreen) {
+        const QStringList time = parser.value(clockOption).split(QLatin1Char(':'));
+        first.insert(QStringLiteral("look"), parser.value(screenOption));
+        QVariantMap chosen;
+        for (const QString& each : parser.values(screenSetOption)) {
+            const QString value = each.section(QLatin1Char('='), 1);
+            const bool isColour = value.startsWith(QLatin1Char('#'));
+            chosen.insert(each.section(QLatin1Char('='), 0, 0),
+                          isColour ? QVariant(value) : QVariant(value == QStringLiteral("true")));
+        }
+        first.insert(QStringLiteral("options"),
+                     QVariantMap{{parser.value(screenOption), chosen}});
+        first.insert(QStringLiteral("width"), size.width());
+        first.insert(QStringLiteral("height"), size.height());
+        first.insert(QStringLiteral("pinnedTime"),
+                     QVariantMap{{QStringLiteral("h"), time.value(0).toInt()},
+                                 {QStringLiteral("m"), time.value(1).toInt()},
+                                 {QStringLiteral("s"), 36}});
+    }
+    std::unique_ptr<QObject> made(component.createWithInitialProperties(first));
 
     auto* view = qobject_cast<QQuickItem*>(made.get());
     if (view == nullptr) {
         out() << "the view is not an item\n";
         return 1;
     }
-    view->setProperty("drawScale", qBound(0.1, parser.value(drawScaleOption).toDouble(), 1.0));
+    if (!drawsScreen) {
+        view->setProperty("drawScale", qBound(0.1, parser.value(drawScaleOption).toDouble(), 1.0));
+    }
 
     // The scene keeps a clock of its own, one tick per frame the screen
     // draws. Here the step is pinned instead, so that the same ten seconds
@@ -719,7 +779,7 @@ int main(int argc, char* argv[]) {
         // the binding away. Setting it plainly leaves the binding to work
         // it out again on the next change, and the clock comes back on.
         QQmlProperty(clock, QStringLiteral("running")).write(false);
-    } else {
+    } else if (!drawsScreen) {
         out() << "the scene clock could not be found; timings here will not be the "
                  "scene's own"
               << Qt::endl;
@@ -750,6 +810,15 @@ int main(int argc, char* argv[]) {
     // costs can be said without taking over anybody's screen.
     QList<qint64> took;
     took.reserve(frames);
+    QList<qint64> onTheCard;
+    onTheCard.reserve(frames);
+    QStringList longOnTheCard;
+
+    // And how long the scene took to work out what to draw, which for a screen is
+    // where a new line is set.
+    QList<qint64> thought;
+    thought.reserve(frames);
+    QElapsedTimer thinking;
 
     QElapsedTimer drawing;
 
@@ -850,6 +919,7 @@ int main(int argc, char* argv[]) {
             model.style()->advance(kStepMs);
         }
 
+        thinking.start();
         frameClock.step(kStepMs);
 
         if (!moving && stoppedAt < 0 && frame > 0) {
@@ -932,6 +1002,8 @@ int main(int argc, char* argv[]) {
 
         QCoreApplication::processEvents();
 
+        thought.append(thinking.nsecsElapsed() / 1000);
+
         // What the flow is doing, once a second, because a picture that
         // comes out wrong says nothing about which number is wrong.
         if (frame % 60 == 0) {
@@ -956,6 +1028,16 @@ int main(int argc, char* argv[]) {
 
         control.polishItems();
         control.beginFrame();
+        // Of the last frame it has finished with.
+        if (frame > 30) {
+            const double onIt = control.commandBuffer()->lastCompletedGpuTime();
+            if (onIt > 0.0) {
+                onTheCard.append(static_cast<qint64>(onIt * 1e6));
+                if (onIt > 0.004) {
+                    longOnTheCard.append(QStringLiteral("%1:%2").arg(frame).arg(onTheCard.last()));
+                }
+            }
+        }
         control.sync();
         control.render();
 
@@ -1137,6 +1219,27 @@ int main(int argc, char* argv[]) {
 
         out() << "frame times over " << steady.size() << " frames: median " << at(0.5)
               << " us, p99 " << at(0.99) << " us, worst " << steady.last() << " us\n";
+
+        if (!onTheCard.isEmpty()) {
+            std::sort(onTheCard.begin(), onTheCard.end());
+            out() << "the card took: median " << onTheCard.at(onTheCard.size() / 2) << " us, p99 "
+                  << onTheCard.at(onTheCard.size() * 99 / 100) << " us, worst " << onTheCard.last()
+                  << " us, on " << rhi->driverInfo().deviceName << "\n";
+            // It is heard of a frame or two after the one it was.
+            out() << "over 4 ms on the card, as frame:us: " << longOnTheCard.join(QLatin1Char(' '))
+                  << "\n";
+        }
+
+        if (drawsScreen) {
+            QStringList slow;
+            for (qsizetype i = 30; i < took.size(); ++i) {
+                if (took.at(i) + thought.at(i) > 3000) {
+                    slow.append(QStringLiteral("%1:%2+%3").arg(i).arg(thought.at(i)).arg(took.at(i)));
+                }
+            }
+            out() << "frames over 3 ms, as frame:working out+drawing in us: " << slow.join(QLatin1Char(' '))
+                  << "\n";
+        }
     }
 
     out().flush();

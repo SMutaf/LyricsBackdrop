@@ -10,6 +10,7 @@ class QQuickView;
 namespace lw::app {
 
 class DesktopIconModel;
+class ScreenWindow;
 class Settings;
 class SettingsPage;
 class StyleEditor;
@@ -45,6 +46,7 @@ public:
                Settings& settings,
                SettingsPage& page,
                DesktopIconModel& icons,
+               ScreenWindow& screens,
                QObject* parent = nullptr);
     ~MainWindow() override;
 
@@ -70,6 +72,7 @@ private:
     Settings& m_settings;
     SettingsPage& m_page;
     DesktopIconModel& m_icons;
+    ScreenWindow& m_screens;
     std::unique_ptr<QQuickView> m_window;
 };
 

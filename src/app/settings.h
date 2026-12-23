@@ -8,6 +8,8 @@
 #include <QObject>
 #include <QString>
 #include <QStringList>
+#include <QVariant>
+#include <QVariantMap>
 #include <QtGlobal>
 
 namespace lw::app {
@@ -53,6 +55,17 @@ class Settings : public QObject {
 
     // Monitors. Empty means the primary one.
     Q_PROPERTY(QString screenName READ screenName WRITE setScreenName NOTIFY changed)
+
+    // The full-screen screens: which one, and the key that opens and closes it
+    // from any window, by its portable name. No key means none is listened for.
+    Q_PROPERTY(QString screenLook READ screenLook WRITE setScreenLook NOTIFY changed)
+    Q_PROPERTY(QString screenKey READ screenKey WRITE setScreenKey NOTIFY changed)
+
+    // What has been chosen about the screens that can be changed: for each of
+    // them, by its name, the colours of its words and its background and
+    // whether the two change places. Only what was chosen is here; the rest is
+    // as the screen itself has it.
+    Q_PROPERTY(QVariantMap screenOptions READ screenOptions NOTIFY changed)
 
     // General.
     Q_PROPERTY(bool startOnLogin READ startOnLogin WRITE setStartOnLogin NOTIFY changed)
@@ -140,6 +153,17 @@ public:
     [[nodiscard]] QString screenName() const;
     void setScreenName(const QString& name);
 
+    [[nodiscard]] QString screenLook() const;
+    void setScreenLook(const QString& look);
+
+    [[nodiscard]] QString screenKey() const;
+    void setScreenKey(const QString& key);
+
+    [[nodiscard]] QVariantMap screenOptions() const;
+    // A colour or a yes or no. Anything else is not taken.
+    Q_INVOKABLE void setScreenOption(const QString& look, const QString& name, const QVariant& value);
+    Q_INVOKABLE void resetScreenOptions(const QString& look);
+
     [[nodiscard]] bool startOnLogin() const;
     void setStartOnLogin(bool enabled);
 
@@ -184,6 +208,10 @@ private:
     QStringList m_mutedArtists;
 
     QString m_screenName;
+
+    QString m_screenLook = QStringLiteral("belt");
+    QString m_screenKey = QStringLiteral("F9");
+    QVariantMap m_screenOptions;
 
     bool m_startOnLogin = false;
     bool m_lyricsVisible = true;

@@ -34,6 +34,13 @@ lw_add_test(tst_lyric_styles
     LIBS Qt6::Quick lw::core lw::state lw::style lw::view
 )
 
+# The full-screen screens, each of them drawn, and the order of lines and
+# silences they all go by.
+lw_add_test(tst_screen_view
+    SOURCES tst_screen_view.cpp
+    LIBS Qt6::Quick lw::core lw::state lw::view
+)
+
 # The record: that it is there, the size it was asked for, and that it turns
 # while something is playing and stops when nothing is.
 lw_add_test(tst_record_view

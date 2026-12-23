@@ -67,6 +67,7 @@ class DesktopIconModel;
 class DesktopView;
 class MainWindow;
 class ManualSearchWindow;
+class ScreenWindow;
 class SettingsPage;
 class StyleEditor;
 class StylePreview;
@@ -142,6 +143,9 @@ private:
     void showArtwork(const QByteArray& imageData);
     void onSystemResumed();
 
+    // How large a cover to ask for: what the largest display can show of one.
+    [[nodiscard]] static int coverSide();
+
     core::MonotonicClock m_clock;
     Settings m_settings;
     SingleInstance m_instance;
@@ -179,6 +183,7 @@ private:
     std::unique_ptr<platform::IAutostart> m_autostart;
 
     std::unique_ptr<TrayIcon> m_tray;
+    std::unique_ptr<ScreenWindow> m_screens;
     std::unique_ptr<ManualSearchWindow> m_search;
 
     // Built the first time the window is asked for. A window nobody opens

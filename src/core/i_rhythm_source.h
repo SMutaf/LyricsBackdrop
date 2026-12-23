@@ -84,6 +84,7 @@ class IRhythmSource : public QObject {
     Q_PROPERTY(qreal mid READ mid NOTIFY changed)
     Q_PROPERTY(qreal treble READ treble NOTIFY changed)
     Q_PROPERTY(qreal beatStrength READ beatStrength NOTIFY changed)
+    Q_PROPERTY(qreal kick READ kick NOTIFY changed)
     Q_PROPERTY(qreal tempoBpm READ tempoBpm NOTIFY changed)
     Q_PROPERTY(qreal tempoPhase READ tempoPhase NOTIFY changed)
     Q_PROPERTY(QList<qreal> bins READ bins NOTIFY changed)
@@ -114,6 +115,10 @@ public:
 
     [[nodiscard]] qreal beatStrength() const {
         return m_frame.beatStrength;
+    }
+
+    [[nodiscard]] qreal kick() const {
+        return m_frame.kick;
     }
 
     [[nodiscard]] qreal tempoBpm() const {

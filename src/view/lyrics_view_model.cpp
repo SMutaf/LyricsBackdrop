@@ -167,12 +167,15 @@ void LyricsViewModel::onLyricsChanged() {
     m_plainText = document.plainText();
 
     m_lines.clear();
+    m_lineTimes.clear();
     m_wordsOverMs = 0;
 
     if (m_synced) {
         m_lines.reserve(document.lines().size());
+        m_lineTimes.reserve(document.lines().size());
         for (const core::LyricsLine& line : document.lines()) {
             m_lines.append(line.text);
+            m_lineTimes.append(static_cast<double>(line.timeMs));
         }
         if (!document.lines().isEmpty()) {
             const core::LyricsLine& last = document.lines().last();
@@ -293,6 +296,10 @@ qint64 LyricsViewModel::trackDurationMs() const {
 
 QStringList LyricsViewModel::lines() const {
     return m_lines;
+}
+
+QVariantList LyricsViewModel::lineTimes() const {
+    return m_lineTimes;
 }
 
 QString LyricsViewModel::plainText() const {

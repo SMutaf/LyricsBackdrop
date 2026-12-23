@@ -3,14 +3,15 @@ import QtQuick.Controls.Basic
 
 // The strip down the left, like the row of section keys on a desk.
 //
-// Three big keys for the three things that go on the wallpaper -- the words,
+// Big keys for the three things that go on the wallpaper -- the words,
 // a theme that moves with the music, a card -- each usable on its own or
-// with the others. Under them, the settings that have nothing to do with how
+// with the others -- and one for the screens, which cover it. Under them, the
+// settings that have nothing to do with how
 // anything looks, one key each.
 Item {
     id: root
 
-    // Which of the three is open, or "" while a setting is.
+    // Which of them is open, or "" while a setting is.
     property string main: ""
     property string section: ""
     property var settingsSections: []
@@ -70,6 +71,26 @@ Item {
                 note: qsTr("What moves with the music")
                 current: root.main === "themes"
                 onClicked: root.chosen("themes")
+            }
+
+            Item {
+                width: parent.width
+                height: 10
+            }
+
+            EditorSidebarHeading {
+                width: parent.width
+                label: qsTr("Over everything")
+            }
+
+            EditorCategoryRow {
+                objectName: "screensRow"
+                width: parent.width
+
+                label: qsTr("Screens")
+                note: qsTr("The song on the whole display")
+                current: root.main === "screens"
+                onClicked: root.chosen("screens")
             }
 
             Item {

@@ -34,11 +34,15 @@ public:
     // Keeps the menu reading as what will happen, not as what is true now.
     void setLyricsVisible(bool visible);
 
+    // The key that opens the full screen, shown beside it, or none.
+    void setScreenKey(const QString& key);
+
     // Shows a desktop notification. The one status worth interrupting a user
     // over is that a song they are playing has no lyrics.
     void showNotice(const QString& title, const QString& body);
 
 signals:
+    void screenRequested();
     void settingsRequested();
     void styleEditorRequested();
     void manualSearchRequested();
@@ -53,6 +57,7 @@ private:
     std::unique_ptr<QSystemTrayIcon> m_icon;
     std::unique_ptr<QMenu> m_menu;
     QAction* m_toggleAction = nullptr;
+    QAction* m_screenAction = nullptr;
 };
 
 }  // namespace lw::app

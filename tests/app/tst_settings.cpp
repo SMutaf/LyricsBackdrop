@@ -1,6 +1,7 @@
 #include "app/settings.h"
 #include "style/style_document.h"
 
+#include <QColor>
 #include <QDir>
 #include <QFile>
 #include <QJsonDocument>
@@ -10,6 +11,8 @@
 #include <QStringList>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QVariant>
+#include <QVariantMap>
 
 using lw::app::Settings;
 using lw::style::StyleDocument;
@@ -61,6 +64,8 @@ private slots:
     void reportsEveryChange();
     void reportsNothingWhenSettingWhatIsAlreadySet();
 
+    void keepsTheScreenAndItsKey();
+    void keepsWhatIsChosenAboutAScreen();
     void clampsTheOffsetToACorrection();
     void keepsMutedArtistsTidy();
     void everyLyricsSourceStartsOn();
@@ -187,6 +192,70 @@ void TestSettings::reportsNothingWhenSettingWhatIsAlreadySet() {
     settings.setNotificationsEnabled(true);
 
     QCOMPARE(spy.count(), 0);
+}
+
+void TestSettings::keepsTheScreenAndItsKey() {
+    Settings settings;
+    QCOMPARE(settings.screenKey(), QStringLiteral("F9"));
+
+    settings.setScreenLook(QStringLiteral("horizon"));
+    // No key at all is a choice, and is not undone by the default.
+    settings.setScreenKey(QString{});
+
+    Settings again;
+    again.fromJson(settings.toJson());
+    QCOMPARE(again.screenLook(), QStringLiteral("horizon"));
+    QCOMPARE(again.screenKey(), QString{});
+
+    // A file from before there were screens.
+    QJsonObject old = settings.toJson();
+    old.remove(QStringLiteral("screens"));
+    again.fromJson(old);
+    QCOMPARE(again.screenLook(), QStringLiteral("belt"));
+    QCOMPARE(again.screenKey(), QStringLiteral("F9"));
+}
+
+void TestSettings::keepsWhatIsChosenAboutAScreen() {
+    const QString blocks = QStringLiteral("blocks");
+    const auto chosen = [&](const Settings& from) { return from.screenOptions().value(blocks).toMap(); };
+
+    Settings settings;
+    QVERIFY(settings.screenOptions().isEmpty());
+
+    QSignalSpy spy(&settings, &Settings::changed);
+    settings.setScreenOption(blocks, QStringLiteral("lyrics"), QColor(255, 210, 31, 80));
+    settings.setScreenOption(blocks, QStringLiteral("swap"), false);
+    QCOMPARE(spy.count(), 2);
+    // The same again is no change, and what is neither a colour nor a yes or no is
+    // not taken.
+    settings.setScreenOption(blocks, QStringLiteral("swap"), false);
+    settings.setScreenOption(blocks, QStringLiteral("background"), QStringLiteral("a nice one"));
+    settings.setScreenOption(QString{}, QStringLiteral("swap"), true);
+    QCOMPARE(spy.count(), 2);
+
+    Settings again;
+    again.fromJson(settings.toJson());
+    QCOMPARE(again.screenOptions(), settings.screenOptions());
+    // There is nothing behind a screen for a colour to let through.
+    QCOMPARE(chosen(again).value(QStringLiteral("lyrics")).toString(), QStringLiteral("#ffd21f"));
+    QCOMPARE(chosen(again).value(QStringLiteral("swap")), QVariant(false));
+    QVERIFY(!chosen(again).contains(QStringLiteral("background")));
+
+    // A file somebody has been at.
+    QJsonObject spoilt = settings.toJson();
+    spoilt.insert(QStringLiteral("screens"),
+                  QJsonObject{{QStringLiteral("options"),
+                               QJsonObject{{blocks, QJsonObject{{QStringLiteral("lyrics"), 7},
+                                                                {QStringLiteral("swap"), true}}},
+                                           {QStringLiteral("chant"), QStringLiteral("red")}}}});
+    again.fromJson(spoilt);
+    QCOMPARE(again.screenOptions().size(), 1);
+    QCOMPARE(chosen(again), QVariantMap({{QStringLiteral("swap"), true}}));
+
+    settings.setScreenOption(QStringLiteral("chant"), QStringLiteral("swap"), false);
+    settings.resetScreenOptions(blocks);
+    QVERIFY(chosen(settings).isEmpty());
+    QCOMPARE(settings.screenOptions().size(), 1);
 }
 
 void TestSettings::clampsTheOffsetToACorrection() {

@@ -216,6 +216,32 @@ text, the neon card lights its line as a sign, the newspaper sets it as a
 pull-quote. Choosing a lyric style while a card is up puts the words back on
 the wallpaper in that style, and one undo brings the card back.
 
+**Screens** are not on the wallpaper. Each of them takes the whole display,
+over every window, and gives it to the song: a big line and very little else,
+or a line beside the time, for a computer left playing across the room. Press
+**F9** in any window to open the one you chose and again to close it, or use
+**Full screen** in the tray menu. While one is open the left and right arrows
+go through the others and Esc closes it. The key is changed in the window,
+under **Screens**, and it can be none.
+
+There are twenty-five. Thirteen are only the line: **Belt**, **Gatefold**,
+**Shadow**, **Cue**, **Bars**, **Arcs**, **Stripes**, **Eclipse**, **Pool**,
+**Reed**, **Sky**, **Pull** and **Label**. Four are loud, red and white and
+from edge to edge: **Blocks**, **Copy**, **Spray** and **Chant**. Eight have
+the time too: **Side**, **Halves**, **Flap**, **Desk**, **Cover**, **Ink**,
+**Night** and **Horizon**. They change with the line rather than with the word,
+since when a line begins is all that is known, and when nobody sings they show
+the song's name or the time. The ones that show the album art ask for it at the
+size of your display.
+
+Blocks and Chant can be any two colours instead of red and white: one for the
+lyrics and one for the background, and the two change places with every line
+unless you turn that off. Each of the two keeps its own.
+
+The window is made when it is asked for and thrown away when it is closed, the
+wallpaper behind it stops being drawn, and the display is kept on while a song
+plays.
+
 **Vinyl** is a theme built around a record and the sleeve it came in: the
 album art square on one side, the record pulled part of the way out of it and
 turning there, with the sleeve's shadow lying across it so that one is

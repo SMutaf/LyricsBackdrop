@@ -6,6 +6,7 @@
 #include "app/lyric_style_model.h"
 #include "app/main_window.h"
 #include "app/manual_search_window.h"
+#include "app/screen_window.h"
 #include "app/settings_page.h"
 #include "app/style_editor.h"
 #include "app/style_preview.h"
@@ -30,6 +31,7 @@
 #include "platform/i_audio_capture.h"
 #include "platform/i_autostart.h"
 #include "platform/i_desktop_icons.h"
+#include "platform/i_global_hotkey.h"
 #include "platform/i_wallpaper_host.h"
 #include "platform/media_source_factory.h"
 #include "platform/wallpaper_host_factory.h"
@@ -50,6 +52,8 @@
 #include <QScreen>
 #include <QStandardPaths>
 
+#include <algorithm>
+
 namespace lw::app {
 namespace {
 
@@ -68,8 +72,8 @@ Q_LOGGING_CATEGORY(logApp, "lw.app")
     constexpr int kSide = 12;
     constexpr double kMostApart = 0.12;
 
-    const QImage first = QImage::fromData(a);
-    const QImage second = QImage::fromData(b);
+    const QImage first = style::smallArtwork(a);
+    const QImage second = style::smallArtwork(b);
     if (first.isNull() || second.isNull()) {
         return false;
     }
@@ -333,6 +337,21 @@ void Application::buildView() {
         qCWarning(logApp) << "no tray icon, so the menu cannot be reached";
     }
 
+    // The screens, and the key that opens them. The wallpaper rests while one
+    // is on, and the music is listened to whatever the wallpaper shows.
+    m_screens = std::make_unique<ScreenWindow>(
+        *m_viewModel, m_settings, platform::createGlobalHotkey(), this);
+    connect(m_screens.get(), &ScreenWindow::openChanged, this, [this] {
+        publishDesktopShown();
+        considerListening();
+    });
+    const auto nameTheKey = [this] {
+        m_tray->setScreenKey(m_screens->keyWorks() ? m_settings.screenKey() : QString{});
+    };
+    connect(m_screens.get(), &ScreenWindow::keyWorksChanged, this, nameTheKey);
+    nameTheKey();
+    connect(m_tray.get(), &TrayIcon::screenRequested, m_screens.get(), &ScreenWindow::show);
+
     connect(m_tray.get(), &TrayIcon::settingsRequested, this, &Application::showSettings);
     connect(m_tray.get(), &TrayIcon::styleEditorRequested, this, &Application::showStyleEditor);
     connect(m_tray.get(), &TrayIcon::manualSearchRequested, this, &Application::showManualSearch);
@@ -433,6 +452,9 @@ void Application::applySettings() {
             }
         }
         m_desktopView->setScreen(chosen);
+        if (m_screens) {
+            m_screens->setScreen(chosen);
+        }
     }
 
     applyStyle();
@@ -481,17 +503,24 @@ void Application::applyStyle() {
 // scene drawing: with nothing listening, every reaction lets go and the
 // scene settles.
 void Application::considerListening() {
+    const bool playing = m_playbackClock != nullptr &&
+                         m_playbackClock->playbackState() == core::PlaybackState::Playing;
+    if (m_screens) {
+        m_screens->setPlaying(playing);
+    }
+
     if (!m_audioCapture) {
         return;
     }
 
     const bool reacts = m_settings.style().followsTheMusic();
-    const bool playing = m_playbackClock != nullptr &&
-                         m_playbackClock->playbackState() == core::PlaybackState::Playing;
     const bool onScreen = m_settings.lyricsVisible() &&
                           (m_wallpaperHost == nullptr || m_wallpaperHost->isDesktopVisible());
 
-    const bool wanted = reacts && playing && onScreen;
+    // Every one of the full screens moves with the music.
+    const bool fullScreen = m_screens != nullptr && m_screens->isOpen();
+
+    const bool wanted = playing && ((reacts && onScreen) || fullScreen);
     if (wanted == m_audioCapture->isCapturing()) {
         return;
     }
@@ -567,6 +596,7 @@ void Application::onTrackChanged(const core::TrackInfo& track) {
     m_bigCoverFor.clear();
     m_bigCover.clear();
     m_bigCoverOnAlbum = false;
+    m_coverLookup->setSide(coverSide());
     m_coverLookup->find(track);
 
     if (track.isEmpty()) {
@@ -653,6 +683,18 @@ void Application::showArtwork(const QByteArray& imageData) {
     if (m_stylePreview) {
         m_stylePreview->setAccentColor(m_accentColor);
     }
+}
+
+int Application::coverSide() {
+    // A full screen shows a cover as high as the display. A little over that,
+    // since a picture drawn slightly smaller than it is comes out the sharpest.
+    qreal high = 0.0;
+    const QList<QScreen*> screens = QGuiApplication::screens();
+    for (const QScreen* screen : screens) {
+        const QSize size = screen->size();
+        high = std::max(high, std::min(size.width(), size.height()) * screen->devicePixelRatio());
+    }
+    return static_cast<int>(high * 1.25);
 }
 
 void Application::onSystemResumed() {
@@ -767,6 +809,7 @@ void Application::showWindow(const QString& section) {
                                                 m_settings,
                                                 *m_settingsPage,
                                                 *m_iconModel,
+                                                *m_screens,
                                                 this);
 
         // The wallpaper rests while the form is open: the preview shows the
@@ -797,7 +840,8 @@ void Application::showWindow(const QString& section) {
 void Application::publishDesktopShown() {
     const bool desktop = m_wallpaperHost == nullptr || m_wallpaperHost->isDesktopVisible();
     const bool formOpen = m_window != nullptr && m_window->isOpen();
-    m_publisher.setDesktopVisible(desktop && !formOpen);
+    const bool fullScreen = m_screens != nullptr && m_screens->isOpen();
+    m_publisher.setDesktopVisible(desktop && !formOpen && !fullScreen);
 }
 
 void Application::showManualSearch() {

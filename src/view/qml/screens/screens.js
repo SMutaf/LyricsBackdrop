@@ -1,0 +1,337 @@
+.pragma library
+
+// What the full-screen screens share: easing, setting a line in rows, the order
+// of the song's lines and silences, and colours from a cover.
+//
+// Only the moment a line begins is ever known, so nothing here asks when a word
+// is sung.
+
+// The colours of the loud ones until others are chosen.
+var redAndWhite = { lyrics: "#ffffff", background: "#e2000f", swap: true };
+
+// Every screen there is, in the order they are offered and the arrow keys go
+// through them: the ones that are only the line first, then the loud ones, then the
+// ones with the time. The shaded ones are drawn by the graphics card and cannot be
+// drawn without one. What can be chosen about one is in its options, each as it is
+// until it is chosen.
+var all = [
+    { id: "belt", name: "Belt", kind: "line" },
+    { id: "gatefold", name: "Gatefold", kind: "line" },
+    { id: "shadow", name: "Shadow", kind: "line", shaded: true },
+    { id: "cue", name: "Cue", kind: "line" },
+    { id: "bars", name: "Bars", kind: "line", shaded: true },
+    { id: "arcs", name: "Arcs", kind: "line", shaded: true },
+    { id: "stripes", name: "Stripes", kind: "line", shaded: true },
+    { id: "eclipse", name: "Eclipse", kind: "line", shaded: true },
+    { id: "pool", name: "Pool", kind: "line", shaded: true },
+    { id: "reed", name: "Reed", kind: "line", shaded: true },
+    { id: "sky", name: "Sky", kind: "line", shaded: true },
+    { id: "pull", name: "Pull", kind: "line", shaded: true },
+    { id: "label", name: "Label", kind: "line", shaded: true },
+    { id: "blocks", name: "Blocks", kind: "loud", options: redAndWhite },
+    { id: "copy", name: "Copy", kind: "loud", shaded: true },
+    { id: "spray", name: "Spray", kind: "loud", shaded: true },
+    { id: "chant", name: "Chant", kind: "loud", options: redAndWhite },
+    { id: "side", name: "Side", kind: "clock" },
+    { id: "halves", name: "Halves", kind: "clock" },
+    { id: "flap", name: "Flap", kind: "clock" },
+    { id: "desk", name: "Desk", kind: "clock", shaded: true },
+    { id: "cover", name: "Cover", kind: "clock", shaded: true },
+    { id: "ink", name: "Ink", kind: "clock" },
+    { id: "night", name: "Night", kind: "clock", shaded: true },
+    { id: "horizon", name: "Horizon", kind: "clock" }
+];
+
+function indexOf(id) {
+    for (var i = 0; i < all.length; ++i) {
+        if (all[i].id === id) { return i; }
+    }
+    return 0;
+}
+
+// What a screen's options come to, with the ones the user has chosen, which are
+// kept by the name of the screen. One without any is answered as well: the screen
+// before it is still there for a moment as it takes over, and still asks.
+function optionsOf(look, chosen) {
+    var given = look.options || redAndWhite, kept = chosen && chosen[look.id] ? chosen[look.id] : {}, made = {};
+    for (var name in given) { made[name] = kept[name] !== undefined ? kept[name] : given[name]; }
+    return made;
+}
+
+var TAU = Math.PI * 2;
+
+function clamp(x, a, b) { return Math.min(b === undefined ? 1 : b, Math.max(a === undefined ? 0 : a, x)); }
+function mix(a, b, t) { return a + (b - a) * t; }
+function out(x, p) { return 1 - Math.pow(1 - clamp(x), p === undefined ? 4 : p); }
+function inOut(x) { x = clamp(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+function smooth(a, b, x) { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); }
+// A number from nothing to one that looks drawn from a hat and is always the
+// same for the same question.
+function hash(n) { var s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
+function two(n) { return (n < 10 ? "0" : "") + n; }
+
+// ---- the order of things -------------------------------------------------------
+
+// Lines and silences in one list, each with when it begins and when it is over,
+// in seconds. A silence carries the name of the song, for the screens that would
+// otherwise stand empty.
+var nothing = { t: -1e6, end: 1e9, text: "", rest: true, l: -1, after: true };
+
+function turnsOf(texts, times, title) {
+    var lines = [], blanks = [], i;
+    for (i = 0; i < times.length; ++i) {
+        var words = (texts[i] || "").replace(/[\u266a\u266b\u266c\u2669]/g, "").trim(), at = times[i] / 1000;
+        if (words === "") {
+            // A line with no words is the file saying that nobody sings now.
+            blanks.push(at);
+        } else if (lines.length > 0 && at - lines[lines.length - 1].t < 0.05) {
+            lines[lines.length - 1].text = words;
+        } else {
+            lines.push({ t: at, text: words, rest: false, l: lines.length, after: false, end: 0 });
+        }
+    }
+    if (lines.length === 0) {
+        return { lines: [], turns: [{ t: -1e6, end: 1e9, text: title, rest: true, l: -1, after: true }] };
+    }
+
+    var turns = [{ t: -1e6, end: lines[0].t, text: title, rest: true, l: -1, after: true }];
+    for (i = 0; i < lines.length; ++i) {
+        var line = lines[i], next = i + 1 < lines.length ? lines[i + 1].t : 1e9, end = next;
+        // Long enough to be read and sung, and then the line steps aside
+        // rather than standing through the whole of a break.
+        var stay = clamp(2.4 + 0.36 * line.text.split(/\s+/).length, 5, 12);
+        if (next - line.t > stay + 3) {
+            end = line.t + stay;
+        }
+        for (var b = 0; b < blanks.length; ++b) {
+            if (blanks[b] > line.t + 1 && blanks[b] < end && next - blanks[b] > 3) {
+                end = blanks[b];
+                break;
+            }
+        }
+        line.end = end;
+        line.after = turns[turns.length - 1].rest;
+        turns.push(line);
+        if (end < next) {
+            turns.push({ t: end, end: next, text: title, rest: true, l: i, after: true });
+        }
+    }
+    return { lines: lines, turns: turns };
+}
+
+// The last of them to have begun, looked for from where it was last found.
+function lastAt(list, T, from) {
+    var k = Math.min(Math.max(from, -1), list.length - 1);
+    while (k + 1 < list.length && list[k + 1].t <= T) { ++k; }
+    while (k >= 0 && list[k].t > T) { --k; }
+    return k;
+}
+
+// ---- setting a line ------------------------------------------------------------
+
+// Windows' own face is one file with a cut for small print and one for large, and
+// has to be asked for the large one.
+function cutOf(face, weight) {
+    return face === "Segoe UI Variable" ? { "opsz": 36, "wght": weight } : {};
+}
+
+// The pieces a line may be broken between: its words, or its letters where it is
+// written without spaces.
+function piecesOf(text) {
+    var list = [], words = text.trim().split(/\s+/);
+    for (var i = 0; i < words.length; ++i) {
+        if (words[i].length > 6 && /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]/.test(words[i])) {
+            var letters = Array.from(words[i]);
+            for (var j = 0; j < letters.length; ++j) { list.push({ text: letters[j], space: j === 0 && i > 0 }); }
+        } else {
+            list.push({ text: words[i], space: i > 0 });
+        }
+    }
+    return list;
+}
+
+function joined(pieces, i, j) {
+    var s = pieces[i].text;
+    for (var n = i + 1; n < j; ++n) { s += (pieces[n].space ? " " : "") + pieces[n].text; }
+    return s;
+}
+
+// How wide the pieces are on a rule of 200 pixels, measured once for each.
+function measured(metrics, pieces) {
+    var gap = metrics.advanceWidth("n n") - metrics.advanceWidth("nn"), sum = [0];
+    for (var i = 0; i < pieces.length; ++i) {
+        sum.push(sum[i] + metrics.advanceWidth(pieces[i].text) + (pieces[i].space ? gap : 0));
+    }
+    return { sum: sum, gap: gap };
+}
+function across(rule, pieces, i, j) { return rule.sum[j] - rule.sum[i] - (pieces[i].space ? rule.gap : 0); }
+
+// The pieces in so many rows, each as near to the others in length as can be:
+// where each row begins, and the end.
+function evenly(rule, pieces, count) {
+    var n = pieces.length, full = across(rule, pieces, 0, n) / count, best = [], r, i, j;
+    for (r = 0; r <= count; ++r) { best.push([]); }
+    best[0][0] = { cost: 0, cut: 0 };
+    for (r = 1; r <= count; ++r) {
+        for (j = r; j <= n; ++j) {
+            for (i = r - 1; i < j; ++i) {
+                var p = best[r - 1][i];
+                if (!p) { continue; }
+                var d = across(rule, pieces, i, j) / full - 1, cost = p.cost + d * d;
+                if (!best[r][j] || cost < best[r][j].cost) { best[r][j] = { cost: cost, cut: i }; }
+            }
+        }
+    }
+    var cuts = [n];
+    for (r = count, j = n; r > 0; --r) { j = best[r][j].cut; cuts.unshift(j); }
+    return cuts;
+}
+
+// A line set in rows, as large as asked where there is room for it. Large is
+// good; a short word in a row of its own is not.
+//   size, width, high: how large at most, and the room there is
+//   most, lead: how many rows at most, and how far apart
+function blockOf(metrics, text, o) {
+    var pieces = piecesOf(text), lead = o.lead || 1.14, best = null, top = -1;
+    // Room for something even before the screen has been given its size.
+    var room = Math.max(10, o.width), high = o.high ? Math.max(10, o.high) : 1e6;
+    if (pieces.length === 0 || pieces[0].text === "") { return { size: o.size, lead: o.size * lead, rows: [], w: 0, h: 0 }; }
+    var rule = measured(metrics, pieces), k0 = o.size / 200;
+    // A line much longer than usual gets a row or two more.
+    var most = Math.max(1, Math.min(pieces.length, (o.most || 4) + Math.floor(text.length / 60)));
+    for (var n = 1; n <= most; ++n) {
+        var cuts = evenly(rule, pieces, n), rows = [], max = 0, min = 1e9;
+        for (var i = 0; i < n; ++i) {
+            var w = across(rule, pieces, cuts[i], cuts[i + 1]) * k0;
+            rows.push({ text: joined(pieces, cuts[i], cuts[i + 1]), w: w });
+            max = Math.max(max, w);
+            min = Math.min(min, w);
+        }
+        var size = Math.min(o.size, o.size * room / Math.max(1, max), high / (n * lead));
+        var score = size * (1 - 0.55 * (1 - min / Math.max(1, max))) * (1 + 0.012 * (most - n));
+        if (score > top) {
+            top = score;
+            var k = size / o.size;
+            for (var m = 0; m < n; ++m) { rows[m].w *= k; }
+            best = { size: size, lead: size * lead, rows: rows, w: max * k, h: size * lead * n };
+        }
+    }
+    return best;
+}
+// The base line of row i when the block's middle stands at y.
+function baseOf(b, y, i) { return y - b.h / 2 + b.lead * (i + 0.5) + b.size * 0.35; }
+
+// A line set as a poster: rows all as wide as the box, and together as high.
+function posterOf(metrics, text, w, h, gap) {
+    var pieces = piecesOf(text), best = 99, found = [];
+    if (pieces.length === 0 || pieces[0].text === "") { return found; }
+    var rule = measured(metrics, pieces), most = Math.min(6 + Math.floor(text.length / 60), pieces.length);
+    for (var n = 1; n <= most; ++n) {
+        var cuts = evenly(rule, pieces, n), rows = [], all = 0, large = 0, small = 1e9, i;
+        for (i = 0; i < n; ++i) {
+            var t = joined(pieces, cuts[i], cuts[i + 1]), ink = metrics.tightBoundingRect(t);
+            var own = w * ink.height / Math.max(1, ink.width), tall = clamp(own, 0, h * 0.62);
+            large = Math.max(large, own);
+            small = Math.min(small, own);
+            rows.push({ text: t, ink: ink, y: 0, h: tall });
+            all += tall;
+        }
+        var k = (h - gap * (n - 1)) / all, off = Math.abs(Math.log(k)) + (k > 1 ? 0.12 : 0);
+        // A letter or two in a row of its own would be a wall, not a word.
+        off += Math.max(0, Math.log(large / Math.max(1, small)) - 1.1) * 1.5;
+        if (off < best) {
+            best = off;
+            var s = clamp(k, 0.62, 1.75), y = (h - all * s - gap * (n - 1)) / 2;
+            for (i = 0; i < n; ++i) { rows[i].h *= s; rows[i].y = y; y += rows[i].h + gap; }
+            found = rows;
+        }
+    }
+    return found;
+}
+
+// A line shouted back row by row until the screen is full: as many rows as fit
+// without pressing the letters flat. A line too long for one row is so many rows
+// to a shout, and one too short for one is said more than once in it.
+//   rows: the rows of one shout, with the ink of each      times: how many shouts
+function chantOf(metrics, text, w, h) {
+    var pieces = piecesOf(text), found = { rows: [], times: 0 };
+    if (pieces.length === 0 || pieces[0].text === "") { return found; }
+    var rule = measured(metrics, pieces);
+    for (var n = 1; n <= Math.min(4, pieces.length); ++n) {
+        var cuts = evenly(rule, pieces, n), rows = [], tall = 1e9;
+        for (var i = 0; i < n; ++i) {
+            var t = joined(pieces, cuts[i], cuts[i + 1]), ink = metrics.tightBoundingRect(t);
+            var own = w * ink.height / Math.max(1, ink.width), said = 1;
+            // As high as it is wide would be a wall of three letters.
+            while (own / said > h * 0.52 && said < 6) { ++said; }
+            if (said > 1) {
+                t = new Array(said + 1).join(t + "  ").trim();
+                ink = metrics.tightBoundingRect(t);
+                own = w * ink.height / Math.max(1, ink.width);
+            }
+            tall = Math.min(tall, own);
+            rows.push({ text: t, ink: ink });
+        }
+        var fit = h / (tall * 1.12 + 26);
+        found = { rows: rows, times: clamp(Math.round(fit / n), n === 1 ? 3 : 2, Math.max(2, Math.floor(7 / n))) };
+        if (fit < 8.5) { break; }
+    }
+    return found;
+}
+
+// Where the sheet of a stencil holds the insides of its letters: a bar down
+// through the round ones and across the ones with arms, as the letters stand on a
+// rule of 200 pixels, from the start of their base line.
+function bridgesOf(metrics, text) {
+    var list = [], letters = Array.from(text);
+    for (var i = 0; i < letters.length; ++i) {
+        var from = metrics.advanceWidth(letters.slice(0, i).join("")), wide = metrics.advanceWidth(letters[i]);
+        if (/[ABDOPQRSCGUÇĞÖŞÜÂÀÁÄÅ0689]/.test(letters[i])) {
+            list.push({ down: true, x: from + wide / 2, w: 0 });
+        } else if (/[EFHKNÉÈÊÑ]/.test(letters[i])) {
+            list.push({ down: false, x: from, w: wide });
+        }
+    }
+    return list;
+}
+
+// ---- colours from a cover ------------------------------------------------------
+
+// The handful of colours a screen is drawn in, each for one use and light or
+// dark enough for it whatever the cover is:
+//   deep  a dark ground, or words on a light one
+//   mid   a middle tone that can still be read on white
+//   light a light ground        pale  words on a dark ground
+//   hot   the cover's own loud colour        soft  the same, lighter
+function tonesOf(palette, accent) {
+    var list = [], i;
+    for (i = 0; palette && i < palette.length; ++i) { list.push(palette[i]); }
+    if (list.length === 0) {
+        return { deep: "#1c2a35", mid: "#3f6675", light: "#e4eaeb", pale: "#f6f2ec", hot: "#df6547", soft: "#efb7a0" };
+    }
+
+    var main = list[0], live = -1;
+    for (i = 0; i < list.length; ++i) {
+        var c = list[i], much = c.hslSaturation * (1 - Math.abs(2 * c.hslLightness - 1));
+        if (much > live) { live = much; main = c; }
+    }
+    if (accent && accent.a > 0) { main = accent; }
+
+    // Another colour of the cover, as far round the wheel from it as there is.
+    var second = main, far = 0.04;
+    for (i = 0; i < list.length; ++i) {
+        var d = Math.abs(list[i].hslHue - main.hslHue);
+        d = Math.min(d, 1 - d) * (list[i].hslSaturation > 0.18 ? 1 : 0);
+        if (d > far) { far = d; second = list[i]; }
+    }
+    var dark = list[list.length - 1];
+    if (dark.hslSaturation < 0.1 || dark.hslHue < 0) { dark = main; }
+
+    // A cover with no colour in it stays without.
+    var of = function (c, low, high, l) {
+        var s = c.hslSaturation < 0.12 || c.hslHue < 0 ? Math.min(0.05, c.hslSaturation) : clamp(c.hslSaturation, low, high);
+        return Qt.hsla(Math.max(0, c.hslHue), s, l, 1);
+    };
+    return { deep: of(dark, 0.25, 0.55, 0.16), mid: of(second, 0.3, 0.6, 0.34), light: of(second, 0.2, 0.45, 0.905),
+             pale: of(main, 0.3, 0.7, 0.955), hot: of(main, 0.45, 0.85, 0.55), soft: of(main, 0.4, 0.8, 0.77) };
+}

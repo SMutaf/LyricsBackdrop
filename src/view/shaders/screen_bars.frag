@@ -1,0 +1,66 @@
+#version 440
+
+// Nine strips crossing the screen, every other one from the other side. What a
+// strip has passed shows the new line, what it has yet to reach the old one.
+
+layout(location = 0) in vec2 qt_TexCoord0;
+layout(location = 0) out vec4 fragColor;
+
+layout(std140, binding = 0) uniform buf {
+    mat4 qt_Matrix;
+    float qt_Opacity;
+    vec4 ground;
+    vec4 ink;
+    // The stage in units, and how large a pixel of the screen is in them.
+    vec2 room;
+    float grain;
+    // Seconds since the new line set out, and how much the music has the screen.
+    float age;
+    float rest;
+    // How loud each strip is.
+    vec4 low;
+    vec4 middle;
+    float last;
+};
+
+layout(binding = 1) uniform sampler2D now;
+layout(binding = 2) uniform sampler2D was;
+
+const float kStrips = 9.0;
+
+float inOut(float x) {
+    x = clamp(x, 0.0, 1.0);
+    return x < 0.5 ? 4.0 * x * x * x : 1.0 - pow(-2.0 * x + 2.0, 3.0) / 2.0;
+}
+
+// How much of this pixel lies between the two, in units.
+float between(float x, float from, float to) {
+    return clamp((min(x + grain * 0.5, to) - max(x - grain * 0.5, from)) / grain, 0.0, 1.0);
+}
+
+void main() {
+    vec2 at = qt_TexCoord0 * room;
+    float tall = room.y / kStrips;
+    float strip = clamp(floor(at.y / tall), 0.0, kStrips - 1.0);
+    float down = at.y - strip * tall;
+
+    // Counted from the side this one comes from.
+    bool right = mod(strip, 2.0) > 0.5;
+    float x = right ? room.x - at.x : at.x;
+
+    float u = (age - 0.03 * mod(strip * 4.0, kStrips)) / 0.62;
+    float head = room.x * inOut(u / 0.6);
+    float tail = room.x * inOut((u - 0.4) / 0.6);
+
+    float passed = between(x, -10.0, tail);
+    float cover = mix(texture(was, qt_TexCoord0).a, texture(now, qt_TexCoord0).a, passed);
+
+    float loud = strip < 4.0 ? low[int(strip)] : (strip < 8.0 ? middle[int(strip) - 4] : last);
+    float stub = mix(14.0 + 84.0 * loud, 60.0 + room.x * 0.66 * loud, rest);
+    float solid = max(between(x, tail, head), between(x, -10.0, stub)) * between(down, 3.0, tall - 3.0);
+    // Under a strip there are no words, old or new.
+    float under = between(x, tail, head);
+    cover = max(cover * (1.0 - under), solid);
+
+    fragColor = vec4(mix(ground.rgb, ink.rgb, cover), 1.0) * qt_Opacity;
+}

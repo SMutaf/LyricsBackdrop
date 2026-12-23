@@ -72,6 +72,45 @@ qt_add_resources(lw_view "lw_view_qml"
     BASE "qml"
     FILES
         qml/LyricsView.qml
+        qml/ScreenView.qml
+        qml/screens/ScreenSong.qml
+        qml/screens/Turn.qml
+        qml/screens/Words.qml
+        qml/screens/Digits.qml
+        qml/screens/Poster.qml
+        qml/screens/Sleeve.qml
+        qml/screens/Leaf.qml
+        qml/screens/Shade.qml
+        qml/screens/Soft.qml
+        qml/screens/Plate.qml
+        qml/screens/Print.qml
+        qml/screens/Fitted.qml
+        qml/screens/Belt.qml
+        qml/screens/Gatefold.qml
+        qml/screens/Shadow.qml
+        qml/screens/Cue.qml
+        qml/screens/Bars.qml
+        qml/screens/Arcs.qml
+        qml/screens/Stripes.qml
+        qml/screens/Eclipse.qml
+        qml/screens/Pool.qml
+        qml/screens/Reed.qml
+        qml/screens/Sky.qml
+        qml/screens/Pull.qml
+        qml/screens/Label.qml
+        qml/screens/Blocks.qml
+        qml/screens/Copy.qml
+        qml/screens/Spray.qml
+        qml/screens/Chant.qml
+        qml/screens/Side.qml
+        qml/screens/Halves.qml
+        qml/screens/Flap.qml
+        qml/screens/Desk.qml
+        qml/screens/Cover.qml
+        qml/screens/Ink.qml
+        qml/screens/Night.qml
+        qml/screens/Horizon.qml
+        qml/screens/screens.js
         qml/CardCover.qml
         qml/CardShape.qml
         qml/CardBands.qml
@@ -368,6 +407,26 @@ if(TARGET Qt6::ShaderTools)
             shaders/holo_foil.frag
             shaders/text_through.frag
             shaders/text_outline.frag
+            shaders/screen_bars.frag
+            shaders/screen_arcs.frag
+            shaders/screen_shadow.frag
+            shaders/screen_dial.frag
+            shaders/screen_window.frag
+            shaders/screen_dots.frag
+            shaders/screen_drop.frag
+            shaders/screen_soft.frag
+            shaders/screen_cloud.frag
+            shaders/screen_page.frag
+            shaders/screen_stencil.frag
+            shaders/screen_stripes.frag
+            shaders/screen_eclipse.frag
+            shaders/screen_pool.frag
+            shaders/screen_reed.frag
+            shaders/screen_sky.frag
+            shaders/screen_pull.frag
+            shaders/screen_label.frag
+            shaders/screen_copy.frag
+            shaders/screen_spray.frag
             shaders/shadertoy.vert
     )
     # The particles' points read which point they are and fetch it from a

@@ -298,13 +298,13 @@ Item {
 
             SettingsHeading {
                 width: parent.width
-                title: qsTr("Screen")
+                title: qsTr("Display")
             }
 
             SettingsNote {
                 width: parent.width
-                text: qsTr("Which screen the lyrics are drawn on. The primary one unless you "
-                           + "say otherwise.")
+                text: qsTr("Which display the lyrics and the full screen are on. The primary "
+                           + "one unless you say otherwise.")
             }
 
             EditorChoice {

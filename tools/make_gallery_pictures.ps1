@@ -63,5 +63,16 @@ foreach ($card in "none", "vinyl", "glass", "polaroid", "letter", "minimal", "cd
                                                     "--set", "lyrics.anchor=center") $long
 }
 
+# The full-screen screens: a line of the song settled on each, with the time and
+# the window's own sample cover on the ones that show them.
+Write-Host "screens"
+New-Item -ItemType Directory -Force (Join-Path $out "screens") | Out-Null
+foreach ($screen in "belt", "gatefold", "shadow", "cue", "bars", "arcs", "side", "halves",
+                    "flap", "desk", "cover", "ink", "night", "horizon", "stripes", "eclipse",
+                    "pool", "reed", "sky", "pull", "label", "blocks", "copy", "spray", "chant") {
+    Draw "default" ("screens\" + $screen + ".jpg") @("--screen", $screen, "--clock", "18:42",
+                                                     "--artwork", (Join-Path $out "sample-cover.jpg"))
+}
+
 Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
 Write-Host "done: $out"

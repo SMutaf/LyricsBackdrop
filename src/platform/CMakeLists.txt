@@ -10,6 +10,7 @@ set(LW_PLATFORM_SOURCES
     i_audio_capture.h
     i_autostart.h
     i_desktop_icons.h
+    i_global_hotkey.h
     i_wallpaper_host.h
     player_selector.h
     player_selector.cpp
@@ -34,6 +35,7 @@ if(WIN32)
         windows/windows_shell_watcher.cpp
         windows/windows_wallpaper_reader.h
         windows/windows_wallpaper_reader.cpp
+        windows/global_hotkey_windows.cpp
         windows/fullscreen_watcher.h
         windows/fullscreen_watcher.cpp
         windows/windows_wallpaper_host.h
@@ -52,6 +54,7 @@ elseif(UNIX AND NOT APPLE)
         linux/kde_wallpaper_host.cpp
         linux/autostart_linux.cpp
         linux/desktop_icons_linux.cpp
+        linux/global_hotkey_linux.cpp
         linux/linux_audio_capture.cpp
     )
     set(LW_PLATFORM_LIBS Qt6::Core Qt6::Gui Qt6::DBus lw::core)

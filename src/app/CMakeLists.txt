@@ -40,6 +40,8 @@ lw_add_module(app
         tray_icon.cpp
         tray_notification_sink.h
         tray_notification_sink.cpp
+        screen_window.h
+        screen_window.cpp
         desktop_view.h
         desktop_view.cpp
         application.h
@@ -105,6 +107,13 @@ qt_add_resources(lw_app "lw_app_qml"
         qml/EditorLyricStylePanel.qml
         qml/EditorPreviewPane.qml
         qml/EditorPictureChoice.qml
+        qml/EditorKeyField.qml
+        qml/EditorScreenCard.qml
+        qml/EditorScreenPanel.qml
+        qml/EditorScreenMixer.qml
+        qml/EditorScreenPreview.qml
+        qml/ScreenShow.qml
+        qml/screen_sample.js
         qml/PreviewIcons.qml
         qml/PreviewBoxHandles.qml
         qml/PreviewKnob.qml

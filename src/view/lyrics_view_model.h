@@ -49,6 +49,11 @@ class LyricsViewModel : public QObject {
     // a single item the height of the whole song, which is exactly what used
     // to run off the screen.
     Q_PROPERTY(QStringList lines READ lines NOTIFY linesChanged)
+    // When each of those lines begins, in milliseconds of the song, for a view
+    // that has to know what is coming: a screen takes a line away a moment
+    // before the next one, and shows something else over a long silence. Empty
+    // for lyrics that do not say.
+    Q_PROPERTY(QVariantList lineTimes READ lineTimes NOTIFY linesChanged)
     Q_PROPERTY(QString plainText READ plainText NOTIFY linesChanged)
     Q_PROPERTY(bool hasSyncedLyrics READ hasSyncedLyrics NOTIFY linesChanged)
     Q_PROPERTY(bool hasLyrics READ hasLyrics NOTIFY linesChanged)
@@ -153,6 +158,7 @@ public:
     [[nodiscard]] qint64 trackDurationMs() const;
 
     [[nodiscard]] QStringList lines() const;
+    [[nodiscard]] QVariantList lineTimes() const;
     [[nodiscard]] QString plainText() const;
     [[nodiscard]] bool hasSyncedLyrics() const;
     [[nodiscard]] bool hasLyrics() const;
@@ -264,6 +270,7 @@ private:
     core::IRhythmSource* m_rhythm = nullptr;
 
     QStringList m_lines;
+    QVariantList m_lineTimes;
     QString m_plainText;
     bool m_synced = false;
 

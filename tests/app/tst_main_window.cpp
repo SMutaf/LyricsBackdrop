@@ -1,18 +1,23 @@
 ﻿#include "app/desktop_icon_model.h"
 #include "app/lyric_style_model.h"
 #include "app/main_window.h"
+#include "app/screen_window.h"
 #include "app/settings.h"
 #include "app/settings_page.h"
 #include "app/style_editor.h"
 #include "app/style_preview.h"
 #include "app/theme_library.h"
 #include "app/theme_model.h"
+#include "platform/i_global_hotkey.h"
 #include "style/property_schema.h"
 #include "style/style_document.h"
+#include "view/lyrics_view_model.h"
 #include "view/theme_loader.h"
 
+#include <QColor>
 #include <QStandardPaths>
 #include <QDir>
+#include <QFile>
 #include <QGuiApplication>
 #include <QImage>
 #include <QList>
@@ -36,6 +41,7 @@
 
 using lw::app::DesktopIconModel;
 using lw::app::LyricStyleModel;
+using lw::app::ScreenWindow;
 using lw::app::Settings;
 using lw::app::SettingsPage;
 using lw::app::StyleEditor;
@@ -127,6 +133,10 @@ private slots:
     void putsThePreviewAwayForASettingsPage();
     void stopsThePlaceholderSongWhileASettingIsShowing();
 
+    void offersTheScreensAndShowsTheOneChosen();
+    void offersColoursForTheScreensThatHaveThem();
+    void takesOnlyAKeyThatCanBeSpared();
+
     void showsTheWelcomeOnAFirstRun();
     void showsNoWelcomeOnceItIsAnswered();
 
@@ -148,6 +158,7 @@ private:
     std::unique_ptr<Settings> m_settings;
     std::unique_ptr<SettingsPage> m_page;
     std::unique_ptr<DesktopIconModel> m_icons;
+    std::unique_ptr<ScreenWindow> m_screens;
     std::unique_ptr<QQuickView> m_view;
 };
 
@@ -191,10 +202,14 @@ void TestMainWindow::init() {
     // The icons of a desktop that does not exist here. The rows are what
     // the preview binds to, and an empty set is as real an answer as any.
     m_icons = std::make_unique<DesktopIconModel>();
+
+    // With no key: one pressed while the tests run is nobody's business here.
+    m_screens = std::make_unique<ScreenWindow>(*m_preview->lyrics(), *m_settings, nullptr);
 }
 
 void TestMainWindow::cleanup() {
     m_view.reset();
+    m_screens.reset();
     m_icons.reset();
     m_page.reset();
     m_settings.reset();
@@ -217,6 +232,7 @@ void TestMainWindow::show() {
     m_view->rootContext()->setContextProperty(QStringLiteral("settings"), m_settings.get());
     m_view->rootContext()->setContextProperty(QStringLiteral("machine"), m_page.get());
     m_view->rootContext()->setContextProperty(QStringLiteral("desktopIcons"), m_icons.get());
+    m_view->rootContext()->setContextProperty(QStringLiteral("screenShow"), m_screens.get());
 
     m_view->setResizeMode(QQuickView::SizeRootObjectToView);
     m_view->resize(kWindowWidth, kWindowHeight);
@@ -252,7 +268,7 @@ void TestMainWindow::openSection(const QString& section) {
 // Every section the list offers: the themes, the schema's groups, and the
 // settings pages.
 QStringList TestMainWindow::everySection() const {
-    QStringList sections{QStringLiteral("themes")};
+    QStringList sections{QStringLiteral("themes"), QStringLiteral("screens")};
 
     for (const QVariant& group : m_editor->categories()) {
         sections.append(group.toMap().value(QStringLiteral("id")).toString());
@@ -552,6 +568,102 @@ void TestMainWindow::stopsThePlaceholderSongWhileASettingIsShowing() {
     // The one timer in the application that is not driven by the music runs
     // only while somebody is watching what it does.
     QVERIFY(!m_preview->isRunning());
+}
+
+void TestMainWindow::offersTheScreensAndShowsTheOneChosen() {
+    show();
+    openSection(QStringLiteral("screens"));
+
+    // Each with a picture of its own to be known by.
+    const QList<QQuickItem*> offered = itemsNamed(root(), QStringLiteral("screenCard"));
+    QCOMPARE(offered.size(), 25);
+    for (QQuickItem* card : offered) {
+        const QString look = card->property("look").toString();
+        QVERIFY2(QFile::exists(QStringLiteral(":/lw/app/previews/screens/%1.jpg").arg(look)),
+                 qPrintable(look));
+    }
+
+    const auto shown = [this]() -> QObject* {
+        QQuickItem* loader = itemNamed(root(), QStringLiteral("screenPreview"));
+        return loader == nullptr ? nullptr : loader->property("item").value<QObject*>();
+    };
+    QVERIFY(shown() != nullptr);
+    QCOMPARE(shown()->property("look").toString(), m_settings->screenLook());
+
+    QVERIFY(QMetaObject::invokeMethod(offered.last(), "clicked"));
+    QCOMPARE(m_settings->screenLook(), offered.last()->property("look").toString());
+    QCOMPARE(shown()->property("look").toString(), m_settings->screenLook());
+
+    // And nothing of the wallpaper's look is offered beside them.
+    QVERIFY(itemNamed(root(), QStringLiteral("screenMixer")) != nullptr);
+    draw();
+    QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
+
+    // The wallpaper's preview is not left drawing underneath, and comes back.
+    openSection(QStringLiteral("themes"));
+    QVERIFY(shown() == nullptr);
+}
+
+void TestMainWindow::offersColoursForTheScreensThatHaveThem() {
+    show();
+    m_settings->setScreenLook(QStringLiteral("belt"));
+    openSection(QStringLiteral("screens"));
+    QVERIFY(itemNamed(root(), QStringLiteral("screenColours")) == nullptr);
+
+    m_settings->setScreenLook(QStringLiteral("blocks"));
+    QQuickItem* colours = itemNamed(root(), QStringLiteral("screenColours"));
+    QVERIFY(colours != nullptr);
+    QQuickItem* lyrics = itemNamed(root(), QStringLiteral("screenColour-lyrics"));
+    QQuickItem* background = itemNamed(root(), QStringLiteral("screenColour-background"));
+    QQuickItem* swap = itemNamed(root(), QStringLiteral("screenSwap"));
+    QQuickItem* reset = itemNamed(root(), QStringLiteral("resetScreenColours"));
+    QVERIFY(lyrics != nullptr && background != nullptr && swap != nullptr && reset != nullptr);
+    QCOMPARE(lyrics->property("value").value<QColor>(), QColor(QStringLiteral("#ffffff")));
+    QCOMPARE(background->property("value").value<QColor>(), QColor(QStringLiteral("#e2000f")));
+    QVERIFY(swap->property("checked").toBool());
+    QVERIFY(!reset->isEnabled());
+
+    // What is chosen is shown at once, by the control and by the preview.
+    const QColor blue(QStringLiteral("#1747e0"));
+    QVERIFY(QMetaObject::invokeMethod(background, "picked", Q_ARG(QColor, blue)));
+    QVERIFY(QMetaObject::invokeMethod(swap, "toggled", Q_ARG(bool, false)));
+    QCOMPARE(background->property("value").value<QColor>(), blue);
+    QVERIFY(!swap->property("checked").toBool());
+    QVERIFY(reset->isEnabled());
+    QQuickItem* loader = itemNamed(root(), QStringLiteral("screenPreview"));
+    auto* song = loader->property("item").value<QObject*>()->property("song").value<QObject*>();
+    QCOMPARE(song->property("options").toMap().value(QStringLiteral("background")).toString(),
+             blue.name());
+    // And by the same controls: one that was made anew under the mouse would shut
+    // the colour picker that is open on it.
+    QCOMPARE(itemNamed(root(), QStringLiteral("screenColours")), colours);
+
+    // Chant has its own.
+    m_settings->setScreenLook(QStringLiteral("chant"));
+    QCOMPARE(itemNamed(root(), QStringLiteral("screenColour-background"))
+                 ->property("value")
+                 .value<QColor>(),
+             QColor(QStringLiteral("#e2000f")));
+
+    m_settings->setScreenLook(QStringLiteral("blocks"));
+    reset = itemNamed(root(), QStringLiteral("resetScreenColours"));
+    QVERIFY(QMetaObject::invokeMethod(reset, "clicked"));
+    QVERIFY(m_settings->screenOptions().isEmpty());
+
+    draw();
+    QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
+}
+
+void TestMainWindow::takesOnlyAKeyThatCanBeSpared() {
+    // One heard in every window is taken from every window, so a letter
+    // alone would be a letter nobody could type any more.
+    QCOMPARE(ScreenWindow::keyFor(Qt::Key_F9, Qt::NoModifier), QStringLiteral("F9"));
+    QCOMPARE(ScreenWindow::keyFor(Qt::Key_L, Qt::ControlModifier | Qt::AltModifier),
+             QStringLiteral("Ctrl+Alt+L"));
+    QCOMPARE(ScreenWindow::keyFor(Qt::Key_L, Qt::NoModifier), QString{});
+    QCOMPARE(ScreenWindow::keyFor(Qt::Key_L, Qt::ShiftModifier), QString{});
+    QCOMPARE(ScreenWindow::keyFor(Qt::Key_Control, Qt::ControlModifier), QString{});
+    QCOMPARE(ScreenWindow::keyFor(Qt::Key_Escape, Qt::ControlModifier), QString{});
 }
 
 void TestMainWindow::showsTheWelcomeOnAFirstRun() {

@@ -9,6 +9,7 @@
 #include <QJsonDocument>
 #include <QJsonValue>
 #include <QLoggingCategory>
+#include <QMetaType>
 #include <QSaveFile>
 #include <QStandardPaths>
 
@@ -43,6 +44,19 @@ void migrate(const QJsonObject& object, int fromVersion) {
     if (fromVersion < Settings::kSchemaVersion) {
         qCInfo(logSettings) << "carrying settings forward from version" << fromVersion;
     }
+}
+
+// Something chosen about a screen as it is kept: a yes or no, or a colour by its
+// name. Nothing for anything else, and no colour is kept half seen through, since
+// there is nothing behind a screen to see.
+QVariant screenOption(const QVariant& value) {
+    if (value.typeId() == QMetaType::Bool) {
+        return value;
+    }
+    const QColor colour = value.typeId() == QMetaType::QString
+                              ? QColor::fromString(value.toString())
+                              : value.value<QColor>();
+    return colour.isValid() ? QVariant(colour.name(QColor::HexRgb)) : QVariant{};
 }
 
 }  // namespace
@@ -182,6 +196,11 @@ QJsonObject Settings::toJson() const {
     QJsonObject monitors;
     monitors.insert(QStringLiteral("screen"), m_screenName);
 
+    QJsonObject screens;
+    screens.insert(QStringLiteral("look"), m_screenLook);
+    screens.insert(QStringLiteral("key"), m_screenKey);
+    screens.insert(QStringLiteral("options"), QJsonObject::fromVariantMap(m_screenOptions));
+
     QJsonObject general;
     general.insert(QStringLiteral("startOnLogin"), m_startOnLogin);
     general.insert(QStringLiteral("lyricsVisible"), m_lyricsVisible);
@@ -201,6 +220,7 @@ QJsonObject Settings::toJson() const {
     object.insert(QStringLiteral("sources"), sources);
     object.insert(QStringLiteral("notifications"), notifications);
     object.insert(QStringLiteral("monitors"), monitors);
+    object.insert(QStringLiteral("screens"), screens);
     object.insert(QStringLiteral("general"), general);
     return object;
 }
@@ -268,6 +288,26 @@ void Settings::fromJson(const QJsonObject& object) {
 
     const QJsonObject monitors = object.value(QStringLiteral("monitors")).toObject();
     m_screenName = monitors.value(QStringLiteral("screen")).toString();
+
+    const QJsonObject screens = object.value(QStringLiteral("screens")).toObject();
+    m_screenLook = screens.value(QStringLiteral("look")).toString(QStringLiteral("belt"));
+    m_screenKey = screens.value(QStringLiteral("key")).toString(QStringLiteral("F9"));
+
+    m_screenOptions.clear();
+    const QVariantMap looks = screens.value(QStringLiteral("options")).toObject().toVariantMap();
+    for (auto look = looks.cbegin(); look != looks.cend(); ++look) {
+        QVariantMap kept;
+        const QVariantMap options = look.value().toMap();
+        for (auto option = options.cbegin(); option != options.cend(); ++option) {
+            const QVariant value = screenOption(option.value());
+            if (value.isValid()) {
+                kept.insert(option.key(), value);
+            }
+        }
+        if (!kept.isEmpty()) {
+            m_screenOptions.insert(look.key(), kept);
+        }
+    }
 
     const QJsonObject general = object.value(QStringLiteral("general")).toObject();
     m_startOnLogin = general.value(QStringLiteral("startOnLogin")).toBool(false);
@@ -420,6 +460,45 @@ QString Settings::screenName() const {
 
 void Settings::setScreenName(const QString& name) {
     assign(m_screenName, name);
+}
+
+QString Settings::screenLook() const {
+    return m_screenLook;
+}
+
+void Settings::setScreenLook(const QString& look) {
+    assign(m_screenLook, look);
+}
+
+QString Settings::screenKey() const {
+    return m_screenKey;
+}
+
+void Settings::setScreenKey(const QString& key) {
+    assign(m_screenKey, key);
+}
+
+QVariantMap Settings::screenOptions() const {
+    return m_screenOptions;
+}
+
+void Settings::setScreenOption(const QString& look, const QString& name, const QVariant& value) {
+    const QVariant kept = screenOption(value);
+    if (look.isEmpty() || name.isEmpty() || !kept.isValid()) {
+        return;
+    }
+
+    QVariantMap options = m_screenOptions;
+    QVariantMap own = options.value(look).toMap();
+    own.insert(name, kept);
+    options.insert(look, own);
+    assign(m_screenOptions, options);
+}
+
+void Settings::resetScreenOptions(const QString& look) {
+    QVariantMap options = m_screenOptions;
+    options.remove(look);
+    assign(m_screenOptions, options);
 }
 
 bool Settings::startOnLogin() const {
