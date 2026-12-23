@@ -35,6 +35,8 @@ lw_add_module(view
         shadertoy_item.cpp
         spectrum_item.h
         spectrum_item.cpp
+        spectrum_glass_item.h
+        spectrum_glass_item.cpp
         spectrum_light_item.h
         spectrum_light_item.cpp
         qml_types.h
@@ -217,29 +219,44 @@ set(lw_shadertoy_files
         shadertoy/spectrum.glsl
         shadertoy/pulse.glsl
         shadertoy/deep_sea.glsl
-        shadertoy/orb_halo.glsl
-        shadertoy/orb_aura.glsl
-        shadertoy/orb_liquid.glsl
-        shadertoy/orb_pearl.glsl
-        shadertoy/orb_sim.glsl
+        shadertoy/orb_glass_sim.glsl
+        shadertoy/orb_glass.glsl
+        shadertoy/orb_bubble_sim.glsl
+        shadertoy/orb_bubble.glsl
+        shadertoy/orb_metal_sim.glsl
+        shadertoy/orb_metal.glsl
+        shadertoy/orb_threads_sim.glsl
+        shadertoy/orb_threads.glsl
         shadertoy/galaxy.glsl
         shadertoy/sand_sim.glsl
         shadertoy/sand.glsl
         shadertoy/field_sim.glsl
         shadertoy/field.glsl
-        shadertoy/equalizer.glsl
-        shadertoy/flow_sim.glsl
-        shadertoy/flow.glsl
         shadertoy/synthwave.glsl
         shadertoy/ridge_sim.glsl
         shadertoy/ridge.glsl
         shadertoy/retro_tv.glsl
         shadertoy/beat_state.glsl
+        shadertoy/stage_sim.glsl
+        shadertoy/cover_lens.glsl
+        shadertoy/silk.glsl
+        shadertoy/block_heart.glsl
+        shadertoy/spiral_sim.glsl
+        shadertoy/spiral.glsl
+        shadertoy/sound_sea_sim.glsl
+        shadertoy/sound_sea.glsl
+)
+# Parts that several of them put in with #include: no shaders by themselves,
+# so there is nothing to bake of them.
+set(lw_shadertoy_parts
+        shadertoy/orb_song.glsl
+        shadertoy/orb_song_sim.glsl
+        shadertoy/orb_room.glsl
 )
 qt_add_resources(lw_view "lw_view_shadertoy"
     PREFIX "/lw/shadertoy"
     BASE "shadertoy"
-    FILES ${lw_shadertoy_files}
+    FILES ${lw_shadertoy_files} ${lw_shadertoy_parts}
 )
 
 # The presets are compiled in for the same reason: a card for each of them
@@ -265,11 +282,14 @@ qt_add_resources(lw_view "lw_view_themes"
         "${PROJECT_SOURCE_DIR}/themes/galaxy.json"
         "${PROJECT_SOURCE_DIR}/themes/cymatic_sand.json"
         "${PROJECT_SOURCE_DIR}/themes/particle_field.json"
-        "${PROJECT_SOURCE_DIR}/themes/circular_equalizer.json"
-        "${PROJECT_SOURCE_DIR}/themes/milkdrop_flow.json"
         "${PROJECT_SOURCE_DIR}/themes/synthwave_horizon.json"
         "${PROJECT_SOURCE_DIR}/themes/ridgelines.json"
         "${PROJECT_SOURCE_DIR}/themes/retro_tv.json"
+        "${PROJECT_SOURCE_DIR}/themes/cover_lens.json"
+        "${PROJECT_SOURCE_DIR}/themes/silk.json"
+        "${PROJECT_SOURCE_DIR}/themes/spiral_galaxy.json"
+        "${PROJECT_SOURCE_DIR}/themes/block_heart.json"
+        "${PROJECT_SOURCE_DIR}/themes/sound_sea.json"
 )
 
 # Shaders of our own, baked to the form the scene graph loads. Only where the
@@ -287,6 +307,7 @@ if(TARGET Qt6::ShaderTools)
         BASE "shaders"
         FILES
             shaders/bar.vert
+            shaders/glass_bar.vert
             shaders/string.vert
             shaders/ring.vert
             shaders/lights.vert
@@ -300,6 +321,7 @@ if(TARGET Qt6::ShaderTools)
         BASE "shaders"
         FILES
             shaders/bar.frag
+            shaders/glass_bar.frag
             shaders/string.frag
             shaders/sheen.frag
             shaders/shadow.frag
@@ -362,6 +384,10 @@ if(TARGET Qt6::ShaderTools)
         FILES
             shaders/shadertoy_points.vert
             shaders/shadertoy_points.frag
+            shaders/shadertoy_dots.vert
+            shaders/shadertoy_dots.frag
+            shaders/shadertoy_strands.vert
+            shaders/shadertoy_strands.frag
     )
 
     # A Shadertoy shader is the user's own file, so it is compiled when the
@@ -402,7 +428,7 @@ if(TARGET Qt6::ShaderTools)
                 "-DOUT=${lw_shadertoy_baked_dir}"
                 "-DSOURCES=$<JOIN:${lw_shadertoy_sources},|>"
                 -P "${CMAKE_CURRENT_SOURCE_DIR}/prebake/prebake.cmake"
-        DEPENDS lw-shadertoy-prebake ${lw_shadertoy_sources} prebake/prebake.cmake
+        DEPENDS lw-shadertoy-prebake ${lw_shadertoy_sources} ${lw_shadertoy_parts} prebake/prebake.cmake
         COMMENT "Baking the Shadertoy shaders that come with the application"
         VERBATIM
     )

@@ -587,6 +587,12 @@ void TestStyleModel::offersWhatSitsSomewhereToBeDragged() {
     }
     QCOMPARE(placesOf(lw::style::kShadertoyType, QStringLiteral("speed,box")).size(), 1);
 
+    // One that runs the whole way across goes up and down only.
+    const QVariantMap band = placesOf(lw::style::kShadertoyType, QStringLiteral("colour,across")).first().toMap();
+    QVERIFY(band.value(QStringLiteral("keyX")).toString().isEmpty());
+    QCOMPARE(band.value(QStringLiteral("acrossOfWidth")).toReal(), 1.0);
+    QVERIFY(!band.value(QStringLiteral("stands")).toBool());
+
     // One that covers the screen has nowhere to go.
     QVERIFY(placesOf(lw::style::kShadertoyType, QStringLiteral("speed")).isEmpty());
 

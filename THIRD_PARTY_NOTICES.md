@@ -230,13 +230,12 @@ gravity, and below that rolls the other way, to the crests.
 
 ## web-audio-viz
 
-**Used in:** `src/view/shadertoy/equalizer.glsl`, the Circular Equalizer
-theme.
+**Used in:** `src/view/shadertoy/cover_lens.glsl`, the Cover Lens theme.
 
 **What was taken:** an idea. Bars standing outwards round a circle, with
 something in the middle of it, as in its Circular and Radial Bars modes.
 Theirs are drawn on a 2D canvas; this is a shader of its own, with the
-song's cover in the circle. No code.
+song's cover under a lens in the circle. No code.
 
 **Upstream:** web-audio-viz by Webprofusion,
 https://github.com/webprofusion/web-audio-viz.
@@ -336,7 +335,9 @@ conditions as the shaders above.
 ## The beat state shared by Deep Sea, Galaxy and Particle Field
 
 **Used in:** `src/view/shadertoy/beat_state.glsl`, and the same reckoning
-kept inside `src/view/shadertoy/field_sim.glsl` for Particle Field, both
+kept inside `src/view/shadertoy/field_sim.glsl` for Particle Field and inside
+`stage_sim.glsl`, `spiral_sim.glsl` and `sound_sea_sim.glsl` beside it for
+Cover Lens, Silk, Block Heart, Spiral Galaxy and Sound Sea, all
 written for this application under its own licence.
 
 **What was taken:** ideas, no code. That a level means loud or quiet only
@@ -382,38 +383,6 @@ or used; the arithmetic here is this application's own.
 
 ```
 Copyright (c) 2026 Bilal Abdullah Gürşen
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
----
-
-## Butterchurn
-
-**Used in:** `src/view/shadertoy/flow_sim.glsl` and `src/view/shadertoy/flow.glsl`, the Milkdrop Flow theme.
-
-**What was taken:** a method. MilkDrop's, which Butterchurn carries on in WebGL: every frame, the last frame read back a little zoomed, turned and warped, a little darker, and the sound drawn over it fresh. The warp, the colours and the shapes here are our own, and no MilkDrop preset is used. No code.
-
-**Upstream:** Butterchurn by Jordan Berg, https://github.com/jberg/butterchurn.
-
-```
-Copyright (c) 2013-2018 Jordan Berg
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

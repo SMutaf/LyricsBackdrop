@@ -120,7 +120,7 @@ constexpr char kCardDrawn[] = "cardDrawn";
 // Says that a property is one only some shaders answer.
 // Offered, whatever it depends on, to a shader that places itself.
 [[nodiscard]] PropertySpec placedBy(PropertySpec spec) {
-    spec.enoughFeature = QStringLiteral("place|box");
+    spec.enoughFeature = QStringLiteral("place|box|across");
     return spec;
 }
 
@@ -1234,24 +1234,24 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
             QStringLiteral("dots")};
 }
 
-// How a row of the spectrum looks: four drawn as light, and the plain bars,
-// whose shape the bar style then says.
+// How a row of the spectrum looks: four drawn as light, one as coloured
+// glass, and the plain bars, whose shape the bar style then says.
 [[nodiscard]] QStringList spectrumLooks() {
     return {QStringLiteral("neon"),
             QStringLiteral("led"),
             QStringLiteral("wave"),
             QStringLiteral("curtain"),
+            QStringLiteral("glass"),
             QStringLiteral("bars")};
 }
 
-// How the orb is drawn, each a shader of its own: a sphere drawn only by
-// rings of light round its edge, coloured lights inside dark glass, a ball
-// of liquid, and a pearl of smoked glass with a film on it.
+// How the orb is drawn, each a shader of its own: smoked glass with light
+// folded up inside, a soap bubble, liquid metal, and a ball wound of threads.
 [[nodiscard]] QStringList orbLooks() {
-    return {QStringLiteral("halo"),
-            QStringLiteral("aura"),
-            QStringLiteral("liquid"),
-            QStringLiteral("pearl")};
+    return {QStringLiteral("glass"),
+            QStringLiteral("bubble"),
+            QStringLiteral("metal"),
+            QStringLiteral("threads")};
 }
 
 // Where a row of bars takes its colours from.
@@ -1310,9 +1310,9 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
 
         choice("colorMode", "Colours", kGroupColors, "gradient", barColours()),
         color("colorTo", "Second colour", kGroupColors, "#ff5cc8"),
-        // Lamps on a board and a hanging curtain throw none.
+        // Lamps on a board, a hanging curtain and glass throw none.
         notWhile(real("reflection", "Reflection", kGroupColors, 0.35, 0.0, 1.0), "look",
-                 {QStringLiteral("led"), QStringLiteral("curtain")}),
+                 {QStringLiteral("led"), QStringLiteral("curtain"), QStringLiteral("glass")}),
 
         // The whole row turning slowly through the wheel, for somebody who
         // wants that. Minutes a turn rather than seconds: this is a
@@ -1712,7 +1712,7 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
         // For the orb: which of its looks, shown as pictures. Each is a
         // shader of its own, builtin:orb_<look>, which then stands in for
         // the shader above.
-        ifShaderHas(shownAs(choice("look", "Look", kGroupShape, "halo", orbLooks()),
+        ifShaderHas(shownAs(choice("look", "Look", kGroupShape, "glass", orbLooks()),
                             "pictures:orb-looks"),
                     "orb"),
 
@@ -1731,7 +1731,15 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
         // Which of the settings below the shader answers, with commas:
         // speed, colour, glow, cover, seeThrough; place, for one that
         // draws itself where its place and size say over a screen it
-        // fills; box, for one drawn in a square of its own that can be
+        // fills; across, for one that does the same but runs the whole
+        // way across, so only its height and how far down it is are asked
+        // for; dots, for one whose particles are drawn as round dots;
+        // strands, for one whose particles are strung into lines, 320 to
+        // each; wallpaper, for one that reads the wallpaper behind it as
+        // iChannel2;
+        // coverColours, for one with colours of its own that can take the
+        // cover's instead;
+        // box, for one drawn in a square of its own that can be
         // put anywhere and sized; and custom, for a shader of the user's own, which is
         // offered everything a shader can be given. Not a setting itself
         // -- it is said by whoever wrote the theme -- so in no group the
@@ -1759,13 +1767,13 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
         ifShaderHas(boolean("fillScreen", "Whole screen", kGroupPosition, true), "custom"),
         placedBy(ifShaderHas(onlyFor(real("size", "Size", kGroupPosition, 0.6, 0.05, 1.5, 0.01), "fillScreen",
                             {"false"}),
-                    "custom|place|box")),
+                    "custom|place|box|across")),
         placedBy(ifShaderHas(onlyFor(real("x", "Across", kGroupPosition, 0.5, -0.5, 1.5, 0.002), "fillScreen",
                             {"false"}),
                     "custom|place|box")),
         placedBy(ifShaderHas(onlyFor(real("y", "Down", kGroupPosition, 0.5, -0.5, 1.5, 0.002), "fillScreen",
                             {"false"}),
-                    "custom|place|box")),
+                    "custom|place|box|across")),
         ifShaderHas(onlyFor(real("rotation", "Rotation", kGroupPosition, 0.0, -180.0, 180.0, 1.0),
                             "fillScreen", {"false"}),
                     "custom"),
@@ -1777,7 +1785,9 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
         // A colour for a shader that takes one; white leaves it to the
         // shader, which usually takes the cover's. And a glow, for one
         // that draws one.
+        // One with colours of its own keeps to them until told otherwise.
         ifShaderHas(color("color", "Colour", kGroupColors, "#ffffff"), "colour"),
+        ifShaderHas(boolean("coverColours", "Colours of the cover", kGroupColors, false), "coverColours"),
         ifShaderHas(real("hueShift", "Hue shift", kGroupColors, 0.0, 0.0, 1.0, 0.005), "colour"),
         ifShaderHas(real("glow", "Glow", kGroupColors, 0.35, 0.0, 1.0), "glow"),
 

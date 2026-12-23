@@ -39,22 +39,6 @@ struct Light {
                             static_cast<float>(a.blueF() + (b.blueF() - a.blueF()) * u));
 }
 
-// Between two colours, as saturated as they are: mixed straight, cyan and
-// pink meet in a grey lilac, and light that colour reads as dust.
-[[nodiscard]] QColor mixed(const QColor& a, const QColor& b, qreal t) {
-    QColor m = straightMix(a, b, t);
-    float h = 0.0F;
-    float s = 0.0F;
-    float v = 0.0F;
-    m.getHsvF(&h, &s, &v);
-    const auto want = static_cast<float>(std::max(a.hsvSaturationF(), b.hsvSaturationF()));
-    const auto bright = static_cast<float>(std::max(a.valueF(), b.valueF()));
-    if (h < 0.0F || s < 0.05F) {
-        return m;
-    }
-    return QColor::fromHsvF(h, std::max(s, want), std::max(v, bright));
-}
-
 // Towards white, which is what the hottest part of a light looks like.
 [[nodiscard]] QColor hot(const QColor& c, qreal t) {
     return straightMix(c, QColor(Qt::white), t);
@@ -138,7 +122,7 @@ struct Row {
         return std::clamp<qreal>(levels.value(bar), 0.0, 1.0);
     }
     [[nodiscard]] QColor colourAt(int bar) const {
-        return mixed(from, to, bars > 1 ? static_cast<qreal>(bar) / (bars - 1) : 0.0);
+        return lightBetween(from, to, bars > 1 ? static_cast<qreal>(bar) / (bars - 1) : 0.0);
     }
 };
 
@@ -224,7 +208,7 @@ void led(Triangles& out, const Row& row) {
 
             // The first colour at the floor and the second towards the top,
             // and the last lamps hot: a meter running into the red.
-            QColor c = mixed(row.from, row.to, f);
+            QColor c = lightBetween(row.from, row.to, f);
             if (f > 0.8) {
                 c = hot(c, (f - 0.8) * 2.5);
             }
@@ -280,7 +264,7 @@ void wave(Triangles& out, const Row& row) {
         const qreal x = static_cast<qreal>(k) / (samples - 1) * row.across;
         const qreal h = std::max<qreal>(1.0, smoothAt(row, t) * row.tall);
         const qreal y = row.base - h;
-        const QColor c = mixed(row.from, row.to, static_cast<qreal>(k) / (samples - 1));
+        const QColor c = lightBetween(row.from, row.to, static_cast<qreal>(k) / (samples - 1));
 
         if (k > 0) {
             // Light falling from the line to the floor.
@@ -355,6 +339,20 @@ void curtain(Triangles& out, const Row& row) {
 }
 
 }  // namespace
+
+QColor lightBetween(const QColor& a, const QColor& b, qreal t) {
+    QColor m = straightMix(a, b, t);
+    float h = 0.0F;
+    float s = 0.0F;
+    float v = 0.0F;
+    m.getHsvF(&h, &s, &v);
+    const auto want = static_cast<float>(std::max(a.hsvSaturationF(), b.hsvSaturationF()));
+    const auto bright = static_cast<float>(std::max(a.valueF(), b.valueF()));
+    if (h < 0.0F || s < 0.05F) {
+        return m;
+    }
+    return QColor::fromHsvF(h, std::max(s, want), std::max(v, bright));
+}
 
 SpectrumLightItem::SpectrumLightItem(QQuickItem* parent) : QQuickItem(parent) {
     setFlag(ItemHasContents, true);

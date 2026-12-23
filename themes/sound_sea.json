@@ -1,10 +1,9 @@
 {
     "schemaVersion": 1,
-    "name": "Circular Equalizer",
+    "name": "Sound Sea",
     "credits": {
-        "shader": "src/view/shadertoy/equalizer.glsl",
-        "written": "For this application; GPL-3.0, as the rest of it.",
-        "inspired by": "The Circular Equalizer wallpaper in Lively Wallpaper's catalogue (https://livelywallpaper.net/wallpapers/circular-equalizer/) for the look, and the Circular and Radial Bars modes of webprofusion's web-audio-viz (https://github.com/webprofusion/web-audio-viz, MIT). No code from either."
+        "shader": "src/view/shadertoy/sound_sea_sim.glsl (Buffer A) and src/view/shadertoy/sound_sea.glsl (the picture)",
+        "written": "For this application; GPL-3.0, as the rest of it."
     },
     "layers": [
         {
@@ -19,18 +18,18 @@
             }
         },
         {
-            "id": "equalizer",
+            "id": "sea",
             "type": "shadertoy",
             "enabled": true,
-            "name": "Equalizer",
+            "name": "Sea",
             "properties": {
-                "shader": "builtin:equalizer",
-                "features": "colour,glow,cover,seeThrough,place",
+                "shader": "builtin:sound_sea",
+                "bufferA": "builtin:sound_sea_sim",
+                "features": "speed,colour,glow,seeThrough,dots",
                 "seeThrough": true,
-                "fillScreen": false,
-                "x": 0.5,
-                "y": 0.45,
-                "size": 0.68,
+                "fillScreen": true,
+                "particles": 192,
+                "glow": 0.35,
                 "speed": 1.0,
                 "renderScale": 1.0,
                 "fps": 60,
@@ -42,8 +41,8 @@
             "type": "lyrics",
             "enabled": true,
             "properties": {
-                "anchor": "bottom",
-                "offsetY": -0.05,
+                "anchor": "center",
+                "offsetY": -0.12,
                 "fontSizePx": 42,
                 "linesAbove": 1,
                 "linesBelow": 1,

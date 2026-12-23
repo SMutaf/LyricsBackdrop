@@ -1,0 +1,59 @@
+{
+    "schemaVersion": 1,
+    "name": "Cover Lens",
+    "credits": {
+        "shader": "src/view/shadertoy/stage_sim.glsl (Buffer A) and src/view/shadertoy/cover_lens.glsl (the picture)",
+        "written": "For this application; GPL-3.0, as the rest of it."
+    },
+    "layers": [
+        {
+            "id": "background",
+            "type": "background",
+            "enabled": true,
+            "properties": {
+                "dimColor": "#000000",
+                "dimOpacity": 0.0,
+                "dimPadPx": 48,
+                "dimFeather": 0.35
+            }
+        },
+        {
+            "id": "lens",
+            "type": "shadertoy",
+            "enabled": true,
+            "name": "Lens",
+            "properties": {
+                "shader": "builtin:cover_lens",
+                "bufferA": "builtin:stage_sim",
+                "features": "colour,glow,cover,seeThrough,place",
+                "seeThrough": true,
+                "fillScreen": false,
+                "x": 0.5,
+                "y": 0.375,
+                "size": 0.66,
+                "glow": 0.35,
+                "speed": 1.0,
+                "renderScale": 0.25,
+                "fps": 60,
+                "opacity": 1.0
+            }
+        },
+        {
+            "id": "lyrics",
+            "type": "lyrics",
+            "enabled": true,
+            "properties": {
+                "anchor": "bottom",
+                "offsetY": -0.05,
+                "fontSizePx": 42,
+                "linesAbove": 1,
+                "linesBelow": 1,
+                "widthFraction": 0.56,
+                "textAlignment": "center",
+                "textEffect": "shadow",
+                "lyricStyle": "fade",
+                "showTrackLine": true
+            }
+        }
+    ]
+}

@@ -2,9 +2,9 @@
     "schemaVersion": 1,
     "name": "Orb",
     "credits": {
-        "shader": "src/view/shadertoy/orb_halo.glsl, orb_aura.glsl, orb_liquid.glsl and orb_pearl.glsl, one for each look, over orb_sim.glsl, which keeps what the music is doing",
+        "shader": "src/view/shadertoy/orb_<look>.glsl, one for each look: glass, bubble, metal and threads, each over an orb_<look>_sim.glsl of its own, which keeps what the music is doing",
         "written": "For this application; GPL-3.0, as the rest of it.",
-        "inspired by": "The glowing assistant orbs of voice agents and phones (Siri, ElevenLabs UI's Orb and the like) for the look. No code from any of them."
+        "inspired by": "The glowing assistant orbs of voice agents and phones (Siri, ElevenLabs UI's Orb and the like) for the look, and Phonon by nehasriva (MIT) for a ball whose parts are pushed out by the parts of the spectrum. No code from any of them."
     },
     "layers": [
         {
@@ -24,10 +24,10 @@
             "enabled": true,
             "name": "Orb",
             "properties": {
-                "shader": "builtin:orb_halo",
-                "bufferA": "builtin:orb_sim",
+                "shader": "builtin:orb_glass",
+                "bufferA": "builtin:orb_glass_sim",
                 "features": "orb,speed,box",
-                "look": "halo",
+                "look": "glass",
                 "speed": 1.0,
                 "opacity": 1.0,
                 "renderScale": 0.5,

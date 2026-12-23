@@ -45,6 +45,26 @@ void putWordsOf(const style::StyleDocument& from, style::StyleDocument& into) {
     }
 }
 
+// What a theme says of its own shader and never asks the user, brought up to
+// date in a look kept of it: a theme made better since would otherwise be
+// drawn the old way for whoever had touched it. A theme that offers those
+// settings leaves them to the user.
+void putShadersOf(const style::StyleDocument& theme, style::StyleDocument& kept) {
+    static const QStringList told = {QStringLiteral("features"),  QStringLiteral("shader"),
+                                     QStringLiteral("bufferA"),   QStringLiteral("particles"),
+                                     QStringLiteral("renderScale"), QStringLiteral("fps")};
+
+    for (const style::StyleLayer& layer : theme.layers()) {
+        if (layer.type != QString::fromUtf8(style::kShadertoyType) ||
+            theme.value(layer.id, told.first()).toString().contains(QStringLiteral("custom"))) {
+            continue;
+        }
+        for (const QString& key : told) {
+            kept.setValue(layer.id, key, theme.value(layer.id, key));
+        }
+    }
+}
+
 // A look with its words as they come, shown that way and in that card.
 [[nodiscard]] style::StyleDocument withFreshWords(style::StyleDocument document,
                                                   const QString& lyricStyle, const QString& card) {
@@ -525,6 +545,7 @@ void StyleEditor::applyTheme(const style::StyleDocument& document) {
 
     style::StyleDocument chosen = *kept;
     putWordsOf(document, chosen);
+    putShadersOf(document, chosen);
     useTheme(chosen);
 }
 

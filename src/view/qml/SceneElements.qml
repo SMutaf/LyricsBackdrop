@@ -48,6 +48,18 @@ Item {
     // position its element was given.
     property rect wordsBox: Qt.rect(0, 0, 0, 0)
 
+    // How far through the song it is, from nothing to one, for an element
+    // that shows it, asked for with each picture it draws; and how light the
+    // wallpaper is, from black to white, for one drawn differently over a
+    // light one. Nothing and black where nobody said.
+    property var songPlayed: null
+    property real wallLight: 0
+
+    // The wallpaper itself and the colour behind it, for what is seen
+    // through or mirrors it.
+    property url wallpaperUrl: ""
+    property color desktopColor: "transparent"
+
     // How finely the heavy things -- the shaders and the ink -- are worked
     // out, as a share of the pixels they cover. One on the desktop; the
     // preview, which shows the screen a quarter the size, asks for about
@@ -308,6 +320,10 @@ Item {
                 // plain bars are asked for.
                 readonly property bool light: meter.here && piece.it.look !== "bars"
 
+                // Or as coloured glass, which takes a shader; without one it
+                // is drawn as light.
+                readonly property bool glass: meter.here && piece.it.look === "glass" && root.shaders
+
                 visible: meter.here && !meter.light
 
                 // Across the screen, less whatever margin is asked for, and
@@ -387,7 +403,7 @@ Item {
             }
 
             SpectrumLight {
-                visible: meter.here && meter.light
+                visible: meter.here && meter.light && !meter.glass
 
                 x: meter.x
                 y: meter.y
@@ -403,6 +419,24 @@ Item {
                 glow: meter.glow
                 color: meter.color
                 colorTo: meter.colorTo
+            }
+
+            SpectrumGlass {
+                visible: meter.glass
+
+                x: meter.x
+                y: meter.y
+                width: meter.width
+                height: meter.height
+
+                levels: visible ? piece.it.levels : []
+                drums: visible && piece.it.drums !== undefined ? piece.it.drums : Qt.vector4d(0, 10, 0, 0)
+                gapRatio: meter.gapRatio
+                glow: meter.glow
+                color: meter.color
+                colorTo: meter.colorTo
+                wallLight: root.wallLight
+                screenHeight: root.height
             }
 
             // --- ink ---------------------------------------------------------
@@ -866,11 +900,14 @@ Item {
 
                 readonly property bool here: piece.it.type === "shadertoy"
 
+                // What the shader says it answers; see the layer's features.
+                readonly property var answers: toy.here && piece.it.features !== undefined
+                    ? String(piece.it.features).split(",").map(function(f) { return f.trim(); }) : []
+
                 // A shader that places itself fills the screen and is told
                 // where to draw.
-                readonly property bool placesItself: toy.here && piece.it.features !== undefined
-                    && String(piece.it.features).split(",").map(function(f) { return f.trim(); })
-                                                     .indexOf("place") >= 0
+                readonly property bool placesItself: toy.answers.indexOf("place") >= 0
+                                                     || toy.answers.indexOf("across") >= 0
                 readonly property bool fills: !toy.here || toy.placesItself
                                               || piece.it.fillScreen !== false
                 readonly property real side: toy.here ? piece.it.size * root.height : 0
@@ -881,17 +918,37 @@ Item {
                 x: toy.fills ? 0 : piece.it.x * root.width - toy.side / 2
                 y: toy.fills ? 0 : piece.it.y * root.height - toy.side / 2
 
-                // The orb's look is a shader of its own.
-                readonly property bool isOrb: toy.here && piece.it.features !== undefined
-                    && String(piece.it.features).split(",").map(function(f) { return f.trim(); })
-                                                     .indexOf("orb") >= 0
+                // The orb's look is a shader of its own, with a Buffer A of
+                // its own and what comes with it: how finely it is drawn,
+                // whether it is seen through or mirrors the wallpaper, and
+                // how the thread of the one drawn with thread is wound.
+                readonly property bool isOrb: toy.answers.indexOf("orb") >= 0
+                readonly property string orbLook: toy.isOrb && ["bubble", "metal", "threads"].indexOf(piece.it.look) >= 0
+                                                  ? piece.it.look : "glass"
+                readonly property var orb: !toy.isOrb ? null
+                    : toy.orbLook === "bubble" ? { scale: 0.25, wall: true, across: 0, strand: 0 }
+                    : toy.orbLook === "metal" ? { scale: 0.25, wall: true, across: 0, strand: 0 }
+                    : toy.orbLook === "threads" ? { scale: 1, wall: false, across: 160, strand: 320 }
+                    : { scale: 1, wall: true, across: 0, strand: 0 }
 
-                shader: !toy.here ? ""
-                        : toy.isOrb ? "builtin:orb_" + (piece.it.look !== undefined ? piece.it.look : "halo")
-                        : piece.it.shader
-                bufferA: toy.here ? piece.it.bufferA : ""
-                artwork: toy.here ? root.artwork : ""
-                particles: toy.here && piece.it.particles !== undefined ? piece.it.particles : 0
+                shader: !toy.here ? "" : toy.isOrb ? "builtin:orb_" + toy.orbLook : piece.it.shader
+                bufferA: !toy.here ? "" : toy.orb ? "builtin:orb_" + toy.orbLook + "_sim" : piece.it.bufferA
+                strand: toy.orb ? toy.orb.strand : toy.answers.indexOf("strands") >= 0 ? 320 : 0
+
+                readsWallpaper: toy.orb ? toy.orb.wall : toy.answers.indexOf("wallpaper") >= 0
+                wallpaper: root.wallpaperUrl
+                wallpaperGround: root.desktopColor
+                screenSize: Qt.size(Math.round(root.width * toy.pixels), Math.round(root.height * toy.pixels))
+                readonly property real pixels: Screen.devicePixelRatio > 0 ? Screen.devicePixelRatio : 1
+
+                // One with colours of its own is not shown the cover unless
+                // it is to take the cover's.
+                readonly property bool seesTheCover: toy.answers.indexOf("coverColours") < 0
+                                                     || piece.it.coverColours === true
+                artwork: toy.here && toy.seesTheCover ? root.artwork : ""
+                particles: toy.orb ? toy.orb.across
+                           : toy.here && piece.it.particles !== undefined ? piece.it.particles : 0
+                dots: toy.answers.indexOf("dots") >= 0
                 time: toy.here ? piece.it.time : 0
                 timeDelta: toy.here ? piece.it.timeDelta : 0
                 frameCount: toy.here ? piece.it.frameCount : 0
@@ -902,10 +959,21 @@ Item {
                       ? root.shifted(piece.it.color, piece.it.hueShift || 0) : "#ffffff"
                 glow: toy.here && piece.it.glow !== undefined ? piece.it.glow : 0.35
                 showCover: !toy.here || piece.it.showCover !== false
-                place: toy.placesItself ? Qt.vector3d(piece.it.x, piece.it.y, piece.it.size)
-                                        : Qt.vector3d(0, 0, 0)
+                // One that reads the wallpaper is told where it is as well,
+                // to read the part that is behind it.
+                place: toy.here && (toy.placesItself || toy.readsWallpaper)
+                       ? (toy.placesItself || !toy.fills
+                          ? Qt.vector3d(piece.it.x, piece.it.y, piece.it.size) : Qt.vector3d(0.5, 0.5, 1))
+                       : Qt.vector3d(0, 0, 0)
+
+                // Asked again with every picture it draws, which is what
+                // naming the frame is for.
+                surroundings: Qt.vector3d(toy.here && piece.it.frameCount >= 0 && root.songPlayed !== null
+                                          ? root.songPlayed() : 0,
+                                          root.height > 0 ? Math.min(1, root.floorY / root.height) : 1,
+                                          root.wallLight)
                 rotation: toy.here && !toy.fills && piece.it.rotation !== undefined ? piece.it.rotation : 0
-                renderScale: toy.here ? piece.it.renderScale : 1
+                renderScale: toy.orb ? toy.orb.scale : toy.here ? piece.it.renderScale : 1
             }
 
             // --- a ring of smoke --------------------------------------------

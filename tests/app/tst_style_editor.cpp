@@ -87,6 +87,7 @@ private slots:
     void showsOnlyTheSettingsOfTheThingInHand();
     void keepsTheSettingsOfEachStyleApart();
     void keepsTheSettingsOfEachThemeApart();
+    void drawsAKeptThemeAsTheThemeIsNow();
 };
 
 void TestStyleEditor::initTestCase() {
@@ -170,6 +171,42 @@ void TestStyleEditor::keepsTheSettingsOfEachThemeApart() {
     editor.applyTheme(two);
     editor.applyTheme(one);
     QCOMPARE(editor.document(), one);
+}
+
+// A theme kept with the user's own settings is drawn with the shader the
+// theme has now, and offers what it offers now.
+void TestStyleEditor::drawsAKeptThemeAsTheThemeIsNow() {
+    const QString features = QStringLiteral("features");
+    const QString shader = QStringLiteral("shader");
+    const QString glow = QStringLiteral("glow");
+
+    StyleDocument then = StyleDocument::defaults();
+    then.setName(QStringLiteral("Heart"));
+    const QString id = then.addElement(QString::fromUtf8(lw::style::kShadertoyType));
+    then.setValue(id, shader, QStringLiteral("builtin:old"));
+    then.setValue(id, features, QStringLiteral("glow"));
+
+    StyleDocument now = then;
+    now.setValue(id, shader, QStringLiteral("builtin:new"));
+    now.setValue(id, features, QStringLiteral("glow,coverColours"));
+
+    StyleEditor editor;
+    editor.applyTheme(then);
+    editor.setValue(id, glow, 0.8);
+    editor.applyTheme(StyleDocument::defaults());
+    editor.applyTheme(now);
+    QCOMPARE(editor.document().value(id, shader).toString(), QStringLiteral("builtin:new"));
+    QCOMPARE(editor.document().value(id, features).toString(), QStringLiteral("glow,coverColours"));
+    QCOMPARE(editor.document().value(id, glow).toReal(), 0.8);
+
+    // A theme that leaves its shader to the user leaves it alone.
+    now.setValue(id, features, QStringLiteral("custom"));
+    now.setName(QStringLiteral("Own"));
+    editor.applyTheme(now);
+    editor.setValue(id, shader, QStringLiteral("mine.glsl"));
+    editor.applyTheme(StyleDocument::defaults());
+    editor.applyTheme(now);
+    QCOMPARE(editor.document().value(id, shader).toString(), QStringLiteral("mine.glsl"));
 }
 
 void TestStyleEditor::showsOnlyTheSettingsOfTheThingInHand() {
@@ -470,6 +507,12 @@ void TestStyleEditor::onlyAsksForControlsTheEditorCanBuild() {
                     QVERIFY2(QFile::exists(picture),
                              qPrintable(layer.type + QLatin1Char('.') + spec.key +
                                         QStringLiteral(" has no picture for ") + option));
+
+                    // Each look of the orb is a shader named after it.
+                    if (folder == QStringLiteral("orb-looks")) {
+                        const QString shader = QStringLiteral(":/lw/shadertoy/orb_%1.glsl").arg(option);
+                        QVERIFY2(QFile::exists(shader), qPrintable(shader));
+                    }
                 }
                 continue;
             }

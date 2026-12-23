@@ -1,10 +1,9 @@
 {
     "schemaVersion": 1,
-    "name": "Milkdrop Flow",
+    "name": "Block Heart",
     "credits": {
-        "shader": "src/view/shadertoy/flow_sim.glsl (Buffer A) and src/view/shadertoy/flow.glsl (the picture)",
-        "written": "For this application; GPL-3.0, as the rest of it.",
-        "inspired by": "The feedback method of Ryan Geiss's MilkDrop as Jordan Berg's Butterchurn (https://github.com/jberg/butterchurn, MIT) carries it on: last frame read back zoomed, turned and warped, with the sound drawn over it. No code or preset from either."
+        "shader": "src/view/shadertoy/stage_sim.glsl (Buffer A) and src/view/shadertoy/block_heart.glsl (the picture)",
+        "written": "For this application; GPL-3.0, as the rest of it."
     },
     "layers": [
         {
@@ -19,18 +18,23 @@
             }
         },
         {
-            "id": "scene",
+            "id": "heart",
             "type": "shadertoy",
             "enabled": true,
-            "name": "Flow",
+            "name": "Heart",
             "properties": {
-                "shader": "builtin:flow",
-                "features": "speed,seeThrough",
+                "shader": "builtin:block_heart",
+                "bufferA": "builtin:stage_sim",
+                "features": "colour,coverColours,glow,seeThrough,place",
                 "seeThrough": true,
-                "bufferA": "builtin:flow_sim",
+                "fillScreen": false,
+                "x": 0.5,
+                "y": 0.41,
+                "size": 0.47,
+                "glow": 0.35,
                 "speed": 1.0,
-                "renderScale": 0.5,
-                "fps": 30,
+                "renderScale": 0.25,
+                "fps": 60,
                 "opacity": 1.0
             }
         },

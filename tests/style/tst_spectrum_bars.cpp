@@ -68,6 +68,7 @@ private slots:
     void breathesWithTheRowWhileSomethingIsPlaying();
     void leavesTheRowAloneWhenNothingIsPlaying();
     void doesNotPullSilenceUpToFullHeight();
+    void saysWhenTheDrumStruck();
 };
 
 void TestSpectrumBars::standsAtNothingUntilSomethingPlays() {
@@ -370,6 +371,40 @@ void TestSpectrumBars::doesNotPullSilenceUpToFullHeight() {
                  qPrintable(QString::number(bar) + QStringLiteral(": ") +
                             QString::number(bars.heightOf(bar))));
     }
+}
+
+void TestSpectrumBars::saysWhenTheDrumStruck() {
+    SpectrumBars bars;
+    bars.configure(someBars());
+
+    RhythmFrame quiet = sloping(0.5);
+    RhythmFrame struck = quiet;
+    struck.kick = 0.9;
+    struck.hat = 0.6;
+
+    play(bars, quiet, true, 500);
+    QCOMPARE(bars.kicked(), 0.0);
+    QVERIFY(bars.sinceKickSeconds() > 5.0);
+
+    // One hit: it lights at once, fades, and the time since it runs on.
+    play(bars, struck, true, 16);
+    QCOMPARE(bars.kicked(), 0.9);
+    QCOMPARE(bars.sinceKickSeconds(), 0.0);
+    QCOMPARE(bars.hat(), 0.6);
+    play(bars, quiet, true, 320);
+    QVERIFY(bars.kicked() > 0.0 && bars.kicked() < 0.45);
+    QVERIFY(std::abs(bars.sinceKickSeconds() - 0.32) < 0.02);
+    QCOMPARE(bars.hat(), 0.0);
+
+    // A drum still sounding is not struck again.
+    play(bars, struck, true, 320);
+    QVERIFY(bars.sinceKickSeconds() > 0.25);
+
+    // Nothing strikes while nothing is playing, and the light goes out.
+    play(bars, struck, false, 3000);
+    QCOMPARE(bars.kicked(), 0.0);
+    QCOMPARE(bars.hat(), 0.0);
+    QVERIFY(bars.sinceKickSeconds() > 3.0);
 }
 
 QTEST_MAIN(TestSpectrumBars)

@@ -10,6 +10,10 @@
 
 namespace lw::view {
 
+// Between two colours, as saturated as they are: mixed straight, cyan and
+// pink meet in a grey lilac, and light that colour reads as dust.
+[[nodiscard]] QColor lightBetween(const QColor& a, const QColor& b, qreal t);
+
 // A row of the spectrum drawn as light rather than as paint.
 //
 // The plain bars draw opaque shapes, which over a photograph look cut out

@@ -50,7 +50,14 @@ inline constexpr int kDrumsAt = 208;
 // screen's height -- or nought for one that is not put anywhere.
 inline constexpr int kTintAt = 224;
 inline constexpr int kOptionsAt = 240;
-inline constexpr int kUniformBytes = 256;
+// And what is round the shader, as lw_scene: x how far through the song it
+// is, from nought to one; y how far down the screen the desktop leaves
+// free, which is where a taskbar starts, one where there is none; z how
+// light the wallpaper is, from black to white; and w nothing yet. A theme
+// that shows the song's time, stands on the taskbar, or has to be seen
+// over a light wallpaper as well as a dark one reads them.
+inline constexpr int kSceneAt = 256;
+inline constexpr int kUniformBytes = 272;
 
 // How many channels a shader may read. Alone, a shader has the sound in
 // the first and black in the rest, so one that declares them still builds.
@@ -66,6 +73,13 @@ inline constexpr int kChannels = 4;
 // The shader as given, with Shadertoy's declarations ahead of it and a
 // main after it.
 [[nodiscard]] QByteArray wrapped(const QByteArray& mainImageSource);
+
+// The shader with the parts it asks for put in. A line of its own saying
+// #include "name.glsl" stands for the file of that name in the same folder,
+// which several shaders can then share; a name with a folder in it is left as
+// it is, and so refused by the compiler. A part cannot ask for another. The
+// lines after one are still counted as the shader's own file has them.
+[[nodiscard]] QByteArray withParts(const QByteArray& source, const QString& folder);
 
 // How many lines go ahead of the shader's own, so that a line a compiler
 // complains about can be told back as the line in the file.

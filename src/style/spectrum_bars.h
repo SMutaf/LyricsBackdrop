@@ -103,6 +103,14 @@ public:
     // Where that bar's mark is, which is at or above the bar itself.
     [[nodiscard]] qreal peakOf(int bar) const;
 
+    // The drums, for a look that answers them with more than its height:
+    // the kick as it dies away, how long ago it struck, the hi-hat, and a
+    // clock that runs with the row, all in seconds or from nothing to one.
+    [[nodiscard]] qreal kicked() const;
+    [[nodiscard]] qreal sinceKickSeconds() const;
+    [[nodiscard]] qreal hat() const;
+    [[nodiscard]] qreal seconds() const;
+
     // True while every bar is down and nothing is left falling, which is
     // when whoever is drawing them can stop.
     [[nodiscard]] bool isAtRest() const;
@@ -136,6 +144,9 @@ private:
     // distance, and the whole row lifted by the kick.
     void shape();
 
+    // The kick as a light would take it, and when it last struck.
+    void hearDrums(const core::RhythmFrame& frame, bool active, int elapsedMs);
+
     // Each bar's mark carried up by it, resting, and then dropping.
     void movePeaks(int elapsedMs);
 
@@ -149,6 +160,17 @@ private:
 
     // The kick as the row feels it: at once, and settling.
     qreal m_kick = 0.0;
+
+    // The same for a light, which lingers longer than the row's height
+    // does; what the drum was doing the last time it was looked at, which
+    // is how a new one is told from the last one ringing on; how long ago
+    // it struck, a long time being never; the hi-hat; and the clock.
+    static constexpr qreal kLongAgo = 10.0;
+    qreal m_kicked = 0.0;
+    qreal m_drumBefore = 0.0;
+    qreal m_sinceKick = kLongAgo;
+    qreal m_hat = 0.0;
+    qreal m_seconds = 0.0;
 
     SpectrumSettings m_settings;
     QList<Bar> m_bars;

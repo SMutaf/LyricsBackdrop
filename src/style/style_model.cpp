@@ -7,6 +7,7 @@
 #include <QColor>
 #include <QList>
 #include <QPointF>
+#include <QVector4D>
 
 #include <algorithm>
 #include <cmath>
@@ -308,8 +309,8 @@ QVariantMap StyleModel::recordPlace() const {
         return where;
     }
 
-    // With no record, a shader that can be put anywhere -- the circular
-    // equalizer, which draws itself where it is put, or the orb, drawn in
+    // With no record, a shader that can be put anywhere -- the
+    // cover lens, which draws itself where it is put, or the orb, drawn in
     // a square of its own -- is the thing in the scene to drag and size, in
     // the same terms: where its middle is, and how big across its height.
     for (const StyleLayer& layer : m_document.layers()) {
@@ -382,14 +383,20 @@ QVariantList StyleModel::places() const {
         } else if (is(kShadertoyType)) {
             const QStringList features =
                 values.value(QStringLiteral("features")).toString().remove(QLatin1Char(' ')).split(QLatin1Char(','));
+            // One that runs the whole way across only goes up and down.
+            if (features.contains(QStringLiteral("across"))) {
+                down = number("size");
+                acrossOfWidth = 1.0;
+                upAndDown = true;
             // A shader that covers the screen stays where it is.
-            if (!features.contains(QStringLiteral("place")) && !features.contains(QStringLiteral("box")) &&
+            } else if (!features.contains(QStringLiteral("place")) && !features.contains(QStringLiteral("box")) &&
                 (!features.contains(QStringLiteral("custom")) ||
                  values.value(QStringLiteral("fillScreen")).toBool())) {
                 continue;
+            } else {
+                down = number("size");
+                acrossOfHeight = down;
             }
-            down = number("size");
-            acrossOfHeight = down;
         } else if (is(kInkType)) {
             // The sheet covers the screen; what is moved is the knot the
             // strands grow from.
@@ -1062,6 +1069,16 @@ void StyleModel::rebuild() {
 
             element.insert(QStringLiteral("levels"), QVariant::fromValue(levels));
             element.insert(QStringLiteral("peakAt"), QVariant::fromValue(peaks));
+
+            // And the drums, for the look that lights up with them.
+            if (element.value(QStringLiteral("look")).toString() == QStringLiteral("glass")) {
+                const SpectrumBars row = found == m_spectra.constEnd() ? SpectrumBars{} : found.value();
+                element.insert(QStringLiteral("drums"),
+                               QVector4D(static_cast<float>(row.kicked()),
+                                         static_cast<float>(row.sinceKickSeconds()),
+                                         static_cast<float>(row.hat()),
+                                         static_cast<float>(row.seconds())));
+            }
 
             if (element.value(QStringLiteral("cycleColors")).toBool()) {
                 // Round the wheel on the scene's own clock, which only runs

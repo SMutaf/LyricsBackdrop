@@ -4,6 +4,7 @@
 #include <QColor>
 #include <QVector3D>
 #include <QImage>
+#include <QSize>
 #include <QUrl>
 #include <QList>
 #include <QQuickRhiItem>
@@ -52,6 +53,38 @@ class ShadertoyItem : public QQuickRhiItem {
     // size is the screen's. Nought for none.
     Q_PROPERTY(int particles READ particles WRITE setParticles NOTIFY shaderChanged)
 
+    // The particles drawn as round dots of a size of their own rather than
+    // as single pixels. Buffer A then says of each: where it is in .xy, as
+    // before; in .z its radius in sixteenths of a pixel, a whole number,
+    // and in the part after the point how strong it is; and in .w whatever
+    // the picture is to colour it by. One with no radius is not drawn, so a
+    // buffer can keep numbers of its own in those. The points' picture has
+    // in .r how much dot is on a pixel and in .g that much of the .w, and in
+    // .a and .b the same of a soft light round each.
+    Q_PROPERTY(bool dots READ dots WRITE setDots NOTIFY shaderChanged)
+
+    // The particles joined up into lines rather than drawn one by one: this
+    // many of them, one after another, make one line that runs back into its
+    // start, and so on through the buffer. Each is as a dot is, its radius
+    // half the line's width there; their picture has in .r and .g what the
+    // dots' has, the most of any line on a pixel rather than their sum, in .b
+    // the most of the light round them, and in .a that light added up. Nought
+    // for none.
+    Q_PROPERTY(int strand READ strand WRITE setStrand NOTIFY shaderChanged)
+
+    // The wallpaper the shader is drawn over, for one that is seen through
+    // or that mirrors what is round it: every pass that has no particles
+    // reads it as iChannel2, (0, 0) the screen's bottom left and (1, 1) its
+    // top right, with smaller pictures of it to read where it is to be
+    // blurred. The colour is what is behind it, or the whole of it where the
+    // desktop has no picture; the size is the screen's, whose shape the
+    // picture is cut to. Read off the thread that draws the window, so for a
+    // moment there is none, and iChannel2 is one black pixel.
+    Q_PROPERTY(bool readsWallpaper READ readsWallpaper WRITE setReadsWallpaper NOTIFY wallpaperChanged)
+    Q_PROPERTY(QUrl wallpaper READ wallpaper WRITE setWallpaper NOTIFY wallpaperChanged)
+    Q_PROPERTY(QColor wallpaperGround READ wallpaperGround WRITE setWallpaperGround NOTIFY wallpaperChanged)
+    Q_PROPERTY(QSize screenSize READ screenSize WRITE setScreenSize NOTIFY wallpaperChanged)
+
     // The cover of the song that is playing, which every pass reads as
     // iChannel3, the right way up as Shadertoy has a picture: (0, 0) its
     // bottom left. Black where there is none.
@@ -86,6 +119,11 @@ class ShadertoyItem : public QQuickRhiItem {
     // size for one that does not.
     Q_PROPERTY(QVector3D place READ place WRITE setPlace NOTIFY movedChanged)
 
+    // What is round it, handed over as lw_scene: how far through the song
+    // it is, how far down the screen a taskbar starts, and how light the
+    // wallpaper is, each from nought to one.
+    Q_PROPERTY(QVector3D surroundings READ surroundings WRITE setSurroundings NOTIFY surroundingsChanged)
+
     // How much of its own size, in pixels, it is drawn at: one is every
     // pixel it covers, a half is a quarter of them. The picture is
     // stretched back over the whole item, smoothly. With a Buffer A, it is
@@ -119,6 +157,29 @@ public:
     [[nodiscard]] int particles() const;
     void setParticles(int particles);
 
+    [[nodiscard]] bool dots() const;
+    void setDots(bool dots);
+
+    [[nodiscard]] int strand() const;
+    void setStrand(int strand);
+
+    [[nodiscard]] bool readsWallpaper() const;
+    void setReadsWallpaper(bool reads);
+
+    [[nodiscard]] QUrl wallpaper() const;
+    void setWallpaper(const QUrl& wallpaper);
+
+    [[nodiscard]] QColor wallpaperGround() const;
+    void setWallpaperGround(const QColor& ground);
+
+    [[nodiscard]] QSize screenSize() const;
+    void setScreenSize(const QSize& size);
+
+    // As the cover: the picture the renderer reads, and a number that
+    // changes whenever it does.
+    [[nodiscard]] QImage wallpaperImage() const;
+    [[nodiscard]] int wallpaperVersion() const;
+
     [[nodiscard]] qreal time() const;
     void setTime(qreal time);
 
@@ -149,6 +210,9 @@ public:
     [[nodiscard]] QVector3D place() const;
     void setPlace(const QVector3D& place);
 
+    [[nodiscard]] QVector3D surroundings() const;
+    void setSurroundings(const QVector3D& surroundings);
+
     [[nodiscard]] qreal renderScale() const;
     void setRenderScale(qreal scale);
 
@@ -166,9 +230,11 @@ public:
 signals:
     void shaderChanged();
     void movedChanged();
+    void surroundingsChanged();
     void errorChanged();
     void renderScaleChanged();
     void artworkChanged();
+    void wallpaperChanged();
 
 protected:
     QQuickRhiItemRenderer* createRenderer() override;
@@ -177,6 +243,9 @@ protected:
 
 private:
     void load();
+
+    // Has the wallpaper read again, for whatever it now is.
+    void loadWallpaper();
 
     // Sizes the picture it draws into from its own size and the scale.
     void fitBuffer();
@@ -198,11 +267,21 @@ private:
     qreal m_glow = 0.35;
     bool m_showCover = true;
     QVector3D m_place;
+    QVector3D m_surroundings{0.0F, 1.0F, 0.0F};
     qreal m_renderScale = 1.0;
     int m_particles = 0;
+    bool m_dots = false;
+    int m_strand = 0;
     QUrl m_artwork;
     QImage m_artworkImage;
     int m_artworkVersion = 0;
+    bool m_readsWallpaper = false;
+    QUrl m_wallpaper;
+    QColor m_wallpaperGround = Qt::transparent;
+    QSize m_screenSize;
+    QImage m_wallpaperImage;
+    int m_wallpaperVersion = 0;
+    int m_wallpaperAsked = 0;
 
     QString m_error;
 };

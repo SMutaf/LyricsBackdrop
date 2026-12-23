@@ -71,8 +71,10 @@ private slots:
     void dropsAPropertyNobodyDeclared();
     void bringsANumberOutsideItsRangeBackIn();
     void leavesAValueOfTheWrongTypeAtItsDefault();
+    void drawsAnOrbWhoseLookIsGoneAsGlass();
     void saysWhenANewerVersionWroteIt();
     void dropsASecondLayerWithTheSameName();
+    void dropsALayerWhoseShaderIsGone();
     void survivesRubbish_data();
     void survivesRubbish();
 
@@ -346,6 +348,24 @@ void TestStyleDocument::bringsANumberOutsideItsRangeBackIn() {
              qPrintable(problems.join(QStringLiteral("; "))));
 }
 
+// Four looks the orb had have been taken away. A document that still asks
+// for one is an orb all the same, in the look it comes with.
+void TestStyleDocument::drawsAnOrbWhoseLookIsGoneAsGlass() {
+    for (const char* look : {"halo", "aura", "liquid", "pearl"}) {
+        const QJsonObject orb{{QStringLiteral("id"), QStringLiteral("orb")},
+                              {QStringLiteral("type"), QStringLiteral("shadertoy")},
+                              {QStringLiteral("properties"),
+                               QJsonObject{{QStringLiteral("features"), QStringLiteral("orb,speed,box")},
+                                           {QStringLiteral("size"), 0.4},
+                                           {QStringLiteral("look"), QString::fromUtf8(look)}}}};
+        const StyleDocument document = StyleDocument::fromJson(
+            QJsonObject{{QStringLiteral("schemaVersion"), 1}, {QStringLiteral("layers"), QJsonArray{orb}}});
+        QCOMPARE(document.value(QStringLiteral("orb"), QStringLiteral("look")).toString(),
+                 QStringLiteral("glass"));
+        QCOMPARE(document.value(QStringLiteral("orb"), QStringLiteral("size")).toDouble(), 0.4);
+    }
+}
+
 void TestStyleDocument::leavesAValueOfTheWrongTypeAtItsDefault() {
     QStringList problems;
     const StyleDocument document = StyleDocument::fromJson(jsonFrom(R"({
@@ -393,6 +413,35 @@ void TestStyleDocument::dropsASecondLayerWithTheSameName() {
     // can never be reached.
     QCOMPARE(document.value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 40);
     QVERIFY(!problems.isEmpty());
+}
+
+// A look saved with a theme that has since been taken out opens as a plain
+// one, without a word: nothing is wrong with the file.
+void TestStyleDocument::dropsALayerWhoseShaderIsGone() {
+    const auto read = [](const char* name, const char* shader, QStringList* problems) {
+        return StyleDocument::fromJson(
+            jsonFrom(QStringLiteral(R"({"schemaVersion": 1, "name": "%1",
+                "layers": [{"id": "background", "type": "background"},
+                           {"id": "scene", "type": "shadertoy", "properties": {"shader": "%2"}},
+                           {"id": "lyrics", "type": "lyrics", "properties": {"fontSizePx": 40}}]})")
+                         .arg(QString::fromUtf8(name), QString::fromUtf8(shader))
+                         .toUtf8()),
+            problems);
+    };
+
+    for (const auto& [name, shader] : {std::pair{"Circular Equalizer", "builtin:equalizer"},
+                                       std::pair{"Milkdrop Flow", "builtin:flow"}}) {
+        QStringList problems;
+        const StyleDocument document = read(name, shader, &problems);
+        QVERIFY2(problems.isEmpty(), qPrintable(problems.join(QLatin1Char('\n'))));
+        QCOMPARE(document.layerIds(), StyleDocument::defaults().layerIds());
+        QCOMPARE(document.name(), StyleDocument::defaults().name());
+        QCOMPARE(document.value(kLyrics, QStringLiteral("fontSizePx")).toInt(), 40);
+    }
+
+    // A theme of the user's own keeps its name, and any other shader stays.
+    QCOMPARE(read("Mine", "builtin:flow", nullptr).name(), QStringLiteral("Mine"));
+    QVERIFY(read("Mine", "builtin:silk", nullptr).hasLayer(QStringLiteral("scene")));
 }
 
 void TestStyleDocument::survivesRubbish_data() {

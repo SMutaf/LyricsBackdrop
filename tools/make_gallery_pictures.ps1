@@ -17,10 +17,11 @@ if (-not (Test-Path $tool)) {
     throw "ink-preview is not built: run cmake --build --preset release first"
 }
 
-function Draw([string]$theme, [string]$file, [string[]]$extra, [int]$seconds = 3) {
+function Draw([string]$theme, [string]$file, [string[]]$extra, [int]$seconds = 3, [int]$at = 0) {
     # The picture is the last frame kept: kept late, so that a theme that
     # builds up over time (a trail, a history) has built up.
-    $last = $seconds * 60 - 1
+    # Or, asked for, one frame in particular.
+    $last = if ($at -gt 0) { $at } else { $seconds * 60 - 1 }
     $arguments = @("--theme", $theme, "--seconds", "$seconds", "--every", "$last",
                    "--width", "1920", "--height", "1080", "--out", $work,
                    "--still", (Join-Path $out $file)) + $extra
@@ -33,8 +34,12 @@ function Draw([string]$theme, [string]$file, [string[]]$extra, [int]$seconds = 3
 
 # Themes: the scene alone, without the words, as the gallery shows them.
 Write-Host "themes"
+# These move with the beat and stand almost still between two, so they are
+# caught on one: the pretended drum lands a moment before the 204th frame.
+$onTheBeat = "cover_lens", "silk", "spiral_galaxy", "block_heart", "sound_sea", "orb"
 Get-ChildItem (Join-Path $root "themes") -Filter *.json | ForEach-Object {
-    Draw $_.BaseName ("themes\" + $_.BaseName + ".jpg") @("--no-words")
+    $at = if ($_.BaseName -in $onTheBeat) { 204 } else { 0 }
+    Draw $_.BaseName ("themes\" + $_.BaseName + ".jpg") @("--no-words") $(if ($at -gt 0) { 4 } else { 3 }) $at
 }
 # Having no theme is a card too: the plain look, without the words.
 Draw "default" "themes\none.jpg" @("--no-words")

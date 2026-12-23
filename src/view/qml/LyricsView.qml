@@ -92,6 +92,11 @@ Item {
         }
     }
 
+    // The same for the scene, which asks for it as it draws.
+    function playedNow() {
+        return Math.max(0, Math.min(1, root.lyrics.playedFractionNow() + root.playedOff));
+    }
+
     // With every frame the screen shows. A few times a second would do for a
     // bar that moves three pixels in one, but it is seen as ticks, and more so
     // on a card where the way round is several times its width. It costs
@@ -779,6 +784,10 @@ Item {
             ground: ground
             floorY: root.floorY
             wordsBox: Qt.rect(root.boxX, root.boxY, root.boxWidth, root.boxHeight)
+            songPlayed: root.playedNow
+            wallLight: root.lyrics.backdropLightness
+            wallpaperUrl: root.lyrics.wallpaperUrl
+            desktopColor: root.lyrics.desktopColor
             behindTheWords: true
             drawScale: root.drawScale
         }
@@ -1079,6 +1088,10 @@ Item {
             ground: ground
             floorY: root.floorY
             wordsBox: Qt.rect(root.boxX, root.boxY, root.boxWidth, root.boxHeight)
+            songPlayed: root.playedNow
+            wallLight: root.lyrics.backdropLightness
+            wallpaperUrl: root.lyrics.wallpaperUrl
+            desktopColor: root.lyrics.desktopColor
             behindTheWords: false
             drawScale: root.drawScale
         }

@@ -21,6 +21,14 @@ constexpr qreal kQuietestWorthScaling = 0.01;
 // it against itself would turn its noise into a full bar.
 constexpr qreal kQuietestBesideTheRest = 0.02;
 
+// How hard a drum has to be sounding, and how much harder than a moment ago,
+// to have been struck just now; how soon after one another can be; and how
+// long the light of it lingers.
+constexpr qreal kStruckAt = 0.35;
+constexpr qreal kStruckBy = 0.12;
+constexpr qreal kSoonestKickSeconds = 0.18;
+constexpr qreal kKickLingersSeconds = 0.22;
+
 [[nodiscard]] qreal towards(qreal held, qreal wanted, int overMs, int elapsedMs) {
     if (overMs <= 0) {
         return wanted;
@@ -176,6 +184,47 @@ void SpectrumBars::advance(const core::RhythmFrame& frame, bool active, int elap
 
     shape();
     movePeaks(elapsedMs);
+    hearDrums(frame, active, elapsedMs);
+}
+
+void SpectrumBars::hearDrums(const core::RhythmFrame& frame, bool active, int elapsedMs) {
+    const qreal seconds = elapsedMs / 1000.0;
+
+    // Round again after an hour, long before a shader's float has nothing
+    // left for the fractions.
+    m_seconds = std::fmod(m_seconds + seconds, 3600.0);
+
+    // A source that does not tell the drums apart still has a beat.
+    const qreal struck =
+        active ? std::clamp<qreal>(std::max(frame.kick, frame.beatStrength * 0.92), 0.0, 1.0) : 0.0;
+
+    m_sinceKick = std::min(m_sinceKick + seconds, kLongAgo);
+    if (struck > kStruckAt && struck > m_drumBefore + kStruckBy && m_sinceKick > kSoonestKickSeconds) {
+        m_sinceKick = 0.0;
+    }
+    m_drumBefore = struck;
+
+    m_kicked = std::max(struck, m_kicked * std::exp(-seconds / kKickLingersSeconds));
+    if (m_kicked < kDown) {
+        m_kicked = 0.0;
+    }
+    m_hat = active ? std::clamp<qreal>(frame.hat, 0.0, 1.0) : 0.0;
+}
+
+qreal SpectrumBars::kicked() const {
+    return m_kicked;
+}
+
+qreal SpectrumBars::sinceKickSeconds() const {
+    return m_sinceKick;
+}
+
+qreal SpectrumBars::hat() const {
+    return m_hat;
+}
+
+qreal SpectrumBars::seconds() const {
+    return m_seconds;
 }
 
 // What a bar's level is raised to before it is drawn.

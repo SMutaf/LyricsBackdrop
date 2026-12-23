@@ -46,6 +46,7 @@ layout(std140, binding = 0) uniform lw_buf {
     vec4 lw_drums;
     vec4 lw_tint;
     vec4 lw_options;
+    vec4 lw_scene;
 };
 
 layout(binding = 1) uniform sampler2D iChannel0;
@@ -115,6 +116,31 @@ QByteArray wrapped(const QByteArray& mainImageSource) {
     source += mainImageSource;
     source += kAfter;
     return source;
+}
+
+QByteArray withParts(const QByteArray& source, const QString& folder) {
+    if (!source.contains("#include")) {
+        return source;
+    }
+
+    static const QRegularExpression asks(
+        QStringLiteral("^\\s*#include\\s+\"([A-Za-z0-9_]+\\.glsl)\"\\s*$"));
+
+    const QList<QByteArray> lines = source.split('\n');
+    QByteArray whole;
+    for (qsizetype at = 0; at < lines.size(); ++at) {
+        const QRegularExpressionMatch asked = asks.match(QString::fromUtf8(lines.at(at)));
+        QFile part(asked.hasMatch() ? QDir(folder).filePath(asked.captured(1)) : QString{});
+        if (asked.hasMatch() && part.open(QIODevice::ReadOnly)) {
+            whole += "#line 1\n" + part.readAll() + "\n#line " + QByteArray::number(at + 2) + '\n';
+            continue;
+        }
+        whole += lines.at(at);
+        if (at + 1 < lines.size()) {
+            whole += '\n';
+        }
+    }
+    return whole;
 }
 
 int linesAhead() {

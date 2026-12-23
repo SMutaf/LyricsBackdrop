@@ -318,6 +318,27 @@ void TestPropertySchema::offersAShaderOnlyTheSettingsItAnswers() {
                             {QStringLiteral("fillScreen"), false}};
     QVERIFY(size->appliesTo(boxed));
 
+    // The cover's colours are a switch of the one that has colours of its
+    // own, off until asked for, and not the same thing as showing the cover.
+    const PropertySpec* taken = toy->property(QStringLiteral("coverColours"));
+    QVERIFY(taken != nullptr);
+    QCOMPARE(taken->defaultValue.toBool(), false);
+    QVERIFY(!taken->appliesTo(answers));
+    const QVariantMap coloured{{QStringLiteral("features"), QStringLiteral("colour, coverColours")}};
+    QVERIFY(taken->appliesTo(coloured));
+    QVERIFY(!cover->appliesTo(coloured));
+
+    // One that runs the whole way across has a size and a place down the
+    // screen, and none across it.
+    const PropertySpec* down = toy->property(QStringLiteral("y"));
+    const PropertySpec* sideways = toy->property(QStringLiteral("x"));
+    QVERIFY(down != nullptr && sideways != nullptr);
+    const QVariantMap across{{QStringLiteral("features"), QStringLiteral("colour, across")},
+                             {QStringLiteral("fillScreen"), false}};
+    QVERIFY(size->appliesTo(across));
+    QVERIFY(down->appliesTo(across));
+    QVERIFY(!sideways->appliesTo(across));
+
     // A theme's own shader is offered none of what a shader of the user's
     // own is: which file, the resolution, blending, the whole screen.
     const PropertySpec* file = toy->property(QStringLiteral("shader"));

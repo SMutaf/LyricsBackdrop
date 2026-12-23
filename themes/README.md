@@ -192,13 +192,20 @@ was created by [xbiogg](https://www.shadertoy.com/user/xbiogg) on Shadertoy
 
 `orb.json` is written for this application, under its own licence. It has
 four looks, chosen in its settings, each a shader of its own in
-`src/view/shadertoy/`: Halo (`orb_halo.glsl`), the sphere drawn only by
-rings of light round its edge, which bulge with the spectrum; Aura
-(`orb_aura.glsl`), coloured lights drifting in dark glass; Liquid
-(`orb_liquid.glsl`), a ball of coloured liquid the music stirs; and Pearl
-(`orb_pearl.glsl`), smoked glass with a shifting film on it. The look is
+`src/view/shadertoy/`. Glass (`orb_glass.glsl`), which it comes with, is a
+ball of smoked glass that bends the wallpaper behind it, with four sheets of
+light inside that are each a graph of a quarter of the spectrum; Bubble
+(`orb_bubble.glsl`) a soap bubble that rings when a drum strikes it and
+throws off small ones; Metal (`orb_metal.glsl`) liquid metal with the
+desktop mirrored on it; and Threads (`orb_threads.glsl`) a ball wound of
+sixty-four threads, one to each bar of the spectrum, that shows the last
+second of the song running round it. Each has a Buffer A of its own, `orb_<look>_sim.glsl`, and they share `orb_song.glsl`,
+`orb_song_sim.glsl` and `orb_room.glsl`, which they put in with `#include`.
+The look is
 that of the glowing orbs of voice assistants and agents, such as the Orb in
-[ElevenLabs UI](https://github.com/elevenlabs/ui) (MIT); none of their code.
+[ElevenLabs UI](https://github.com/elevenlabs/ui) (MIT), and the idea of a
+ball whose parts the spectrum pushes out is that of
+[Phonon](https://github.com/nehasriva/phonon) (MIT); none of their code.
 
 `cymatic_sand.json` is written for this application, under its own licence:
 its shaders, `src/view/shadertoy/sand_sim.glsl` and
@@ -223,23 +230,44 @@ wallpaper in Lively Wallpaper's catalogue, whose code was not seen; the
 current is curl noise, as in the curl-noise particles credited in
 [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md).
 
-`circular_equalizer.json` is written for this application as well, under
-its own licence: its shader, `src/view/shadertoy/equalizer.glsl`, reads the
-song's cover, which a Shadertoy layer is given as `iChannel3`. The look is
-that of the
-[Circular Equalizer](https://livelywallpaper.net/wallpapers/circular-equalizer/)
-wallpaper in Lively Wallpaper's catalogue, whose code was not seen, and of
-the radial modes of
-[webprofusion's web-audio-viz](https://github.com/webprofusion/web-audio-viz)
-(MIT); see [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md).
+`cover_lens.json`, `silk.json`, `spiral_galaxy.json`, `block_heart.json` and
+`sound_sea.json` are written for this application, under its own licence,
+with shaders of their own in `src/view/shadertoy/`. They are measured against
+how loud each part of the song has itself lately been. Cover Lens, Spiral
+Galaxy and Sound Sea take their colours from the song's cover, which a
+Shadertoy layer is given as `iChannel3`; Silk and Block Heart have colours of
+their own and take the cover's when told to, which a layer offers by having
+`coverColours` among its `features`. All of them take a colour chosen instead:
 
-`milkdrop_flow.json`, `synthwave_horizon.json`, `ridgelines.json` and
-`retro_tv.json` are written for this application, under its own licence,
-with shaders of their own in `src/view/shadertoy/`:
+- Cover Lens (`cover_lens.glsl`), the cover under a lens with the spectrum
+  round it and the time gone by as a line between the two. Bars round a cover
+  are the look of the
+  [Circular Equalizer](https://livelywallpaper.net/wallpapers/circular-equalizer/)
+  wallpaper in Lively Wallpaper's catalogue, whose code was not seen, and of
+  the radial modes of
+  [webprofusion's web-audio-viz](https://github.com/webprofusion/web-audio-viz)
+  (MIT); see [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md).
+- Silk (`silk.glsl`), four ribbons, each moved by its own part of the song.
+- Spiral Galaxy (`spiral_sim.glsl`, `spiral.glsl`), the spectrum lying across
+  its arms from the core out. It is not `galaxy.json`, whose shader is
+  somebody else's under a licence of its own, and has nothing of it.
+- Block Heart (`block_heart.glsl`), a pixel heart of keys that stand out as
+  far as their part of the song is loud.
+- Sound Sea (`sound_sea_sim.glsl`, `sound_sea.glsl`), rows of points running
+  to the horizon, the nearest the sound now and each behind it a moment
+  older. Its points are drawn as round dots, which a layer asks for by having
+  `dots` among its `features`.
 
-- Milkdrop Flow (`flow_sim.glsl`, `flow.glsl`) uses the feedback method of
-  MilkDrop as [Butterchurn](https://github.com/jberg/butterchurn) (MIT)
-  carries it on, and none of its code or presets.
+What the song is doing is worked out for the lens, the silk and the heart by
+one Buffer A, `stage_sim.glsl`. Beside what Shadertoy gives, a shader
+here is told what is round it in `lw_scene`: how far through the song it is,
+how far down the screen the taskbar starts, and how light the wallpaper is,
+each from nought to one.
+
+`synthwave_horizon.json`, `ridgelines.json` and `retro_tv.json` are written
+for this application, under its own licence, with shaders of their own in
+`src/view/shadertoy/`:
+
 - Synthwave Horizon (`synthwave.glsl`) takes the idea of mountains the
   music raises from [sunsetgrid](https://github.com/johnstoecker/sunsetgrid),
   which has no licence: the idea only.
@@ -260,7 +288,8 @@ See [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md).
 under its own licence, and are drawn by the application itself rather than
 by a shader. Spectrum is drawn as light added to the wallpaper rather than
 as paint over it, in one of four looks its `look` setting chooses: `neon`
-(the default), `led`, `wave` and `curtain`, or `bars` for the plain bars.
+(the default), `led`, `wave` and `curtain`; or as bars of coloured glass, lit
+from inside, for `glass`; or `bars` for the plain bars.
 That light fades with how loud each part of the song is, that a meter can
 be a column of lamps, and that a bar can be a column of brightness rather
 than height, are ideas from

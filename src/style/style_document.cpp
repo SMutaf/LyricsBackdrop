@@ -114,6 +114,27 @@ void note(QStringList* problems, const QString& problem) {
     return retired.contains(key);
 }
 
+// Shaders that came with the application once and no longer do. A layer that
+// names one has nothing left to draw, so it is dropped the same way, and a
+// look that was one of the themes made of them is a look with no theme.
+[[nodiscard]] bool wasRetiredShader(const QString& shader) {
+    static const QStringList retired = {
+        QStringLiteral("builtin:equalizer"),
+        QStringLiteral("builtin:flow"),
+    };
+
+    return retired.contains(shader);
+}
+
+[[nodiscard]] bool wasRetiredTheme(const QString& name) {
+    static const QStringList retired = {
+        QStringLiteral("Circular Equalizer"),
+        QStringLiteral("Milkdrop Flow"),
+    };
+
+    return retired.contains(name);
+}
+
 // Colours are written as text so that a theme file can be read and edited by
 // hand. The alpha is only written when there is one, which keeps the common
 // case to the familiar six digits.
@@ -609,6 +630,14 @@ StyleDocument StyleDocument::fromJson(const QJsonObject& object, QStringList* pr
         const LayerSchema* schema = styleSchema().layer(type);
         if (schema == nullptr) {
             note(problems, QStringLiteral("unknown layer type \"%1\" was dropped").arg(type));
+            continue;
+        }
+
+        if (type == QString::fromUtf8(kShadertoyType) &&
+            wasRetiredShader(source.value(kPropertiesKey).toObject().value(QStringLiteral("shader")).toString())) {
+            if (wasRetiredTheme(document.m_name)) {
+                document.m_name = fallback.m_name;
+            }
             continue;
         }
 

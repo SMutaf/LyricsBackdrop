@@ -1,0 +1,58 @@
+{
+    "schemaVersion": 1,
+    "name": "Silk",
+    "credits": {
+        "shader": "src/view/shadertoy/stage_sim.glsl (Buffer A) and src/view/shadertoy/silk.glsl (the picture)",
+        "written": "For this application; GPL-3.0, as the rest of it."
+    },
+    "layers": [
+        {
+            "id": "background",
+            "type": "background",
+            "enabled": true,
+            "properties": {
+                "dimColor": "#000000",
+                "dimOpacity": 0.0,
+                "dimPadPx": 48,
+                "dimFeather": 0.35
+            }
+        },
+        {
+            "id": "silk",
+            "type": "shadertoy",
+            "enabled": true,
+            "name": "Silk",
+            "properties": {
+                "shader": "builtin:silk",
+                "bufferA": "builtin:stage_sim",
+                "features": "speed,colour,coverColours,seeThrough,across",
+                "seeThrough": true,
+                "fillScreen": false,
+                "x": 0.5,
+                "y": 0.44,
+                "size": 0.55,
+                "speed": 1.0,
+                "renderScale": 0.25,
+                "fps": 60,
+                "opacity": 1.0
+            }
+        },
+        {
+            "id": "lyrics",
+            "type": "lyrics",
+            "enabled": true,
+            "properties": {
+                "anchor": "bottom",
+                "offsetY": -0.05,
+                "fontSizePx": 42,
+                "linesAbove": 1,
+                "linesBelow": 1,
+                "widthFraction": 0.56,
+                "textAlignment": "center",
+                "textEffect": "shadow",
+                "lyricStyle": "fade",
+                "showTrackLine": true
+            }
+        }
+    ]
+}

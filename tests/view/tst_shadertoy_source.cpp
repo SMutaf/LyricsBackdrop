@@ -4,6 +4,8 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QTemporaryDir>
+#include <QFileInfo>
 #include <QObject>
 #include <QString>
 #include <QTest>
@@ -17,8 +19,10 @@ namespace shadertoy = lw::view::shadertoy;
 namespace {
 
 [[nodiscard]] QByteArray builtin(const char* name) {
-    QFile file(shadertoy::pathOf(QStringLiteral("builtin:%1").arg(QString::fromUtf8(name))));
-    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray{};
+    const QString path = shadertoy::pathOf(QStringLiteral("builtin:%1").arg(QString::fromUtf8(name)));
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly)
+               ? shadertoy::withParts(file.readAll(), QFileInfo(path).path()) : QByteArray{};
 }
 
 // Whether this build can compile a shader at all. Without Qt Shader Tools
@@ -41,6 +45,7 @@ private slots:
     void findsTheShaderItIsAskedFor();
     void putsShadertoysDeclarationsAroundTheShader();
     void comesWithShadersThatBuild();
+    void putsInThePartsAShaderAsksFor();
     void buildsAShaderThatUsesWhatShadertoyGives();
     void saysWhereAShaderWentWrong();
     void bakesForTheDeviceInUseAndKeepsIt();
@@ -100,7 +105,10 @@ void TestShadertoySource::putsShadertoysDeclarationsAroundTheShader() {
     QVERIFY(source.indexOf("vec4 lw_tint;") < source.indexOf("vec4 lw_options;"));
     QCOMPARE(shadertoy::kTintAt, shadertoy::kDrumsAt + 16);
     QCOMPARE(shadertoy::kOptionsAt, shadertoy::kTintAt + 16);
-    QCOMPARE(shadertoy::kUniformBytes, shadertoy::kOptionsAt + 16);
+    // And what is round the shader: the song's time, the taskbar, the wallpaper.
+    QVERIFY(source.indexOf("vec4 lw_options;") < source.indexOf("vec4 lw_scene;"));
+    QCOMPARE(shadertoy::kSceneAt, shadertoy::kOptionsAt + 16);
+    QCOMPARE(shadertoy::kUniformBytes, shadertoy::kSceneAt + 16);
 }
 
 void TestShadertoySource::comesWithShadersThatBuild() {
@@ -108,7 +116,7 @@ void TestShadertoySource::comesWithShadersThatBuild() {
         QSKIP("this build has no shader compiler");
     }
 
-    for (const char* name : {"spectrum", "pulse", "deep_sea", "orb_halo", "orb_aura", "orb_liquid", "orb_pearl", "orb_sim", "galaxy", "sand_sim", "sand", "field_sim", "field", "equalizer", "flow_sim", "flow", "synthwave", "ridge_sim", "ridge", "retro_tv"}) {
+    for (const char* name : {"spectrum", "pulse", "deep_sea", "orb_glass_sim", "orb_glass", "orb_bubble_sim", "orb_bubble", "orb_metal_sim", "orb_metal", "orb_threads_sim", "orb_threads", "galaxy", "sand_sim", "sand", "field_sim", "field", "synthwave", "ridge_sim", "ridge", "retro_tv", "stage_sim", "cover_lens", "silk", "block_heart", "spiral_sim", "spiral", "sound_sea_sim", "sound_sea"}) {
         const QByteArray code = builtin(name);
         QVERIFY2(!code.isEmpty(), name);
 
@@ -172,6 +180,48 @@ void TestShadertoySource::comesWithShadersThatBuild() {
         QVERIFY2(SUCCEEDED(result), qPrintable(QString::fromUtf8(name) + QStringLiteral(": ") + said));
 #endif
     }
+}
+
+// Several shaders can share a part, which is put in where they ask for it;
+// and a mistake after it is still told by the line in the shader's own file.
+void TestShadertoySource::putsInThePartsAShaderAsksFor() {
+    QTemporaryDir folder;
+    QVERIFY(folder.isValid());
+    QFile part(folder.filePath(QStringLiteral("shared.glsl")));
+    QVERIFY(part.open(QIODevice::WriteOnly));
+    part.write("float half_() {\n    return 0.5;\n}\n");
+    part.close();
+
+    const QByteArray asks = "#include \"shared.glsl\"\n"
+                            "void mainImage(out vec4 c, in vec2 p) {\n"
+                            "    c = vec4(half_());\n"
+                            "}\n";
+    const QByteArray whole = shadertoy::withParts(asks, folder.path());
+    QVERIFY(whole.contains("return 0.5;"));
+    QVERIFY(!whole.contains("#include"));
+    // Put together already, there is nothing left to do.
+    QCOMPARE(shadertoy::withParts(whole, folder.path()), whole);
+
+    // One that is not there, or is somewhere else, is left for the compiler
+    // to complain of; and a shader that asks for nothing is as it was.
+    const QByteArray missing = "#include \"nowhere.glsl\"\n";
+    QCOMPARE(shadertoy::withParts(missing, folder.path()), missing);
+    const QByteArray outside = "#include \"../shared.glsl\"\n";
+    QCOMPARE(shadertoy::withParts(outside, folder.path()), outside);
+    const QByteArray plain = "void mainImage(out vec4 c, in vec2 p) { c = vec4(0.0); }";
+    QCOMPARE(shadertoy::withParts(plain, folder.path()), plain);
+
+    if (!canBake()) {
+        QSKIP("this build has no shader compiler");
+    }
+    QVERIFY(shadertoy::baked(shadertoy::wrapped(whole)).shader.isValid());
+
+    QByteArray wrong = asks;
+    wrong.replace("vec4(half_())", "vec4(quarter_())");
+    const shadertoy::Baked baked =
+        shadertoy::baked(shadertoy::wrapped(shadertoy::withParts(wrong, folder.path())));
+    QVERIFY(!baked.shader.isValid());
+    QVERIFY2(baked.error.contains(QStringLiteral(":3:")), qPrintable(baked.error));
 }
 
 void TestShadertoySource::buildsAShaderThatUsesWhatShadertoyGives() {
@@ -249,7 +299,7 @@ void TestShadertoySource::comesWithItsShadersAlreadyBaked() {
         QSKIP("this build has no shader compiler");
     }
 
-    for (const char* name : {"spectrum", "orb_halo", "orb_aura", "orb_liquid", "orb_pearl", "galaxy", "flow_sim", "flow", "retro_tv"}) {
+    for (const char* name : {"spectrum", "orb_glass_sim", "orb_glass", "orb_bubble_sim", "orb_bubble", "orb_metal_sim", "orb_metal", "orb_threads_sim", "orb_threads", "galaxy", "retro_tv", "stage_sim", "cover_lens", "silk", "block_heart", "spiral_sim", "spiral", "sound_sea_sim", "sound_sea"}) {
         const QByteArray code = builtin(name);
         QVERIFY2(!code.isEmpty(), name);
 

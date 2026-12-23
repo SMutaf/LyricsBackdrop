@@ -50,7 +50,8 @@ int main(int argc, char** argv) {
             return 1;
         }
 
-        const QByteArray wrapped = lw::view::shadertoy::wrapped(file.readAll());
+        const QByteArray wrapped = lw::view::shadertoy::wrapped(
+            lw::view::shadertoy::withParts(file.readAll(), QFileInfo(args.at(i)).path()));
         const lw::view::shadertoy::Baked baked =
             lw::view::shadertoy::baked(wrapped, lw::view::shadertoy::Device::Any);
         if (!baked.shader.isValid()) {

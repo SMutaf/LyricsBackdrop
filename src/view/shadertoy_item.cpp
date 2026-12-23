@@ -2,12 +2,18 @@
 
 #include "view/shadertoy_source.h"
 
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QFile>
+#include <QFileInfo>
+#include <QImageReader>
 #include <QLoggingCategory>
 #include <QMetaObject>
+#include <QPainter>
 #include <QPointer>
 #include <QQuickWindow>
+#include <QThreadPool>
+#include <QtMath>
 #include <QTime>
 
 #include <algorithm>
@@ -32,6 +38,9 @@ constexpr float kCovering[3][2] = {{-1.0F, -1.0F}, {3.0F, -1.0F}, {-1.0F, 3.0F}}
 // the sound analysed at 48 kHz.
 constexpr float kFrameRate = 60.0F;
 constexpr float kSampleRate = 48000.0F;
+
+// The fewest pixels a Buffer A has either way.
+constexpr int kLeastBuffer = 48;
 
 [[nodiscard]] QShader loaded(const QString& name) {
     QFile file(QStringLiteral(":/lw/view/%1.qsb").arg(name));
@@ -149,14 +158,20 @@ private:
     float m_glow = 0.35F;
     bool m_showCover = true;
     QVector3D m_place;
+    QVector3D m_surroundings;
     qreal m_renderScale = 1.0;
     QList<float> m_audio;
 
     // How many particles across Buffer A, and down it; none, for a Buffer A
     // that is a picture.
     int m_particles = 0;
+
+    // Whether they are dots of a size of their own rather than a pixel each.
+    bool m_dots = false;
     QShader m_pointsVertex;
     QShader m_pointsFragment;
+    QShader m_dotsVertex;
+    QShader m_dotsFragment;
     std::unique_ptr<QRhiTexture> m_points;
     std::unique_ptr<QRhiTextureRenderTarget> m_pointsTarget;
     std::unique_ptr<QRhiRenderPassDescriptor> m_pointsDescriptor;
@@ -165,6 +180,24 @@ private:
     std::unique_ptr<QRhiGraphicsPipeline> m_pointsPipeline;
     QRhiTexture* m_pointsReadFrom = nullptr;
     bool m_pointsRefused = false;
+
+    // How many particles make one line; none, for particles apart.
+    int m_strand = 0;
+    QShader m_strandsVertex;
+    QShader m_strandsFragment;
+
+    // The wallpaper, for iChannel2, and what reads it: smoothly between its
+    // smaller pictures too, and folded back at its edges.
+    QImage m_wallpaperImage;
+    int m_wallpaperVersion = -1;
+    bool m_wallpaperUploaded = false;
+    std::unique_ptr<QRhiTexture> m_wallpaper;
+    std::unique_ptr<QRhiSampler> m_wallpaperSampler;
+
+    [[nodiscard]] QRhiTexture* wallpaperTexture();
+
+    // Whatever any pass was bound to has to be bound again.
+    void unbindPasses();
 
     // The cover, for iChannel3.
     QImage m_artworkImage;
@@ -189,6 +222,9 @@ void ShadertoyRenderer::forgetEverything() {
     forgetPoints();
     m_artwork.reset();
     m_artworkUploaded = false;
+    m_wallpaper.reset();
+    m_wallpaperUploaded = false;
+    m_wallpaperSampler.reset();
     m_passes.clear();
     m_covering.reset();
     m_sound.reset();
@@ -213,12 +249,26 @@ void ShadertoyRenderer::synchronize(QQuickRhiItem* item) {
         // Shadertoy with its own buffer put in that channel.
         m_bufferReadsItself = m_bufferCode.contains("iChannel1");
         m_particles = toy->particles();
+        m_dots = toy->dots();
+        m_strand = toy->strand();
+
+        // Points and dots are drawn by different shaders, so what was made
+        // for the one is no use to the other.
+        m_pointsPipeline.reset();
+        m_pointsReadFrom = nullptr;
+        m_pointsRefused = false;
     }
 
     if (toy->artworkVersion() != m_artworkVersion) {
         m_artworkVersion = toy->artworkVersion();
         m_artworkImage = toy->artworkImage();
         m_artworkUploaded = false;
+    }
+
+    if (toy->wallpaperVersion() != m_wallpaperVersion) {
+        m_wallpaperVersion = toy->wallpaperVersion();
+        m_wallpaperImage = toy->wallpaperImage();
+        m_wallpaperUploaded = false;
     }
 
     m_time = static_cast<float>(toy->time());
@@ -230,6 +280,7 @@ void ShadertoyRenderer::synchronize(QQuickRhiItem* item) {
     m_glow = static_cast<float>(toy->glow());
     m_showCover = toy->showCover();
     m_place = toy->place();
+    m_surroundings = toy->surroundings();
     m_renderScale = toy->renderScale();
     m_audio = toy->audio();
 }
@@ -278,6 +329,10 @@ bool ShadertoyRenderer::buildShared() {
                                                                               : m_bufferFormat;
     m_pointsVertex = loaded(QStringLiteral("shadertoy_points.vert"));
     m_pointsFragment = loaded(QStringLiteral("shadertoy_points.frag"));
+    m_dotsVertex = loaded(QStringLiteral("shadertoy_dots.vert"));
+    m_dotsFragment = loaded(QStringLiteral("shadertoy_dots.frag"));
+    m_strandsVertex = loaded(QStringLiteral("shadertoy_strands.vert"));
+    m_strandsFragment = loaded(QStringLiteral("shadertoy_strands.frag"));
 
     // Read smoothly and never wrapped, as Shadertoy reads its sound and,
     // by default, its buffers.
@@ -287,8 +342,14 @@ bool ShadertoyRenderer::buildShared() {
                                       QRhiSampler::ClampToEdge,
                                       QRhiSampler::ClampToEdge));
 
+    m_wallpaperSampler.reset(m_rhi->newSampler(QRhiSampler::Linear,
+                                               QRhiSampler::Linear,
+                                               QRhiSampler::Linear,
+                                               QRhiSampler::Mirror,
+                                               QRhiSampler::Mirror));
+
     if (!m_vertex.isValid() || !m_covering->create() || !m_sound->create() ||
-        !m_black->create() || !m_sampler->create()) {
+        !m_black->create() || !m_sampler->create() || !m_wallpaperSampler->create()) {
         m_sharedFailed = true;
         tell(QStringLiteral("the graphics device would not give what a shader needs"));
         return false;
@@ -434,7 +495,9 @@ bool ShadertoyRenderer::buildPass(Pass& pass,
         QRhiShaderResourceBinding::uniformBuffer(0, fragment, pass.uniforms.get()),
         QRhiShaderResourceBinding::sampledTexture(1, fragment, channels[0], m_sampler.get()),
         QRhiShaderResourceBinding::sampledTexture(2, fragment, channels[1], m_sampler.get()),
-        QRhiShaderResourceBinding::sampledTexture(3, fragment, channels[2], m_sampler.get()),
+        QRhiShaderResourceBinding::sampledTexture(
+            3, fragment, channels[2],
+            channels[2] == m_wallpaper.get() ? m_wallpaperSampler.get() : m_sampler.get()),
         QRhiShaderResourceBinding::sampledTexture(4, fragment, channels[3], m_sampler.get()),
     });
     if (!pass.bindings->create()) {
@@ -528,8 +591,43 @@ void ShadertoyRenderer::writeNumbers(QRhiResourceUpdateBatch* updates,
     put(data, shadertoy::kOptionsAt + 4, m_place.x());
     put(data, shadertoy::kOptionsAt + 8, m_place.y());
     put(data, shadertoy::kOptionsAt + 12, m_place.z());
+    put(data, shadertoy::kSceneAt, m_surroundings.x());
+    put(data, shadertoy::kSceneAt + 4, m_surroundings.y());
+    put(data, shadertoy::kSceneAt + 8, m_surroundings.z());
 
     updates->updateDynamicBuffer(pass.uniforms.get(), 0, shadertoy::kUniformBytes, data);
+}
+
+void ShadertoyRenderer::unbindPasses() {
+    for (Pass& any : m_passes) {
+        any.pipeline.reset();
+        any.bindings.reset();
+        any.builtFor = nullptr;
+    }
+}
+
+QRhiTexture* ShadertoyRenderer::wallpaperTexture() {
+    if (m_wallpaperImage.isNull()) {
+        if (m_wallpaper) {
+            unbindPasses();
+            m_wallpaper.reset();
+        }
+        return m_black.get();
+    }
+
+    const QSize size = m_wallpaperImage.size();
+    if (!m_wallpaper || m_wallpaper->pixelSize() != size) {
+        unbindPasses();
+        m_wallpaper.reset(m_rhi->newTexture(QRhiTexture::RGBA8, size, 1,
+                                            QRhiTexture::MipMapped | QRhiTexture::UsedWithGenerateMips));
+        if (!m_wallpaper->create()) {
+            m_wallpaper.reset();
+            return m_black.get();
+        }
+        m_wallpaperUploaded = false;
+    }
+
+    return m_wallpaper.get();
 }
 
 QRhiTexture* ShadertoyRenderer::artworkTexture() {
@@ -537,11 +635,7 @@ QRhiTexture* ShadertoyRenderer::artworkTexture() {
         // The cover has gone: whatever was bound to the last one is bound
         // to black again.
         if (m_artwork) {
-            for (Pass& any : m_passes) {
-                any.pipeline.reset();
-                any.bindings.reset();
-                any.builtFor = nullptr;
-            }
+            unbindPasses();
             m_artwork.reset();
         }
         return m_black.get();
@@ -550,11 +644,7 @@ QRhiTexture* ShadertoyRenderer::artworkTexture() {
     const QSize size = m_artworkImage.size();
     if (!m_artwork || m_artwork->pixelSize() != size) {
         // Whatever reads it has to be bound to the new one.
-        for (Pass& any : m_passes) {
-            any.pipeline.reset();
-            any.bindings.reset();
-            any.builtFor = nullptr;
-        }
+        unbindPasses();
         m_artwork.reset(m_rhi->newTexture(QRhiTexture::RGBA8, size));
         if (!m_artwork->create()) {
             m_artwork.reset();
@@ -619,7 +709,10 @@ bool ShadertoyRenderer::buildPoints(QRhiTexture* particles) {
         return true;
     }
 
-    if (!m_pointsVertex.isValid() || !m_pointsFragment.isValid()) {
+    const bool lines = m_strand > 0;
+    const QShader& drawnBy = lines ? m_strandsVertex : m_dots ? m_dotsVertex : m_pointsVertex;
+    const QShader& colouredBy = lines ? m_strandsFragment : m_dots ? m_dotsFragment : m_pointsFragment;
+    if (!drawnBy.isValid() || !colouredBy.isValid()) {
         m_pointsRefused = true;
         tell(QStringLiteral("particles: this build has no shaders to draw them with"));
         return false;
@@ -627,7 +720,7 @@ bool ShadertoyRenderer::buildPoints(QRhiTexture* particles) {
 
     if (!m_pointsUniforms) {
         m_pointsUniforms.reset(
-            m_rhi->newBuffer(QRhiBuffer::Dynamic, QRhiBuffer::UniformBuffer, 4 * sizeof(float)));
+            m_rhi->newBuffer(QRhiBuffer::Dynamic, QRhiBuffer::UniformBuffer, 8 * sizeof(float)));
         if (!m_pointsUniforms->create()) {
             m_pointsUniforms.reset();
             tell(QStringLiteral("particles: the graphics device would not give what they need"));
@@ -655,14 +748,19 @@ bool ShadertoyRenderer::buildPoints(QRhiTexture* particles) {
     add.dstColor = QRhiGraphicsPipeline::One;
     add.srcAlpha = QRhiGraphicsPipeline::One;
     add.dstAlpha = QRhiGraphicsPipeline::One;
+    if (lines) {
+        // The most of any line there, but for how thick they lie, which is
+        // added up: see shadertoy_strands.frag.
+        add.opColor = QRhiGraphicsPipeline::Max;
+    }
 
     auto* pipeline = m_rhi->newGraphicsPipeline();
-    pipeline->setShaderStages({{QRhiShaderStage::Vertex, m_pointsVertex},
-                               {QRhiShaderStage::Fragment, m_pointsFragment}});
+    pipeline->setShaderStages({{QRhiShaderStage::Vertex, drawnBy},
+                               {QRhiShaderStage::Fragment, colouredBy}});
     pipeline->setVertexInputLayout(QRhiVertexInputLayout{});
     pipeline->setShaderResourceBindings(m_pointsBindings.get());
     pipeline->setRenderPassDescriptor(m_pointsDescriptor.get());
-    pipeline->setTopology(QRhiGraphicsPipeline::Points);
+    pipeline->setTopology(lines || m_dots ? QRhiGraphicsPipeline::Triangles : QRhiGraphicsPipeline::Points);
     pipeline->setTargetBlends({add});
     pipeline->setCullMode(QRhiGraphicsPipeline::None);
     pipeline->setDepthTest(false);
@@ -719,6 +817,13 @@ void ShadertoyRenderer::render(QRhiCommandBuffer* cb) {
         pointsSize = QSize(scaled(full.width()), scaled(full.height()));
     } else if (buffer != nullptr) {
         small = QSize(scaled(full.width()), scaled(full.height()));
+        // Never so small that the corner a shader keeps its numbers in no
+        // longer fits: an orb an inch across still has all of them.
+        const int least = std::max(1, std::min(small.width(), small.height()));
+        if (least < kLeastBuffer) {
+            small = QSize(qCeil(small.width() * qreal(kLeastBuffer) / least),
+                          qCeil(small.height() * qreal(kLeastBuffer) / least));
+        }
     }
 
     bool drawable = ready && image != nullptr;
@@ -730,7 +835,8 @@ void ShadertoyRenderer::render(QRhiCommandBuffer* cb) {
     }
 
     QRhiTexture* cover = ready ? artworkTexture() : nullptr;
-    Channels forBuffer{m_sound.get(), m_black.get(), m_black.get(), cover};
+    QRhiTexture* wall = ready ? wallpaperTexture() : nullptr;
+    Channels forBuffer{m_sound.get(), m_black.get(), wall, cover};
     if (drawable && buffer != nullptr && buffer->previous) {
         forBuffer[1] = buffer->previous.get();
     }
@@ -740,11 +846,11 @@ void ShadertoyRenderer::render(QRhiCommandBuffer* cb) {
         // screen's shape, which a square of particles cannot tell them.
         forBuffer[2] = m_points.get();
     }
-    Channels forImage{m_sound.get(), m_black.get(), m_black.get(), cover};
+    Channels forImage{m_sound.get(), m_black.get(), wall, cover};
     if (drawable && buffer != nullptr) {
         forImage = particles
                        ? Channels{m_points.get(), m_sound.get(), buffer->texture.get(), cover}
-                       : Channels{buffer->texture.get(), m_sound.get(), m_black.get(), cover};
+                       : Channels{buffer->texture.get(), m_sound.get(), wall, cover};
         drawable = buildPass(*buffer, buffer->descriptor.get(), forBuffer);
     }
     if (drawable && particles) {
@@ -761,6 +867,12 @@ void ShadertoyRenderer::render(QRhiCommandBuffer* cb) {
         if (m_artwork && !m_artworkUploaded && !m_artworkImage.isNull()) {
             updates->uploadTexture(m_artwork.get(), m_artworkImage);
             m_artworkUploaded = true;
+        }
+
+        if (m_wallpaper && !m_wallpaperUploaded && !m_wallpaperImage.isNull()) {
+            updates->uploadTexture(m_wallpaper.get(), m_wallpaperImage);
+            updates->generateMips(m_wallpaper.get());
+            m_wallpaperUploaded = true;
         }
 
         if (!m_blackUploaded) {
@@ -794,11 +906,15 @@ void ShadertoyRenderer::render(QRhiCommandBuffer* cb) {
             writeNumbers(updates, *buffer, small, forBuffer);
 
             if (particles) {
-                std::array<float, 4> numbers{static_cast<float>(m_particles),
+                std::array<float, 8> numbers{static_cast<float>(m_particles),
                                              static_cast<float>(m_particles),
                                              m_rhi->isYUpInNDC() != m_rhi->isYUpInFramebuffer()
                                                  ? 1.0F
                                                  : 0.0F,
+                                             static_cast<float>(m_strand),
+                                             static_cast<float>(pointsSize.width()),
+                                             static_cast<float>(pointsSize.height()),
+                                             0.0F,
                                              0.0F};
                 updates->updateDynamicBuffer(
                     m_pointsUniforms.get(), 0, sizeof(numbers), numbers.data());
@@ -845,7 +961,12 @@ void ShadertoyRenderer::render(QRhiCommandBuffer* cb) {
                                      static_cast<float>(pointsSize.width()),
                                      static_cast<float>(pointsSize.height())));
         cb->setShaderResources(m_pointsBindings.get());
-        cb->draw(static_cast<quint32>(m_particles) * static_cast<quint32>(m_particles));
+        const auto across = static_cast<quint32>(m_particles);
+        // Only whole lines: what is left over at the end of the buffer is
+        // for it to keep numbers of its own in.
+        const quint32 every = across * across;
+        const auto line = static_cast<quint32>(m_strand);
+        cb->draw(line > 0 ? every / line * line * 6U : every * (m_dots ? 6U : 1U));
         cb->endPass();
     }
 
@@ -918,7 +1039,7 @@ namespace {
         *problem = QStringLiteral("%1 is empty").arg(path);
         return {};
     }
-    return code;
+    return shadertoy::withParts(code, QFileInfo(path).path());
 }
 
 }  // namespace
@@ -1080,6 +1201,22 @@ void ShadertoyItem::setPlace(const QVector3D& place) {
     update();
 }
 
+QVector3D ShadertoyItem::surroundings() const {
+    return m_surroundings;
+}
+
+void ShadertoyItem::setSurroundings(const QVector3D& surroundings) {
+    if (m_surroundings == surroundings) {
+        return;
+    }
+
+    // Not a reason to draw: the clock's next picture takes it along. Every
+    // picture drawn steps Buffer A by a frame, so one drawn for this between
+    // two of the clock's would hurry whatever Buffer A remembers.
+    m_surroundings = surroundings;
+    emit surroundingsChanged();
+}
+
 QUrl ShadertoyItem::artwork() const {
     return m_artwork;
 }
@@ -1117,6 +1254,181 @@ QImage ShadertoyItem::artworkImage() const {
 
 int ShadertoyItem::artworkVersion() const {
     return m_artworkVersion;
+}
+
+bool ShadertoyItem::dots() const {
+    return m_dots;
+}
+
+void ShadertoyItem::setDots(bool dots) {
+    if (m_dots == dots) {
+        return;
+    }
+    m_dots = dots;
+    ++m_codeVersion;
+    emit shaderChanged();
+    update();
+}
+
+int ShadertoyItem::strand() const {
+    return m_strand;
+}
+
+void ShadertoyItem::setStrand(int strand) {
+    const int clamped = std::max(0, strand);
+    if (m_strand == clamped) {
+        return;
+    }
+    m_strand = clamped;
+    ++m_codeVersion;
+    emit shaderChanged();
+    update();
+}
+
+bool ShadertoyItem::readsWallpaper() const {
+    return m_readsWallpaper;
+}
+
+void ShadertoyItem::setReadsWallpaper(bool reads) {
+    if (m_readsWallpaper == reads) {
+        return;
+    }
+    m_readsWallpaper = reads;
+    loadWallpaper();
+    emit wallpaperChanged();
+}
+
+QUrl ShadertoyItem::wallpaper() const {
+    return m_wallpaper;
+}
+
+void ShadertoyItem::setWallpaper(const QUrl& wallpaper) {
+    if (m_wallpaper == wallpaper) {
+        return;
+    }
+    m_wallpaper = wallpaper;
+    loadWallpaper();
+    emit wallpaperChanged();
+}
+
+QColor ShadertoyItem::wallpaperGround() const {
+    return m_wallpaperGround;
+}
+
+void ShadertoyItem::setWallpaperGround(const QColor& ground) {
+    if (m_wallpaperGround == ground) {
+        return;
+    }
+    m_wallpaperGround = ground;
+    loadWallpaper();
+    emit wallpaperChanged();
+}
+
+QSize ShadertoyItem::screenSize() const {
+    return m_screenSize;
+}
+
+void ShadertoyItem::setScreenSize(const QSize& size) {
+    if (m_screenSize == size) {
+        return;
+    }
+    m_screenSize = size;
+    loadWallpaper();
+    emit wallpaperChanged();
+}
+
+QImage ShadertoyItem::wallpaperImage() const {
+    return m_wallpaperImage;
+}
+
+int ShadertoyItem::wallpaperVersion() const {
+    return m_wallpaperVersion;
+}
+
+namespace {
+
+// The wallpaper as it lies on a screen of that shape: scaled until it covers
+// it and cut evenly at both sides, as the wallpaper itself is drawn. No more
+// of it than a full HD screen has, which is as much as is seen of it through
+// anything drawn here. Turned over, since a shader has a picture's bottom row
+// at v = 0.
+[[nodiscard]] QImage wallpaperAsItLies(const QString& path, const QColor& ground, const QSize& screen) {
+    const qreal shrink = std::min(1.0, 1920.0 / std::max(1, screen.width()));
+    const QSize size(std::max(2, qRound(screen.width() * shrink)),
+                     std::max(2, qRound(screen.height() * shrink)));
+
+    QImage picture;
+    if (!path.isEmpty()) {
+        QImageReader reader(path);
+        reader.setAutoTransform(true);
+        // Turned a quarter by what its camera wrote, its sides change places
+        // after it is read.
+        const bool onItsSide = reader.transformation() & QImageIOHandler::TransformationRotate90;
+        const QSize as = onItsSide ? size.transposed() : size;
+        const QSize whole = reader.size();
+        if (whole.isValid()) {
+            reader.setScaledSize(whole.scaled(as, Qt::KeepAspectRatioByExpanding));
+        }
+        picture = reader.read();
+    }
+
+    // One colour needs no more than a few pixels of it, in the screen's shape
+    // still, which is how a shader knows it.
+    if (picture.isNull()) {
+        QImage plain(size.scaled(64, 64, Qt::KeepAspectRatio).expandedTo(QSize(2, 2)),
+                     QImage::Format_RGBA8888);
+        plain.fill(ground.alpha() > 0 ? QColor(ground.rgb()) : QColor(18, 20, 28));
+        return plain;
+    }
+
+    QImage laid(size, QImage::Format_RGBA8888_Premultiplied);
+    laid.fill(ground.alpha() > 0 ? QColor(ground.rgb()) : QColor(Qt::black));
+    QPainter painter(&laid);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform);
+    const QSizeF covering = QSizeF(picture.size()).scaled(QSizeF(size), Qt::KeepAspectRatioByExpanding);
+    painter.drawImage(QRectF(QPointF((size.width() - covering.width()) / 2.0,
+                                     (size.height() - covering.height()) / 2.0),
+                             covering),
+                      picture);
+    painter.end();
+    return laid.mirrored(false, true);
+}
+
+}  // namespace
+
+void ShadertoyItem::loadWallpaper() {
+    // Whatever is still being read is for what it was before.
+    const int asked = ++m_wallpaperAsked;
+
+    if (!m_readsWallpaper || m_screenSize.isEmpty()) {
+        if (!m_wallpaperImage.isNull()) {
+            m_wallpaperImage = QImage();
+            ++m_wallpaperVersion;
+            update();
+        }
+        return;
+    }
+
+    // A photograph takes long enough to read that a frame would be missed for
+    // it. The last one stays until the new one is there.
+    const QPointer<ShadertoyItem> item(this);
+    const QString path = m_wallpaper.isLocalFile() ? m_wallpaper.toLocalFile() : QString{};
+    const QColor ground = m_wallpaperGround;
+    const QSize screen = m_screenSize;
+    QThreadPool::globalInstance()->start([item, asked, path, ground, screen] {
+        const QImage laid = wallpaperAsItLies(path, ground, screen);
+        QMetaObject::invokeMethod(
+            QCoreApplication::instance(),
+            [item, asked, laid] {
+                if (item.isNull() || item->m_wallpaperAsked != asked) {
+                    return;
+                }
+                item->m_wallpaperImage = laid;
+                ++item->m_wallpaperVersion;
+                item->update();
+            },
+            Qt::QueuedConnection);
+    });
 }
 
 int ShadertoyItem::particles() const {
