@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <chrono>
 #include <mutex>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -49,6 +50,9 @@ using winrt::Windows::Storage::Streams::IRandomAccessStreamWithContentType;
 // extrapolation they would feed is meaningless.
 constexpr qint64 kMaxSampleAgeMs = 60000;
 
+// How long a player has to have said nothing to be asked from outside.
+constexpr int kQuietMs = 400;
+
 // Album art is a cover, not a photograph. Anything past this is not one, and
 // reading it into memory on the strength of a number a player reported is not
 // something to do without a limit.
@@ -74,6 +78,64 @@ core::PlaybackState toPlaybackState(
         // Closed, Opened, Changing and Stopped all mean "nothing is playing
         // that we can follow".
         return core::PlaybackState::Stopped;
+    }
+}
+
+// Where a player said its song is, as plain numbers.
+struct Timeline {
+    qint64 positionMs = 0;
+    qint64 durationMs = 0;
+    // How old the player's word was when it was read, and when that was.
+    qint64 ageMs = 0;
+    std::chrono::steady_clock::time_point readAt;
+};
+
+// What a session says of itself is kept by Windows in objects it replaces
+// from threads of its own as the player speaks, with nothing to stop one being
+// thrown away as another thread takes hold of it. Read from the application's
+// thread after being told of a change, that ended the program now and then: a
+// player speaks several times in a row when it starts, stops or leaves. So
+// both of these are called by the thread Windows tells of the change on, which
+// is the one that would replace them, and hand over numbers.
+//
+// A player on its way out has neither, and that is not an error either: what
+// comes back is nothing, and nothing cannot be asked.
+std::optional<Timeline> timelineOf(const GlobalSystemMediaTransportControlsSession& session) {
+    try {
+        const auto told = session ? session.GetTimelineProperties() : nullptr;
+        if (!told) {
+            return std::nullopt;
+        }
+
+        Timeline timeline;
+        timeline.positionMs = toMs(told.Position());
+        timeline.durationMs = std::max<qint64>(0, toMs(told.EndTime()) - toMs(told.StartTime()));
+
+        // Windows records when the player last reported its position. The age
+        // of that report is what makes the position usable without polling:
+        // the core extrapolates from it.
+        const auto lastUpdated = told.LastUpdatedTime();
+        if (lastUpdated.time_since_epoch().count() > 0) {
+            timeline.ageMs =
+                std::clamp<qint64>(toMs(winrt::clock::now() - lastUpdated), 0, kMaxSampleAgeMs);
+        }
+        timeline.readAt = std::chrono::steady_clock::now();
+        return timeline;
+    } catch (const winrt::hresult_error&) {
+        return std::nullopt;
+    }
+}
+
+std::optional<core::PlaybackState> playbackStateOf(
+    const GlobalSystemMediaTransportControlsSession& session) {
+    try {
+        const auto told = session ? session.GetPlaybackInfo() : nullptr;
+        if (!told) {
+            return std::nullopt;
+        }
+        return toPlaybackState(told.PlaybackStatus());
+    } catch (const winrt::hresult_error&) {
+        return std::nullopt;
     }
 }
 
@@ -260,22 +322,73 @@ private:
         m_heardAtMs = -1;
         m_songSinceMs = m_clock.nowMs();
 
+        // What the new session already knows, instead of waiting for its first
+        // change notification. Before it is listened to: from then on it is
+        // read only as it speaks.
+        const std::optional<core::PlaybackState> state = playbackStateOf(m_session);
+        const std::optional<Timeline> timeline = timelineOf(m_session);
+
+        const quint64 serial = ++m_sessionSerial;
+        m_toldState = false;
+        m_toldTimeline = false;
+
         const auto bridge = m_bridge;
         m_mediaPropertiesToken = m_session.MediaPropertiesChanged(
             [bridge, this](auto&&, auto&&) { bridge->post([this] { readMediaProperties(); }); });
         m_playbackInfoToken = m_session.PlaybackInfoChanged(
-            [bridge, this](auto&&, auto&&) { bridge->post([this] { readPlaybackInfo(); }); });
+            [bridge, serial, this](const GlobalSystemMediaTransportControlsSession& from, auto&&) {
+                if (const auto told = playbackStateOf(from)) {
+                    bridge->post([this, serial, told] {
+                        if (serial == m_sessionSerial) {
+                            m_toldState = true;
+                            applyPlaybackState(*told);
+                        }
+                    });
+                }
+            });
         m_timelineToken = m_session.TimelinePropertiesChanged(
-            [bridge, this](auto&&, auto&&) { bridge->post([this] { readTimeline(); }); });
+            [bridge, serial, this](const GlobalSystemMediaTransportControlsSession& from, auto&&) {
+                if (const auto told = timelineOf(from)) {
+                    bridge->post([this, serial, told] {
+                        if (serial == m_sessionSerial) {
+                            m_toldTimeline = true;
+                            applyTimeline(*told);
+                        }
+                    });
+                }
+            });
 
-        // Publish what the new session already knows instead of waiting for
-        // its first change notification.
         readMediaProperties();
-        readPlaybackInfo();
-        readTimeline();
+        if (state) {
+            applyPlaybackState(*state);
+        }
+        if (timeline) {
+            applyTimeline(*timeline);
+        }
+
+        // Something said between the reading and the listening would be missed.
+        // A session that has been quiet since can be asked again.
+        QTimer::singleShot(kQuietMs, &m_owner, [this, serial] {
+            if (serial != m_sessionSerial || !m_session) {
+                return;
+            }
+            if (!m_toldState) {
+                if (const auto told = playbackStateOf(m_session)) {
+                    applyPlaybackState(*told);
+                }
+            }
+            if (!m_toldTimeline) {
+                if (const auto told = timelineOf(m_session)) {
+                    applyTimeline(*told);
+                }
+            }
+        });
     }
 
     void detachFromSession() {
+        // Anything of its still on the way here is dropped.
+        ++m_sessionSerial;
+
         if (m_session) {
             if (m_mediaPropertiesToken) {
                 m_session.MediaPropertiesChanged(m_mediaPropertiesToken);
@@ -311,6 +424,9 @@ private:
         } catch (const winrt::hresult_error&) {
             return;
         }
+        if (!operation) {
+            return;
+        }
 
         // Reads can overlap when the player announces a change twice in a
         // row, and the pictures finish in any order: only the latest read's
@@ -332,6 +448,9 @@ private:
                 track.sourceApp = sourceApp;
                 try {
                     const auto properties = completed.GetResults();
+                    if (!properties) {
+                        return;
+                    }
                     track.title = toQString(properties.Title());
                     track.artist = toQString(properties.Artist());
                     track.album = toQString(properties.AlbumTitle());
@@ -390,6 +509,10 @@ private:
             IAsyncOperationWithProgress<IBuffer, uint32_t> reading{nullptr};
             try {
                 stream = opened.GetResults();
+                if (!stream) {
+                    postArtwork(bridge, serial, {});
+                    return;
+                }
                 size = static_cast<uint32_t>(std::min<uint64_t>(stream.Size(), kMaxArtworkBytes));
                 if (size == 0) {
                     postArtwork(bridge, serial, {});
@@ -410,7 +533,7 @@ private:
                     if (readStatus == AsyncStatus::Completed) {
                         try {
                             const IBuffer buffer = read.GetResults();
-                            std::vector<uint8_t> raw(buffer.Length());
+                            std::vector<uint8_t> raw(buffer ? buffer.Length() : 0);
                             if (!raw.empty()) {
                                 DataReader::FromBuffer(buffer).ReadBytes(raw);
                                 artwork = QByteArray(reinterpret_cast<const char*>(raw.data()),
@@ -426,18 +549,7 @@ private:
         });
     }
 
-    void readPlaybackInfo() {
-        if (!m_session) {
-            return;
-        }
-
-        core::PlaybackState state = core::PlaybackState::Stopped;
-        try {
-            state = toPlaybackState(m_session.GetPlaybackInfo().PlaybackStatus());
-        } catch (const winrt::hresult_error&) {
-            return;
-        }
-
+    void applyPlaybackState(core::PlaybackState state) {
         if (state == m_state) {
             return;
         }
@@ -445,30 +557,11 @@ private:
         emit m_owner.playbackStateChanged(state);
     }
 
-    void readTimeline() {
-        if (!m_session) {
-            return;
-        }
-
-        qint64 positionMs = 0;
-        qint64 durationMs = 0;
-        qint64 ageMs = 0;
-        try {
-            const auto timeline = m_session.GetTimelineProperties();
-            positionMs = toMs(timeline.Position());
-            durationMs = std::max<qint64>(0, toMs(timeline.EndTime()) - toMs(timeline.StartTime()));
-
-            // Windows records when the player last reported its position. The
-            // age of that report is what makes the position usable without
-            // polling: the core extrapolates from it.
-            const auto lastUpdated = timeline.LastUpdatedTime();
-            if (lastUpdated.time_since_epoch().count() > 0) {
-                ageMs = toMs(winrt::clock::now() - lastUpdated);
-                ageMs = std::clamp<qint64>(ageMs, 0, kMaxSampleAgeMs);
-            }
-        } catch (const winrt::hresult_error&) {
-            return;
-        }
+    void applyTimeline(const Timeline& timeline) {
+        const qint64 durationMs = timeline.durationMs;
+        // The number has been on its way here for a moment as well.
+        const qint64 ageMs =
+            timeline.ageMs + std::max<qint64>(0, toMs(std::chrono::steady_clock::now() - timeline.readAt));
 
         // The duration belongs to the track, but Windows reports it on the
         // timeline, so it is merged in here and settled by the debouncer
@@ -483,7 +576,7 @@ private:
         }
 
         m_heardAtMs = m_clock.nowMs();
-        m_heardPositionMs = positionMs;
+        m_heardPositionMs = timeline.positionMs;
         m_heardSampledAtMs = m_heardAtMs - ageMs;
 
         emit m_owner.positionUpdated(m_heardPositionMs, m_heardSampledAtMs);
@@ -534,6 +627,11 @@ private:
     // Which read of the media properties is the latest; touched only on the
     // application's thread.
     quint64 m_readSerial = 0;
+
+    // Which session is listened to, and whether it has spoken since.
+    quint64 m_sessionSerial = 0;
+    bool m_toldState = false;
+    bool m_toldTimeline = false;
 
     core::PlaybackState m_state = core::PlaybackState::Stopped;
 
