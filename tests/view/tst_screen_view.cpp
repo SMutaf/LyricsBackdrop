@@ -28,6 +28,8 @@
 #include <QVector2D>
 #include <QtMath>
 
+#include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <memory>
 #include <utility>
@@ -58,6 +60,30 @@ void collect(QtMsgType type, const QMessageLogContext& context, const QString& m
         {15000, QString{}},
         {30000, QStringLiteral("Last line")},
     });
+}
+
+// Whether two pictures are the same but for the card's rounding: it now and then puts
+// a pixel one step up or down from one drawing to the next, with nothing changed.
+[[nodiscard]] bool alike(const QImage& one, const QImage& other) {
+    if (one.isNull() || one.size() != other.size()) {
+        return false;
+    }
+    int rounded = 0;
+    for (int y = 0; y < one.height(); ++y) {
+        for (int x = 0; x < one.width(); ++x) {
+            const QRgb a = one.pixel(x, y);
+            const QRgb b = other.pixel(x, y);
+            if (a == b) {
+                continue;
+            }
+            const int most = std::max({std::abs(qRed(a) - qRed(b)), std::abs(qGreen(a) - qGreen(b)),
+                                       std::abs(qBlue(a) - qBlue(b))});
+            if (most > 1 || ++rounded > 8) {
+                return false;
+            }
+        }
+    }
+    return true;
 }
 
 // By what is drawn inside what, since what a repeater makes has no other parent.
@@ -101,8 +127,15 @@ private slots:
 
     void drawsInTheColoursChosen_data();
     void drawsInTheColoursChosen();
-    void givesWayToAScreenWithoutColours_data();
-    void givesWayToAScreenWithoutColours();
+    void isAsItWasUntilAColourIsChosen_data();
+    void isAsItWasUntilAColourIsChosen();
+    void drawsWithEachOfItsColours_data();
+    void drawsWithEachOfItsColours();
+    void canBeReadInTheColoursOfAnyAlbum();
+    void keepsItsWordsOffAChosenGround();
+    void isWhiteAtDayAndBlackAtNight();
+    void givesWayToAnotherWithoutAComplaint_data();
+    void givesWayToAnotherWithoutAComplaint();
     void changesTheColoursOverWithEveryLineOrNot_data();
     void changesTheColoursOverWithEveryLineOrNot();
     void stepsDownWithTheDrumButNeverTooOften();
@@ -121,6 +154,9 @@ private:
     // The colour of the ground in the upper left corner, that far into the song.
     [[nodiscard]] QColor corner(qint64 positionMs);
     [[nodiscard]] QObject* song() const;
+    // Whether it is that screen that is drawn, and not the plain one that stands in for
+    // it where there is no graphics card.
+    [[nodiscard]] bool drawnAs(const QString& look) const;
     [[nodiscard]] QVariantMap turn(int index) const;
 
     std::unique_ptr<lw::state::LyricsStatePublisher> m_publisher;
@@ -178,6 +214,10 @@ void TestScreenView::goTo(qint64 positionMs) {
 
 QObject* TestScreenView::song() const {
     return m_view->rootObject()->property("song").value<QObject*>();
+}
+
+bool TestScreenView::drawnAs(const QString& look) const {
+    return m_view->rootObject()->property("drawn").toMap().value(QStringLiteral("id")).toString() == look;
 }
 
 QVariantMap TestScreenView::turn(int index) const {
@@ -336,7 +376,7 @@ void TestScreenView::standsStillHoweverLoudItIs() {
     holdStill(look);
     const QImage quiet = drawn(false);
     QVERIFY(!quiet.isNull());
-    QCOMPARE(drawn(true), quiet);
+    QVERIFY(alike(drawn(true), quiet));
 }
 
 void TestScreenView::breaksOnlyTheWaterWithTheMusic() {
@@ -348,8 +388,8 @@ void TestScreenView::breaksOnlyTheWaterWithTheMusic() {
     const int sea = qFloor(quiet.height() * 0.7);
     const QRect sky(0, 0, quiet.width(), sea);
     const QRect water(0, sea, quiet.width(), quiet.height() - sea);
-    QCOMPARE(loud.copy(sky), quiet.copy(sky));
-    QVERIFY(loud.copy(water) != quiet.copy(water));
+    QVERIFY(alike(loud.copy(sky), quiet.copy(sky)));
+    QVERIFY(!alike(loud.copy(water), quiet.copy(water)));
 }
 
 void TestScreenView::turnsTheRingsWithoutGrowingThem() {
@@ -455,18 +495,274 @@ void TestScreenView::drawsInTheColoursChosen() {
     QVERIFY2(inLyrics + inBackground > all * 8 / 10, qPrintable(QString::number(inLyrics + inBackground)));
 }
 
-void TestScreenView::givesWayToAScreenWithoutColours_data() {
-    drawsInTheColoursChosen_data();
+namespace {
+
+// What each screen can be drawn in and what it is before anybody chooses. Nothing
+// stands for the album's.
+struct Part {
+    const char* look;
+    const char* name;
+    const char* own;
+    // What it is read on, where it is read.
+    const char* ground;
+};
+
+constexpr Part kParts[] = {
+    {"belt", "lyrics", "", "band"},
+    {"belt", "band", "#fbfbf9", ""},
+    {"belt", "stripes", "", ""},
+    {"belt", "background", "", ""},
+    {"gatefold", "lyrics", "", "background"},
+    {"gatefold", "background", "", ""},
+    {"cue", "lyrics", "#171615", "cards"},
+    {"cue", "cards", "#fbfcfa", ""},
+    {"cue", "background", "#8db3a4", ""},
+    {"bars", "lyrics", "#19140c", "background"},
+    {"bars", "bars", "#19140c", "background"},
+    {"bars", "background", "#e6a71e", ""},
+    {"eclipse", "light", "#ff9945", ""},
+    {"eclipse", "whiteLight", "#000000", ""},
+    {"reed", "lyrics", "#171726", "background"},
+    {"reed", "light", "#ff7854", ""},
+    {"reed", "background", "#edf0f2", ""},
+    {"sky", "lyrics", "#fbfcff", "background"},
+    {"sky", "background", "#2666cc", ""},
+    {"pull", "lyrics", "#ffb4a2", "background"},
+    {"pull", "threads", "#8f3148", ""},
+    {"pull", "background", "#4a0d2a", ""},
+    {"label", "lyrics", "#eefaf4", "tape"},
+    {"label", "tape", "#0c6b47", ""},
+    {"label", "background", "#f4d3da", ""},
+    {"blocks", "lyrics", "#ffffff", "background"},
+    {"blocks", "background", "#e2000f", ""},
+    {"copy", "lyrics", "#e2000f", "background"},
+    {"copy", "background", "#ffffff", ""},
+    {"spray", "lyrics", "#d6000c", "background"},
+    {"spray", "background", "#f6f6f6", ""},
+    {"chant", "lyrics", "#ffffff", "background"},
+    {"chant", "background", "#e2000f", ""},
+    {"side", "lyrics", "#ffffff", "background"},
+    {"side", "clock", "", "background"},
+    {"side", "background", "#000000", ""},
+    {"halves", "lyrics", "#f6f6f4", "background"},
+    {"halves", "background", "#0a0a0a", ""},
+    {"flap", "background", "#ee6a26", ""},
+    {"ink", "lyrics", "#121212", "background"},
+    {"ink", "clock", "#121212", "background"},
+    {"ink", "background", "#ffffff", ""},
+    {"night", "lamps", "#ff3a22", ""},
+};
+
+[[nodiscard]] double brightness(const QColor& colour) {
+    const auto of = [](double v) { return v <= 0.03928 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * of(colour.redF()) + 0.7152 * of(colour.greenF()) + 0.0722 * of(colour.blueF());
+}
+
+[[nodiscard]] double apart(const QColor& one, const QColor& other) {
+    const double a = brightness(one);
+    const double b = brightness(other);
+    return (std::max(a, b) + 0.05) / (std::min(a, b) + 0.05);
+}
+
+const QVariantMap kDay{{QStringLiteral("h"), 14}, {QStringLiteral("m"), 5}, {QStringLiteral("s"), 0}};
+const QVariantMap kNight{{QStringLiteral("h"), 22}, {QStringLiteral("m"), 5}, {QStringLiteral("s"), 0}};
+
+}  // namespace
+
+void TestScreenView::isAsItWasUntilAColourIsChosen_data() {
+    QTest::addColumn<QString>("look");
+    QTest::addColumn<QString>("part");
+    QTest::addColumn<QString>("own");
+    for (const Part& part : kParts) {
+        QTest::addRow("%s %s", part.look, part.name)
+            << QString::fromLatin1(part.look) << QString::fromLatin1(part.name) << QString::fromLatin1(part.own);
+    }
+}
+
+void TestScreenView::isAsItWasUntilAColourIsChosen() {
+    QFETCH(QString, look);
+    QFETCH(QString, part);
+    QFETCH(QString, own);
+
+    show(look);
+    if (!drawnAs(look)) {
+        QSKIP("No graphics card to draw it with.");
+    }
+    m_view->rootObject()->setProperty("pinnedTime", kDay);
+    QVERIFY(QMetaObject::invokeMethod(song(), "tick"));
+
+    const QVariantMap tones = song()->property("tones").toMap();
+    const QColor is = song()->property("options").toMap().value(part).value<QColor>();
+    QVERIFY(is.isValid());
+    if (own.isEmpty()) {
+        // One of the cover's, and the same one when it is asked for by name.
+        const QVariantList all = tones.values();
+        QVERIFY(std::any_of(all.cbegin(), all.cend(),
+                            [&](const QVariant& tone) { return tone.value<QColor>() == is; }));
+        m_view->rootObject()->setProperty(
+            "options", QVariantMap{{look, QVariantMap{{part, QStringLiteral("album")}}}});
+        QCOMPARE(song()->property("options").toMap().value(part).value<QColor>(), is);
+    } else {
+        QCOMPARE(is.name(), own);
+    }
+}
+
+void TestScreenView::drawsWithEachOfItsColours_data() {
+    isAsItWasUntilAColourIsChosen_data();
+}
+
+// Whatever is offered has to be seen on the screen, and without the screen being
+// opened again.
+void TestScreenView::drawsWithEachOfItsColours() {
+    QFETCH(QString, look);
+    QFETCH(QString, part);
+
+    holdStill(look);
+    if (!drawnAs(look)) {
+        QSKIP("No graphics card to draw it with.");
+    }
+    m_view->rootObject()->setProperty("pinnedTime", kDay);
+    QVERIFY(QMetaObject::invokeMethod(song(), "tick"));
+
+    // None of them has this one, light or dark, before it is chosen.
+    const QColor teal(QStringLiteral("#12dcc0"));
+    const auto share = [&] {
+        const QImage drawn = m_view->grabWindow();
+        int found = 0;
+        int all = 0;
+        for (int y = 0; y < drawn.height(); y += 2) {
+            for (int x = 0; x < drawn.width(); x += 2) {
+                const QColor at = drawn.pixelColor(x, y);
+                const bool same = std::abs(at.hsvHue() - teal.hsvHue()) <= 9 && at.hsvSaturation() > 40;
+                found += same && at.value() > 25 ? 1 : 0;
+                ++all;
+            }
+        }
+        return 100.0 * found / all;
+    };
+
+    // Ink's clock is there for all to see while nobody sings.
+    goTo(part == QStringLiteral("clock") ? 14500 : 7500);
+    const double before = share();
+    QVariantMap chosen{{part, teal.name()}};
+    if (part == QStringLiteral("whiteLight")) {
+        chosen.insert(QStringLiteral("white"), true);
+    }
+    m_view->rootObject()->setProperty("options", QVariantMap{{look, chosen}});
+    static_cast<void>(share());
+    const double after = share();
+    QVERIFY2(before < 0.1 && after > 0.5, qPrintable(QStringLiteral("%1 and then %2").arg(before).arg(after)));
+    QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
+}
+
+void TestScreenView::canBeReadInTheColoursOfAnyAlbum() {
+    show(QStringLiteral("side"));
+    m_view->rootObject()->setProperty("pinnedTime", kDay);
+    m_view->rootObject()->setProperty("sampleArt", QUrl(QStringLiteral("qrc:/no-such-cover.jpg")));
+
+    const QList<QStringList> covers{{QStringLiteral("#f4c400"), QStringLiteral("#fff2b0"), QStringLiteral("#2a2a10")},
+                                    {QStringLiteral("#ffffff")},
+                                    {QStringLiteral("#000000")},
+                                    {QStringLiteral("#7a7a7a"), QStringLiteral("#d8d8d8")},
+                                    {QStringLiteral("#0000ff"), QStringLiteral("#00ffff")},
+                                    {QStringLiteral("#ff0000"), QStringLiteral("#00ff00")}};
+    for (const QStringList& cover : covers) {
+        m_view->rootObject()->setProperty("samplePalette", QVariant(cover));
+        for (const Part& part : kParts) {
+            if (*part.ground == '\0') {
+                continue;
+            }
+            const QString look = QString::fromLatin1(part.look);
+            QVariantMap all;
+            for (const Part& other : kParts) {
+                if (look == QLatin1String(other.look)) {
+                    all.insert(QString::fromLatin1(other.name), QStringLiteral("album"));
+                }
+            }
+            m_view->rootObject()->setProperty("options", QVariantMap{{look, all}});
+            m_view->rootObject()->setProperty("look", look);
+            if (!drawnAs(look)) {
+                continue;
+            }
+            const QVariantMap made = song()->property("options").toMap();
+            const QColor words = made.value(QString::fromLatin1(part.name)).value<QColor>();
+            const QColor ground = made.value(QString::fromLatin1(part.ground)).value<QColor>();
+            QVERIFY2(apart(words, ground) > 2.95,
+                     qPrintable(QStringLiteral("%1 %2: %3 on %4").arg(look, QLatin1String(part.name), words.name(), ground.name())));
+        }
+    }
+}
+
+// Only the ground is chosen, and the words nobody chose a colour for are still read.
+void TestScreenView::keepsItsWordsOffAChosenGround() {
+    show(QStringLiteral("side"));
+    m_view->rootObject()->setProperty("pinnedTime", kDay);
+
+    for (const char* ground : {"#ffffff", "#000000", "#ffd21f", "#1747e0", "#e2000f", "#808080", "#12dcc0"}) {
+        for (const Part& part : kParts) {
+            if (*part.ground == '\0') {
+                continue;
+            }
+            const QString look = QString::fromLatin1(part.look);
+            m_view->rootObject()->setProperty(
+                "options", QVariantMap{{look, QVariantMap{{QString::fromLatin1(part.ground), QString::fromLatin1(ground)}}}});
+            m_view->rootObject()->setProperty("look", look);
+            if (!drawnAs(look)) {
+                continue;
+            }
+            const QVariantMap made = song()->property("options").toMap();
+            const QColor words = made.value(QString::fromLatin1(part.name)).value<QColor>();
+            QCOMPARE(made.value(QString::fromLatin1(part.ground)).value<QColor>(), QColor(QLatin1String(ground)));
+            QVERIFY2(apart(words, QColor(QLatin1String(ground))) > 2.95,
+                     qPrintable(QStringLiteral("%1 %2: %3 on %4").arg(look, QLatin1String(part.name), words.name(), QLatin1String(ground))));
+        }
+    }
+
+    // One the user did choose is theirs, read or not.
+    m_view->rootObject()->setProperty("look", QStringLiteral("side"));
+    m_view->rootObject()->setProperty(
+        "options", QVariantMap{{QStringLiteral("side"), QVariantMap{{QStringLiteral("lyrics"), QStringLiteral("#fefefe")},
+                                                                    {QStringLiteral("background"), QStringLiteral("#ffffff")}}}});
+    QCOMPARE(song()->property("options").toMap().value(QStringLiteral("lyrics")).toString(), QStringLiteral("#fefefe"));
+}
+
+void TestScreenView::isWhiteAtDayAndBlackAtNight() {
+    holdStill(QStringLiteral("ink"));
+    const auto page = [&](const QVariantMap& time) {
+        m_view->rootObject()->setProperty("pinnedTime", time);
+        QMetaObject::invokeMethod(song(), "tick");
+        return corner(7500);
+    };
+    // Without a graphics card white comes out a step short of it.
+    QVERIFY(page(kDay).lightness() >= 254);
+    QCOMPARE(page(kNight), QColor(Qt::black));
+
+    // A page of the user's own is that by night too.
+    const QString blue = QStringLiteral("#1747e0");
+    m_view->rootObject()->setProperty(
+        "options", QVariantMap{{QStringLiteral("ink"), QVariantMap{{QStringLiteral("background"), blue}}}});
+    for (const QVariantMap& time : {kNight, kDay}) {
+        const QColor is = page(time);
+        QVERIFY(std::abs(is.red() - 0x17) <= 1 && std::abs(is.green() - 0x47) <= 1 && std::abs(is.blue() - 0xe0) <= 1);
+    }
+}
+
+void TestScreenView::givesWayToAnotherWithoutAComplaint_data() {
+    drawsTheWholeSong_data();
 }
 
 // The one before is still there for a moment as the next takes over, and must not
 // be left asking for a colour that nobody gives it.
-void TestScreenView::givesWayToAScreenWithoutColours() {
+void TestScreenView::givesWayToAnotherWithoutAComplaint() {
     QFETCH(QString, look);
 
     show(look);
-    goTo(7500);
-    m_view->rootObject()->setProperty("look", QStringLiteral("belt"));
+    for (const char* next : {"shadow", "blocks", "night"}) {
+        goTo(7500);
+        m_view->rootObject()->setProperty("look", QString::fromLatin1(next));
+        goTo(7500);
+        m_view->rootObject()->setProperty("look", look);
+    }
     goTo(7500);
 
     QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));

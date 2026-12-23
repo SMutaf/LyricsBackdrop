@@ -11,6 +11,7 @@ layout(std140, binding = 0) uniform buf {
     float qt_Opacity;
     vec4 ground;
     vec4 ink;
+    vec4 strips;
     // The stage in units, and how large a pixel of the screen is in them.
     vec2 room;
     float grain;
@@ -62,5 +63,6 @@ void main() {
     float under = between(x, tail, head);
     cover = max(cover * (1.0 - under), solid);
 
-    fragColor = vec4(mix(ground.rgb, ink.rgb, cover), 1.0) * qt_Opacity;
+    vec3 colour = mix(ink.rgb, strips.rgb, solid / max(cover, 0.001));
+    fragColor = vec4(mix(ground.rgb, colour, cover), 1.0) * qt_Opacity;
 }

@@ -10,6 +10,7 @@ layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
     vec4 paint;
+    vec4 wall;
     vec2 room;
     float grain;
     // How far across the can has gone, and how long ago it began.
@@ -48,5 +49,7 @@ void main() {
                           : length(vec2(p.x - x, y - len)) - w;
         ink = max(ink, held * step(1.0, len) * clamp(0.5 - d / grain, 0.0, 1.0) * 0.95);
     }
-    fragColor = vec4(mix(vec3(0.965) - 0.058 * at.b, paint.rgb, ink), 1.0) * qt_Opacity;
+    // Dirt is darker than the wall, or lighter than a dark one.
+    float dirt = dot(wall.rgb, vec3(0.30, 0.59, 0.11)) < 0.25 ? 0.058 : -0.058;
+    fragColor = vec4(mix(wall.rgb + dirt * at.b, paint.rgb, ink), 1.0) * qt_Opacity;
 }

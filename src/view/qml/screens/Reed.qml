@@ -44,9 +44,9 @@ Item {
         blending: false
 
         property var words: root.on.picture
-        property color ground: "#edf0f2"
-        property color ink: "#171726"
-        property color glow: "#ff7854"
+        property color ground: root.s.options.background
+        property color ink: root.s.options.lyrics
+        property color glow: root.s.options.light
         property vector2d room: Qt.vector2d(root.width, root.height)
         property vector2d patchAt: Qt.vector2d(root.width / 2 + 520 * Math.sin(root.s.t * 0.11 + 1),
                                                root.height / 2 + 20 + 170 * Math.sin(root.s.t * 0.17))

@@ -14,13 +14,13 @@ Item {
     readonly property real edge: root.height / 2 + 20
     readonly property real tall: 300
 
-    Rectangle { anchors.fill: parent; color: root.tones.soft }
+    Rectangle { anchors.fill: parent; color: root.s.options.background }
 
     Shade {
         anchors.fill: sleeve
         soft: 46
         drop: 26
-        tone: Qt.alpha(root.tones.deep, 0.6)
+        tone: Qt.alpha(root.s.options.shade, 0.6)
     }
 
     Sleeve {
@@ -41,8 +41,8 @@ Item {
         height: 14
         y: root.edge - height
         gradient: Gradient {
-            GradientStop { position: 0; color: Qt.alpha(root.tones.deep, 0) }
-            GradientStop { position: 1; color: Qt.alpha(root.tones.deep, 0.22) }
+            GradientStop { position: 0; color: Qt.alpha(root.s.options.shade, 0) }
+            GradientStop { position: 1; color: Qt.alpha(root.s.options.shade, 0.22) }
         }
     }
     Rectangle {
@@ -50,9 +50,9 @@ Item {
         height: 34
         y: root.edge + root.tall
         gradient: Gradient {
-            GradientStop { position: 0; color: Qt.alpha(root.tones.deep, 0.42) }
-            GradientStop { position: 0.35; color: Qt.alpha(root.tones.deep, 0.16) }
-            GradientStop { position: 1; color: Qt.alpha(root.tones.deep, 0) }
+            GradientStop { position: 0; color: Qt.alpha(root.s.options.shade, 0.42) }
+            GradientStop { position: 0.35; color: Qt.alpha(root.s.options.shade, 0.16) }
+            GradientStop { position: 1; color: Qt.alpha(root.s.options.shade, 0) }
         }
     }
 
@@ -60,11 +60,11 @@ Item {
         y: root.edge
         width: root.width
         height: root.tall
-        color: "#fbfbf9"
+        color: root.s.options.band
         clip: true
 
-        Rectangle { y: 14; width: parent.width; height: 8; color: root.tones.hot }
-        Rectangle { y: parent.height - 22; width: parent.width; height: 8; color: root.tones.hot }
+        Rectangle { y: 14; width: parent.width; height: 8; color: root.s.options.stripes }
+        Rectangle { y: parent.height - 22; width: parent.width; height: 8; color: root.s.options.stripes }
 
         Repeater {
             model: 2
@@ -93,7 +93,7 @@ Item {
                     tall: 224
                     most: turn.text.length > 24 ? 2 : 1
                     lead: 1.16
-                    color: turn.it.rest ? root.tones.mid : root.tones.deep
+                    color: turn.it.rest ? root.s.options.title : root.s.options.lyrics
                 }
 
                 // Where one length of the band is joined to the next.
@@ -101,7 +101,7 @@ Item {
                     x: root.width - 1.5
                     width: 3
                     height: root.tall
-                    color: Qt.alpha(root.tones.deep, 0.22)
+                    color: Qt.alpha(root.s.options.shade, 0.22)
                 }
             }
         }

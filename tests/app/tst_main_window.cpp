@@ -606,7 +606,7 @@ void TestMainWindow::offersTheScreensAndShowsTheOneChosen() {
 
 void TestMainWindow::offersColoursForTheScreensThatHaveThem() {
     show();
-    m_settings->setScreenLook(QStringLiteral("belt"));
+    m_settings->setScreenLook(QStringLiteral("shadow"));
     openSection(QStringLiteral("screens"));
     QVERIFY(itemNamed(root(), QStringLiteral("screenColours")) == nullptr);
 
@@ -649,6 +649,43 @@ void TestMainWindow::offersColoursForTheScreensThatHaveThem() {
     reset = itemNamed(root(), QStringLiteral("resetScreenColours"));
     QVERIFY(QMetaObject::invokeMethod(reset, "clicked"));
     QVERIFY(m_settings->screenOptions().isEmpty());
+
+    // The colour it comes with is no choice, and the album's is one.
+    const auto kept = [&](const char* look) {
+        return m_settings->screenOptions().value(QLatin1String(look)).toMap();
+    };
+    background = itemNamed(root(), QStringLiteral("screenColour-background"));
+    QVERIFY(QMetaObject::invokeMethod(background, "picked", Q_ARG(QColor, blue)));
+    QVERIFY(QMetaObject::invokeMethod(background, "albumPicked"));
+    QCOMPARE(kept("blocks"), QVariantMap({{QStringLiteral("background"), QStringLiteral("album")}}));
+    QVERIFY(background->property("fromAlbum").toBool());
+    QCOMPARE(background->property("value"), background->property("albumColour"));
+    QVERIFY(QMetaObject::invokeMethod(background, "picked", Q_ARG(QColor, QColor(QStringLiteral("#e2000f")))));
+    QVERIFY(m_settings->screenOptions().isEmpty());
+
+    // Belt has the album's to begin with, all but its band.
+    m_settings->setScreenLook(QStringLiteral("belt"));
+    background = itemNamed(root(), QStringLiteral("screenColour-background"));
+    QQuickItem* band = itemNamed(root(), QStringLiteral("screenColour-band"));
+    QVERIFY(background->property("fromAlbum").toBool());
+    QVERIFY(!band->property("fromAlbum").toBool());
+    QQuickItem* whole = itemNamed(root(), QStringLiteral("albumScreenColours"));
+    QVERIFY(whole->isEnabled());
+    QVERIFY(QMetaObject::invokeMethod(whole, "clicked"));
+    QVERIFY(band->property("fromAlbum").toBool());
+    QVERIFY(!whole->isEnabled());
+
+    // Eclipse is black or white, and has a light of its own in each.
+    m_settings->setScreenLook(QStringLiteral("eclipse"));
+    QQuickItem* theme = itemNamed(root(), QStringLiteral("screenTheme"));
+    QQuickItem* light = itemNamed(root(), QStringLiteral("screenColour-light"));
+    QQuickItem* whiteLight = itemNamed(root(), QStringLiteral("screenColour-whiteLight"));
+    QVERIFY(theme != nullptr && theme->isVisible());
+    QVERIFY(light->isVisible() && !whiteLight->isVisible());
+    QVERIFY(QMetaObject::invokeMethod(theme, "chosen", Q_ARG(QString, QStringLiteral("White"))));
+    QVERIFY(!light->isVisible() && whiteLight->isVisible());
+    QCOMPARE(whiteLight->property("value").value<QColor>(), QColor(Qt::black));
+    QCOMPARE(kept("eclipse"), QVariantMap({{QStringLiteral("white"), true}}));
 
     draw();
     QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));

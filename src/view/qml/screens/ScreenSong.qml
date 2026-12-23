@@ -267,6 +267,7 @@ Item {
     readonly property bool twelve: /a|A/.test(Qt.locale().timeFormat(Locale.ShortFormat).replace(/'[^']*'/g, ""))
     readonly property string hourText: Screens.two(root.twelve ? (root.hour + 11) % 12 + 1 : root.hour)
     readonly property string minuteText: Screens.two(root.minute)
+    readonly property bool night: Screens.isNight(root.hour)
 
     function tick() {
         if (root.pinnedTime) {
@@ -315,7 +316,7 @@ Item {
         function onAccentColorChanged() { root.colour(); }
     }
 
-    // --- what the user has chosen about it --------------------------------------------
+    // --- what it is drawn in, with what the user has chosen about it ------------------
 
     property var options: ({})
 

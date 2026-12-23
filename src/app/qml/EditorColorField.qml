@@ -15,6 +15,19 @@ Item {
 
     signal picked(color value)
 
+    // A swatch before the others that is whatever the cover of the song has, for the
+    // places that can follow it: a small record, in the colour it comes to now.
+    property bool offersAlbum: false
+    property bool fromAlbum: false
+    property color albumColour: "#808080"
+    readonly property bool albumPointedAt: albumArea.containsMouse
+
+    signal albumPicked()
+
+    // Whether the picker is there from the start for a colour that is none of the
+    // swatches. Not where there are several of these, one below the other.
+    property bool opensOnOwn: true
+
     // Colours that read well over a wallpaper, light first.
     property var swatches: ["#ffffff", "#f5ecd7", "#ffd66b", "#f2a07b",
                             "#b9f0c9", "#8fb3ff", "#c9b6ff", "#111111"]
@@ -22,7 +35,7 @@ Item {
     // Whether the exact way in is open. Open from the start when the colour
     // is one of the user's own, so what they typed is there to be seen.
     property bool advanced: false
-    Component.onCompleted: root.advanced = !root.isSwatch
+    Component.onCompleted: root.advanced = root.opensOnOwn && root.isOwn
 
     implicitHeight: swatchRow.height + (root.advanced ? exact.height + 10 : 0)
 
@@ -33,7 +46,7 @@ Item {
     }
 
     readonly property string external: formatted(value)
-    readonly property bool isSwatch: root.swatches.indexOf(root.external.toLowerCase()) >= 0
+    readonly property bool isOwn: !root.fromAlbum && root.swatches.indexOf(root.external.toLowerCase()) < 0
 
     // Typing into the box breaks its binding to the value, so the value is
     // kept beside it and put back whenever it changes from elsewhere and the
@@ -50,6 +63,62 @@ Item {
         height: 30
         spacing: 4
 
+        Item {
+            objectName: "albumSwatch"
+            width: 30
+            height: 30
+            visible: root.offersAlbum
+
+            Rectangle {
+                anchors.fill: parent
+                radius: width / 2
+                color: "transparent"
+                border.width: 2
+                border.color: ui.text
+                visible: root.fromAlbum
+            }
+
+            Rectangle {
+                anchors.centerIn: parent
+                width: 20
+                height: 20
+                radius: 10
+                color: root.albumColour
+                border.width: 1
+                border.color: ui.line
+                scale: albumArea.containsMouse && !root.fromAlbum ? 1.12 : 1.0
+
+                Behavior on scale {
+                    NumberAnimation { duration: 90 }
+                }
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 8
+                    height: 8
+                    radius: 4
+                    color: "#f5f4ef"
+
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: 2
+                        height: 2
+                        radius: 1
+                        color: "#1b1a19"
+                    }
+                }
+            }
+
+            MouseArea {
+                id: albumArea
+
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.albumPicked()
+            }
+        }
+
         Repeater {
             model: root.swatches
 
@@ -58,7 +127,7 @@ Item {
 
                 required property string modelData
 
-                readonly property bool current: root.external.toLowerCase() === swatch.modelData
+                readonly property bool current: !root.fromAlbum && root.external.toLowerCase() === swatch.modelData
 
                 width: 30
                 height: 30
@@ -116,8 +185,8 @@ Item {
                 color: "transparent"
                 border.width: 2
                 border.color: ui.text
-                visible: !root.isSwatch || root.advanced
-                opacity: root.isSwatch ? 0.4 : 1.0
+                visible: root.isOwn || root.advanced
+                opacity: root.isOwn ? 1.0 : 0.4
             }
 
             Canvas {
@@ -126,7 +195,7 @@ Item {
                 anchors.centerIn: parent
                 width: 20
                 height: 20
-                visible: root.isSwatch
+                visible: !root.isOwn
 
                 onPaint: {
                     const ctx = getContext("2d");
@@ -148,7 +217,7 @@ Item {
                 width: 20
                 height: 20
                 radius: 10
-                visible: !root.isSwatch
+                visible: root.isOwn
 
                 color: root.value
                 border.width: 1

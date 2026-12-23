@@ -48,9 +48,9 @@ Item {
         blending: false
 
         property var words: root.on.picture
-        property color ground: "#4a0d2a"
-        property color ink: "#ffb4a2"
-        property color thread: "#8f3148"
+        property color ground: root.s.options.background
+        property color ink: root.s.options.lyrics
+        property color thread: root.s.options.threads
         property vector2d room: Qt.vector2d(root.width, root.height)
         // Taken from where the letters are at their fullest, not from their feet.
         property real up: root.on.first - root.on.tall * 0.74

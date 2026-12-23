@@ -232,10 +232,23 @@ void TestSettings::keepsWhatIsChosenAboutAScreen() {
     settings.setScreenOption(blocks, QStringLiteral("background"), QStringLiteral("a nice one"));
     settings.setScreenOption(QString{}, QStringLiteral("swap"), true);
     QCOMPARE(spy.count(), 2);
+    // Whatever the album has is a choice as well, and one can be taken back.
+    const QString ink = QStringLiteral("ink");
+    settings.setScreenOption(ink, QStringLiteral("clock"), QStringLiteral("album"));
+    settings.setScreenOption(ink, QStringLiteral("lyrics"), QStringLiteral("#0a8f4e"));
+    settings.unsetScreenOption(ink, QStringLiteral("lyrics"));
+    settings.unsetScreenOption(ink, QStringLiteral("lyrics"));
+    QCOMPARE(spy.count(), 5);
+    QCOMPARE(settings.screenOptions().value(ink).toMap(),
+             QVariantMap({{QStringLiteral("clock"), QStringLiteral("album")}}));
 
     Settings again;
     again.fromJson(settings.toJson());
     QCOMPARE(again.screenOptions(), settings.screenOptions());
+
+    // With the last of them the screen is as it comes.
+    settings.unsetScreenOption(ink, QStringLiteral("clock"));
+    QVERIFY(!settings.screenOptions().contains(ink));
     // There is nothing behind a screen for a colour to let through.
     QCOMPARE(chosen(again).value(QStringLiteral("lyrics")).toString(), QStringLiteral("#ffd21f"));
     QCOMPARE(chosen(again).value(QStringLiteral("swap")), QVariant(false));

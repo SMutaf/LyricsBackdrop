@@ -11,6 +11,7 @@ layout(std140, binding = 0) uniform buf {
     float qt_Opacity;
     vec4 high;
     vec4 low;
+    vec4 ink;
     vec2 room;
     float time;
     // How far across the new line is written, how long it has stood, and how far
@@ -67,6 +68,6 @@ void main() {
     }
 
     vec3 sky = mix(high.rgb, low.rgb, pow(qt_TexCoord0.y, 0.85));
-    vec3 colour = mix(sky, vec3(0.985, 0.99, 1.0) - 0.06 * (1.0 - d), d * 0.97);
+    vec3 colour = mix(sky, ink.rgb - 0.06 * (1.0 - d), d * 0.97);
     fragColor = vec4(colour + (hash(p) - 0.5) / 200.0, 1.0) * qt_Opacity;
 }

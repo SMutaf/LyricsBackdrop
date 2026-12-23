@@ -61,7 +61,7 @@ Item {
         pinnedTime: root.pinnedTime
         sampleArt: root.sampleArt
         samplePalette: root.samplePalette
-        options: Screens.optionsOf(root.chosen, root.options)
+        options: Screens.optionsOf(root.drawn, root.options, state.tones, state.night)
         wide: root.sized ? Math.max(1920, 1080 * root.width / root.height) : 1920
         high: root.sized ? Math.max(1080, 1920 * root.height / root.width) : 1080
         pixel: root.unit * root.sharpness
@@ -99,7 +99,8 @@ Item {
     // the plainest of them rather than being half there.
     readonly property bool plain: GraphicsInfo.api === GraphicsInfo.Software
     readonly property var chosen: Screens.all[Screens.indexOf(root.look)]
-    readonly property string file: root.plain && root.chosen.shaded === true ? "Side" : root.chosen.name
+    readonly property var drawn: root.plain && root.chosen.shaded === true ? Screens.all[Screens.indexOf("side")] : root.chosen
+    readonly property string file: root.drawn.name
 
     function show() { screen.setSource("screens/" + root.file + ".qml", { "s": state }); }
 

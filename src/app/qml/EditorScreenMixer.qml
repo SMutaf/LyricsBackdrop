@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls.Basic
 
 import "../view/screens/screens.js" as Screens
+import "screen_sample.js" as Sample
 
 // What there is to a screen besides which one: opening it, the colours of the ones
 // that have a choice of them, and the key that opens it from anywhere.
@@ -16,34 +17,102 @@ Item {
 
     readonly property var look: Screens.all[Screens.indexOf(settings.screenLook)]
     // The one whose colours can be chosen, or none.
-    readonly property string coloured: root.look.options !== undefined ? root.look.id : ""
-    readonly property var options: Screens.optionsOf(root.look, settings.screenOptions)
+    readonly property string coloured: root.look.colours !== undefined ? root.look.id : ""
+    // What has been chosen about it, and what it comes to: with the album's colours of
+    // the song that is playing, or of the sample where there is none.
+    readonly property var kept: settings.screenOptions[root.coloured] || ({})
+    readonly property bool sampled: preview.lyrics.artworkUrl.toString() === ""
+    readonly property var tones: root.sampled ? Screens.tonesOf(Sample.palette.map(c => Qt.color(c)), null)
+                                              : Screens.tonesOf(preview.lyrics.artworkPalette, preview.lyrics.accentColor)
+    readonly property bool night: Screens.isNight(new Date().getHours())
+    readonly property var options: root.drawnWith(root.kept)
+    readonly property var parts: root.look.colours === undefined ? []
+        : root.look.colours.filter(part => part.name !== undefined && (part.when === undefined || part.when === root.options.white))
+
+    function drawnWith(kept) {
+        return Screens.optionsOf(root.look, { [root.look.id]: kept }, root.tones, root.night);
+    }
+    // What one of its colours is when it is the album's, and when nobody chose it.
+    function albumOf(part) { return root.drawnWith(Object.assign({}, root.kept, { [part.id]: "album" }))[part.id]; }
+    function ownOf(part) { return root.drawnWith(Object.assign({}, root.kept, { [part.id]: undefined }))[part.id]; }
+    function isAlbum(part) { return (root.kept[part.id] !== undefined ? root.kept[part.id] : part.own) === "album"; }
+
+    // The one it comes with and a few strong ones, since each may have to fill the
+    // display. No more than there is room for beside the album's.
+    function swatchesFor(part, first) {
+        const strong = ["#ffffff", "#111111", "#e2000f", "#ffd21f", "#1747e0", "#0a8f4e", "#ff6a13", "#ff9ec4"];
+        return part.own === "album" ? strong.slice(0, 7)
+                                    : [first].concat(strong.filter(c => !root.alike(c, first)).slice(0, 6));
+    }
+    // Two blacks beside each other look like one that is there twice.
+    function alike(one, other) {
+        const a = Qt.color(one), b = Qt.color(other);
+        return Math.max(Math.abs(a.r - b.r), Math.abs(a.g - b.g), Math.abs(a.b - b.b)) < 0.1;
+    }
 
     EditorPalette { id: ui }
 
-    // One of the two colours, under what it is the colour of.
+    // One of the colours, under what it is the colour of.
     component ColourLine: Column {
         id: colour
 
-        property string label: ""
-        property string part: ""
+        property var part
+        readonly property string first: Qt.color(root.ownOf(colour.part)).toString()
+        // Kept as text, so that the swatches are not all made anew for a colour that
+        // is the same as before.
+        readonly property string swatches: root.swatchesFor(colour.part, colour.first).join(" ")
 
         width: parent.width
         spacing: 6
 
-        Text {
-            text: colour.label
-            color: ui.text
-            font.pixelSize: ui.fontSize
+        Item {
+            width: parent.width
+            height: name.implicitHeight
+
+            Text {
+                id: name
+
+                text: colour.part.name
+                color: ui.text
+                font.pixelSize: ui.fontSize
+            }
+
+            Text {
+                anchors.right: parent.right
+                anchors.baseline: name.baseline
+                visible: field.fromAlbum || field.albumPointedAt
+                text: qsTr("Album colour")
+                color: ui.textDim
+                font.pixelSize: ui.smallFontSize
+            }
         }
 
         EditorColorField {
-            objectName: "screenColour-" + colour.part
+            id: field
+
+            objectName: "screenColour-" + colour.part.id
             width: parent.width
-            // Strong ones, since each of them may have to fill the display.
-            swatches: ["#ffffff", "#111111", "#e2000f", "#ff6a13", "#ffd21f", "#0a8f4e", "#1747e0", "#ff9ec4"]
-            value: root.options[colour.part] || "#ffffff"
-            onPicked: function(chosen) { settings.setScreenOption(root.coloured, colour.part, chosen); }
+            swatches: colour.swatches.split(" ")
+            value: root.options[colour.part.id]
+            offersAlbum: true
+            opensOnOwn: false
+            fromAlbum: root.isAlbum(colour.part)
+            albumColour: root.albumOf(colour.part)
+            onAlbumPicked: {
+                if (colour.part.own === "album") {
+                    settings.unsetScreenOption(root.coloured, colour.part.id);
+                } else {
+                    settings.setScreenOption(root.coloured, colour.part.id, "album");
+                }
+            }
+            onPicked: function(chosen) {
+                // The one it comes with is not a choice: it goes on following the rest.
+                if (colour.part.own !== "album" && chosen.toString() === colour.first) {
+                    settings.unsetScreenOption(root.coloured, colour.part.id);
+                } else {
+                    settings.setScreenOption(root.coloured, colour.part.id, chosen);
+                }
+            }
         }
     }
 
@@ -122,22 +191,62 @@ Item {
                     width: column.width
                     spacing: 12
 
-                    ColourLine { label: qsTr("Lyrics"); part: "lyrics" }
-                    ColourLine { label: qsTr("Background"); part: "background" }
+                    // A white look beside the black one, for a screen that has both.
+                    EditorChoice {
+                        readonly property var names: [qsTr("Black"), qsTr("White")]
+
+                        objectName: "screenTheme"
+                        width: parent.width
+                        visible: root.look.white !== undefined
+                        options: names
+                        value: names[root.options.white ? 1 : 0]
+                        onChosen: function(name) { settings.setScreenOption(root.coloured, "white", name === names[1]); }
+                    }
+
+                    // Every one there is, and the ones of the other look out of sight,
+                    // so that none is made anew while its picker is open.
+                    Repeater {
+                        model: root.look.colours.filter(part => part.name !== undefined)
+
+                        delegate: ColourLine {
+                            required property var modelData
+
+                            part: modelData
+                            visible: modelData.when === undefined || modelData.when === root.options.white
+                        }
+                    }
 
                     SettingsSwitch {
                         objectName: "screenSwap"
                         width: parent.width
+                        visible: root.look.swap !== undefined
                         label: qsTr("Swap them with every line")
                         checked: root.options.swap === true
                         onToggled: function(on) { settings.setScreenOption(root.coloured, "swap", on); }
                     }
 
-                    EditorButton {
-                        objectName: "resetScreenColours"
-                        label: qsTr("Back to red and white")
-                        enabled: settings.screenOptions[root.coloured] !== undefined
-                        onClicked: settings.resetScreenOptions(root.coloured)
+                    Flow {
+                        width: parent.width
+                        spacing: 8
+
+                        EditorButton {
+                            objectName: "albumScreenColours"
+                            label: qsTr("All from the album")
+                            visible: root.parts.length > 1
+                            enabled: root.parts.some(part => !root.isAlbum(part))
+                            onClicked: {
+                                for (const part of root.parts) {
+                                    settings.setScreenOption(root.coloured, part.id, "album");
+                                }
+                            }
+                        }
+
+                        EditorButton {
+                            objectName: "resetScreenColours"
+                            label: qsTr("Reset colours")
+                            enabled: settings.screenOptions[root.coloured] !== undefined
+                            onClicked: settings.resetScreenOptions(root.coloured)
+                        }
                     }
 
                     Item { width: 1; height: 1 }

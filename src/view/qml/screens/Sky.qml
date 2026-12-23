@@ -81,8 +81,9 @@ Item {
         property var was: root.off.soft
         property var wasWide: root.off.wide
         property var clouds: tile
-        property color high: "#2666cc"
-        property color low: "#80bdf0"
+        property color high: root.s.options.background
+        property color low: root.s.options.low
+        property color ink: root.s.options.lyrics
         property vector2d room: Qt.vector2d(root.width, root.height)
         property real time: root.s.t
         property real come: Screens.inOut(root.on.age)

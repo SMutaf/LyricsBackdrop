@@ -7,6 +7,10 @@ Item {
     id: root
 
     required property var page
+    // Whatever else it is made from: made again when that is another.
+    property var colours: null
+    onColoursChanged: kept.scheduleUpdate()
+
     default property alias effect: sheet.data
 
     readonly property alias picture: kept

@@ -3,7 +3,7 @@ import QtQuick
 import "screens.js" as Screens
 
 // One half is the time, the other the line. A new line comes in from the right,
-// the next from the left, and black and white change places.
+// the next from the left, and the two colours change places.
 Item {
     id: root
 
@@ -20,7 +20,11 @@ Item {
     // Whether it follows a line, which it pushes across, or a silence.
     readonly property bool follows: root.l > 0 && root.l < root.s.lines.length && !root.s.lines[root.l].after
 
-    function ground(n) { return Math.abs(n) % 2 === 1 ? "#f6f6f4" : "#0a0a0a"; }
+    // The two colours by turns: what line n is written on, and what it is written in,
+    // which the clock stands on. The same for every line where they are not to change
+    // places.
+    function under(n) { return root.s.options.swap && Math.abs(n) % 2 === 1 ? root.s.options.lyrics : root.s.options.background; }
+    function over(n) { return root.s.options.swap && Math.abs(n) % 2 === 1 ? root.s.options.background : root.s.options.lyrics; }
 
     // Where the time stands.
     readonly property real room: root.follows && !root.silent ? root.half
@@ -33,19 +37,20 @@ Item {
     }
     readonly property real wide: Screens.clamp((root.room - root.half) / root.half)
 
-    Rectangle { anchors.fill: parent; color: root.ground(root.l + 1) }
+    Rectangle { anchors.fill: parent; color: root.over(root.l) }
 
     // The clock stands on the colour the words are not on, and turns with them.
     component Face: Item {
         id: pane
 
-        property int shade: 0
+        // The line it stands beside.
+        property int beside: 0
 
         clip: true
         height: root.height
         visible: width > 0.5
 
-        Rectangle { anchors.fill: parent; color: root.ground(pane.shade) }
+        Rectangle { anchors.fill: parent; color: root.over(pane.beside) }
 
         Repeater {
             model: 2
@@ -64,7 +69,7 @@ Item {
                 text: pair.index === 0 ? root.s.hourText : root.s.minuteText
                 face: "Oswald"
                 stretch: 1.3
-                color: root.ground(pane.shade + 1)
+                color: root.under(pane.beside)
             }
         }
     }
@@ -75,12 +80,12 @@ Item {
     Face {
         x: root.clockX
         width: root.seam - root.clockX
-        shade: root.onRight ? root.l : root.l + 1
+        beside: root.onRight ? root.l - 1 : root.l
     }
     Face {
         x: root.seam
         width: root.clockX + root.room - root.seam
-        shade: root.onRight ? root.l + 1 : root.l
+        beside: root.onRight ? root.l : root.l - 1
     }
 
     Repeater {
@@ -109,7 +114,7 @@ Item {
             }
             width: root.half
             height: root.height
-            color: root.ground(side.n)
+            color: root.under(side.n)
             visible: side.n >= 0 && side.n < root.s.lines.length && (side.coming || (side.ahead ? x < root.width && x > -root.half
                                                                  : root.follows && !root.silent && root.come < 1))
 
@@ -119,7 +124,7 @@ Item {
                 width: root.half - 160
                 height: root.height - 160
                 text: side.n >= 0 && side.n < root.s.lines.length ? root.s.capitals(root.s.lines[side.n].text) : ""
-                color: root.ground(side.n + 1)
+                color: root.over(side.n)
             }
         }
     }

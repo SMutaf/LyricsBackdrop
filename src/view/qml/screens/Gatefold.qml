@@ -3,7 +3,7 @@ import QtQuick
 import "screens.js" as Screens
 
 // An opened record sleeve: the cover on the left as it is, and on the right an
-// empty page in the cover's own dark with the line on it.
+// empty page with the line on it, in the cover's own dark unless another is chosen.
 Item {
     id: root
 
@@ -12,7 +12,7 @@ Item {
     readonly property var tones: root.s.tones
     readonly property real fold: Math.min(root.height, root.width * 0.58)
 
-    Rectangle { anchors.fill: parent; color: root.tones.deep }
+    Rectangle { anchors.fill: parent; color: root.s.options.background }
 
     Item {
         width: root.fold
@@ -68,7 +68,7 @@ Item {
                 room: root.width - root.fold - 104 - 66
                 most: 4
                 lead: 1.2
-                color: root.tones.pale
+                color: root.s.options.lyrics
             }
 
             Text {
@@ -78,7 +78,7 @@ Item {
                 visible: turn.it.rest && root.s.title !== ""
                 text: root.s.artist
                 elide: Text.ElideRight
-                color: root.tones.soft
+                color: root.s.options.artist
                 font.family: "Playfair Display"
                 font.weight: 500
                 font.pixelSize: 44

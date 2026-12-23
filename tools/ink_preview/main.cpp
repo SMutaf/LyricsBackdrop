@@ -409,7 +409,7 @@ int main(int argc, char* argv[]) {
     const QCommandLineOption screenSetOption(
         QStringLiteral("screen-set"),
         QStringLiteral("Something chosen about that screen, as name=value: lyrics=#ffffff, "
-                       "background=#101010, swap=false. May be given more than once."),
+                       "background=album, swap=false. May be given more than once."),
         QStringLiteral("name=value"));
     parser.addOption(screenSetOption);
     const QCommandLineOption timesOption(
@@ -744,7 +744,8 @@ int main(int argc, char* argv[]) {
         QVariantMap chosen;
         for (const QString& each : parser.values(screenSetOption)) {
             const QString value = each.section(QLatin1Char('='), 1);
-            const bool isColour = value.startsWith(QLatin1Char('#'));
+            const bool isColour =
+                value.startsWith(QLatin1Char('#')) || value == QStringLiteral("album");
             chosen.insert(each.section(QLatin1Char('='), 0, 0),
                           isColour ? QVariant(value) : QVariant(value == QStringLiteral("true")));
         }

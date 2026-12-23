@@ -65,8 +65,9 @@ Item {
 
         property var now: root.odd ? other.picture : even.picture
         property var was: root.odd ? even.picture : other.picture
-        property color ground: "#e6a71e"
-        property color ink: "#19140c"
+        property color ground: root.s.options.background
+        property color ink: root.s.options.lyrics
+        property color strips: root.s.options.bars
         property vector2d room: Qt.vector2d(root.width, root.height)
         property real grain: 1 / Math.max(0.01, root.s.pixel)
         property real age: root.s.k > 0 ? root.s.age : 9

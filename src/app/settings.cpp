@@ -53,6 +53,10 @@ QVariant screenOption(const QVariant& value) {
     if (value.typeId() == QMetaType::Bool) {
         return value;
     }
+    // Whatever the cover of the song that is playing has for it.
+    if (value.typeId() == QMetaType::QString && value.toString() == QStringLiteral("album")) {
+        return value;
+    }
     const QColor colour = value.typeId() == QMetaType::QString
                               ? QColor::fromString(value.toString())
                               : value.value<QColor>();
@@ -492,6 +496,18 @@ void Settings::setScreenOption(const QString& look, const QString& name, const Q
     QVariantMap own = options.value(look).toMap();
     own.insert(name, kept);
     options.insert(look, own);
+    assign(m_screenOptions, options);
+}
+
+void Settings::unsetScreenOption(const QString& look, const QString& name) {
+    QVariantMap options = m_screenOptions;
+    QVariantMap own = options.value(look).toMap();
+    own.remove(name);
+    if (own.isEmpty()) {
+        options.remove(look);
+    } else {
+        options.insert(look, own);
+    }
     assign(m_screenOptions, options);
 }
 

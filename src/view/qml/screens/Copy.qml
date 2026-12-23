@@ -35,13 +35,15 @@ Item {
     component Sheet: Print {
         id: sheet
 
+        colours: [root.s.options.background, root.s.options.lyrics]
+
         ShaderEffect {
             anchors.fill: parent
             blending: false
 
             property var words: sheet.page.soft
-            property color paper: "#ffffff"
-            property color toner: "#e2000f"
+            property color paper: root.s.options.background
+            property color toner: root.s.options.lyrics
             property vector2d room: Qt.vector2d(root.width, root.height)
             property real seed: sheet.page.seed
 

@@ -2,7 +2,7 @@ import QtQuick
 
 import "screens.js" as Screens
 
-// Red paint sprayed on a wall through a stencil. It gets past the edges, and runs
+// Paint sprayed on a wall through a stencil. It gets past the edges, and runs
 // slowly down from the last row.
 Item {
     id: root
@@ -65,7 +65,8 @@ Item {
 
         property var painted: root.s.k % 2 ? otherWall.picture : evenWall.picture
         property var soft: root.on.soft
-        property color paint: "#d6000c"
+        property color paint: root.s.options.lyrics
+        property color wall: root.s.options.background
         property vector2d room: Qt.vector2d(root.width, root.height)
         property real grain: 1 / Math.max(0.01, root.s.pixel)
         property real come: Screens.clamp(root.on.age / 0.34)

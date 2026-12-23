@@ -62,8 +62,8 @@ class Settings : public QObject {
     Q_PROPERTY(QString screenKey READ screenKey WRITE setScreenKey NOTIFY changed)
 
     // What has been chosen about the screens that can be changed: for each of
-    // them, by its name, the colours of its words and its background and
-    // whether the two change places. Only what was chosen is here; the rest is
+    // them, by its name, its colours, whether two of them change places and
+    // which of its looks it has. Only what was chosen is here; the rest is
     // as the screen itself has it.
     Q_PROPERTY(QVariantMap screenOptions READ screenOptions NOTIFY changed)
 
@@ -160,8 +160,11 @@ public:
     void setScreenKey(const QString& key);
 
     [[nodiscard]] QVariantMap screenOptions() const;
-    // A colour or a yes or no. Anything else is not taken.
+    // A colour, the word album for the one the cover has, or a yes or no. Anything
+    // else is not taken.
     Q_INVOKABLE void setScreenOption(const QString& look, const QString& name, const QVariant& value);
+    // As the screen itself has it again: one thing about it, or all of them.
+    Q_INVOKABLE void unsetScreenOption(const QString& look, const QString& name);
     Q_INVOKABLE void resetScreenOptions(const QString& look);
 
     [[nodiscard]] bool startOnLogin() const;

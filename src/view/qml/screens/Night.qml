@@ -2,7 +2,7 @@ import QtQuick
 
 import "screens.js" as Screens
 
-// Red dots for a dark room. A line is swept in between them and the time is
+// Lamps for a dark room, red ones unless others are chosen. A line is swept in between them and the time is
 // small below; when nobody sings the dots are the time.
 Item {
     id: root
@@ -161,8 +161,9 @@ Item {
         property var now: root.s.k % 2 === 0 ? even.picture : odd.picture
         property var was: root.s.k % 2 === 0 ? odd.picture : even.picture
         property var small: smallPicture
-        property color ground: "#050101"
-        property color lit: "#ff3a22"
+        // Dark, with a breath of the lamps in it.
+        property color ground: Qt.rgba(lit.r * 0.02, lit.g * 0.02, lit.b * 0.02, 1)
+        property color lit: root.s.options.lamps
         property vector2d dots: Qt.vector2d(root.across, root.down)
         property vector2d room: Qt.vector2d(root.width, root.height)
         property real grain: 1 / Math.max(0.01, root.s.pixel)

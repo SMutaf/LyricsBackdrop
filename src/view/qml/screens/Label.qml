@@ -12,7 +12,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: "#f4d3da"
+        color: root.s.options.background
     }
 
     component Page: Plate {
@@ -124,7 +124,7 @@ Item {
 
                     Shade {
                         anchors.fill: parent
-                        tone: "#6b5e2030"
+                        tone: Qt.alpha(root.s.options.shade, 0.42)
                         soft: 20
                         drop: 9
                     }
@@ -139,8 +139,8 @@ Item {
 
                         property var words: tapes.page.picture
                         property var soft: tapes.page.soft
-                        property color plastic: "#0c6b47"
-                        property color pressed: "#eefaf4"
+                        property color plastic: root.s.options.tape
+                        property color pressed: root.s.options.lyrics
                         property vector2d shape: Qt.vector2d(tape.width, tape.height)
                         property vector2d from: Qt.vector2d(0, tapes.page.topOf(tape.index))
                         property vector2d room: Qt.vector2d(root.width, root.height)

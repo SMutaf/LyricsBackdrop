@@ -43,7 +43,7 @@ Item {
     // The time as it is, rather than on its way there from midnight.
     Component.onCompleted: root.s.tick()
 
-    Rectangle { anchors.fill: parent; color: "#ee6a26" }
+    Rectangle { anchors.fill: parent; color: root.s.options.background }
 
     Item {
         id: both

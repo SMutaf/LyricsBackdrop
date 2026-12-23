@@ -10,12 +10,13 @@ Item {
 
     required property var s
 
-    readonly property bool night: root.s.hour >= 20 || root.s.hour < 7
-    readonly property color paper: root.night ? "#000000" : "#ffffff"
-    readonly property color ink: root.night ? "#eeeeee" : "#121212"
-    readonly property real dark: Screens.mix(0.08, 1, root.s.rest)
+    readonly property color paper: root.s.options.background
+    readonly property color ink: root.s.options.lyrics
+    readonly property color hand: root.s.options.clock
+    // A colour needs a little more than black does to be told behind the line.
+    readonly property real dark: Screens.mix(root.hand.hslSaturation > 0.2 ? 0.2 : 0.08, 1, root.s.rest)
     // Mixed rather than let through, so that where two shapes meet is no darker.
-    readonly property color tint: Qt.tint(root.paper, Qt.alpha(root.ink, root.dark))
+    readonly property color tint: Qt.tint(root.paper, Qt.alpha(root.hand, root.dark))
 
     Rectangle { anchors.fill: parent; color: root.paper }
 

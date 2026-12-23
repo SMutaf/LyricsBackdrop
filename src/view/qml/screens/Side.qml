@@ -12,7 +12,7 @@ Item {
     readonly property real rest: root.s.rest
     readonly property real gap: 104
 
-    Rectangle { anchors.fill: parent; color: "black" }
+    Rectangle { anchors.fill: parent; color: root.s.options.background }
 
     Repeater {
         model: 2
@@ -27,7 +27,7 @@ Item {
             text: index === 0 ? root.s.hourText : root.s.minuteText
             face: "Oswald"
             weight: 530
-            color: root.s.tones.soft
+            color: root.s.options.clock
         }
     }
 
@@ -75,6 +75,7 @@ Item {
                     face: root.s.plainFace
                     weight: 600
                     tight: -0.022
+                    color: root.s.options.lyrics
                     size: 132
                     room: column.width - 100
                     most: 4
@@ -111,8 +112,8 @@ Item {
                 y: index === 0 ? 0 : column.height - height
                 rotation: index === 0 ? 0 : 180
                 gradient: Gradient {
-                    GradientStop { position: 0; color: "#ff000000" }
-                    GradientStop { position: 1; color: "#00000000" }
+                    GradientStop { position: 0; color: root.s.options.background }
+                    GradientStop { position: 1; color: Qt.alpha(root.s.options.background, 0) }
                 }
             }
         }

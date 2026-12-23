@@ -6,39 +6,104 @@
 // Only the moment a line begins is ever known, so nothing here asks when a word
 // is sung.
 
-// The colours of the loud ones until others are chosen.
-var redAndWhite = { lyrics: "#ffffff", background: "#e2000f", swap: true };
-
 // Every screen there is, in the order they are offered and the arrow keys go
 // through them: the ones that are only the line first, then the loud ones, then the
 // ones with the time. The shaded ones are drawn by the graphics card and cannot be
-// drawn without one. What can be chosen about one is in its options, each as it is
-// until it is chosen.
+// drawn without one.
+//
+// The colours of a screen that can be chosen are in its list of them:
+//   own    what it is until one is chosen: a colour, the album's, or worked out from
+//          the others        album  which of the cover's colours it is when asked for
+//   on     what it has to be read on, another of them or a colour
+//   when   whether it is there only in the white look of the screen, or in the black
+// One without a name is not offered. Like the ones marked so, it follows from others.
+//
+// Swap is whether the two change places with every line, where they can.
 var all = [
-    { id: "belt", name: "Belt", kind: "line" },
-    { id: "gatefold", name: "Gatefold", kind: "line" },
+    { id: "belt", name: "Belt", kind: "line", colours: [
+        { id: "lyrics", name: "Lyrics", own: "album", album: "deep", on: "band" },
+        { id: "band", name: "Band", own: "#fbfbf9", album: "light" },
+        { id: "stripes", name: "Stripes", own: "album", album: "hot", on: "band", least: 1.6 },
+        { id: "background", name: "Background", own: "album", album: "soft" },
+        { id: "title", own: function (o) { return own(o, "lyrics") ? o.made.lyrics : o.tones.mid; }, on: "band" },
+        { id: "shade", own: function (o) { return own(o, "background") ? shadowOn(o.made.background) : o.tones.deep; } }] },
+    { id: "gatefold", name: "Gatefold", kind: "line", colours: [
+        { id: "lyrics", name: "Lyrics", own: "album", album: "pale", on: "background" },
+        { id: "background", name: "Background", own: "album", album: "deep" },
+        { id: "artist", own: function (o) {
+            return own(o, "lyrics") ? between(o.made.lyrics, o.made.background, 0.3) : o.tones.soft;
+        }, on: "background" }] },
     { id: "shadow", name: "Shadow", kind: "line", shaded: true },
-    { id: "cue", name: "Cue", kind: "line" },
-    { id: "bars", name: "Bars", kind: "line", shaded: true },
+    { id: "cue", name: "Cue", kind: "line", colours: [
+        { id: "lyrics", name: "Lyrics", own: "#171615", album: "deep", on: "cards" },
+        { id: "cards", name: "Cards", own: "#fbfcfa", album: "pale" },
+        { id: "background", name: "Background", own: "#8db3a4", album: "soft" },
+        { id: "title", own: function (o) {
+            return own(o, "lyrics") ? o.made.lyrics : o.kept.lyrics ? o.tones.hot : "#c33b2a";
+        }, on: "cards" },
+        { id: "shade", own: function (o) { return o.kept.background ? shadowOn(o.made.background) : "#1c332b"; } }] },
+    { id: "bars", name: "Bars", kind: "line", shaded: true, colours: [
+        { id: "lyrics", name: "Lyrics", own: "#19140c", album: "deep", on: "background" },
+        { id: "bars", name: "Bars", own: function (o) { return o.made.lyrics; }, album: "mid", on: "background" },
+        { id: "background", name: "Background", own: "#e6a71e", album: "hot" }] },
     { id: "arcs", name: "Arcs", kind: "line", shaded: true },
     { id: "stripes", name: "Stripes", kind: "line", shaded: true },
-    { id: "eclipse", name: "Eclipse", kind: "line", shaded: true },
+    { id: "eclipse", name: "Eclipse", kind: "line", shaded: true, white: false, colours: [
+        { id: "light", name: "Light", own: "#ff9945", album: "hot", on: "#000000", when: false },
+        { id: "whiteLight", name: "Light", own: "#000000", album: "mid", on: "#ffffff", when: true }] },
     { id: "pool", name: "Pool", kind: "line", shaded: true },
-    { id: "reed", name: "Reed", kind: "line", shaded: true },
-    { id: "sky", name: "Sky", kind: "line", shaded: true },
-    { id: "pull", name: "Pull", kind: "line", shaded: true },
-    { id: "label", name: "Label", kind: "line", shaded: true },
-    { id: "blocks", name: "Blocks", kind: "loud", options: redAndWhite },
-    { id: "copy", name: "Copy", kind: "loud", shaded: true },
-    { id: "spray", name: "Spray", kind: "loud", shaded: true },
-    { id: "chant", name: "Chant", kind: "loud", options: redAndWhite },
-    { id: "side", name: "Side", kind: "clock" },
-    { id: "halves", name: "Halves", kind: "clock" },
-    { id: "flap", name: "Flap", kind: "clock" },
+    { id: "reed", name: "Reed", kind: "line", shaded: true, colours: [
+        { id: "lyrics", name: "Lyrics", own: "#171726", album: "deep", on: "background" },
+        { id: "light", name: "Light", own: "#ff7854", album: "hot" },
+        { id: "background", name: "Background", own: "#edf0f2", album: "light" }] },
+    { id: "sky", name: "Sky", kind: "line", shaded: true, colours: [
+        { id: "lyrics", name: "Lyrics", own: "#fbfcff", album: "pale", on: "background" },
+        { id: "background", name: "Sky", own: "#2666cc", album: "mid" },
+        // A sky is lighter towards the ground.
+        { id: "low", own: function (o) { return o.kept.background ? skyLow(o.made.background) : "#80bdf0"; } }] },
+    { id: "pull", name: "Pull", kind: "line", shaded: true, colours: [
+        { id: "lyrics", name: "Lyrics", own: "#ffb4a2", album: "soft", on: "background" },
+        { id: "threads", name: "Threads", follows: true, own: function (o) {
+            return o.kept.lyrics || o.kept.background ? between(o.made.background, o.made.lyrics, 0.34) : "#8f3148";
+        }, album: "mid" },
+        { id: "background", name: "Background", own: "#4a0d2a", album: "deep" }] },
+    { id: "label", name: "Label", kind: "line", shaded: true, colours: [
+        { id: "lyrics", name: "Lyrics", own: "#eefaf4", album: "pale", on: "tape" },
+        { id: "tape", name: "Label", own: "#0c6b47", album: "mid" },
+        { id: "background", name: "Background", own: "#f4d3da", album: "light" },
+        { id: "shade", own: function (o) { return o.kept.background ? shadowOn(o.made.background) : "#5e2030"; } }] },
+    { id: "blocks", name: "Blocks", kind: "loud", swap: true, colours: [
+        { id: "lyrics", name: "Lyrics", own: "#ffffff", album: "pale", on: "background" },
+        { id: "background", name: "Background", own: "#e2000f", album: "hot" }] },
+    { id: "copy", name: "Copy", kind: "loud", shaded: true, colours: [
+        { id: "lyrics", name: "Lyrics", own: "#e2000f", album: "hot", on: "background" },
+        { id: "background", name: "Background", own: "#ffffff", album: "light" }] },
+    { id: "spray", name: "Spray", kind: "loud", shaded: true, colours: [
+        { id: "lyrics", name: "Lyrics", own: "#d6000c", album: "hot", on: "background" },
+        { id: "background", name: "Background", own: "#f6f6f6", album: "light" }] },
+    { id: "chant", name: "Chant", kind: "loud", swap: true, colours: [
+        { id: "lyrics", name: "Lyrics", own: "#ffffff", album: "pale", on: "background" },
+        { id: "background", name: "Background", own: "#e2000f", album: "hot" }] },
+    { id: "side", name: "Side", kind: "clock", colours: [
+        { id: "lyrics", name: "Lyrics", own: "#ffffff", album: "pale", on: "background" },
+        { id: "clock", name: "Clock", own: "album", album: "soft", on: "background" },
+        { id: "background", name: "Background", own: "#000000", album: "deep" }] },
+    { id: "halves", name: "Halves", kind: "clock", swap: true, colours: [
+        { id: "lyrics", name: "Lyrics", own: "#f6f6f4", album: "pale", on: "background" },
+        { id: "background", name: "Background", own: "#0a0a0a", album: "deep" }] },
+    { id: "flap", name: "Flap", kind: "clock", colours: [
+        { id: "background", name: "Background", own: "#ee6a26", album: "hot" }] },
     { id: "desk", name: "Desk", kind: "clock", shaded: true },
     { id: "cover", name: "Cover", kind: "clock", shaded: true },
-    { id: "ink", name: "Ink", kind: "clock" },
-    { id: "night", name: "Night", kind: "clock", shaded: true },
+    { id: "ink", name: "Ink", kind: "clock", colours: [
+        { id: "lyrics", name: "Lyrics", own: function (o) { return o.night ? "#eeeeee" : "#121212"; },
+          album: ["deep", "pale"], on: "background" },
+        { id: "clock", name: "Clock", own: function (o) { return o.made.lyrics; }, album: ["mid", "soft"], on: "background" },
+        // The page is black at night.
+        { id: "background", name: "Background", own: function (o) { return o.night ? "#000000" : "#ffffff"; },
+          album: ["light", "deep"] }] },
+    { id: "night", name: "Night", kind: "clock", shaded: true, colours: [
+        { id: "lamps", name: "Lamps", own: "#ff3a22", album: "hot", on: "#050101" }] },
     { id: "horizon", name: "Horizon", kind: "clock" }
 ];
 
@@ -49,13 +114,99 @@ function indexOf(id) {
     return 0;
 }
 
-// What a screen's options come to, with the ones the user has chosen, which are
-// kept by the name of the screen. One without any is answered as well: the screen
-// before it is still there for a moment as it takes over, and still asks.
-function optionsOf(look, chosen) {
-    var given = look.options || redAndWhite, kept = chosen && chosen[look.id] ? chosen[look.id] : {}, made = {};
-    for (var name in given) { made[name] = kept[name] !== undefined ? kept[name] : given[name]; }
+// ---- the colours of a screen ----------------------------------------------------
+
+// Something for every name any of them asks by. The screen before is still there for
+// a moment as another takes over, and still asks for its own.
+var askedFor = (function () {
+    var names = { swap: false, white: false };
+    all.forEach(function (look) { (look.colours || []).forEach(function (part) { names[part.id] = "#000000"; }); });
+    return names;
+})();
+
+function isNight(hour) { return hour >= 20 || hour < 7; }
+
+// How bright a colour is to the eye, and how far apart two are: nothing at one,
+// black and white at twenty-one.
+function brightness(c) {
+    var of = function (v) { return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * of(c.r) + 0.7152 * of(c.g) + 0.0722 * of(c.b);
+}
+function apart(a, b) {
+    var x = brightness(a), y = brightness(b);
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
+// A colour as it is where it can be read on the other, and otherwise lighter or
+// darker until it can. What is nearly black, white or grey goes over to the other end:
+// on its way there it would only be a muddy one of a colour nobody saw in it.
+function readable(colour, ground, least) {
+    var c = Qt.color(colour), on = Qt.color(ground);
+    if (apart(c, on) >= least) { return colour; }
+    var up = brightness(on) < 0.18, h = Math.max(0, c.hslHue), s = c.hslSaturation, l = c.hslLightness, made = c;
+    if (s < 0.2 || l < 0.25 || l > 0.85) { return Qt.hsla(h, Math.min(s, 0.45), up ? 0.94 : 0.12, 1); }
+    while (apart(made, on) < least && l >= 0 && l <= 1) {
+        l += up ? 0.02 : -0.02;
+        made = Qt.hsla(h, s, clamp(l), 1);
+    }
     return made;
+}
+
+function between(from, to, t) {
+    var a = Qt.color(from), b = Qt.color(to);
+    return Qt.rgba(mix(a.r, b.r, t), mix(a.g, b.g, t), mix(a.b, b.b, t), 1);
+}
+// What a shadow on it is made of, and what a sky of it is lower down.
+function shadowOn(ground) {
+    var c = Qt.color(ground);
+    return Qt.hsla(Math.max(0, c.hslHue), c.hslSaturation * 0.8, Math.min(0.22, c.hslLightness * 0.35), 1);
+}
+function skyLow(high) {
+    var c = Qt.color(high), l = c.hslLightness, h = c.hslHue < 0 ? 0 : c.hslHue;
+    return Qt.hsla(h > 0.5 && h < 0.72 ? h - 0.028 : h, c.hslSaturation, Math.min(0.97, l + 0.245 * clamp(0.4 + 1.26 * l)), 1);
+}
+
+// Whether the user has picked a colour for it, and not the album's.
+function own(o, id) { return o.kept[id] !== undefined && o.kept[id] !== "album"; }
+
+// What a screen is drawn in, with what the user has chosen about it, which is kept
+// by the name of the screen: for each of its colours one of their own, the word
+// album for the one the cover has for it, or nothing. Grounds come first and what is
+// read on them after, so that a colour nobody picked keeps out of the way of one that
+// somebody did.
+function optionsOf(look, chosen, tones, night) {
+    var o = { kept: chosen && chosen[look.id] ? chosen[look.id] : {}, tones: tones, night: night === true, made: {} };
+    var parts = look.colours || [], name;
+    for (name in askedFor) { o.made[name] = askedFor[name]; }
+    ["swap", "white"].forEach(function (flag) {
+        if (look[flag] !== undefined) { o.made[flag] = o.kept[flag] !== undefined ? o.kept[flag] === true : look[flag]; }
+    });
+
+    parts.forEach(function (part) { if (own(o, part.id)) { o.made[part.id] = o.kept[part.id]; } });
+    [true, false].forEach(function (grounds) {
+        parts.forEach(function (part) {
+            var ground = part.on === undefined && part.name !== undefined && part.follows !== true;
+            if (ground === grounds && !own(o, part.id)) { o.made[part.id] = colourOf(part, parts, o); }
+        });
+    });
+    return o.made;
+}
+
+function colourOf(part, parts, o) {
+    var asked = o.kept[part.id] === "album", least = part.least || 3;
+    var c = asked ? "album" : typeof part.own === "function" ? part.own(o) : part.own;
+    if (c === "album") { c = o.tones[Array.isArray(part.album) ? part.album[o.night ? 1 : 0] : part.album]; }
+
+    if (part.on !== undefined) {
+        var ground = part.on.charAt(0) === "#" ? part.on : o.made[part.on];
+        // As drawn, the screen is right as it is.
+        return asked || o.kept[part.on] !== undefined ? readable(c, ground, least) : c;
+    }
+    // A ground from the album under words of the user's own colour.
+    for (var i = 0; asked && i < parts.length; ++i) {
+        if (parts[i].on === part.id && own(o, parts[i].id)) { return readable(c, o.made[parts[i].id], parts[i].least || 3); }
+    }
+    return c;
 }
 
 var TAU = Math.PI * 2;

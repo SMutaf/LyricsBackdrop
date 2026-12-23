@@ -234,9 +234,16 @@ since when a line begins is all that is known, and when nobody sings they show
 the song's name or the time. The ones that show the album art ask for it at the
 size of your display.
 
-Blocks and Chant can be any two colours instead of red and white: one for the
-lyrics and one for the background, and the two change places with every line
-unless you turn that off. Each of the two keeps its own.
+Most of them can be drawn in other colours, each in its own: beside the gallery
+are the colours of the one you chose, such as the lyrics, the clock, the
+background, the lamps of Night or the tape of Label. The first swatch of each,
+the small record, takes the colour from the album art and changes with the
+song. Belt but for its band, Gatefold and the clock of Side do so from the
+start. A colour you leave alone keeps away from the ones you choose, so that
+the words can still be read. **Eclipse** is black or white, with a light of
+any colour, and in Blocks, Chant and Halves the two colours change places with
+every line unless you turn that off. Shadow, Arcs, Stripes, Pool, Desk, Cover
+and Horizon are as they are.
 
 The window is made when it is asked for and thrown away when it is closed, the
 wallpaper behind it stops being drawn, and the display is kept on while a song

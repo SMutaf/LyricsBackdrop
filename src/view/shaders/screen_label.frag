@@ -1,7 +1,7 @@
 #version 440
 
 // A strip of plastic tape with letters pressed into it from behind: raised, and
-// white where the plastic has been stretched.
+// lighter where the plastic has been stretched.
 
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;

@@ -29,12 +29,12 @@ Item {
             anchors.fill: parent
             soft: 26
             drop: 14
-            tone: Qt.rgba(0.11, 0.2, 0.17, card.shade)
+            tone: Qt.alpha(root.s.options.shade, card.shade)
         }
 
         Rectangle {
             anchors.fill: parent
-            color: "#fbfcfa"
+            color: root.s.options.cards
             antialiasing: true
         }
 
@@ -51,11 +51,11 @@ Item {
             tall: 770
             most: 4
             lead: 0.96
-            color: card.named ? "#c33b2a" : "#171615"
+            color: card.named ? root.s.options.title : root.s.options.lyrics
         }
     }
 
-    Rectangle { anchors.fill: parent; color: "#8db3a4" }
+    Rectangle { anchors.fill: parent; color: root.s.options.background }
 
     // The rest of the pile.
     Card {
