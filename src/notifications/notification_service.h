@@ -72,7 +72,6 @@ public:
 signals:
     // Forwarded from whichever sink offered the action, so the application
     // layer has one place to listen.
-    void manualSearchRequested(const lw::core::TrackInfo& track);
     void artistMuted(const QString& artist);
 
 private:

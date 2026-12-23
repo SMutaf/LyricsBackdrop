@@ -11,8 +11,8 @@ namespace lw::lyrics {
 // LRCLIB, including entries later served from the cache.
 inline constexpr const char* kLrclibProviderId = "lrclib";
 
-// A version of a song LRCLIB knows about. The manual version picker will show
-// these; for now they are what the duration match chooses between.
+// A version of a song LRCLIB knows about: what the duration match chooses
+// between.
 struct LrclibCandidate {
     qint64 id = 0;
     QString trackName;

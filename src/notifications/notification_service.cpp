@@ -21,10 +21,6 @@ void NotificationService::addSink(IStatusSink* sink) {
 
     m_sinks.append(sink);
 
-    connect(sink,
-            &IStatusSink::manualSearchRequested,
-            this,
-            &NotificationService::manualSearchRequested);
     connect(sink, &IStatusSink::muteArtistRequested, this, [this](const QString& artist) {
         muteArtist(artist);
         emit artistMuted(artist);

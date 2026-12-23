@@ -29,9 +29,8 @@ public:
     virtual void trackChanged(const core::TrackInfo& track) = 0;
 
 signals:
-    // The user picked one of the actions a notice offered. The application
-    // layer acts on these; the sink only reports them.
-    void manualSearchRequested(const lw::core::TrackInfo& track);
+    // The user picked the action a notice offered. The service acts on it;
+    // the sink only reports it.
     void muteArtistRequested(const QString& artist);
 };
 

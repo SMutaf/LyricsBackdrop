@@ -16,10 +16,8 @@ class TrayIcon;
 // Everything about when to show one is already decided by then: only music,
 // only a song with no lyrics, once per track, never for a muted artist.
 //
-// A tray notification carries no buttons, so the two actions the brief asks
-// for are reached differently. Clicking the notification opens the manual
-// search, which is the one a user wants in the moment; muting an artist is in
-// the settings, where it can also be undone.
+// A tray notification carries no buttons, so muting an artist is in the
+// settings, where it can also be undone.
 class TrayNotificationSink final : public notifications::IStatusSink {
     Q_OBJECT
 
@@ -33,7 +31,6 @@ public:
 
 private:
     TrayIcon& m_tray;
-    core::TrackInfo m_track;
 };
 
 }  // namespace lw::app

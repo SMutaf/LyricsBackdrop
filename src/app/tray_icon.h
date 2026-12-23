@@ -45,13 +45,8 @@ signals:
     void screenRequested();
     void settingsRequested();
     void styleEditorRequested();
-    void manualSearchRequested();
     void toggleLyricsRequested();
     void quitRequested();
-
-    // The user clicked the notification itself, which is as close to an
-    // action button as a tray notification gets.
-    void noticeClicked();
 
 private:
     std::unique_ptr<QSystemTrayIcon> m_icon;

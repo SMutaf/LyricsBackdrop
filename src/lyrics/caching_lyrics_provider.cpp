@@ -201,23 +201,6 @@ void CachingLyricsProvider::onInnerFailure(quint64 requestId, const core::Status
     emit requestFailed(requestId, status);
 }
 
-void CachingLyricsProvider::storeOverride(const core::TrackInfo& track,
-                                          const core::LyricsResult& result) {
-    const NormalizedTrack normalized = normalize(track);
-    if (normalized.title.isEmpty()) {
-        return;
-    }
-
-    LyricsCache* cache = m_cache;
-    const qint64 storedAtMs = nowMs();
-    QMetaObject::invokeMethod(
-        cache,
-        [cache, normalized, result, storedAtMs] {
-            cache->storeOverride(normalized, result, storedAtMs);
-        },
-        Qt::QueuedConnection);
-}
-
 void CachingLyricsProvider::clearCache() {
     LyricsCache* cache = m_cache;
     QMetaObject::invokeMethod(cache, [cache] { cache->clear(); }, Qt::QueuedConnection);

@@ -55,7 +55,7 @@ private slots:
 
     void describesEveryStatus_data();
     void describesEveryStatus();
-    void offersActionsOnlyWhereTheyHelp();
+    void offersMutingOnlyWhereItHelps();
 
     void trayShowsTheApplicationNameWhenIdle();
     void trayShowsTheTrack();
@@ -144,17 +144,15 @@ void TestStatusSinks::describesEveryStatus() {
     QCOMPARE(!notice.tag.isEmpty(), expectsTag);
 }
 
-void TestStatusSinks::offersActionsOnlyWhereTheyHelp() {
+void TestStatusSinks::offersMutingOnlyWhereItHelps() {
     const Notice notFound = noticeFor(core::StatusKind::LyricsNotFound);
-    QVERIFY(notFound.offersManualSearch);
     QVERIFY(notFound.offersMuteArtist);
 
-    // Searching by hand cannot help with any of the others.
+    // None of the others ever interrupts anybody.
     for (const core::StatusKind kind : {core::StatusKind::PlainLyricsOnly,
                                         core::StatusKind::DurationMismatch,
                                         core::StatusKind::NetworkUnavailable}) {
         const Notice notice = noticeFor(kind);
-        QVERIFY(!notice.offersManualSearch);
         QVERIFY(!notice.offersMuteArtist);
     }
 }

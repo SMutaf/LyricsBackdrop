@@ -87,8 +87,8 @@ public:
 
     void present(const lw::notifications::Notice& notice) override {
         QString actions;
-        if (notice.offersManualSearch) {
-            actions = QStringLiteral("  [Search manually] [Don't notify for this artist]");
+        if (notice.offersMuteArtist) {
+            actions = QStringLiteral("  [Don't notify for this artist]");
         }
         out() << QStringLiteral("            ALERT      %1%2").arg(notice.text, actions)
               << Qt::endl;

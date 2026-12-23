@@ -341,8 +341,7 @@ Item {
                 width: parent.width
                 text: qsTr("Lyrics that have been found are kept on this computer only, so that a "
                            + "song played again needs no lookup. A song not played for a week is "
-                           + "forgotten; a version you picked yourself stays until you empty the "
-                           + "cache. Settings are kept separately and are not touched.")
+                           + "forgotten. Settings are kept separately and are not touched.")
             }
 
             Row {

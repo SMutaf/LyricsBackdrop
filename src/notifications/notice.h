@@ -53,8 +53,7 @@ struct Notice {
 
     NoticeStyle style = NoticeStyle::Transient;
 
-    // Whether a sink that can offer actions should offer these.
-    bool offersManualSearch = false;
+    // Whether a sink that can offer actions should offer this one.
     bool offersMuteArtist = false;
 
     bool operator==(const Notice& other) const = default;

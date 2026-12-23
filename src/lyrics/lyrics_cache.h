@@ -20,14 +20,12 @@ namespace lw::lyrics {
 // not played for kUnplayedMs is forgotten, words and all, and each play starts
 // that time over.
 //
-// Three kinds of entry live here:
+// Two kinds of entry live here:
 //   - lyrics that were found, kept while the song is played, though an entry
 //     holding only plain words is flagged for re-checking once it is older
 //     than kPlainRecheckMs;
 //   - a record that nothing was found, which expires after kNotFoundTtlMs so
-//     lyrics added to the service later are eventually picked up;
-//   - a version the user chose by hand, which always wins and is kept until
-//     the cache is cleared: forgetting it would bring the wrong words back.
+//     lyrics added to the service later are eventually picked up.
 //
 // Everything in here is disposable. Clearing it costs a few lookups and
 // nothing else, and it never holds settings.
@@ -57,12 +55,12 @@ public:
     // longer asking it. Most of it was somebody else's words, put to videos
     // that are not songs.
     // 3: when each song was last played.
-    static constexpr int kSchemaVersion = 3;
+    // 4: no version is chosen by hand any more, so none is kept for good.
+    static constexpr int kSchemaVersion = 4;
 
     // What a lookup found.
     struct Entry {
         core::LyricsResult result;
-        bool isOverride = false;
         qint64 storedAtMs = 0;
 
         // Plain words that have been here longer than kPlainRecheckMs. The
@@ -96,22 +94,12 @@ public:
     // found nothing", which is what expires.
     void store(const NormalizedTrack& track, const core::LyricsResult& result, qint64 nowMs);
 
-    // Records the version the user picked by hand. It replaces whatever was
-    // there and is never expired or overwritten by a later lookup.
-    void storeOverride(const NormalizedTrack& track,
-                       const core::LyricsResult& result,
-                       qint64 nowMs);
-
     void clear();
     [[nodiscard]] int entryCount() const;
 
 private:
     [[nodiscard]] bool createSchema();
     [[nodiscard]] bool bringUpToDate();
-    void write(const NormalizedTrack& track,
-               const core::LyricsResult& result,
-               qint64 nowMs,
-               bool isOverride);
 
     QString m_connectionName;
     bool m_open = false;

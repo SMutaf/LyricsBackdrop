@@ -29,16 +29,6 @@ TrayIcon::TrayIcon(QObject* parent)
 
     m_menu->addSeparator();
 
-    QAction* search = m_menu->addAction(QStringLiteral("Search lyrics manually…"));
-    connect(search, &QAction::triggered, this, &TrayIcon::manualSearchRequested);
-
-    // The same window, reached from the complaint a user is more likely to
-    // have: not "I want to search" but "these are the wrong words".
-    QAction* wrong = m_menu->addAction(QStringLiteral("Wrong lyrics? Pick another version…"));
-    connect(wrong, &QAction::triggered, this, &TrayIcon::manualSearchRequested);
-
-    m_menu->addSeparator();
-
     QAction* look = m_menu->addAction(QStringLiteral("Change how the lyrics look…"));
     connect(look, &QAction::triggered, this, &TrayIcon::styleEditorRequested);
 
@@ -53,8 +43,6 @@ TrayIcon::TrayIcon(QObject* parent)
     m_icon->setIcon(appIcon());
     m_icon->setContextMenu(m_menu.get());
     m_icon->setToolTip(QStringLiteral("lyrics-wallpaper"));
-
-    connect(m_icon.get(), &QSystemTrayIcon::messageClicked, this, &TrayIcon::noticeClicked);
 
     // Clicking the icon opens the settings, because an icon that does nothing
     // when clicked is one users click repeatedly.

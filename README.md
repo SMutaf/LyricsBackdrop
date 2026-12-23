@@ -9,10 +9,9 @@ time with the music. The application runs quietly in the system tray and is
 designed to do almost nothing while no lyric line is changing.
 
 > Status: usable on Windows. Run `lyrics-wallpaper`, play a song, and the
-> lyrics appear on your wallpaper behind the desktop icons, with a tray icon,
-> one window for everything there is to change, and a way to pick a different
-> version by hand. There is no installer yet, and the KDE plugin has been
-> written but never run.
+> lyrics appear on your wallpaper behind the desktop icons, with a tray icon
+> and one window for everything there is to change. There is no installer yet,
+> and the KDE plugin has been written but never run.
 
 ![The lyrics scrolling over a wallpaper](docs/images/lyrics-default.png)
 
@@ -132,13 +131,8 @@ build\debugin\lyrics-wallpaper.exe
 ```
 
 It puts an icon in the tray and nothing else. Play something and the lyrics
-appear on the desktop. The tray menu hides and shows them, searches for lyrics
-by hand, opens the window, and quits.
-
-When the lyrics are missing or wrong, **Search lyrics manually** lists the
-versions the service knows about with their durations, says which one matches
-the track that is playing, and previews the words. What you choose is kept for
-that song for good, so it is only ever corrected once.
+appear on the desktop. The tray menu opens the full screen, hides and shows
+the lyrics, opens the window, and quits.
 
 There is one window, and everything a person can change is in it. Down the
 left is what there is to change, in two groups: **Look**, which is the themes
@@ -408,9 +402,8 @@ This application holds none of them and gives none away:
 - **What is fetched stays on your computer, and not for long.** It is kept in
   the lyrics cache so that a song you are listening to is not asked for again
   and again, and nothing in the application uploads, shares or exports it. A
-  song not played for a week is deleted from it, words and all. Only a version
-  you picked by hand stays longer, until the cache is emptied, which removes
-  everything.
+  song not played for a week is deleted from it, words and all, and emptying
+  the cache deletes everything at once.
 - **LRCLIB is not this project's.** What it holds, and the right to hold it,
   is its own affair; this project has no licence from any publisher.
 
@@ -585,7 +578,7 @@ directory automatically.
 11. **Windows wallpaper host** — the view on the desktop, behind the icons *(done)*
 12. **KDE Plasma wallpaper plugin** — the view inside the desktop shell *(written, not yet run)*
 13. **App layer** — tray icon, settings, first run, logging *(done)*
-14. **Manual search and version picker** — choosing a version by hand *(done)*
+14. **Manual search and version picker** — *(done, then taken out: few would find it, and fewer need it)*
 15. **Polish** — documentation and packaging notes *(done)*
 16. **Several lyrics sources at once** — parallel lookup, best answer wins *(done)*
 17. **Visual style editor** — the look as a layered document, edited live

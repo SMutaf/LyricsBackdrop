@@ -51,20 +51,9 @@ public:
     void request(quint64 requestId, const core::TrackInfo& track) override;
     void cancel(quint64 requestId) override;
 
-    // Free text search, for the user looking through the versions
-    // themselves. Separate from request(), which asks about one track and
-    // picks on their behalf: here the choosing is the point, so every
-    // candidate comes back rather than the best one.
-    void search(quint64 requestId, const QString& query);
-    void cancelSearch(quint64 requestId);
-
     // LRCLIB asks callers to identify themselves; this is what goes into the
     // User-Agent header.
     [[nodiscard]] static QString userAgent();
-
-signals:
-    void searchFinished(quint64 requestId, const QList<LrclibCandidate>& candidates);
-    void searchFailed(quint64 requestId, const core::StatusEvent& status);
 
 private:
     struct Pending;
@@ -89,10 +78,6 @@ private:
     // Move-only values, so not a QHash: every mutating call on a Qt container
     // may detach, and detaching copies.
     std::map<quint64, std::unique_ptr<Pending>> m_pending;
-
-    // Kept apart from the lookups above: a search is the user waiting, and
-    // cancelling the song's lookup must not cancel what they asked for.
-    std::map<quint64, QNetworkReply*> m_searches;
 };
 
 }  // namespace lw::lyrics

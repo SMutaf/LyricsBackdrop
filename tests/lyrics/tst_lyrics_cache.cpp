@@ -75,17 +75,11 @@ private slots:
     void marksPlainWordsForRecheckingOnceTheyAreOld();
     void doesNotMarkFreshPlainWords();
     void neverMarksSyncedWords();
-    void neverMarksAChosenVersion();
     void stillReturnsPlainWordsThatAreDueARecheck();
 
     void matchesADurationWithinTolerance();
     void treatsADifferentDurationAsADifferentRecording();
     void matchesWhenTheDurationIsUnknown();
-
-    void overridesWinOverFoundLyrics();
-    void overridesIgnoreTheDuration();
-    void overridesNeverExpire();
-    void aLaterLookupDoesNotReplaceAnOverride();
 
     void ignoresCaseAndSpacingInKeys();
     void replacesAnEntryForTheSameTrack();
@@ -127,7 +121,6 @@ void TestLyricsCache::storesAndReturnsSyncedLyrics() {
     QCOMPARE(entry->result.document.lines().at(0).timeMs, 1000);
     QCOMPARE(entry->result.document.lines().at(0).text, QStringLiteral("First line"));
     QCOMPARE(entry->result.providerId, QStringLiteral("lrclib"));
-    QVERIFY(!entry->isOverride);
 }
 
 void TestLyricsCache::storesAndReturnsPlainLyrics() {
@@ -182,22 +175,22 @@ void TestLyricsCache::forgetsARecordOfNothingFoundAfterTheTtl() {
 }
 
 void TestLyricsCache::forgetsASongNotPlayedForAWeek() {
-    const NormalizedTrack chosen = makeTrack(QStringLiteral("Second Song"));
+    const NormalizedTrack played = makeTrack(QStringLiteral("Second Song"));
     m_cache->store(makeTrack(), syncedResult(), kNow);
-    m_cache->storeOverride(chosen, plainResult(), kNow);
+    m_cache->store(played, syncedResult(), kNow + 1);
 
     m_cache->forgetUnplayed(kNow + LyricsCache::kUnplayedMs - 1);
     QCOMPARE(m_cache->entryCount(), 2);
 
     // Gone from the table and not only passed over, and without anything
-    // having to be looked up; what was picked by hand is not.
+    // having to be looked up; one played a moment later is not.
     m_cache->forgetUnplayed(kNow + LyricsCache::kUnplayedMs);
     QCOMPARE(m_cache->entryCount(), 1);
-    QVERIFY(m_cache->lookup(chosen, kNow + 10 * LyricsCache::kUnplayedMs).has_value());
+    QVERIFY(m_cache->lookup(played, kNow + LyricsCache::kUnplayedMs).has_value());
 
     // Looking another song up does it too.
     m_cache->store(makeTrack(), syncedResult(), kNow);
-    QVERIFY(m_cache->lookup(chosen, kNow + LyricsCache::kUnplayedMs).has_value());
+    QVERIFY(m_cache->lookup(played, kNow + LyricsCache::kUnplayedMs).has_value());
     QCOMPARE(m_cache->entryCount(), 1);
 }
 
@@ -268,18 +261,6 @@ void TestLyricsCache::neverMarksSyncedWords() {
     QVERIFY(!entry->worthRechecking);
 }
 
-void TestLyricsCache::neverMarksAChosenVersion() {
-    m_cache->storeOverride(makeTrack(), plainResult(), kNow);
-
-    // The user picked this one. Going behind their back to look for another
-    // is the one thing an override exists to prevent.
-    const auto entry = m_cache->lookup(makeTrack(), kNow + 10 * LyricsCache::kPlainRecheckMs);
-
-    QVERIFY(entry.has_value());
-    QVERIFY(entry->isOverride);
-    QVERIFY(!entry->worthRechecking);
-}
-
 void TestLyricsCache::stillReturnsPlainWordsThatAreDueARecheck() {
     m_cache->store(makeTrack(), plainResult(), kNow);
 
@@ -314,55 +295,6 @@ void TestLyricsCache::matchesWhenTheDurationIsUnknown() {
     QVERIFY(m_cache->lookup(makeTrack(QStringLiteral("First Song"), 0), kNow).has_value());
 }
 
-void TestLyricsCache::overridesWinOverFoundLyrics() {
-    m_cache->store(makeTrack(), plainResult(), kNow);
-
-    core::LyricsResult chosen = syncedResult();
-    chosen.providerId = QStringLiteral("manual");
-    m_cache->storeOverride(makeTrack(QStringLiteral("First Song"), 999000), chosen, kNow);
-
-    const auto entry = m_cache->lookup(makeTrack(), kNow);
-    QVERIFY(entry.has_value());
-    QVERIFY(entry->isOverride);
-    QCOMPARE(entry->result.providerId, QStringLiteral("manual"));
-}
-
-void TestLyricsCache::overridesIgnoreTheDuration() {
-    core::LyricsResult chosen = syncedResult();
-    chosen.providerId = QStringLiteral("manual");
-    m_cache->storeOverride(makeTrack(QStringLiteral("First Song"), 180000), chosen, kNow);
-
-    // The user said this is the right version, so a duration that disagrees
-    // does not get to overrule them.
-    const auto entry = m_cache->lookup(makeTrack(QStringLiteral("First Song"), 600000), kNow);
-    QVERIFY(entry.has_value());
-    QVERIFY(entry->isOverride);
-}
-
-void TestLyricsCache::overridesNeverExpire() {
-    m_cache->storeOverride(
-        makeTrack(), core::LyricsResult::notFound(QStringLiteral("manual")), kNow);
-
-    const qint64 muchLater = kNow + (10 * LyricsCache::kNotFoundTtlMs);
-    const auto entry = m_cache->lookup(makeTrack(), muchLater);
-    QVERIFY(entry.has_value());
-    QVERIFY(entry->isOverride);
-}
-
-void TestLyricsCache::aLaterLookupDoesNotReplaceAnOverride() {
-    core::LyricsResult chosen = syncedResult();
-    chosen.providerId = QStringLiteral("manual");
-    m_cache->storeOverride(makeTrack(), chosen, kNow);
-
-    // An automatic answer for a different duration must not displace it.
-    m_cache->store(makeTrack(QStringLiteral("First Song"), 999000), plainResult(), kNow);
-
-    const auto entry = m_cache->lookup(makeTrack(), kNow);
-    QVERIFY(entry.has_value());
-    QVERIFY(entry->isOverride);
-    QCOMPARE(entry->result.providerId, QStringLiteral("manual"));
-}
-
 void TestLyricsCache::ignoresCaseAndSpacingInKeys() {
     m_cache->store(makeTrack(), syncedResult(), kNow);
 
@@ -384,7 +316,7 @@ void TestLyricsCache::replacesAnEntryForTheSameTrack() {
 
 void TestLyricsCache::clearEmptiesEverything() {
     m_cache->store(makeTrack(QStringLiteral("First Song")), syncedResult(), kNow);
-    m_cache->storeOverride(makeTrack(QStringLiteral("Second Song")), syncedResult(), kNow);
+    m_cache->store(makeTrack(QStringLiteral("Second Song")), syncedResult(), kNow);
     QCOMPARE(m_cache->entryCount(), 2);
 
     m_cache->clear();
@@ -431,6 +363,10 @@ void TestLyricsCache::bringsAnOlderFileUpToDate() {
                  qPrintable(query.lastError().text()));
         QVERIFY2(query.exec(QStringLiteral("ALTER TABLE lyrics DROP COLUMN played_at_ms")),
                  qPrintable(query.lastError().text()));
+        // Chosen by hand, and so kept for good.
+        QVERIFY2(query.exec(QStringLiteral(
+                     "ALTER TABLE lyrics ADD COLUMN is_override INTEGER NOT NULL DEFAULT 1")),
+                 qPrintable(query.lastError().text()));
         query.finish();
         database.close();
     }
@@ -444,7 +380,14 @@ void TestLyricsCache::bringsAnOlderFileUpToDate() {
     cache.forgetUnplayed(now);
     QVERIFY(!cache.lookup(gone, now).has_value());
     QCOMPARE(cache.entryCount(), 1);
-    QVERIFY(cache.lookup(kept, now + LyricsCache::kUnplayedMs - 1).has_value());
+    const qint64 lastPlay = now + LyricsCache::kUnplayedMs - 1;
+    QVERIFY(cache.lookup(kept, lastPlay).has_value());
+
+    // A song like any other from then on, and new ones can be written.
+    cache.forgetUnplayed(lastPlay + LyricsCache::kUnplayedMs);
+    QCOMPARE(cache.entryCount(), 0);
+    cache.store(kept, syncedResult(), lastPlay);
+    QCOMPARE(cache.entryCount(), 1);
 }
 
 QTEST_GUILESS_MAIN(TestLyricsCache)

@@ -28,10 +28,6 @@ lw_add_module(app
         lyric_style_model.cpp
         artwork_file.h
         artwork_file.cpp
-        search_model.h
-        search_model.cpp
-        manual_search_window.h
-        manual_search_window.cpp
         single_instance.h
         single_instance.cpp
         logging.h
@@ -73,7 +69,6 @@ qt_add_resources(lw_app "lw_app_qml"
     PREFIX "/lw/app"
     BASE "qml"
     FILES
-        qml/ManualSearchWindow.qml
         qml/MainWindow.qml
         qml/WelcomeOverlay.qml
         qml/EditorPalette.qml

@@ -65,7 +65,6 @@ namespace lw::app {
 class DesktopIconModel;
 class DesktopView;
 class MainWindow;
-class ManualSearchWindow;
 class ScreenWindow;
 class SettingsPage;
 class StyleEditor;
@@ -108,7 +107,6 @@ public slots:
     // Tells the wallpaper whether anyone can see it: the desktop showing,
     // and the form not open over it.
     void publishDesktopShown();
-    void showManualSearch();
     void toggleLyricsVisible();
     void clearCache();
     void quit();
@@ -185,7 +183,6 @@ private:
 
     std::unique_ptr<TrayIcon> m_tray;
     std::unique_ptr<ScreenWindow> m_screens;
-    std::unique_ptr<ManualSearchWindow> m_search;
 
     // Built the first time the window is asked for. A window nobody opens
     // costs nothing until they do.

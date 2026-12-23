@@ -5,7 +5,6 @@
 #include "app/logging.h"
 #include "app/lyric_style_model.h"
 #include "app/main_window.h"
-#include "app/manual_search_window.h"
 #include "app/screen_window.h"
 #include "app/settings_page.h"
 #include "app/style_editor.h"
@@ -216,11 +215,6 @@ void Application::buildNotifications() {
     m_notifications.addSink(&m_wallpaperSink);
 
     connect(&m_notifications,
-            &notifications::NotificationService::manualSearchRequested,
-            this,
-            [this](const core::TrackInfo&) { showManualSearch(); });
-
-    connect(&m_notifications,
             &notifications::NotificationService::artistMuted,
             this,
             [this](const QString& artist) { m_settings.muteArtist(artist); });
@@ -296,7 +290,6 @@ void Application::buildView() {
 
     connect(m_tray.get(), &TrayIcon::settingsRequested, this, &Application::showSettings);
     connect(m_tray.get(), &TrayIcon::styleEditorRequested, this, &Application::showStyleEditor);
-    connect(m_tray.get(), &TrayIcon::manualSearchRequested, this, &Application::showManualSearch);
     connect(
         m_tray.get(), &TrayIcon::toggleLyricsRequested, this, &Application::toggleLyricsVisible);
     connect(m_tray.get(), &TrayIcon::quitRequested, this, &Application::quit);
@@ -308,12 +301,7 @@ void Application::buildView() {
 
     // The sink the notification service has been routing to since it was
     // written. Everything about when to show one is already decided by then.
-    auto* alertSink = new TrayNotificationSink(*m_tray, this);
-    m_notifications.addSink(alertSink);
-    connect(alertSink,
-            &notifications::IStatusSink::manualSearchRequested,
-            this,
-            [this](const core::TrackInfo&) { showManualSearch(); });
+    m_notifications.addSink(new TrayNotificationSink(*m_tray, this));
 
     m_desktopView = std::make_unique<DesktopView>(*m_viewModel, m_wallpaperHost.get(), this);
 
@@ -790,28 +778,6 @@ void Application::publishDesktopShown() {
 
     // Seen again, perhaps, with a cover still small.
     considerEnlarging();
-}
-
-void Application::showManualSearch() {
-    if (!m_search) {
-        m_search = std::make_unique<ManualSearchWindow>(*m_lrclib);
-
-        connect(m_search.get(),
-                &ManualSearchWindow::versionChosen,
-                this,
-                [this](const core::TrackInfo& track, const core::LyricsResult& result) {
-                    // Kept for good, so a song the automatic match gets wrong
-                    // is only ever corrected once.
-                    m_lyrics->storeOverride(track, result);
-
-                    // And shown at once, rather than on the next play.
-                    if (track == m_engine->track()) {
-                        m_engine->setLyrics(result);
-                    }
-                });
-    }
-
-    m_search->showFor(m_engine->track());
 }
 
 void Application::toggleLyricsVisible() {

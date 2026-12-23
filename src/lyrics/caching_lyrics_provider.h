@@ -53,10 +53,6 @@ public:
     void request(quint64 requestId, const core::TrackInfo& track) override;
     void cancel(quint64 requestId) override;
 
-    // Records the version the user picked by hand. It is kept until the cache
-    // is emptied, and every later lookup of that track answers with it.
-    void storeOverride(const core::TrackInfo& track, const core::LyricsResult& result);
-
     // The cache is disposable; emptying it costs a few lookups and nothing
     // else.
     void clearCache();

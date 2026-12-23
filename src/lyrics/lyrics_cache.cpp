@@ -136,7 +136,6 @@ bool LyricsCache::createSchema() {
                                                    "  content TEXT NOT NULL,"
                                                    "  provider TEXT NOT NULL,"
                                                    "  duration_mismatch INTEGER NOT NULL,"
-                                                   "  is_override INTEGER NOT NULL,"
                                                    "  stored_at_ms INTEGER NOT NULL,"
                                                    "  played_at_ms INTEGER NOT NULL DEFAULT 0,"
                                                    "  PRIMARY KEY (artist, title, duration_ms))"));
@@ -204,6 +203,19 @@ bool LyricsCache::bringUpToDate() {
         if (!query.exec(QStringLiteral("VACUUM"))) {
             qCWarning(logCache) << "could not tidy the file:" << query.lastError().text();
         }
+        query.finish();
+    }
+
+    // Versions could once be chosen by hand, and were kept for good. They are
+    // songs like any other now.
+    if (version < 4 && QSqlDatabase::database(m_connectionName)
+                           .record(QStringLiteral("lyrics"))
+                           .contains(QStringLiteral("is_override"))) {
+        if (!query.exec(QStringLiteral("ALTER TABLE lyrics DROP COLUMN is_override"))) {
+            qCWarning(logCache) << "could not make the chosen versions ordinary:"
+                                << query.lastError().text();
+            return false;
+        }
     }
 
     return true;
@@ -224,7 +236,7 @@ void LyricsCache::forgetUnplayed(qint64 nowMs) {
         return;
     }
 
-    query.prepare(QStringLiteral("DELETE FROM lyrics WHERE is_override = 0 AND played_at_ms <= ?"));
+    query.prepare(QStringLiteral("DELETE FROM lyrics WHERE played_at_ms <= ?"));
     query.addBindValue(nowMs - kUnplayedMs);
     if (!query.exec()) {
         qCWarning(logCache) << "could not forget the unplayed songs:" << query.lastError().text();
@@ -244,7 +256,7 @@ std::optional<LyricsCache::Entry> LyricsCache::lookup(const NormalizedTrack& tra
 
     QSqlQuery query(QSqlDatabase::database(m_connectionName));
     query.prepare(QStringLiteral("SELECT duration_ms, kind, content, provider,"
-                                 " duration_mismatch, is_override, stored_at_ms, rowid"
+                                 " duration_mismatch, stored_at_ms, rowid"
                                  " FROM lyrics WHERE artist = ? AND title = ?"));
     query.addBindValue(foldKey(track.artist));
     query.addBindValue(foldKey(track.title));
@@ -260,41 +272,34 @@ std::optional<LyricsCache::Entry> LyricsCache::lookup(const NormalizedTrack& tra
 
     while (query.next()) {
         const qint64 durationMs = query.value(0).toLongLong();
-        const bool isOverride = query.value(5).toBool();
-        const qint64 storedAtMs = query.value(6).toLongLong();
+        const qint64 storedAtMs = query.value(5).toLongLong();
         const auto kind = static_cast<core::LyricsKind>(query.value(1).toInt());
 
         // A duration either side cannot vouch for is no reason to reject a
         // row; players often report nothing at all.
         const bool comparable = durationMs > 0 && track.durationMs > 0;
         const qint64 distanceMs = comparable ? qAbs(durationMs - track.durationMs) : 0;
-        if (comparable && distanceMs > kDurationToleranceMs && !isOverride) {
+        if (comparable && distanceMs > kDurationToleranceMs) {
             continue;
         }
 
         const bool isNotFoundRecord = kind == core::LyricsKind::None;
-        if (isNotFoundRecord && !isOverride && nowMs - storedAtMs >= kNotFoundTtlMs) {
+        if (isNotFoundRecord && nowMs - storedAtMs >= kNotFoundTtlMs) {
             // Expired: worth asking the service again.
             continue;
         }
 
         Entry entry;
-        entry.isOverride = isOverride;
         entry.storedAtMs = storedAtMs;
         entry.worthRechecking =
-            !isOverride && kind == core::LyricsKind::Plain && nowMs - storedAtMs >= kPlainRecheckMs;
+            kind == core::LyricsKind::Plain && nowMs - storedAtMs >= kPlainRecheckMs;
         entry.result.providerId = query.value(3).toString();
         entry.result.durationMismatch = query.value(4).toBool();
         entry.result.document = decodeDocument(kind, query.value(2).toString());
 
-        // What the user chose by hand beats anything found automatically.
-        if (isOverride) {
-            return entry;
-        }
-
         if (!best.has_value() || distanceMs < bestDistanceMs) {
             best = entry;
-            bestRow = query.value(7).toLongLong();
+            bestRow = query.value(6).toLongLong();
             bestDistanceMs = distanceMs;
         }
     }
@@ -315,19 +320,6 @@ std::optional<LyricsCache::Entry> LyricsCache::lookup(const NormalizedTrack& tra
 void LyricsCache::store(const NormalizedTrack& track,
                         const core::LyricsResult& result,
                         qint64 nowMs) {
-    write(track, result, nowMs, false);
-}
-
-void LyricsCache::storeOverride(const NormalizedTrack& track,
-                                const core::LyricsResult& result,
-                                qint64 nowMs) {
-    write(track, result, nowMs, true);
-}
-
-void LyricsCache::write(const NormalizedTrack& track,
-                        const core::LyricsResult& result,
-                        qint64 nowMs,
-                        bool isOverride) {
     if (!m_open || track.title.isEmpty()) {
         return;
     }
@@ -335,8 +327,8 @@ void LyricsCache::write(const NormalizedTrack& track,
     QSqlQuery query(QSqlDatabase::database(m_connectionName));
     query.prepare(QStringLiteral("INSERT OR REPLACE INTO lyrics"
                                  " (artist, title, duration_ms, kind, content, provider,"
-                                 "  duration_mismatch, is_override, stored_at_ms, played_at_ms)"
-                                 " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"));
+                                 "  duration_mismatch, stored_at_ms, played_at_ms)"
+                                 " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"));
     query.addBindValue(foldKey(track.artist));
     query.addBindValue(foldKey(track.title));
     query.addBindValue(track.durationMs);
@@ -344,7 +336,6 @@ void LyricsCache::write(const NormalizedTrack& track,
     query.addBindValue(encodeDocument(result.document));
     query.addBindValue(result.providerId);
     query.addBindValue(result.durationMismatch);
-    query.addBindValue(isOverride);
     query.addBindValue(nowMs);
     query.addBindValue(nowMs);
 

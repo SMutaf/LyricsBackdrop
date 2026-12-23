@@ -98,7 +98,6 @@ private slots:
     void answersWithoutAskingTheSourceBehindIt();
     void remembersThatNothingWasFound();
     void doesNotRememberAFailure();
-    void honoursAnOverride();
 };
 
 void TestCachingLyricsProvider::answersWithoutAskingTheSourceBehindIt() {
@@ -160,21 +159,6 @@ void TestCachingLyricsProvider::doesNotRememberAFailure() {
     // is asked again and this time it answers.
     QCOMPARE(source.requestCount(), 2);
     QVERIFY(resultSpy.at(0).at(1).value<core::LyricsResult>().found());
-}
-
-void TestCachingLyricsProvider::honoursAnOverride() {
-    StubProvider source(QStringLiteral("source"), StubProvider::Behaviour::Find);
-    lyrics::CachingLyricsProvider cached(source, QStringLiteral(":memory:"));
-
-    cached.storeOverride(makeTrack(), foundResult(QStringLiteral("manual")));
-
-    QSignalSpy resultSpy(&cached, &core::ILyricsProvider::resultReady);
-    cached.request(1, makeTrack());
-    QTRY_COMPARE(resultSpy.count(), 1);
-
-    QCOMPARE(source.requestCount(), 0);
-    QCOMPARE(resultSpy.at(0).at(1).value<core::LyricsResult>().providerId,
-             QStringLiteral("manual"));
 }
 
 QTEST_GUILESS_MAIN(TestCachingLyricsProvider)

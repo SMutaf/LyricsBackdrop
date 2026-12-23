@@ -3,11 +3,6 @@ lw_add_test(tst_settings
     LIBS lw::app
 )
 
-lw_add_test(tst_search_model
-    SOURCES tst_search_model.cpp
-    LIBS lw::app lw::lyrics
-)
-
 # Claims real socket names, writes real log files and touches the real login
 # entry, putting it back as it was. Those are the parts that can only be
 # wrong against a real system.

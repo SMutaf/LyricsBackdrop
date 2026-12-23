@@ -70,10 +70,6 @@ public:
     }
 
     // Pretends the user picked an action the notice offered.
-    void chooseManualSearch(const core::TrackInfo& track) {
-        emit manualSearchRequested(track);
-    }
-
     void chooseMuteArtist(const QString& artist) {
         emit muteArtistRequested(artist);
     }
@@ -116,7 +112,6 @@ private slots:
     void mutingAnArtistDropsAHeldAlert();
     void unmutingLetsAlertsThroughAgain();
 
-    void forwardsManualSearchFromASink();
     void mutesTheArtistWhenASinkReportsIt();
     void survivesASinkBeingDestroyed();
 
@@ -214,7 +209,6 @@ void TestNotificationService::alertsOnlyAboutMissingLyrics() {
     m_service->report(makeStatus(core::StatusKind::LyricsNotFound));
     QCOMPARE(alert.count(), 1);
     QCOMPARE(alert.notices().at(0).kind, core::StatusKind::LyricsNotFound);
-    QVERIFY(alert.notices().at(0).offersManualSearch);
     QVERIFY(alert.notices().at(0).offersMuteArtist);
 }
 
@@ -415,20 +409,6 @@ void TestNotificationService::unmutingLetsAlertsThroughAgain() {
     m_service->report(makeStatus(core::StatusKind::LyricsNotFound));
 
     QCOMPARE(alert.count(), 1);
-}
-
-void TestNotificationService::forwardsManualSearchFromASink() {
-    RecordingSink alert(NoticeChannel::Alert);
-    m_service->addSink(&alert);
-
-    QSignalSpy spy(m_service.get(), &notifications::NotificationService::manualSearchRequested);
-    QVERIFY(spy.isValid());
-
-    alert.chooseManualSearch(makeTrack());
-
-    // The application layer listens in one place, whichever sink offered it.
-    QCOMPARE(spy.count(), 1);
-    QCOMPARE(spy.at(0).at(0).value<core::TrackInfo>().title, QStringLiteral("First Song"));
 }
 
 void TestNotificationService::mutesTheArtistWhenASinkReportsIt() {

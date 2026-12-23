@@ -44,9 +44,8 @@ Notice makeNotice(const core::StatusEvent& event) {
         notice.text = QStringLiteral("No lyrics found");
         notice.style = NoticeStyle::Transient;
 
-        // The only status a user can usefully act on: searching by hand may
-        // find a version the automatic match missed.
-        notice.offersManualSearch = true;
+        // The only status that interrupts anybody, so the only one worth
+        // offering not to hear again.
         notice.offersMuteArtist = true;
         break;
 
