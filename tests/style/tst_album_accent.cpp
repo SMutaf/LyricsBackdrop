@@ -63,6 +63,7 @@ private slots:
     void readsACoverFromItsBytes();
     void findsNothingInBytesThatAreNotAPicture_data();
     void findsNothingInBytesThatAreNotAPicture();
+    void readsALargeCoverSmall();
 };
 
 void TestAlbumAccent::takesTheColourOfAPlainCover() {
@@ -155,6 +156,20 @@ void TestAlbumAccent::findsNothingInBytesThatAreNotAPicture() {
     // A player that reports something unreadable has reported no art, which
     // is not a failure worth telling anybody about.
     QVERIFY(!accentFromArtwork(bytes).isValid());
+}
+
+void TestAlbumAccent::readsALargeCoverSmall() {
+    // Its colours are wanted, not its pixels, and a cover can have millions.
+    QImage large(1200, 900, QImage::Format_RGB32);
+    large.fill(QColor(0xd0, 0x30, 0x30));
+
+    const QImage small = lw::style::smallArtwork(asPng(large));
+    QCOMPARE(small.size(), QSize(256, 192));
+
+    // One that is small already is left as it is.
+    QCOMPARE(lw::style::smallArtwork(asPng(solid(QColor(0xd0, 0x30, 0x30)))).size(),
+             solid(QColor(0xd0, 0x30, 0x30)).size());
+    QVERIFY(lw::style::smallArtwork(QByteArrayLiteral("not a picture")).isNull());
 }
 
 QTEST_MAIN(TestAlbumAccent)

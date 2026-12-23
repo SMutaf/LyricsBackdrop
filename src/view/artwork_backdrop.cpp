@@ -2,6 +2,7 @@
 
 #include <QColor>
 #include <QImage>
+#include <QImageReader>
 #include <QPainter>
 #include <QRectF>
 
@@ -39,8 +40,14 @@ QImage ArtworkBackdrop::blurred(const QUrl& artwork) {
         return {};
     }
 
-    QImage loaded;
-    if (!loaded.load(artwork.isLocalFile() ? artwork.toLocalFile() : artwork.toString())) {
+    // Read small: a cover may be of many megapixels, and this wants a few of
+    // its colours.
+    QImageReader reader(artwork.isLocalFile() ? artwork.toLocalFile() : artwork.toString());
+    if (reader.size().width() > 256) {
+        reader.setScaledSize(reader.size().scaled(256, 256, Qt::KeepAspectRatio));
+    }
+    const QImage loaded = reader.read();
+    if (loaded.isNull()) {
         return {};
     }
 

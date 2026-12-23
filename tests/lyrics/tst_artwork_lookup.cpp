@@ -1,5 +1,7 @@
 #include "lyrics/artwork_lookup.h"
 
+#include <QSet>
+#include <QStringList>
 #include <QTest>
 
 using lw::lyrics::ArtworkLookup;
@@ -15,6 +17,8 @@ private slots:
     void takesNothingFromNothing();
     void prefersTheAlbumThePlayerNames();
     void saysWhenNoAnswerIsFromTheAlbum();
+    void asksForNoCoverSmallerOrLargerThanIsUseful();
+    void looksInTheShopHereAndThenInTheLargest();
 };
 
 namespace {
@@ -100,6 +104,32 @@ void TestArtworkLookup::saysWhenNoAnswerIsFromTheAlbum() {
 
     QCOMPARE(url, QUrl(QStringLiteral("https://x.example/single/1000x1000bb.jpg")));
     QVERIFY(!onAlbum);
+}
+
+void TestArtworkLookup::asksForNoCoverSmallerOrLargerThanIsUseful() {
+    ArtworkLookup lookup;
+    QCOMPARE(lookup.side(), ArtworkLookup::kSide);
+
+    // A small display still gets a cover worth having, and a very large one
+    // no larger than the shop has.
+    lookup.setSide(200);
+    QCOMPARE(lookup.side(), ArtworkLookup::kSide);
+    lookup.setSide(1350);
+    QCOMPARE(lookup.side(), 1350);
+    lookup.setSide(9000);
+    QCOMPARE(lookup.side(), ArtworkLookup::kMostSide);
+}
+
+void TestArtworkLookup::looksInTheShopHereAndThenInTheLargest() {
+    // A song sold only at home is not in the largest shop.
+    const QStringList shops = ArtworkLookup::shopsHere();
+    QVERIFY(shops.contains(QStringLiteral("US")));
+    QVERIFY(shops.size() <= 2);
+    QCOMPARE(QSet<QString>(shops.begin(), shops.end()).size(), shops.size());
+
+    ArtworkLookup lookup;
+    lookup.setShops({QStringLiteral("TR"), QStringLiteral("US")});
+    QCOMPARE(lookup.shops(), (QStringList{QStringLiteral("TR"), QStringLiteral("US")}));
 }
 
 QTEST_GUILESS_MAIN(TestArtworkLookup)

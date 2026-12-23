@@ -40,6 +40,12 @@ inline constexpr int kMinimumLightness = 150;
 // colour also covers bytes that are not an image at all.
 [[nodiscard]] QColor accentFromArtwork(const QByteArray& imageData);
 
+// A cover read no larger than it takes to say what colours it has. The file
+// may be of many megapixels, for a screen to show, and reading all of them
+// stalls whoever asks; read small, it takes a moment. Null for bytes that are
+// not a picture.
+[[nodiscard]] QImage smallArtwork(const QByteArray& imageData, int edge = 256);
+
 // The colours a cover is made of, as a painter would mix them to copy it:
 // up to `count` of the most used, each as it is in the picture -- darks and
 // greys included, unlike the accent -- no two alike, from the lightest to

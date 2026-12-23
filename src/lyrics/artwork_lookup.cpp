@@ -5,11 +5,14 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLocale>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QRegularExpression>
 #include <QUrlQuery>
+
+#include <algorithm>
 
 namespace lw::lyrics {
 
@@ -110,19 +113,63 @@ QUrl ArtworkLookup::coverFrom(const QByteArray& answer,
     return first;
 }
 
+void ArtworkLookup::setSide(int pixels) {
+    m_side = std::clamp(pixels, kSide, kMostSide);
+}
+
+int ArtworkLookup::side() const {
+    return m_side;
+}
+
+void ArtworkLookup::setShops(const QStringList& countries) {
+    m_shops = countries;
+}
+
+QStringList ArtworkLookup::shops() const {
+    return m_shops;
+}
+
+QStringList ArtworkLookup::shopsHere() {
+    QStringList shops;
+    const QString here = QLocale::territoryToCode(QLocale::system().territory());
+    if (here.size() == 2) {
+        shops.append(here);
+    }
+    if (!shops.contains(QStringLiteral("US"))) {
+        shops.append(QStringLiteral("US"));
+    }
+    return shops;
+}
+
 void ArtworkLookup::find(const core::TrackInfo& track) {
     stop();
     m_track = track;
+    m_shop = 0;
+    m_secondBest.clear();
+    m_onAlbum = false;
 
     if (track.title.trimmed().isEmpty() || track.artist.trimmed().isEmpty()) {
+        return;
+    }
+
+    search();
+}
+
+void ArtworkLookup::search() {
+    // Every shop has been asked: what one of them had, if any did.
+    if (m_shop >= m_shops.size()) {
+        if (!m_secondBest.isEmpty()) {
+            fetch(m_secondBest);
+        }
         return;
     }
 
     QUrl url(QStringLiteral("https://itunes.apple.com/search"));
     QUrlQuery query;
     query.addQueryItem(QStringLiteral("term"),
-                       normalizeArtist(track.artist) + QLatin1Char(' ')
-                           + normalizeTitle(track.title));
+                       normalizeArtist(m_track.artist) + QLatin1Char(' ')
+                           + normalizeTitle(m_track.title));
+    query.addQueryItem(QStringLiteral("country"), m_shops.at(m_shop));
     query.addQueryItem(QStringLiteral("entity"), QStringLiteral("song"));
     query.addQueryItem(QStringLiteral("limit"), QStringLiteral("10"));
     url.setQuery(query);
@@ -151,16 +198,27 @@ void ArtworkLookup::searched(QNetworkReply* reply) {
     }
     m_reply = nullptr;
 
-    if (reply->error() != QNetworkReply::NoError) {
-        return;
+    // A shop that does not answer -- there is none for some countries -- is
+    // one with nothing to offer.
+    if (reply->error() == QNetworkReply::NoError) {
+        const QUrl cover = coverFrom(
+            reply->readAll(), m_track.title, m_track.artist, m_side, m_track.album, &m_onAlbum);
+
+        // With no album named there is nothing to be the right one of.
+        if (!cover.isEmpty() && (m_onAlbum || m_track.album.trimmed().isEmpty())) {
+            fetch(cover);
+            return;
+        }
+        if (m_secondBest.isEmpty()) {
+            m_secondBest = cover;
+        }
     }
 
-    const QUrl cover =
-        coverFrom(reply->readAll(), m_track.title, m_track.artist, kSide, m_track.album, &m_onAlbum);
-    if (cover.isEmpty()) {
-        return;
-    }
+    ++m_shop;
+    search();
+}
 
+void ArtworkLookup::fetch(const QUrl& cover) {
     QNetworkRequest request(cover);
     request.setTransferTimeout(kTimeoutMs);
 

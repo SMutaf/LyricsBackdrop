@@ -1,7 +1,10 @@
 #include "style/album_accent.h"
 
+#include <QBuffer>
 #include <QImage>
+#include <QImageReader>
 #include <QList>
+#include <QSize>
 
 #include <algorithm>
 #include <cstdlib>
@@ -152,14 +155,24 @@ QColor accentFromArtwork(const QByteArray& imageData) {
         return {};
     }
 
-    QImage artwork;
-    if (!artwork.loadFromData(imageData)) {
-        // Bytes that are not a picture are not a failure worth reporting:
-        // there is simply no colour to borrow.
+    // Bytes that are not a picture are not a failure worth reporting: there
+    // is simply no colour to borrow.
+    return accentFromArtwork(smallArtwork(imageData));
+}
+
+QImage smallArtwork(const QByteArray& imageData, int edge) {
+    QBuffer bytes;
+    bytes.setData(imageData);
+    if (!bytes.open(QIODevice::ReadOnly)) {
         return {};
     }
 
-    return accentFromArtwork(artwork);
+    QImageReader reader(&bytes);
+    const QSize full = reader.size();
+    if (full.isValid() && (full.width() > edge || full.height() > edge)) {
+        reader.setScaledSize(full.scaled(edge, edge, Qt::KeepAspectRatio));
+    }
+    return reader.read();
 }
 
 }  // namespace lw::style
