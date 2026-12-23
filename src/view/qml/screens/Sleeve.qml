@@ -1,152 +1,97 @@
 import QtQuick
-import QtQuick.Effects
 
-
-// The record's cover, as sharp as the picture there is.
+// The cover of the song that is on, drawn in one way or another, and the next one
+// faded in over it once it is all there: never a hole in between.
 //
-// The picture is kept at its own size and handed to the card with its smaller
-// sizes, so it stays sharp however large it is drawn and does not shimmer as it
-// moves. One that is too small to fill the room is not blown up: it is shown as
-// large as it stays sharp, over itself out of focus. And the next one is faded in
-// once it is all there, never a hole in between.
+// How it is drawn is given: something with a source, that says how its loading goes
+// in its status and draws a plain sleeve when it has no source.
 Item {
     id: root
 
     property url source
-    property var tones
-    // How many of the screen's pixels one unit is.
-    property real pixel: 1
+    required property Component picture
+    // Whether a new one hides the old one whole. One of another shape does not, and
+    // the old one has to go as it comes.
+    property bool covers: true
 
-    readonly property bool shown: one.status === Image.Ready || two.status === Image.Ready
+    // How wide the one in front is, for what stands beside it.
+    readonly property real across: root.front !== null && root.front.item !== null
+                                   && root.front.item.across !== undefined ? root.front.item.across : root.height
 
-    // Which of the two is in front, and which is being filled.
-    property bool second: false
-    readonly property Item front: root.second ? two : one
-    readonly property Item behind: root.second ? one : two
+    // The one that is seen, and the one it takes over from while it comes.
+    property Item front: null
+    property Item leaving: null
+    property real come: 1
 
     onSourceChanged: root.load()
     Component.onCompleted: root.load()
 
+    function other() { return root.front === one ? two : one; }
+
     function load() {
+        arriving.stop();
+        root.come = 1;
+        root.leaving = null;
         if (root.source.toString() === "") {
-            arriving.stop();
-            one.source = "";
-            two.source = "";
+            root.front = none;
+            one.cover = "";
+            two.cover = "";
         } else {
-            arriving.complete();
-            root.behind.source = root.source;
+            // Emptied first: the same one again would not be loaded again.
+            root.other().cover = "";
+            root.other().cover = root.source;
         }
     }
 
-    // All there: it comes up over the old one, which is let go once covered.
-    function bring(picture) {
-        if (picture !== root.behind) {
+    function told(side) {
+        if (side !== root.other() || side.cover.toString() === "") {
             return;
         }
-        root.second = !root.second;
-        root.front.opacity = 0;
-        arriving.restart();
+        if (side.status === Image.Ready) {
+            root.leaving = root.front;
+            root.front = side;
+            root.come = 0;
+            arriving.restart();
+        } else if (side.status === Image.Error && root.front === null) {
+            root.front = none;
+        }
     }
 
     NumberAnimation {
         id: arriving
 
-        target: root.front
-        property: "opacity"
+        target: root
+        property: "come"
         from: 0
         to: 1
         duration: 520
         easing.type: Easing.InOutCubic
-        onFinished: root.behind.source = ""
-    }
-
-    clip: true
-
-    // No cover: a plain sleeve with the record's label showing.
-    Rectangle {
-        anchors.fill: parent
-        color: root.tones.mid
-        visible: !root.shown
-
-        Rectangle {
-            anchors.centerIn: parent
-            width: parent.height * 0.5
-            height: width
-            radius: width / 2
-            color: root.tones.hot
-
-            Rectangle {
-                anchors.centerIn: parent
-                width: parent.width * 0.09
-                height: width
-                radius: width / 2
-                color: root.tones.mid
+        onFinished: {
+            // Let go once it is covered.
+            const gone = root.leaving;
+            root.leaving = null;
+            if (gone !== null && gone !== none) {
+                gone.cover = "";
             }
         }
     }
 
-    component Picture: Item {
+    component Side: Loader {
         id: side
 
-        property alias source: image.source
-        readonly property int status: image.status
+        property url cover
+        readonly property int status: side.item !== null ? side.item.status : Image.Null
 
         anchors.fill: parent
-        visible: side.status === Image.Ready && opacity > 0
+        sourceComponent: root.picture
+        opacity: side === root.front ? root.come : side !== root.leaving ? 0 : root.covers ? 1 : 1 - root.come
+        visible: side === root.front || side === root.leaving
         z: side === root.front ? 1 : 0
 
-        // How large it can be drawn before it goes soft.
-        readonly property real sharp: image.implicitWidth * 1.5 / Math.max(0.01, root.pixel)
-        readonly property bool small: image.implicitWidth > 0 && side.sharp < Math.min(root.width, root.height)
-
-        Image {
-            id: image
-
-            anchors.fill: parent
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-            cache: false
-            mipmap: true
-            layer.enabled: side.small
-            layer.effect: MultiEffect {
-                blurEnabled: true
-                blur: 1
-                blurMax: 64
-                blurMultiplier: 1.5
-                brightness: -0.12
-                autoPaddingEnabled: false
-            }
-        }
-
-        Shade {
-            anchors.fill: whole
-            visible: side.small
-            soft: 40
-            tone: Qt.alpha(root.tones.deep, 0.55)
-        }
-
-        Image {
-            id: whole
-
-            anchors.centerIn: parent
-            width: Math.min(side.sharp, root.height * 0.72, root.width * 0.72)
-            height: width
-            visible: side.small
-            source: side.small ? image.source : ""
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-            cache: false
-            mipmap: true
-        }
+        onLoaded: side.item.source = Qt.binding(() => side.cover)
     }
 
-    Picture {
-        id: one
-        onStatusChanged: if (status === Image.Ready) { root.bring(one); }
-    }
-
-    Picture {
-        id: two
-        onStatusChanged: if (status === Image.Ready) { root.bring(two); }
-    }
+    Side { id: none; active: root.front === none || root.leaving === none }
+    Side { id: one; onStatusChanged: root.told(one) }
+    Side { id: two; onStatusChanged: root.told(two) }
 }

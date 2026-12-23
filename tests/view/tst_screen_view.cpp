@@ -20,6 +20,7 @@
 #include <QSizeF>
 #include <QString>
 #include <QStringList>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QUrl>
 #include <QVariant>
@@ -141,6 +142,11 @@ private slots:
     void stepsDownWithTheDrumButNeverTooOften();
     void fillsTheScreenWithALineOfAnyLength();
     void waitsForItsWholeSize();
+    void drawsTheCoverInEachOfItsLooks_data();
+    void drawsTheCoverInEachOfItsLooks();
+    void showsAWideCoverWhole_data();
+    void showsAWideCoverWhole();
+    void turnsTheRecordWithTheSong();
     void findsRoomOnTheBoardForEveryLine_data();
     void findsRoomOnTheBoardForEveryLine();
 
@@ -514,6 +520,7 @@ constexpr Part kParts[] = {
     {"belt", "background", "", ""},
     {"gatefold", "lyrics", "", "background"},
     {"gatefold", "background", "", ""},
+    {"gatefold", "page", "", ""},
     {"cue", "lyrics", "#171615", "cards"},
     {"cue", "cards", "#fbfcfa", ""},
     {"cue", "background", "#8db3a4", ""},
@@ -849,6 +856,169 @@ void TestScreenView::waitsForItsWholeSize() {
     root->setSize(QSizeF(1080, 1920));
     QCOMPARE(song()->property("wide").toReal(), 1920.0);
     QVERIFY(qAbs(song()->property("high").toReal() - 3413.333) < 0.01);
+}
+
+void TestScreenView::drawsTheCoverInEachOfItsLooks_data() {
+    QTest::addColumn<QString>("screen");
+    QTest::addColumn<QString>("look");
+    for (const char* screen : {"belt", "gatefold"}) {
+        for (const char* look : {"cover", "record", "dots", "colours"}) {
+            QTest::addRow("%s %s", screen, look) << QString::fromLatin1(screen) << QString::fromLatin1(look);
+        }
+    }
+}
+
+// With a square cover, a wide one after it, the same one again and none: each is on the
+// screen once it has come, and nothing of it answers the sound.
+void TestScreenView::drawsTheCoverInEachOfItsLooks() {
+    QFETCH(QString, screen);
+    QFETCH(QString, look);
+
+    QTemporaryDir folder;
+    const auto cover = [&](const char* name, int width, const QColor& colour) {
+        QImage flat(width, 300, QImage::Format_RGB32);
+        flat.fill(colour);
+        const QString path = folder.filePath(QString::fromLatin1(name));
+        return flat.save(path) ? QUrl::fromLocalFile(path) : QUrl();
+    };
+    const QUrl square = cover("square.png", 300, QColor(18, 220, 192));
+    const QUrl wide = cover("wide.png", 534, QColor(226, 0, 15));
+
+    holdStill(screen);
+    m_view->rootObject()->setProperty(
+        "options", QVariantMap{{screen, QVariantMap{{QStringLiteral("look"), look}}}});
+    const bool plain = m_view->rootObject()->property("plain").toBool();
+    // Without a graphics card there is only the one that is a picture on a page.
+    QCOMPARE(song()->property("options").toMap().value(QStringLiteral("look")).toString(),
+             plain ? QStringLiteral("cover") : look);
+
+    // How much of the screen is about that hue, in hundredths.
+    const auto share = [this](const QColor& of) {
+        const QImage drawn = m_view->grabWindow();
+        int found = 0;
+        for (int y = 0; y < drawn.height(); y += 3) {
+            for (int x = 0; x < drawn.width(); x += 3) {
+                const QColor at = drawn.pixelColor(x, y);
+                const int off = std::abs(at.hsvHue() - of.hsvHue());
+                found += at.hsvSaturation() > 120 && std::min(off, 360 - off) <= 12 ? 1 : 0;
+            }
+        }
+        return 900.0 * found / (drawn.width() * drawn.height());
+    };
+    const auto shows = [&](const QUrl& art, const QStringList& palette) {
+        m_view->rootObject()->setProperty("samplePalette", QVariant(palette));
+        m_view->rootObject()->setProperty("sampleArt", art);
+    };
+
+    // The colours the screen makes from a cover are left grey, to tell them from it. In
+    // the dots it is drawn in those and in nothing else.
+    const bool inked = !plain && look == QStringLiteral("dots");
+    const QStringList greys{QStringLiteral("#909090"), QStringLiteral("#303030")};
+    const QColor teal(18, 220, 192);
+    const QColor red(226, 0, 15);
+    shows(square, inked ? QStringList{teal.name()} : greys);
+    QTRY_VERIFY2(share(teal) > 1.0, qPrintable(QString::number(share(teal))));
+    shows(wide, inked ? QStringList{red.name()} : greys);
+    QTRY_VERIFY(share(red) > 1.0 && share(teal) < 0.1);
+    shows(square, inked ? QStringList{teal.name()} : greys);
+    QTRY_VERIFY(share(teal) > 1.0 && share(red) < 0.1);
+
+    const QImage quiet = drawn(false);
+    QVERIFY(alike(drawn(true), quiet));
+
+    // Another again before the last has come, and then none.
+    shows(wide, greys);
+    shows(square, greys);
+    shows(QUrl{}, greys);
+    QTRY_VERIFY(share(teal) < 0.1 && share(red) < 0.1);
+    QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
+
+    // It may still have one of them open, and the folder goes first.
+    m_view.reset();
+}
+
+void TestScreenView::showsAWideCoverWhole_data() {
+    QTest::addColumn<QString>("screen");
+    QTest::newRow("belt") << QStringLiteral("belt");
+    QTest::newRow("gatefold") << QStringLiteral("gatefold");
+}
+
+// The picture of a video is not cut to a square: its left and its right are both there,
+// and it is as wide for its height as it was.
+void TestScreenView::showsAWideCoverWhole() {
+    QFETCH(QString, screen);
+
+    QTemporaryDir folder;
+    QImage picture(534, 300, QImage::Format_RGB32);
+    picture.fill(QColor(18, 220, 192));
+    for (int y = 0; y < picture.height(); ++y) {
+        for (int x = 0; x < 40; ++x) {
+            picture.setPixelColor(x, y, QColor(226, 0, 15));
+            picture.setPixelColor(picture.width() - 1 - x, y, QColor(23, 71, 224));
+        }
+    }
+    const QString path = folder.filePath(QStringLiteral("wide.png"));
+    QVERIFY(picture.save(path));
+
+    holdStill(screen);
+    m_view->rootObject()->setProperty("samplePalette", QStringList{QStringLiteral("#909090")});
+    m_view->rootObject()->setProperty("sampleArt", QUrl::fromLocalFile(path));
+
+    const auto bounds = [this] {
+        const QImage drawn = m_view->grabWindow();
+        QRect all;
+        bool left = false;
+        bool right = false;
+        for (int y = 0; y < drawn.height(); ++y) {
+            for (int x = 0; x < drawn.width(); ++x) {
+                const QColor at = drawn.pixelColor(x, y);
+                if (at.hsvSaturation() < 190 || at.value() < 170) {
+                    continue;
+                }
+                all |= QRect(x, y, 1, 1);
+                left = left || (at.red() > 200 && at.green() < 40);
+                right = right || (at.blue() > 200 && at.green() < 100);
+            }
+        }
+        return left && right ? all : QRect();
+    };
+    QTRY_VERIFY(!bounds().isEmpty());
+    const QRect is = bounds();
+    const double shape = double(is.width()) / is.height();
+    QVERIFY2(std::abs(shape - 1.78) < 0.04, qPrintable(QString::number(shape)));
+    m_view.reset();
+}
+
+void TestScreenView::turnsTheRecordWithTheSong() {
+    holdStill(QStringLiteral("gatefold"));
+    if (m_view->rootObject()->property("plain").toBool()) {
+        QSKIP("No graphics card to draw it with.");
+    }
+    QTemporaryDir folder;
+    QImage halves(300, 300, QImage::Format_RGB32);
+    halves.fill(Qt::white);
+    for (int y = 0; y < 150; ++y) {
+        for (int x = 0; x < 300; ++x) {
+            halves.setPixelColor(x, y, Qt::black);
+        }
+    }
+    const QString path = folder.filePath(QStringLiteral("halves.png"));
+    QVERIFY(halves.save(path));
+    m_view->rootObject()->setProperty(
+        "options", QVariantMap{{QStringLiteral("gatefold"), QVariantMap{{QStringLiteral("look"), QStringLiteral("record")}}}});
+    m_view->rootObject()->setProperty("samplePalette", QStringList{QStringLiteral("#909090")});
+    m_view->rootObject()->setProperty("sampleArt", QUrl::fromLocalFile(path));
+
+    // A little above the middle of the label, and as far below it.
+    const auto light = [this](qint64 at, int y) {
+        m_publisher->setPositionMs(at);
+        return m_view->grabWindow().pixelColor(270, 270 + y).lightness();
+    };
+    // Once it has come all the way.
+    QTRY_VERIFY(light(9000, 40) > 240 && light(9000, -40) < 15);
+    QVERIFY(light(13500, 40) < 15);
+    QVERIFY(light(13500, -40) > 240);
+    m_view.reset();
 }
 
 void TestScreenView::findsRoomOnTheBoardForEveryLine_data() {

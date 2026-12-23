@@ -61,7 +61,7 @@ Item {
         pinnedTime: root.pinnedTime
         sampleArt: root.sampleArt
         samplePalette: root.samplePalette
-        options: Screens.optionsOf(root.drawn, root.options, state.tones, state.night)
+        options: Screens.optionsOf(root.drawn, root.options, state.tones, state.night, root.plain)
         wide: root.sized ? Math.max(1920, 1080 * root.width / root.height) : 1920
         high: root.sized ? Math.max(1080, 1920 * root.height / root.width) : 1080
         pixel: root.unit * root.sharpness

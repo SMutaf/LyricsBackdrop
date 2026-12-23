@@ -4,8 +4,8 @@ import QtQuick.Controls.Basic
 import "../view/screens/screens.js" as Screens
 import "screen_sample.js" as Sample
 
-// What there is to a screen besides which one: opening it, the colours of the ones
-// that have a choice of them, and the key that opens it from anywhere.
+// What there is to a screen besides which one: opening it, the looks and the colours
+// of the ones that have a choice of them, and the key that opens it from anywhere.
 Item {
     id: root
 
@@ -27,7 +27,7 @@ Item {
     readonly property bool night: Screens.isNight(new Date().getHours())
     readonly property var options: root.drawnWith(root.kept)
     readonly property var parts: root.look.colours === undefined ? []
-        : root.look.colours.filter(part => part.name !== undefined && (part.when === undefined || part.when === root.options.white))
+        : root.look.colours.filter(part => Screens.isOffered(part, root.options))
 
     function drawnWith(kept) {
         return Screens.optionsOf(root.look, { [root.look.id]: kept }, root.tones, root.night);
@@ -177,6 +177,34 @@ Item {
 
             SettingsHeading {
                 width: parent.width
+                title: qsTr("Look")
+                visible: looks.visible
+            }
+
+            EditorPictureChoice {
+                id: looks
+
+                objectName: "screenLooks"
+                width: parent.width
+                visible: root.look.looks !== undefined
+                options: visible ? root.look.looks.map(one => one.id) : []
+                folder: "screen-looks/" + root.look.id
+                shape: 9 / 16
+                value: root.options.look
+                onChosen: function(name) {
+                    // The one it comes with is not a choice.
+                    if (name === root.look.looks[0].id) {
+                        settings.unsetScreenOption(root.look.id, "look");
+                    } else {
+                        settings.setScreenOption(root.look.id, "look", name);
+                    }
+                }
+            }
+
+            Item { width: 1; height: 1; visible: looks.visible }
+
+            SettingsHeading {
+                width: parent.width
                 title: qsTr("Colour")
                 visible: root.coloured !== ""
             }
@@ -212,7 +240,7 @@ Item {
                             required property var modelData
 
                             part: modelData
-                            visible: modelData.when === undefined || modelData.when === root.options.white
+                            visible: Screens.isOffered(modelData, root.options)
                         }
                     }
 
@@ -244,8 +272,8 @@ Item {
                         EditorButton {
                             objectName: "resetScreenColours"
                             label: qsTr("Reset colours")
-                            enabled: settings.screenOptions[root.coloured] !== undefined
-                            onClicked: settings.resetScreenOptions(root.coloured)
+                            enabled: Object.keys(root.kept).some(name => name !== "look")
+                            onClicked: settings.resetScreenColours(root.coloured)
                         }
                     }
 

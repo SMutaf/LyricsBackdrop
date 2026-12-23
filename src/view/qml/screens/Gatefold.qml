@@ -2,30 +2,137 @@ import QtQuick
 
 import "screens.js" as Screens
 
-// An opened record sleeve: the cover on the left as it is, and on the right an
-// empty page with the line on it, in the cover's own dark unless another is chosen.
+// An opened record sleeve: on the right an empty page with the line on it, in the
+// cover's own dark unless another is chosen, and on the left one of four: the cover as
+// a photograph put on the page, the record with the cover for its label, the cover in
+// large dots from edge to edge, or the cover on a ground of its own colours.
 Item {
     id: root
 
     required property var s
 
     readonly property var tones: root.s.tones
+    readonly property string look: root.s.options.look
     readonly property real fold: Math.min(root.height, root.width * 0.58)
 
     Rectangle { anchors.fill: parent; color: root.s.options.background }
 
-    Item {
+    Loader {
+        anchors.fill: parent
+        sourceComponent: root.look === "record" ? record : root.look === "dots" ? dots
+                       : root.look === "colours" ? colours : cover
+    }
+
+    component Page: Rectangle {
         width: root.fold
         height: root.height
-        clip: true
+        color: root.s.options.page
+    }
 
-        Sleeve {
-            anchors.centerIn: parent
-            width: root.fold
-            height: root.height
-            source: root.s.art
-            tones: root.tones
-            pixel: root.s.pixel
+    Component {
+        id: cover
+
+        Item {
+            Page {
+                Sleeve {
+                    anchors.centerIn: parent
+                    width: root.fold * 0.58
+                    height: root.fold * 0.5
+                    covers: false
+                    source: root.s.art
+                    picture: Component {
+                        CoverCard {
+                            tones: root.tones
+                            edge: 16
+                            paper: "#fbfaf6"
+                            shade: Qt.alpha(root.s.options.shade, 0.5)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: record
+
+        Item {
+            Page {
+                Shade {
+                    anchors.fill: turning
+                    disc: true
+                    soft: 40
+                    drop: 24
+                    tone: Qt.alpha(root.s.options.shade, 0.6)
+                }
+
+                Sleeve {
+                    id: turning
+
+                    anchors.centerIn: parent
+                    width: root.fold * 0.815
+                    height: width
+                    source: root.s.art
+                    picture: Component {
+                        CoverRecord {
+                            tones: root.tones
+                            pixel: root.s.pixel
+                            label: width * 0.1875
+                            at: root.s.t
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: dots
+
+        Item {
+            Sleeve {
+                width: root.fold
+                height: root.height
+                source: root.s.art
+                picture: Component { CoverDots { tones: root.tones; pixel: root.s.pixel } }
+            }
+        }
+    }
+
+    Component {
+        id: colours
+
+        Item {
+            Sleeve {
+                anchors.fill: parent
+                source: root.s.art
+                picture: Component {
+                    CoverColours {
+                        tones: root.tones
+                        pixel: root.s.pixel
+                        page: root.s.options.background
+                        most: 0.85
+                        by: 0.62
+                    }
+                }
+            }
+
+            Sleeve {
+                x: (root.fold - width) / 2
+                y: (root.height - height) / 2
+                width: root.fold * 0.56
+                height: root.fold * 0.5
+                covers: false
+                source: root.s.art
+                picture: Component {
+                    CoverCard {
+                        tones: root.tones
+                        shade: "#73000000"
+                        soft: 48
+                        drop: 24
+                    }
+                }
+            }
         }
     }
 

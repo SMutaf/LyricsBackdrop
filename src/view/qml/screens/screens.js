@@ -16,20 +16,31 @@
 //          the others        album  which of the cover's colours it is when asked for
 //   on     what it has to be read on, another of them or a colour
 //   when   whether it is there only in the white look of the screen, or in the black
+//   looks  the looks it is there in, where it is not in all of them
 // One without a name is not offered. Like the ones marked so, it follows from others.
 //
-// Swap is whether the two change places with every line, where they can.
+// Swap is whether the two change places with every line, where they can. And looks are
+// the ways it can be drawn, the one it comes with first.
+
+// How a screen with the cover on it shows it. A cover may be a small picture, and in
+// none of these does it have to fill the screen.
+var coverLooks = [{ id: "cover" }, { id: "record", shaded: true }, { id: "dots", shaded: true },
+                  { id: "colours", shaded: true }];
+
 var all = [
-    { id: "belt", name: "Belt", kind: "line", colours: [
+    { id: "belt", name: "Belt", kind: "line", looks: coverLooks, colours: [
         { id: "lyrics", name: "Lyrics", own: "album", album: "deep", on: "band" },
         { id: "band", name: "Band", own: "#fbfbf9", album: "light" },
         { id: "stripes", name: "Stripes", own: "album", album: "hot", on: "band", least: 1.6 },
-        { id: "background", name: "Background", own: "album", album: "soft" },
+        { id: "background", name: "Background", own: "album", album: "soft", looks: ["cover", "record", "dots"] },
+        { id: "paper", own: function (o) { return own(o, "background") ? paperOn(o.made.background) : o.tones.light; } },
         { id: "title", own: function (o) { return own(o, "lyrics") ? o.made.lyrics : o.tones.mid; }, on: "band" },
         { id: "shade", own: function (o) { return own(o, "background") ? shadowOn(o.made.background) : o.tones.deep; } }] },
-    { id: "gatefold", name: "Gatefold", kind: "line", colours: [
+    { id: "gatefold", name: "Gatefold", kind: "line", looks: coverLooks, colours: [
         { id: "lyrics", name: "Lyrics", own: "album", album: "pale", on: "background" },
         { id: "background", name: "Background", own: "album", album: "deep" },
+        { id: "page", name: "Cover page", own: "album", album: "soft", looks: ["cover", "record"] },
+        { id: "shade", own: function (o) { return own(o, "page") ? shadowOn(o.made.page) : o.tones.deep; } },
         { id: "artist", own: function (o) {
             return own(o, "lyrics") ? between(o.made.lyrics, o.made.background, 0.3) : o.tones.soft;
         }, on: "background" }] },
@@ -119,7 +130,7 @@ function indexOf(id) {
 // Something for every name any of them asks by. The screen before is still there for
 // a moment as another takes over, and still asks for its own.
 var askedFor = (function () {
-    var names = { swap: false, white: false };
+    var names = { swap: false, white: false, look: "" };
     all.forEach(function (look) { (look.colours || []).forEach(function (part) { names[part.id] = "#000000"; }); });
     return names;
 })();
@@ -161,9 +172,20 @@ function shadowOn(ground) {
     var c = Qt.color(ground);
     return Qt.hsla(Math.max(0, c.hslHue), c.hslSaturation * 0.8, Math.min(0.22, c.hslLightness * 0.35), 1);
 }
+// And what a sheet of paper that lies on it is.
+function paperOn(ground) {
+    var c = Qt.color(ground);
+    return Qt.hsla(Math.max(0, c.hslHue), c.hslSaturation * 0.5, 0.92, 1);
+}
 function skyLow(high) {
     var c = Qt.color(high), l = c.hslLightness, h = c.hslHue < 0 ? 0 : c.hslHue;
     return Qt.hsla(h > 0.5 && h < 0.72 ? h - 0.028 : h, c.hslSaturation, Math.min(0.97, l + 0.245 * clamp(0.4 + 1.26 * l)), 1);
+}
+
+// Whether a colour is one to choose in the screen as it is drawn now.
+function isOffered(part, made) {
+    return part.name !== undefined && (part.when === undefined || part.when === made.white)
+        && (part.looks === undefined || part.looks.indexOf(made.look) >= 0);
 }
 
 // Whether the user has picked a colour for it, and not the album's.
@@ -173,14 +195,21 @@ function own(o, id) { return o.kept[id] !== undefined && o.kept[id] !== "album";
 // by the name of the screen: for each of its colours one of their own, the word
 // album for the one the cover has for it, or nothing. Grounds come first and what is
 // read on them after, so that a colour nobody picked keeps out of the way of one that
-// somebody did.
-function optionsOf(look, chosen, tones, night) {
+// somebody did. And which of its looks: without a graphics card, one that needs none.
+function optionsOf(look, chosen, tones, night, plain) {
     var o = { kept: chosen && chosen[look.id] ? chosen[look.id] : {}, tones: tones, night: night === true, made: {} };
     var parts = look.colours || [], name;
     for (name in askedFor) { o.made[name] = askedFor[name]; }
     ["swap", "white"].forEach(function (flag) {
         if (look[flag] !== undefined) { o.made[flag] = o.kept[flag] !== undefined ? o.kept[flag] === true : look[flag]; }
     });
+
+    if (look.looks !== undefined) {
+        o.made.look = look.looks[0].id;
+        look.looks.forEach(function (one) {
+            if (one.id === o.kept.look && !(plain && one.shaded)) { o.made.look = one.id; }
+        });
+    }
 
     parts.forEach(function (part) { if (own(o, part.id)) { o.made[part.id] = o.kept[part.id]; } });
     [true, false].forEach(function (grounds) {

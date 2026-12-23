@@ -145,12 +145,12 @@ public:
     void setScreenKey(const QString& key);
 
     [[nodiscard]] QVariantMap screenOptions() const;
-    // A colour, the word album for the one the cover has, or a yes or no. Anything
-    // else is not taken.
+    // A colour, the word album for the one the cover has, a yes or no, or, as look,
+    // which of its looks. Anything else is not taken.
     Q_INVOKABLE void setScreenOption(const QString& look, const QString& name, const QVariant& value);
-    // As the screen itself has it again: one thing about it, or all of them.
+    // As the screen itself has it again: one thing about it, or all of its colours.
     Q_INVOKABLE void unsetScreenOption(const QString& look, const QString& name);
-    Q_INVOKABLE void resetScreenOptions(const QString& look);
+    Q_INVOKABLE void resetScreenColours(const QString& look);
 
     [[nodiscard]] bool startOnLogin() const;
     void setStartOnLogin(bool enabled);

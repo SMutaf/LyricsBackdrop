@@ -107,5 +107,15 @@ foreach ($screen in "belt", "gatefold", "shadow", "cue", "bars", "arcs", "side",
                                                      "--artwork", (Join-Path $out "sample-cover.jpg"))
 }
 
+# The looks of the two with the cover on them.
+Write-Host "screen looks"
+foreach ($screen in "belt", "gatefold") {
+    New-Item -ItemType Directory -Force (Join-Path $out "screen-looks\$screen") | Out-Null
+    foreach ($look in "cover", "record", "dots", "colours") {
+        Draw "default" ("screen-looks\$screen\" + $look + ".jpg") @("--screen", $screen, "--screen-set", "look=$look",
+                                                                   "--artwork", (Join-Path $out "sample-cover.jpg"))
+    }
+}
+
 Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
 Write-Host "done: $out"

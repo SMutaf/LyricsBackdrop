@@ -10,6 +10,7 @@
 #include <QJsonValue>
 #include <QLoggingCategory>
 #include <QMetaType>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QStandardPaths>
 
@@ -46,10 +47,14 @@ void migrate(const QJsonObject& object, int fromVersion) {
     }
 }
 
-// Something chosen about a screen as it is kept: a yes or no, or a colour by its
-// name. Nothing for anything else, and no colour is kept half seen through, since
-// there is nothing behind a screen to see.
-QVariant screenOption(const QVariant& value) {
+// Something chosen about a screen as it is kept: a yes or no, a colour by its name, or
+// which of its looks. Nothing for anything else, and no colour is kept half seen
+// through, since there is nothing behind a screen to see.
+QVariant screenOption(const QString& name, const QVariant& value) {
+    if (name == QStringLiteral("look")) {
+        static const QRegularExpression word(QStringLiteral("^[a-z]{1,20}$"));
+        return value.typeId() == QMetaType::QString && word.match(value.toString()).hasMatch() ? value : QVariant{};
+    }
     if (value.typeId() == QMetaType::Bool) {
         return value;
     }
@@ -287,7 +292,7 @@ void Settings::fromJson(const QJsonObject& object) {
         QVariantMap kept;
         const QVariantMap options = look.value().toMap();
         for (auto option = options.cbegin(); option != options.cend(); ++option) {
-            const QVariant value = screenOption(option.value());
+            const QVariant value = screenOption(option.key(), option.value());
             if (value.isValid()) {
                 kept.insert(option.key(), value);
             }
@@ -433,7 +438,7 @@ QVariantMap Settings::screenOptions() const {
 }
 
 void Settings::setScreenOption(const QString& look, const QString& name, const QVariant& value) {
-    const QVariant kept = screenOption(value);
+    const QVariant kept = screenOption(name, value);
     if (look.isEmpty() || name.isEmpty() || !kept.isValid()) {
         return;
     }
@@ -457,9 +462,14 @@ void Settings::unsetScreenOption(const QString& look, const QString& name) {
     assign(m_screenOptions, options);
 }
 
-void Settings::resetScreenOptions(const QString& look) {
+void Settings::resetScreenColours(const QString& look) {
+    // Which of its looks a screen has is not one of its colours.
+    const QString which = QStringLiteral("look");
     QVariantMap options = m_screenOptions;
-    options.remove(look);
+    const QVariant kept = options.take(look).toMap().value(which);
+    if (kept.isValid()) {
+        options.insert(look, QVariantMap{{which, kept}});
+    }
     assign(m_screenOptions, options);
 }
 

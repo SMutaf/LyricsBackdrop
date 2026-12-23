@@ -259,9 +259,23 @@ void TestSettings::keepsWhatIsChosenAboutAScreen() {
     QCOMPARE(chosen(again), QVariantMap({{QStringLiteral("swap"), true}}));
 
     settings.setScreenOption(QStringLiteral("chant"), QStringLiteral("swap"), false);
-    settings.resetScreenOptions(blocks);
+    settings.resetScreenColours(blocks);
     QVERIFY(chosen(settings).isEmpty());
     QCOMPARE(settings.screenOptions().size(), 1);
+
+    // Which of its looks a screen has is a word, and none of its colours.
+    const QString belt = QStringLiteral("belt");
+    const QString look = QStringLiteral("look");
+    settings.setScreenOption(belt, look, QStringLiteral("record"));
+    settings.setScreenOption(belt, QStringLiteral("band"), QStringLiteral("#ffd21f"));
+    for (const QVariant& odd : {QVariant(QStringLiteral("../record")), QVariant(QString{}), QVariant(true), QVariant(7)}) {
+        settings.setScreenOption(belt, look, odd);
+    }
+    settings.setScreenOption(belt, QStringLiteral("stripes"), QStringLiteral("record"));
+    settings.resetScreenColours(belt);
+    QCOMPARE(settings.screenOptions().value(belt).toMap(), QVariantMap({{look, QStringLiteral("record")}}));
+    again.fromJson(settings.toJson());
+    QCOMPARE(again.screenOptions(), settings.screenOptions());
 }
 
 void TestSettings::clampsTheOffsetToACorrection() {

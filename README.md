@@ -208,8 +208,14 @@ from edge to edge: **Blocks**, **Copy**, **Spray** and **Chant**. Eight have
 the time too: **Side**, **Halves**, **Flap**, **Desk**, **Cover**, **Ink**,
 **Night** and **Horizon**. They change with the line rather than with the word,
 since when a line begins is all that is known, and when nobody sings they show
-the song's name or the time. The ones that show the album art show it large and
-sharp: see [Album covers](#album-covers).
+the song's name or the time.
+
+**Belt** and **Gatefold** have the album art on them, in one of four looks chosen
+beside the gallery: **Cover**, the picture whole and no larger than it stays sharp,
+a square one or the wide one of a video; **Record**, a record that turns with the
+song and has the cover for its label; **Dots**, the cover printed large in two of
+its own colours; and **Colours**, a ground made of its colours with the cover small
+on it. See [Album covers](#album-covers) for where the picture comes from.
 
 Most of them can be drawn in other colours, each in its own: beside the gallery
 are the colours of the one you chose, such as the lyrics, the clock, the

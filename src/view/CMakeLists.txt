@@ -79,6 +79,11 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/screens/Digits.qml
         qml/screens/Poster.qml
         qml/screens/Sleeve.qml
+        qml/screens/CoverPlain.qml
+        qml/screens/CoverCard.qml
+        qml/screens/CoverRecord.qml
+        qml/screens/CoverDots.qml
+        qml/screens/CoverColours.qml
         qml/screens/Tiles.qml
         qml/screens/Shade.qml
         qml/screens/Soft.qml
@@ -423,6 +428,10 @@ if(TARGET Qt6::ShaderTools)
             shaders/screen_label.frag
             shaders/screen_copy.frag
             shaders/screen_spray.frag
+            shaders/screen_record.frag
+            shaders/screen_levels.frag
+            shaders/screen_halftone.frag
+            shaders/screen_colours.frag
             shaders/shadertoy.vert
     )
     # The particles' points read which point they are and fetch it from a

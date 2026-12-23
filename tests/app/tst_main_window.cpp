@@ -675,12 +675,42 @@ void TestMainWindow::offersColoursForTheScreensThatHaveThem() {
     QVERIFY(band->property("fromAlbum").toBool());
     QVERIFY(!whole->isEnabled());
 
+    // The looks of it are shown as pictures. The one it comes with is no choice, and
+    // the colours come and go with them.
+    QQuickItem* looks = itemNamed(root(), QStringLiteral("screenLooks"));
+    QVERIFY(looks != nullptr && looks->isVisible());
+    for (const char* screen : {"belt", "gatefold"}) {
+        m_settings->setScreenLook(QLatin1String(screen));
+        const QStringList names = looks->property("options").toStringList();
+        QCOMPARE(names.size(), 4);
+        QCOMPARE(looks->property("value").toString(), names.first());
+        for (const QString& name : names) {
+            const QString picture =
+                QStringLiteral(":/lw/app/previews/%1/%2.jpg").arg(looks->property("folder").toString(), name);
+            QVERIFY2(QFile::exists(picture), qPrintable(picture));
+        }
+    }
+    m_settings->setScreenLook(QStringLiteral("belt"));
+    background = itemNamed(root(), QStringLiteral("screenColour-background"));
+    QVERIFY(background->isVisible());
+    QVERIFY(QMetaObject::invokeMethod(looks, "chosen", Q_ARG(QString, QStringLiteral("colours"))));
+    QCOMPARE(kept("belt").value(QStringLiteral("look")).toString(), QStringLiteral("colours"));
+    QCOMPARE(looks->property("value").toString(), QStringLiteral("colours"));
+    QVERIFY(!background->isVisible());
+    reset = itemNamed(root(), QStringLiteral("resetScreenColours"));
+    QVERIFY(QMetaObject::invokeMethod(reset, "clicked"));
+    QCOMPARE(kept("belt"), QVariantMap({{QStringLiteral("look"), QStringLiteral("colours")}}));
+    QVERIFY(!reset->isEnabled());
+    QVERIFY(QMetaObject::invokeMethod(looks, "chosen", Q_ARG(QString, QStringLiteral("cover"))));
+    QVERIFY(m_settings->screenOptions().value(QStringLiteral("belt")).toMap().isEmpty());
+
     // Eclipse is black or white, and has a light of its own in each.
     m_settings->setScreenLook(QStringLiteral("eclipse"));
     QQuickItem* theme = itemNamed(root(), QStringLiteral("screenTheme"));
     QQuickItem* light = itemNamed(root(), QStringLiteral("screenColour-light"));
     QQuickItem* whiteLight = itemNamed(root(), QStringLiteral("screenColour-whiteLight"));
     QVERIFY(theme != nullptr && theme->isVisible());
+    QVERIFY(!looks->isVisible());
     QVERIFY(light->isVisible() && !whiteLight->isVisible());
     QVERIFY(QMetaObject::invokeMethod(theme, "chosen", Q_ARG(QString, QStringLiteral("White"))));
     QVERIFY(!light->isVisible() && whiteLight->isVisible());

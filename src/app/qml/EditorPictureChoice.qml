@@ -15,6 +15,9 @@ Item {
     // Where the pictures are, under the gallery's pictures.
     property string folder: ""
 
+    // How high they are for their width.
+    property real shape: 1 / 3
+
     signal chosen(string value)
 
     implicitHeight: grid.implicitHeight
@@ -50,7 +53,7 @@ Item {
                     x: 4
                     y: 4
                     width: parent.width - 8
-                    height: Math.round(width / 3)
+                    height: Math.round(width * root.shape)
                     source: "qrc:/lw/app/previews/" + root.folder + "/" + tile.modelData + ".jpg"
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
