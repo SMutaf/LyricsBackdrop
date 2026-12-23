@@ -557,6 +557,13 @@ void TestLyricsBox::keepsACardsBarEvenWhenTheSongIsToldOfAgain() {
     QTRY_VERIFY(playedMs() >= 50000);
     QTRY_COMPARE(root()->property("playedOff").toDouble(), 0.0);
 
+    // Under way first: the time the card took to be drawn at all, which is
+    // long on a slow computer, is no hop of the bar's.
+    for (int step = 0; step < 5; ++step) {
+        const double stood = playedMs();
+        QTRY_VERIFY(playedMs() != stood);
+    }
+
     // Two seconds of it, with the next line begun and the player's word of
     // where it is a little ahead of the estimate, and later a little behind.
     QElapsedTimer clock;
