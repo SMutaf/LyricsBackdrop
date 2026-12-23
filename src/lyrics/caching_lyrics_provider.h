@@ -29,7 +29,8 @@ namespace lw::lyrics {
 // request before it is made, which is the whole point of recording one.
 //
 // An entry holding only plain words is re-checked once it is a few days
-// old, because services gain timed versions of songs they already had. The
+// old, because services gain timed versions of songs they already had, and a
+// song not played for a week is forgotten altogether; see LyricsCache. The
 // re-check cannot make things worse: what is already cached is kept and
 // served if the sources come back with nothing better, or with nothing at
 // all.
@@ -52,8 +53,8 @@ public:
     void request(quint64 requestId, const core::TrackInfo& track) override;
     void cancel(quint64 requestId) override;
 
-    // Records the version the user picked by hand. It is kept for good and
-    // every later lookup of that track answers with it.
+    // Records the version the user picked by hand. It is kept until the cache
+    // is emptied, and every later lookup of that track answers with it.
     void storeOverride(const core::TrackInfo& track, const core::LyricsResult& result);
 
     // The cache is disposable; emptying it costs a few lookups and nothing

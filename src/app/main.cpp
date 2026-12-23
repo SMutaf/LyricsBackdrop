@@ -1,3 +1,4 @@
+#include "app/app_icon.h"
 #include "app/application.h"
 #include "app/logging.h"
 #include "app/single_instance.h"
@@ -26,6 +27,7 @@ int main(int argc, char* argv[]) {
     // The tray is the whole interface, so closing the settings window is not
     // closing the application.
     QApplication::setQuitOnLastWindowClosed(false);
+    QApplication::setWindowIcon(lw::app::appIcon());
 
     QCommandLineParser parser;
     parser.setApplicationDescription(

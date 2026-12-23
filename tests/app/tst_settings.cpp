@@ -103,7 +103,7 @@ void TestSettings::startsOnTheDefaults() {
     QVERIFY(settings.themeName().isEmpty());
     QCOMPARE(settings.style(), StyleDocument::defaults());
     QCOMPARE(settings.manualOffsetMs(), 0);
-    QVERIFY(settings.preferredPlayer().isEmpty());
+    QVERIFY(settings.ignoredPlayers().isEmpty());
     QVERIFY(settings.notificationsEnabled());
     QVERIFY(settings.mutedArtists().isEmpty());
     QVERIFY(settings.lyricsVisible());
@@ -130,7 +130,11 @@ void TestSettings::survivesARoundTrip() {
     original.setThemeName(QStringLiteral("placeholder"));
     original.setStyle(documentWithABiggerFont());
     original.setManualOffsetMs(-250);
-    original.setPreferredPlayer(QStringLiteral("org.mpris.MediaPlayer2.placeholder"));
+    original.setPlayerIgnored(QStringLiteral("Placeholder.exe"), QStringLiteral("Placeholder"), true);
+    original.setPlayerIgnored(QStringLiteral("other"), QString{}, true);
+    original.setPlayerIgnored(QStringLiteral("back"), QStringLiteral("Back again"), true);
+    original.setPlayerIgnored(QStringLiteral("back"), QStringLiteral("Back again"), false);
+    original.setPlayerIgnored(QString{}, QStringLiteral("Nobody"), true);
     original.setNotificationsEnabled(false);
     original.setMutedArtists({QStringLiteral("First Artist")});
     original.setScreenName(QStringLiteral("DISPLAY2"));
@@ -147,7 +151,9 @@ void TestSettings::survivesARoundTrip() {
     QCOMPARE(restored.themeName(), QStringLiteral("placeholder"));
     QCOMPARE(restored.style(), documentWithABiggerFont());
     QCOMPARE(restored.manualOffsetMs(), -250);
-    QCOMPARE(restored.preferredPlayer(), QStringLiteral("org.mpris.MediaPlayer2.placeholder"));
+    QCOMPARE(restored.ignoredPlayers(),
+             (QVariantMap{{QStringLiteral("Placeholder.exe"), QStringLiteral("Placeholder")},
+                          {QStringLiteral("other"), QStringLiteral("other")}}));
     QVERIFY(!restored.notificationsEnabled());
     QCOMPARE(restored.mutedArtists(), QStringList({QStringLiteral("First Artist")}));
     QCOMPARE(restored.screenName(), QStringLiteral("DISPLAY2"));
@@ -312,8 +318,9 @@ void TestSettings::unmutesCaseInsensitively() {
 }
 
 void TestSettings::forgetsTheLyricsSourcesOnceTurnedOff() {
-    // An earlier version had a switch for each source. With the switches gone,
-    // nobody could turn one back on, so what they said no longer counts.
+    // An earlier version had a switch for each source, and a box for the one
+    // player to follow. With them gone nobody could turn one back on, so what
+    // they said no longer counts.
     QVERIFY(writeFile(m_path,
                       QByteArrayLiteral(R"({"schemaVersion":2,"sources":{)"
                                         R"("preferredPlayer":"placeholder",)"
@@ -321,14 +328,14 @@ void TestSettings::forgetsTheLyricsSourcesOnceTurnedOff() {
 
     Settings settings;
     QVERIFY(settings.load(m_path));
-    QCOMPARE(settings.preferredPlayer(), QStringLiteral("placeholder"));
+    QVERIFY(settings.ignoredPlayers().isEmpty());
     QVERIFY(settings.save());
 
     const QJsonObject sources = QJsonDocument::fromJson(readFile(m_path))
                                     .object()
                                     .value(QStringLiteral("sources"))
                                     .toObject();
-    QCOMPARE(sources.keys(), QStringList({QStringLiteral("preferredPlayer")}));
+    QCOMPARE(sources.keys(), QStringList({QStringLiteral("ignoredPlayers")}));
 }
 
 void TestSettings::readsAFileWrittenByThisVersion() {

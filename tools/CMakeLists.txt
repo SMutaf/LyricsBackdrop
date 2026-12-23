@@ -10,3 +10,6 @@ add_subdirectory(audio_probe)
 # Draws a theme on the graphics card without a window, so that an effect
 # the test suite cannot reach can still be looked at.
 add_subdirectory(ink_preview)
+
+# Writes the icon files and the sample cover from the one drawing of the mark.
+add_subdirectory(icon_maker)

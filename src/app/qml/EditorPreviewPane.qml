@@ -1,4 +1,5 @@
 import QtQuick
+import "screen_sample.js" as Sample
 
 // The preview: the real view, drawn at the size of the real screen and then
 // scaled down as a whole.
@@ -89,6 +90,7 @@ Item {
             // and it is a quarter of the work. The words stay sharp.
             Component.onCompleted: setSource("qrc:/lw/view/LyricsView.qml",
                                              {"lyrics": preview.lyrics,
+                                              "sampleArt": Sample.art, "samplePalette": Sample.palette,
                                               "drawScale": 0.5})
         }
 

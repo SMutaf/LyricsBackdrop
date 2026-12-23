@@ -9,7 +9,9 @@
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
 #include <QLoggingCategory>
+#include <QRegularExpression>
 
+#include <algorithm>
 #include <utility>
 
 namespace lw::platform {
@@ -111,6 +113,47 @@ QString MprisMediaSource::selectedPlayer() const {
     return m_selector.selectedPlayer();
 }
 
+QString MprisMediaSource::applicationOf(const QString& service) {
+    static const QRegularExpression instance(QStringLiteral("\\.instance[^.]*$"));
+
+    QString application = service;
+    if (application.startsWith(kServicePrefix)) {
+        application.remove(0, kServicePrefix.size());
+    }
+    return application.remove(instance);
+}
+
+QList<core::MediaPlayer> MprisMediaSource::players() const {
+    QList<core::MediaPlayer> found;
+    for (const auto& [service, player] : m_players) {
+        const QString id = applicationOf(service);
+        const auto same = std::find_if(
+            found.begin(), found.end(), [&id](const core::MediaPlayer& each) { return each.id == id; });
+        if (same != found.end()) {
+            if (player->state() == core::PlaybackState::Playing) {
+                same->state = player->state();
+            }
+            continue;
+        }
+
+        // What it calls itself, once it has said so.
+        QString name = player->track().sourceApp;
+        if (name.isEmpty()) {
+            name = id;
+        }
+        found.append({id, name, player->state()});
+    }
+    return found;
+}
+
+QString MprisMediaSource::followedPlayer() const {
+    return m_selector.applicationOf(m_selector.selectedPlayer());
+}
+
+void MprisMediaSource::setIgnoredPlayers(const QStringList& ids) {
+    m_selector.setIgnoredApplications(ids);
+}
+
 void MprisMediaSource::onNameOwnerChanged(const QString& service,
                                           const QString& oldOwner,
                                           const QString& newOwner) {
@@ -173,7 +216,8 @@ void MprisMediaSource::addPlayer(const QString& service) {
 
     MprisPlayer* raw = player.get();
     m_players.emplace(service, std::move(player));
-    m_selector.addPlayer(service);
+    m_selector.addPlayer(service, applicationOf(service));
+    emit playersChanged();
 
     // Reading the properties after registering means the first answer already
     // goes through the selection rules.
@@ -187,6 +231,7 @@ void MprisMediaSource::removePlayer(const QString& service) {
 
     qCInfo(logMpris) << "player disappeared:" << service;
     m_selector.removePlayer(service);
+    emit playersChanged();
 }
 
 void MprisMediaSource::onSelectedPlayerChanged(const QString& service) {
@@ -199,10 +244,12 @@ void MprisMediaSource::onSelectedPlayerChanged(const QString& service) {
     }
 
     publishSelectedPlayer();
+    emit playersChanged();
 }
 
 void MprisMediaSource::onPlayerStateChanged(const QString& service, core::PlaybackState state) {
     m_selector.setPlayerState(service, state, m_clock.nowMs());
+    emit playersChanged();
 
     // The selector may have switched away from this player, in which case it
     // has already published everything that matters.

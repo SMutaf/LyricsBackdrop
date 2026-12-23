@@ -36,6 +36,8 @@ lw_add_module(app
         single_instance.cpp
         logging.h
         logging.cpp
+        app_icon.h
+        app_icon.cpp
         tray_icon.h
         tray_icon.cpp
         tray_notification_sink.h
@@ -137,6 +139,17 @@ qt_add_resources(lw_app "lw_app_gallery_pictures"
 qt_add_executable(lyrics-wallpaper WIN32
     main.cpp
 )
+
+# The icon the program itself carries, which is what the taskbar, the Start
+# menu and the file manager show. Made by the icon-maker tool.
+if(WIN32)
+    target_sources(lyrics-wallpaper PRIVATE lyrics-wallpaper.rc)
+    # Said here because the resource compiler does not say what it read: the
+    # program would keep the old icon when a new one is written.
+    set_source_files_properties(lyrics-wallpaper.rc PROPERTIES
+        OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/icon/lyrics-wallpaper.ico"
+    )
+endif()
 
 target_compile_definitions(lyrics-wallpaper PRIVATE
     LW_VERSION="${PROJECT_VERSION}"

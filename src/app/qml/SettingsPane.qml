@@ -162,18 +162,46 @@ Item {
 
             SettingsNote {
                 width: parent.width
-                text: qsTr("Which player to follow when more than one is running. Leave this "
-                           + "empty to follow whatever is playing.")
+                text: qsTr("The song is only taken from the players turned on here. When several "
+                           + "of them play at once, it is usually the last one that started.")
             }
 
-            EditorTextField {
+            SettingsNote {
                 width: parent.width
+                visible: machine.playerIds.length === 0
+                text: qsTr("No player is open. Play something, and what it plays in shows up here.")
+            }
 
-                value: settings.preferredPlayer
-                placeholder: qsTr("Follow whatever is playing")
+            Repeater {
+                model: machine.playerIds
 
-                onEdited: function(typed) { settings.preferredPlayer = typed; }
-                onAccepted: function(typed) { settings.preferredPlayer = typed; }
+                delegate: SettingsSwitch {
+                    id: player
+
+                    required property string modelData
+
+                    readonly property var about: machine.players[player.modelData] || {}
+
+                    objectName: "playerSwitch"
+                    width: parent.width
+
+                    label: player.about.name || player.modelData
+                    note: player.about.followed ? qsTr("The song is taken from here now")
+                          : player.about.playing ? qsTr("Playing")
+                          : player.about.paused ? qsTr("Paused")
+                          : player.about.open ? qsTr("Open")
+                          : qsTr("Not open")
+                    checked: settings.ignoredPlayers[player.modelData] === undefined
+                    onToggled: function(state) {
+                        settings.setPlayerIgnored(player.modelData, player.label, !state);
+                    }
+                }
+            }
+
+            SettingsNote {
+                width: parent.width
+                text: qsTr("A browser counts as one player, whichever site is playing in it.")
+                font.pixelSize: ui.smallFontSize
             }
         }
     }
@@ -311,9 +339,10 @@ Item {
 
             SettingsNote {
                 width: parent.width
-                text: qsTr("The cache holds the lyrics that have been found already, so a song "
-                           + "played again needs no lookup. Settings are kept separately and "
-                           + "are not touched.")
+                text: qsTr("Lyrics that have been found are kept on this computer only, so that a "
+                           + "song played again needs no lookup. A song not played for a week is "
+                           + "forgotten; a version you picked yourself stays until you empty the "
+                           + "cache. Settings are kept separately and are not touched.")
             }
 
             Row {

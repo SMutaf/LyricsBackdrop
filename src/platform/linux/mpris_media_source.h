@@ -6,6 +6,7 @@
 
 #include <QByteArray>
 #include <QDBusConnection>
+#include <QList>
 #include <QObject>
 #include <QString>
 #include <QStringList>
@@ -55,6 +56,15 @@ public:
     [[nodiscard]] QStringList availablePlayers() const;
 
     [[nodiscard]] QString selectedPlayer() const;
+
+    // For the settings a player is its application: the bus name without what
+    // all of them begin with, and without the number a browser adds to it
+    // afresh every time it is started.
+    [[nodiscard]] static QString applicationOf(const QString& service);
+
+    [[nodiscard]] QList<core::MediaPlayer> players() const override;
+    [[nodiscard]] QString followedPlayer() const override;
+    void setIgnoredPlayers(const QStringList& ids) override;
 
 private slots:
     void onNameOwnerChanged(const QString& service,

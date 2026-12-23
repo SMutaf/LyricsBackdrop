@@ -542,6 +542,29 @@ Item {
                     }
                 }
 
+                // Having none of them is a button rather than one more
+                // picture: there would be nothing on it.
+                EditorButton {
+                    objectName: "chooseNone"
+
+                    anchors.right: parent.right
+                    anchors.rightMargin: ui.pad + 4
+                    anchors.verticalCenter: rackHeading.verticalCenter
+
+                    visible: !root.onScreens
+                    enabled: root.somethingChosen
+                    label: root.main === "themes" ? qsTr("No theme")
+                                                  : root.main === "cards" ? qsTr("No card")
+                                                                          : qsTr("No lyrics")
+                    onClicked: {
+                        if (root.main === "themes") {
+                            themes.chooseNone();
+                        } else {
+                            editor.setValue("lyrics", root.main === "cards" ? "cardStyle" : "lyricStyle", "none");
+                        }
+                    }
+                }
+
                 // The cards are live views, and the ones nobody is looking
                 // at should not exist, so one rack at a time.
                 Loader {

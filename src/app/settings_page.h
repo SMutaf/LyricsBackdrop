@@ -1,7 +1,13 @@
 #pragma once
 
+#include "core/media_player.h"
+
+#include <QList>
+#include <QMap>
 #include <QObject>
+#include <QString>
 #include <QStringList>
+#include <QVariantMap>
 
 namespace lw::platform {
 class IAutostart;
@@ -34,6 +40,14 @@ class SettingsPage : public QObject {
     Q_PROPERTY(bool plasmaPluginNeeded READ isPlasmaPluginNeeded CONSTANT)
     Q_PROPERTY(QString logLocation READ logLocation CONSTANT)
 
+    // The players there are to choose from, by id: the ones open now, the
+    // ones that have been since the application started, and the ones turned
+    // off. And of each its `name`, whether it is `open`, `playing` or `paused`,
+    // and whether the song is taken from it now, as `followed`. Apart, so
+    // that a player pausing does not make the whole list again.
+    Q_PROPERTY(QStringList playerIds READ playerIds NOTIFY playerIdsChanged)
+    Q_PROPERTY(QVariantMap players READ players NOTIFY playersChanged)
+
 public:
     SettingsPage(Settings& settings, platform::IAutostart* autostart, QObject* parent = nullptr);
     ~SettingsPage() override;
@@ -44,6 +58,12 @@ public:
     [[nodiscard]] bool isFirstRun() const;
     [[nodiscard]] bool isPlasmaPluginNeeded() const;
     [[nodiscard]] QString logLocation() const;
+    [[nodiscard]] QStringList playerIds() const;
+    [[nodiscard]] QVariantMap players() const;
+
+    // What the media source says of the players: the ones open, and the id
+    // of the one followed.
+    void setPlayers(const QList<core::MediaPlayer>& open, const QString& followed);
 
     // Called from the QML.
     Q_INVOKABLE void finishFirstRun();
@@ -56,11 +76,25 @@ public:
 signals:
     void screensChanged();
     void firstRunChanged();
+    void playerIdsChanged();
+    void playersChanged();
     void clearCacheRequested();
 
 private:
+    void listPlayers();
+
     Settings& m_settings;
     platform::IAutostart* m_autostart = nullptr;
+
+    // The names of the players seen since the application started, by id.
+    // One that is closed, or turned on again, stays in the list until then:
+    // a row gone from under the switch just pressed is no answer to it.
+    QMap<QString, QString> m_seen;
+    QList<core::MediaPlayer> m_open;
+    QString m_followed;
+
+    QStringList m_playerIds;
+    QVariantMap m_players;
 };
 
 }  // namespace lw::app

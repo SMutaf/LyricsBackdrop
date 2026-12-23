@@ -61,6 +61,11 @@ Item {
 
     readonly property color paper: root.host ? root.host.paperColor : "#f4f1ea"
     readonly property color ink: "#17130e"
+    // The cover, which the card knows: it has one for a song without.
+    readonly property url cover: root.card !== null ? root.card.artwork
+                                 : root.lyrics      ? root.lyrics.artworkUrl
+                                                    : ""
+
     readonly property color accent: {
         const own = root.host ? root.host.accentColor : "#e3120b";
         return root.blending ? root.card.harmonized(own) : own;
@@ -606,7 +611,7 @@ Item {
             width: 256
             height: 190
             visible: Renderer.allowed
-            art: root.lyrics ? root.lyrics.artworkUrl : ""
+            art: root.cover
             colour: root.accent
             cropX: 0.08
             cropY: 0.18
@@ -747,7 +752,7 @@ Item {
             width: 230
             height: 230
             visible: Renderer.allowed
-            art: root.lyrics ? root.lyrics.artworkUrl : ""
+            art: root.cover
             colour: root.accent
             fine: Math.max(1, root.fit * 2)
             way: "dots"

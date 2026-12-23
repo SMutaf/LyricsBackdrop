@@ -56,6 +56,7 @@ Item {
             required property var look
             required property string previewKey
             required property string shippedPicture
+            required property bool showsBehind
 
             width: list.cellWidth
             height: list.cellHeight
@@ -70,6 +71,7 @@ Item {
                 look: cell.look
                 previewKey: cell.previewKey
                 shippedPicture: cell.shippedPicture
+                showsBehind: cell.showsBehind
 
                 onClicked: editor.setValue("lyrics", root.key, root.styles.idAt(cell.index))
             }

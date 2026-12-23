@@ -14,8 +14,11 @@
 #include <QVariantMap>
 #include <QList>
 #include <QObject>
+#include <QColor>
 #include <QQuickItem>
 #include <QQuickView>
+#include <QSGRendererInterface>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 #include <QTest>
@@ -115,6 +118,14 @@ private slots:
     void fallsBackToTheListForLyricsWithNoTiming();
 
     void drawsNoWordsForNoLyrics();
+
+    void keepsACardAsItIsWithNoWordsChosen_data();
+    void keepsACardAsItIsWithNoWordsChosen();
+
+    void showsASampleCoverOnlyOnTheCardOfASongWithout();
+
+    void keepsCutOutLettersApartFromTheirPlate_data();
+    void keepsCutOutLettersApartFromTheirPlate();
 
     void keepsTheWordsInsideTheBox_data();
     void keepsTheWordsInsideTheBox();
@@ -282,6 +293,168 @@ void TestLyricStyles::drawsNoWordsForNoLyrics() {
 
     show(QStringLiteral("none"));
     QVERIFY2(drawnText().isEmpty(), qPrintable(drawnText().join(QLatin1Char('|'))));
+}
+
+void TestLyricStyles::keepsACardAsItIsWithNoWordsChosen_data() {
+    QTest::addColumn<QString>("card");
+
+    const lw::style::LayerSchema* layer =
+        lw::style::styleSchema().layer(QString::fromUtf8(lw::style::kLyricsLayerId));
+    QStringList cards = layer->property(QStringLiteral("cardStyle"))->options;
+    cards.removeAll(QStringLiteral("none"));
+    for (const QString& card : cards) {
+        QTest::newRow(qPrintable(card)) << card;
+    }
+}
+
+// A card has words of its own in it. What is chosen for the ones on the
+// wallpaper, none of them included, takes nothing off it.
+void TestLyricStyles::keepsACardAsItIsWithNoWordsChosen() {
+    QFETCH(QString, card);
+
+    lw::core::TrackInfo track;
+    track.title = QStringLiteral("Quiet Harbour");
+    track.artist = QStringLiteral("Somebody");
+    m_publisher->beginTrack(track);
+    show(QStringLiteral("list"));
+
+    const auto wear = [this, &card](const QString& style) {
+        StyleDocument document = StyleDocument::defaults();
+        document.setValue(kLyrics, QStringLiteral("cardStyle"), card);
+        document.setValue(kLyrics, kStyleKey, style);
+        m_publisher->setStyle(document.toJson());
+    };
+    const auto shownCard = [this]() -> QQuickItem* {
+        QList<QQuickItem*> found;
+        collect(m_view->rootObject(), QStringLiteral("lyricCard"), found);
+        return found.size() == 1 && found.first()->isVisible() && found.first()->opacity() > 0.99
+                   ? found.first()
+                   : nullptr;
+    };
+    // Every text there is in the view, the card's own too.
+    const auto sung = [this] {
+        QStringList words;
+        QList<QQuickItem*> left = {m_view->rootObject()};
+        while (!left.isEmpty()) {
+            const QQuickItem* item = left.takeLast();
+            const QString text = item->property("text").toString();
+            if (item->isVisible() && (text.contains(QStringLiteral("line"), Qt::CaseInsensitive) ||
+                                      text.contains(QStringLiteral("longer"), Qt::CaseInsensitive))) {
+                words.append(text.left(60));
+            }
+            left.append(item->childItems());
+        }
+        return words;
+    };
+
+    const auto asSet = [](const QStringList& words) { return QSet<QString>(words.cbegin(), words.cend()); };
+
+    wear(QStringLiteral("list"));
+    QTRY_VERIFY(shownCard() != nullptr);
+    QTRY_VERIFY(!sung().isEmpty());
+    // Past the words arriving in it.
+    QTest::qWait(300);
+    const QSet<QString> before = asSet(sung());
+
+    wear(QStringLiteral("none"));
+    QTest::qWait(300);
+    QVERIFY(shownCard() != nullptr);
+    QTRY_COMPARE(asSet(sung()), before);
+
+    // Without the card there are none.
+    card = QStringLiteral("none");
+    wear(QStringLiteral("none"));
+    QTRY_VERIFY(shownCard() == nullptr);
+    QTRY_VERIFY2(sung().isEmpty(), qPrintable(sung().join(QLatin1Char('|'))));
+
+    // The card is taken out at once and deleted a step later: it has to be
+    // gone before the window it was in is, or Qt reaches for what has been.
+    QTest::qWait(50);
+}
+
+void TestLyricStyles::showsASampleCoverOnlyOnTheCardOfASongWithout() {
+    show(QStringLiteral("list"));
+    StyleDocument document = StyleDocument::defaults();
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("cardStyle"), QStringLiteral("glass")));
+    m_publisher->setAccentColor(QStringLiteral("#ff0000"));
+    m_publisher->setStyle(document.toJson());
+
+    const auto card = [this] {
+        QList<QQuickItem*> found;
+        collect(m_view->rootObject(), QStringLiteral("lyricCard"), found);
+        return found.value(0);
+    };
+    QTRY_VERIFY(card() != nullptr);
+
+    // The desktop names no sample, and a song without a cover has none.
+    QVERIFY(card()->property("artwork").toUrl().isEmpty());
+    QCOMPARE(card()->property("accent").value<QColor>(), QColor(Qt::red));
+
+    // The window does, and the card is in its colours and not the song's.
+    const QUrl sample(QStringLiteral("file:///sample.png"));
+    m_view->rootObject()->setProperty("samplePalette", QStringList{QStringLiteral("#f4f4f4")});
+    m_view->rootObject()->setProperty("sampleArt", sample);
+    QCOMPARE(card()->property("artwork").toUrl(), sample);
+    QCOMPARE(card()->property("palette").toList().size(), 1);
+    QCOMPARE(card()->property("accent").value<QColor>().alpha(), 0);
+
+    // A song with one shows its own.
+    m_publisher->setArtworkPath(QStringLiteral("C:/no-such-cover.png"));
+    QTRY_VERIFY(card()->property("artwork").toUrl().toString().contains(QStringLiteral("no-such-cover")));
+    QCOMPARE(card()->property("accent").value<QColor>(), QColor(Qt::red));
+}
+
+void TestLyricStyles::keepsCutOutLettersApartFromTheirPlate_data() {
+    QTest::addColumn<QColor>("desktop");
+    QTest::addColumn<QColor>("plate");
+
+    const QColor dark(QStringLiteral("#0b0b0b"));
+    const QColor light(QStringLiteral("#f4f1ea"));
+    QTest::newRow("black desktop") << QColor(Qt::black) << dark;
+    QTest::newRow("navy desktop") << QColor(0, 0, 60) << dark;
+    QTest::newRow("grey desktop") << QColor(120, 120, 120) << dark;
+    QTest::newRow("white desktop") << QColor(Qt::white) << dark;
+    QTest::newRow("white desktop, light plate") << QColor(Qt::white) << light;
+    QTest::newRow("black desktop, light plate") << QColor(Qt::black) << light;
+}
+
+void TestLyricStyles::keepsCutOutLettersApartFromTheirPlate() {
+    QFETCH(QColor, desktop);
+    QFETCH(QColor, plate);
+
+    m_model->setDesktopColor(desktop);
+    show(QStringLiteral("cutout"));
+    if (!QSGRendererInterface::isApiRhiBased(m_view->rendererInterface()->graphicsApi())) {
+        QSKIP("the windows are cut by the graphics card");
+    }
+
+    StyleDocument document = StyleDocument::defaults();
+    QVERIFY(document.setValue(kLyrics, kStyleKey, QStringLiteral("cutout")));
+    document.setValue(kLyrics, QStringLiteral("panelColor"), plate);
+    m_publisher->setStyle(document.toJson());
+
+    // The brightest and the darkest there is on the plate are its letters and
+    // itself, whichever is which.
+    const auto apart = [this] {
+        QQuickItem* label = labels().value(0);
+        if (label == nullptr) {
+            return 0.0;
+        }
+        const QRectF where = label->mapRectToScene(label->boundingRect());
+        const QImage drawn = m_view->grabWindow();
+        const qreal scale = m_view->effectiveDevicePixelRatio();
+        double lightest = 0.0;
+        double darkest = 1.0;
+        for (int y = qRound(where.top() * scale); y < qRound(where.bottom() * scale); ++y) {
+            for (int x = qRound(where.left() * scale); x < qRound(where.right() * scale); ++x) {
+                const double grey = qGray(drawn.pixel(x, y)) / 255.0;
+                lightest = qMax(lightest, grey);
+                darkest = qMin(darkest, grey);
+            }
+        }
+        return lightest - darkest;
+    };
+    QTRY_VERIFY2(apart() > 0.4, qPrintable(QString::number(apart())));
 }
 
 void TestLyricStyles::fallsBackToTheListForLyricsWithNoTiming_data() {

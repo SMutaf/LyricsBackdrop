@@ -1,6 +1,7 @@
 .pragma library
 
-// The cover of the window's own sample song, for the screens that show one: drawn
-// for this, and nobody's record.
+// The cover of the window's own sample song, for the cards and the screens that
+// show one: a treble clef in one colour, and nobody's record. The icon-maker tool
+// writes it and says its colours.
 var art = "qrc:/lw/app/previews/sample-cover.jpg";
-var palette = ["#fbbcd1", "#309287", "#16514e", "#0a3234"];
+var palette = ["#f4f4f4", "#9f9f9f", "#5c5c5c", "#060606"];

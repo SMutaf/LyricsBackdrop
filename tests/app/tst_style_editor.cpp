@@ -57,7 +57,8 @@ private slots:
     void changingCategoryRebuildsTheControls();
 
     void showsAnEditAtOnce();
-    void bringsTheWordsBackWithACard();
+    void leavesTheWordsAsTheyAreWithACard();
+    void leavesTheCardAsItIsWithNoWords();
     void keepsAnEditThatIsNotPartOfADrag();
     void refusesAValueTheSchemaWouldNotTake();
     void leavesTheControlsInPlaceWhileAValueChanges();
@@ -538,22 +539,20 @@ void TestStyleEditor::changingCategoryRebuildsTheControls() {
     QVERIFY(!keysOnOffer(*editor.properties()).contains(QStringLiteral("fontWeight")));
 }
 
-void TestStyleEditor::bringsTheWordsBackWithACard() {
+void TestStyleEditor::leavesTheWordsAsTheyAreWithACard() {
     StyleEditor editor;
     const QString lyrics = QStringLiteral("lyrics");
     const auto value = [&editor, &lyrics](const char* key) {
         return editor.document().resolved(lyrics).value(QString::fromLatin1(key)).toString();
     };
 
-    // No words, then a card: the card would be empty, so the words come
-    // back in the plain list.
+    // No words on the wallpaper, then a card: it has its own in it, so there
+    // are still none on the wallpaper, with it and after it.
     editor.setValue(lyrics, QStringLiteral("lyricStyle"), QStringLiteral("none"));
     editor.setValue(lyrics, QStringLiteral("cardStyle"), QStringLiteral("polaroid"));
     QCOMPARE(value("cardStyle"), QStringLiteral("polaroid"));
-    QCOMPARE(value("lyricStyle"), QStringLiteral("list"));
-
-    // As one step: one undo takes both back.
-    editor.undo();
+    QCOMPARE(value("lyricStyle"), QStringLiteral("none"));
+    editor.setValue(lyrics, QStringLiteral("cardStyle"), QStringLiteral("none"));
     QCOMPARE(value("cardStyle"), QStringLiteral("none"));
     QCOMPARE(value("lyricStyle"), QStringLiteral("none"));
 
@@ -571,10 +570,33 @@ void TestStyleEditor::bringsTheWordsBackWithACard() {
     editor.undo();
     QCOMPARE(value("lyricStyle"), QStringLiteral("karaoke"));
     QCOMPARE(value("cardStyle"), QStringLiteral("glass"));
+}
 
-    // Hiding the words is not choosing a style of them: the card stays.
-    editor.setValue(lyrics, QStringLiteral("lyricStyle"), QStringLiteral("none"));
-    QCOMPARE(value("cardStyle"), QStringLiteral("glass"));
+void TestStyleEditor::leavesTheCardAsItIsWithNoWords() {
+    // No words is said of the ones on the wallpaper. A card and the words in
+    // it are another thing: nothing of it changes, down to the settings there
+    // are for it.
+    const QString lyrics = QStringLiteral("lyrics");
+    const lw::style::LayerSchema* schema = lw::style::styleSchema().layer(lyrics);
+    for (const QString& card : schema->property(QStringLiteral("cardStyle"))->options) {
+        if (card == QStringLiteral("none")) {
+            continue;
+        }
+        StyleEditor editor;
+        editor.setValue(lyrics, QStringLiteral("cardStyle"), card);
+        editor.setValue(lyrics, QStringLiteral("cardSize"), 0.44);
+        const QVariantMap before = editor.document().resolved(lyrics);
+
+        editor.setValue(lyrics, QStringLiteral("lyricStyle"), QStringLiteral("none"));
+        QVERIFY(!editor.hasLyricStyle());
+        QVERIFY(editor.hasCard());
+        QVariantMap after = editor.document().resolved(lyrics);
+        for (const lw::style::PropertySpec& spec : schema->properties) {
+            QVERIFY2(spec.appliesTo(before) == spec.appliesTo(after), qPrintable(card + QLatin1Char(' ') + spec.key));
+        }
+        after.insert(QStringLiteral("lyricStyle"), before.value(QStringLiteral("lyricStyle")));
+        QCOMPARE(after, before);
+    }
 }
 
 void TestStyleEditor::showsAnEditAtOnce() {

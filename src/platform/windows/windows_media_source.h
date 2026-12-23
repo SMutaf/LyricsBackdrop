@@ -15,7 +15,9 @@ namespace lw::platform {
 // Media source backed by the Global System Media Transport Controls, the same
 // session information Windows itself shows in its media overlay. Every player
 // that registers with the system is visible through it, including Spotify and
-// browsers playing YouTube Music. Windows decides which session is current.
+// browsers playing YouTube Music. Windows has an opinion on which of them is
+// the current one; which one is followed is decided by PlayerSelector, from
+// that and from which the user has turned off.
 //
 // Windows delivers its notifications on thread pool threads. Everything that
 // touches this object's state, and every signal it emits, is marshaled onto
@@ -38,6 +40,16 @@ public:
     void stop() override;
 
     [[nodiscard]] bool isRunning() const;
+
+    // Players are named by the id Windows knows their application by, such
+    // as "Spotify.exe" or "Chrome".
+    [[nodiscard]] QList<core::MediaPlayer> players() const override;
+    [[nodiscard]] QString followedPlayer() const override;
+    void setIgnoredPlayers(const QStringList& ids) override;
+
+    // The one player to follow whatever the others do. Empty means the
+    // selection rules decide.
+    void setPreferredPlayer(const QString& id);
 
 private:
     class Impl;

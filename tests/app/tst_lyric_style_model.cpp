@@ -25,7 +25,10 @@ const QString kStyleKey = QStringLiteral("lyricStyle");
     const lw::style::LayerSchema* layer =
         styleSchema().layer(QString::fromUtf8(lw::style::kLyricsLayerId));
     const lw::style::PropertySpec* spec = layer == nullptr ? nullptr : layer->property(kStyleKey);
-    return spec == nullptr ? QStringList{} : spec->options;
+    QStringList ids = spec == nullptr ? QStringList{} : spec->options;
+    // Having none has no card: there would be nothing on it.
+    ids.removeAll(QStringLiteral("none"));
+    return ids;
 }
 
 [[nodiscard]] QString roleOf(const QAbstractItemModel& model, int row, int role) {
@@ -48,6 +51,7 @@ private slots:
     void marksTheStyleTheLookUses();
     void drawsTheLookBeingEditedInEveryStyle();
     void saysWhichStyleARowIs();
+    void drawsOverAPictureOnlyWhatShowsWhatIsBehindIt();
 };
 
 void TestLyricStyleModel::offersACardForEveryStyleTheSchemaHas() {
@@ -118,6 +122,22 @@ void TestLyricStyleModel::saysWhichStyleARowIs() {
     QCOMPARE(model.idAt(0), roleOf(model, 0, LyricStyleModel::IdRole));
     QVERIFY(model.idAt(-1).isEmpty());
     QVERIFY(model.idAt(model.rowCount()).isEmpty());
+}
+
+void TestLyricStyleModel::drawsOverAPictureOnlyWhatShowsWhatIsBehindIt() {
+    const LyricStyleModel model;
+
+    QStringList over;
+    QStringList keys;
+    for (int row = 0; row < model.rowCount(); ++row) {
+        if (model.index(row, 0).data(LyricStyleModel::ShowsBehindRole).toBool()) {
+            over.append(roleOf(model, row, LyricStyleModel::IdRole));
+        }
+        keys.append(roleOf(model, row, LyricStyleModel::PreviewKeyRole));
+    }
+    over.sort();
+    QCOMPARE(over, QStringList({QStringLiteral("cutout"), QStringLiteral("inverted")}));
+    QCOMPARE(keys.removeDuplicates(), 0);
 }
 
 QTEST_MAIN(TestLyricStyleModel)

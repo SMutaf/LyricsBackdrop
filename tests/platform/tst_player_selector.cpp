@@ -41,6 +41,10 @@ private slots:
     void signalsOnlyRealChanges();
     void breaksTiesReproducibly();
     void ignoresUnknownPlayersAndEmptyNames();
+    void neverFollowsAnApplicationTurnedOff();
+    void turnsOffEveryPlayerOfAnApplication();
+    void followsTheSystemsChoiceWhileItPlays();
+    void fallsBackToAnotherWhenTheSystemsChoiceIsTurnedOff();
 
 private:
     PlayerSelector m_selector;
@@ -49,6 +53,8 @@ private:
 void TestPlayerSelector::init() {
     // Each test gets a selector with no history.
     m_selector.setPreferredPlayer(QString{});
+    m_selector.setIgnoredApplications({});
+    m_selector.setSystemChoice(QString{});
     const QStringList existing = m_selector.players();
     for (const QString& player : existing) {
         m_selector.removePlayer(player);
@@ -253,6 +259,89 @@ void TestPlayerSelector::ignoresUnknownPlayersAndEmptyNames() {
     m_selector.addPlayer(kFirstPlayer);
     m_selector.addPlayer(kFirstPlayer);
     QCOMPARE(m_selector.players().size(), 1);
+}
+
+void TestPlayerSelector::neverFollowsAnApplicationTurnedOff() {
+    m_selector.addPlayer(kFirstPlayer);
+    m_selector.addPlayer(kSecondPlayer);
+    m_selector.setPlayerState(kFirstPlayer, PlaybackState::Playing, 1000);
+    m_selector.setPlayerState(kSecondPlayer, PlaybackState::Playing, 2000);
+    QCOMPARE(m_selector.selectedPlayer(), kSecondPlayer);
+
+    // The song is taken from the other at once, and stays there whatever the
+    // one turned off does.
+    m_selector.setIgnoredApplications({kSecondPlayer});
+    QCOMPARE(m_selector.selectedPlayer(), kFirstPlayer);
+    m_selector.setPlayerState(kSecondPlayer, PlaybackState::Paused, 3000);
+    m_selector.setPlayerState(kSecondPlayer, PlaybackState::Playing, 4000);
+    QCOMPARE(m_selector.selectedPlayer(), kFirstPlayer);
+
+    // Even asked for by name, or the only one there is.
+    m_selector.setPreferredPlayer(kSecondPlayer);
+    QVERIFY(m_selector.selectedPlayer().isEmpty());
+    m_selector.setPreferredPlayer(QString{});
+    m_selector.removePlayer(kFirstPlayer);
+    QVERIFY(m_selector.selectedPlayer().isEmpty());
+
+    // One turned off before it was ever open is turned off once it is.
+    m_selector.setIgnoredApplications({kThirdPlayer});
+    QCOMPARE(m_selector.selectedPlayer(), kSecondPlayer);
+    m_selector.addPlayer(kThirdPlayer);
+    m_selector.setPlayerState(kThirdPlayer, PlaybackState::Playing, 5000);
+    QCOMPARE(m_selector.selectedPlayer(), kSecondPlayer);
+
+    m_selector.setIgnoredApplications({});
+    QCOMPARE(m_selector.selectedPlayer(), kThirdPlayer);
+}
+
+void TestPlayerSelector::turnsOffEveryPlayerOfAnApplication() {
+    // A browser is another player every time it is started, and can be two.
+    const QString browser = QStringLiteral("browser");
+    m_selector.addPlayer(kFirstPlayer, browser);
+    m_selector.addPlayer(kSecondPlayer, browser);
+    m_selector.addPlayer(kThirdPlayer);
+    QCOMPARE(m_selector.applicationOf(kFirstPlayer), browser);
+    QCOMPARE(m_selector.applicationOf(kThirdPlayer), kThirdPlayer);
+
+    m_selector.setPlayerState(kThirdPlayer, PlaybackState::Playing, 1000);
+    m_selector.setPlayerState(kFirstPlayer, PlaybackState::Playing, 2000);
+    m_selector.setPlayerState(kSecondPlayer, PlaybackState::Playing, 3000);
+    QCOMPARE(m_selector.selectedPlayer(), kSecondPlayer);
+
+    m_selector.setIgnoredApplications({browser});
+    QCOMPARE(m_selector.selectedPlayer(), kThirdPlayer);
+}
+
+void TestPlayerSelector::followsTheSystemsChoiceWhileItPlays() {
+    m_selector.addPlayer(kFirstPlayer);
+    m_selector.addPlayer(kSecondPlayer);
+    m_selector.setPlayerState(kFirstPlayer, PlaybackState::Playing, 1000);
+    m_selector.setPlayerState(kSecondPlayer, PlaybackState::Playing, 2000);
+
+    m_selector.setSystemChoice(kFirstPlayer);
+    QCOMPARE(m_selector.selectedPlayer(), kFirstPlayer);
+
+    // Paused, it gives way to the one that is heard.
+    m_selector.setPlayerState(kFirstPlayer, PlaybackState::Paused, 3000);
+    QCOMPARE(m_selector.selectedPlayer(), kSecondPlayer);
+
+    // With both paused there is nothing to go by but the system.
+    m_selector.setPlayerState(kSecondPlayer, PlaybackState::Paused, 4000);
+    QCOMPARE(m_selector.selectedPlayer(), kFirstPlayer);
+}
+
+void TestPlayerSelector::fallsBackToAnotherWhenTheSystemsChoiceIsTurnedOff() {
+    // Turned off before anything was followed, with the other one paused:
+    // that one is shown, as it would be if it were the only one open.
+    m_selector.setIgnoredApplications({kFirstPlayer});
+    m_selector.setSystemChoice(kFirstPlayer);
+    m_selector.addPlayer(kFirstPlayer);
+    m_selector.setPlayerState(kFirstPlayer, PlaybackState::Playing, 1000);
+    QVERIFY(m_selector.selectedPlayer().isEmpty());
+
+    m_selector.addPlayer(kSecondPlayer);
+    m_selector.setPlayerState(kSecondPlayer, PlaybackState::Paused, 2000);
+    QCOMPARE(m_selector.selectedPlayer(), kSecondPlayer);
 }
 
 QTEST_GUILESS_MAIN(TestPlayerSelector)

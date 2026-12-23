@@ -106,7 +106,7 @@ bool Application::start() {
 }
 
 void Application::buildMedia() {
-    m_mediaSource = platform::createMediaSource(m_clock, m_settings.preferredPlayer());
+    m_mediaSource = platform::createMediaSource(m_clock);
     m_playbackClock = std::make_unique<core::PlaybackClock>(m_clock);
     m_engine = std::make_unique<core::SyncEngine>(*m_playbackClock);
     m_offset = std::make_unique<core::ManualOffsetProvider>();
@@ -153,6 +153,8 @@ void Application::buildMedia() {
                 &core::IMediaSource::artworkChanged,
                 this,
                 &Application::onArtworkChanged);
+
+        connect(m_mediaSource.get(), &core::IMediaSource::playersChanged, this, &Application::listPlayers);
     }
 
     connect(&m_enlarger,
@@ -354,8 +356,19 @@ void Application::buildView() {
     }
 }
 
+void Application::listPlayers() {
+    // Nobody to tell until the window has been opened once.
+    if (m_settingsPage && m_mediaSource) {
+        m_settingsPage->setPlayers(m_mediaSource->players(), m_mediaSource->followedPlayer());
+    }
+}
+
 void Application::applySettings() {
     m_offset->setOffsetMs(m_settings.manualOffsetMs());
+
+    if (m_mediaSource) {
+        m_mediaSource->setIgnoredPlayers(m_settings.ignoredPlayers().keys());
+    }
 
     m_notifications.setAlertsEnabled(m_settings.notificationsEnabled());
     m_notifications.setMutedArtists(m_settings.mutedArtists());
@@ -731,6 +744,7 @@ void Application::showWindow(const QString& section) {
                 &SettingsPage::clearCacheRequested,
                 this,
                 &Application::clearCache);
+        listPlayers();
 
         m_window = std::make_unique<MainWindow>(*m_styleEditor,
                                                 *m_stylePreview,

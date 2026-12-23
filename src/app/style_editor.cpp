@@ -409,18 +409,15 @@ style::StyleDocument StyleEditor::documentWith(const QString& key, const QString
     QString card = wordsValue(m_document, kCardStyle);
 
     if (key == kCardStyle) {
+        // A card has its words in it whatever is chosen for the ones on the
+        // wallpaper, and leaves that as it was: none of them stays none.
         card = id;
-        // A card is a frame for the words. Chosen while there are no words
-        // to put in it, it would be nothing at all, so the words come back
-        // with it, in the plain list.
-        if (card != kNone && lyricStyle == kNone) {
-            lyricStyle = QStringLiteral("list");
-        }
     } else {
         lyricStyle = id;
         // A card shows its words its own way, so a style chosen for the
         // words would do nothing while one is up. Choosing one is choosing
-        // the words on the wallpaper: the card goes.
+        // the words on the wallpaper: the card goes. Having none of those
+        // is no style, and has nothing to do with the card or its words.
         if (lyricStyle != kNone) {
             card = kNone;
         }

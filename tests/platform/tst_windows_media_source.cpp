@@ -27,6 +27,7 @@ private slots:
     void survivesRepeatedCycles();
     void deliversNoSignalsBeforeStart();
     void factoryProducesAWorkingSource();
+    void neverFollowsAPlayerTurnedOff();
 
 private:
     core::MonotonicClock m_clock;
@@ -113,6 +114,47 @@ void TestWindowsMediaSource::factoryProducesAWorkingSource() {
     source->start();
     QTest::qWait(50);
     source->stop();
+}
+
+void TestWindowsMediaSource::neverFollowsAPlayerTurnedOff() {
+    platform::WindowsMediaSource source(m_clock);
+    QVERIFY(source.players().isEmpty());
+    QVERIFY(source.followedPlayer().isEmpty());
+
+    // Whatever is open here, one of them or none is followed, and it is one
+    // of those listed, by a name somebody can read.
+    source.start();
+    QTest::qWait(700);
+    QStringList ids;
+    for (const core::MediaPlayer& player : source.players()) {
+        QVERIFY(!player.id.isEmpty());
+        QVERIFY(!player.name.isEmpty());
+        QVERIFY2(!ids.contains(player.id), qPrintable(player.id));
+        ids.append(player.id);
+    }
+    QVERIFY(source.followedPlayer().isEmpty() || ids.contains(source.followedPlayer()));
+
+    // Turned off one after another, it is always one of the others.
+    QStringList off;
+    while (!source.followedPlayer().isEmpty()) {
+        off.append(source.followedPlayer());
+        QSignalSpy spy(&source, &core::IMediaSource::playersChanged);
+        source.setIgnoredPlayers(off);
+        QCOMPARE(spy.count(), 1);
+        QVERIFY(!off.contains(source.followedPlayer()));
+    }
+
+    // And with nothing left to follow, nothing plays.
+    QSignalSpy stateSpy(&source, &core::IMediaSource::playbackStateChanged);
+    source.setIgnoredPlayers({});
+    source.setIgnoredPlayers(ids);
+    QVERIFY(source.followedPlayer().isEmpty());
+    if (!stateSpy.isEmpty()) {
+        QCOMPARE(stateSpy.last().at(0).value<core::PlaybackState>(), core::PlaybackState::Stopped);
+    }
+
+    source.stop();
+    QVERIFY(source.players().isEmpty());
 }
 
 QTEST_GUILESS_MAIN(TestWindowsMediaSource)

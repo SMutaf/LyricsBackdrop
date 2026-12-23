@@ -15,13 +15,19 @@ namespace lw::lyrics {
 // twice and so a song whose lyrics do not exist is not asked about on every
 // play.
 //
+// It is not a collection of lyrics. The words are somebody's work, and are here
+// so that a song being listened to is not asked for again and again: a song
+// not played for kUnplayedMs is forgotten, words and all, and each play starts
+// that time over.
+//
 // Three kinds of entry live here:
-//   - lyrics that were found, kept until the cache is cleared, though an
-//     entry holding only plain words is flagged for re-checking once it is
-//     older than kPlainRecheckMs;
+//   - lyrics that were found, kept while the song is played, though an entry
+//     holding only plain words is flagged for re-checking once it is older
+//     than kPlainRecheckMs;
 //   - a record that nothing was found, which expires after kNotFoundTtlMs so
 //     lyrics added to the service later are eventually picked up;
-//   - a version the user chose by hand, which never expires and always wins.
+//   - a version the user chose by hand, which always wins and is kept until
+//     the cache is cleared: forgetting it would bring the wrong words back.
 //
 // Everything in here is disposable. Clearing it costs a few lookups and
 // nothing else, and it never holds settings.
@@ -35,6 +41,9 @@ class LyricsCache : public QObject {
 public:
     static constexpr qint64 kNotFoundTtlMs = 7LL * 24 * 60 * 60 * 1000;
 
+    // How long a song is remembered after it was last played.
+    static constexpr qint64 kUnplayedMs = 7LL * 24 * 60 * 60 * 1000;
+
     // How often an entry holding only plain words is worth asking about
     // again. Services gain synced versions of songs they already had,
     // and asking is the only way to find out.
@@ -47,7 +56,8 @@ public:
     // 2: what NetEase Cloud Music gave is taken out, the application no
     // longer asking it. Most of it was somebody else's words, put to videos
     // that are not songs.
-    static constexpr int kSchemaVersion = 2;
+    // 3: when each song was last played.
+    static constexpr int kSchemaVersion = 3;
 
     // What a lookup found.
     struct Entry {
@@ -73,8 +83,14 @@ public:
 
     // An answer, or nothing when this track has not been looked up before or
     // the record that nothing was found has expired. `nowMs` is wall clock
-    // time, because the expiry has to survive a restart.
-    [[nodiscard]] std::optional<Entry> lookup(const NormalizedTrack& track, qint64 nowMs) const;
+    // time, because the expiry has to survive a restart. A song is looked up
+    // because it is being played, so finding it here counts as a play.
+    [[nodiscard]] std::optional<Entry> lookup(const NormalizedTrack& track, qint64 nowMs);
+
+    // Takes out every song not played for kUnplayedMs. Each lookup does this
+    // first; asked for by itself when the application starts, so that they go
+    // whether or not anything is played.
+    void forgetUnplayed(qint64 nowMs);
 
     // Records an answer. A result holding nothing is stored as "looked and
     // found nothing", which is what expires.

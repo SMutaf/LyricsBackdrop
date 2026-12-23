@@ -57,6 +57,15 @@ lw_add_test(tst_theme_model
     LIBS lw::app lw::style lw::view
 )
 
+# The application's mark, and the icon file made of it.
+lw_add_test(tst_app_icon
+    SOURCES tst_app_icon.cpp
+    LIBS Qt6::Gui lw::app
+)
+target_compile_definitions(tst_app_icon PRIVATE
+    LW_ICON_FILE="${PROJECT_SOURCE_DIR}/src/app/icon/lyrics-wallpaper.ico"
+)
+
 # The desktop's icons as the preview reads them. Where they are comes from
 # the shell; what is asked here is that a row says enough to draw one.
 lw_add_test(tst_desktop_icon_model

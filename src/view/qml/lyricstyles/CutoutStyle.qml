@@ -46,6 +46,7 @@ Item {
         ground: root.host.ground
         mode: 0
         plainColor: root.host.paperColor
+        plate: root.host.panelColor
         family: root.words.fontFamily !== "" ? root.words.fontFamily : "Oswald"
     }
 

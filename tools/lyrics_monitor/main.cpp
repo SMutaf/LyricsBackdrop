@@ -116,8 +116,8 @@ int main(int argc, char* argv[]) {
 
     const QCommandLineOption playerOption(
         QStringList{QStringLiteral("p"), QStringLiteral("player")},
-        QStringLiteral("Follow only this player; an MPRIS bus name on Linux. Windows chooses "
-                       "the session itself and ignores the option."),
+        QStringLiteral("Follow only this player: an MPRIS bus name on Linux, the id of its "
+                       "application on Windows, such as Spotify.exe."),
         QStringLiteral("name"));
     const QCommandLineOption cacheOption(
         QStringLiteral("cache"),

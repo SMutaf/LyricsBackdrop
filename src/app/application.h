@@ -119,6 +119,9 @@ private:
     void buildNotifications();
     void buildView();
     void applySettings();
+
+    // Tells the settings window which players there are.
+    void listPlayers();
     void buildFirstStyle();
     void applyStyle();
 

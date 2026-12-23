@@ -1,5 +1,6 @@
 import QtQuick
 import "picture_turns.js" as Turns
+import "screen_sample.js" as Sample
 
 // One theme, as a card.
 //
@@ -32,6 +33,9 @@ Item {
     // The picture shipped inside the application for this look, if there is
     // one: shown at once, with nothing drawn or read from disk for it.
     property string shippedPicture: ""
+
+    // Whether the look shows what is behind it, and so is drawn over a picture.
+    property bool showsBehind: false
 
     signal clicked()
 
@@ -104,6 +108,8 @@ Item {
                                              {"lyrics": preview.lyrics,
                                               "styleOverride": root.look,
                                               "drawsWallpaper": false,
+                                              "sampleArt": Sample.art, "samplePalette": Sample.palette,
+                                              "standIn": root.showsBehind ? Sample.art : "",
                                               "drawScale": Math.min(1, Math.max(0.1,
                                                   thumbnail.width * 2 / root.screenWidth))})
         }
@@ -169,6 +175,7 @@ Item {
 
     function startPicture() {
         root.capturing = true;
+        settle.interval = 900;
         settle.restart();
         giveUp.restart();
     }
@@ -177,6 +184,21 @@ Item {
         giveUp.stop();
         root.capturing = false;
         Turns.done(root);
+    }
+
+    // A line that comes while the picture is waited for is given time to
+    // arrive: many of the styles go dark on the way from one to the next, and
+    // a picture taken there shows nothing.
+    Connections {
+        target: preview.lyrics
+        enabled: root.capturing
+
+        function onActiveLineChanged() {
+            if (settle.running) {
+                settle.interval = 1700;
+                settle.restart();
+            }
+        }
     }
 
     // A picture that never comes -- the window put away while it was being

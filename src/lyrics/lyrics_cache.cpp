@@ -14,6 +14,7 @@
 #include <QSqlDatabase>
 #include <QSqlError>
 #include <QSqlQuery>
+#include <QSqlRecord>
 #include <QUuid>
 #include <QVariant>
 
@@ -119,6 +120,14 @@ bool LyricsCache::isOpen() const {
 bool LyricsCache::createSchema() {
     QSqlQuery query(QSqlDatabase::database(m_connectionName));
 
+    // What is taken out is written over. Otherwise the words of a song that
+    // has been forgotten would stay in the file, unlisted but readable, until
+    // something else happened to need the room.
+    if (!query.exec(QStringLiteral("PRAGMA secure_delete = ON"))) {
+        qCWarning(logCache) << "could not ask for a clean delete:" << query.lastError().text();
+    }
+    query.finish();
+
     const bool created = query.exec(QStringLiteral("CREATE TABLE IF NOT EXISTS lyrics ("
                                                    "  artist TEXT NOT NULL,"
                                                    "  title TEXT NOT NULL,"
@@ -129,6 +138,7 @@ bool LyricsCache::createSchema() {
                                                    "  duration_mismatch INTEGER NOT NULL,"
                                                    "  is_override INTEGER NOT NULL,"
                                                    "  stored_at_ms INTEGER NOT NULL,"
+                                                   "  played_at_ms INTEGER NOT NULL DEFAULT 0,"
                                                    "  PRIMARY KEY (artist, title, duration_ms))"));
     if (!created) {
         qCWarning(logCache) << "could not create the table:" << query.lastError().text();
@@ -176,18 +186,65 @@ bool LyricsCache::bringUpToDate() {
         }
     }
 
+    // A table made by an older version has no such column, and one made just
+    // now has; both say they are older than this version.
+    if (version < 3 && !QSqlDatabase::database(m_connectionName)
+                            .record(QStringLiteral("lyrics"))
+                            .contains(QStringLiteral("played_at_ms"))) {
+        if (!query.exec(QStringLiteral("ALTER TABLE lyrics"
+                                       " ADD COLUMN played_at_ms INTEGER NOT NULL DEFAULT 0"))) {
+            qCWarning(logCache) << "could not add when a song was played:"
+                                << query.lastError().text();
+            return false;
+        }
+        query.finish();
+
+        // Older versions left the words of what they took out in the file.
+        // Written out anew, it holds what is listed in it and nothing else.
+        if (!query.exec(QStringLiteral("VACUUM"))) {
+            qCWarning(logCache) << "could not tidy the file:" << query.lastError().text();
+        }
+    }
+
     return true;
 }
 
-std::optional<LyricsCache::Entry> LyricsCache::lookup(const NormalizedTrack& track,
-                                                      qint64 nowMs) const {
+void LyricsCache::forgetUnplayed(qint64 nowMs) {
+    if (!m_open) {
+        return;
+    }
+
+    // Nobody noted when the songs of an older version were last played: their
+    // week starts now.
+    QSqlQuery query(QSqlDatabase::database(m_connectionName));
+    query.prepare(QStringLiteral("UPDATE lyrics SET played_at_ms = ? WHERE played_at_ms = 0"));
+    query.addBindValue(nowMs);
+    if (!query.exec()) {
+        qCWarning(logCache) << "could not start the songs' week:" << query.lastError().text();
+        return;
+    }
+
+    query.prepare(QStringLiteral("DELETE FROM lyrics WHERE is_override = 0 AND played_at_ms <= ?"));
+    query.addBindValue(nowMs - kUnplayedMs);
+    if (!query.exec()) {
+        qCWarning(logCache) << "could not forget the unplayed songs:" << query.lastError().text();
+        return;
+    }
+    if (query.numRowsAffected() > 0) {
+        qCInfo(logCache) << "forgot" << query.numRowsAffected() << "songs not played for a week";
+    }
+}
+
+std::optional<LyricsCache::Entry> LyricsCache::lookup(const NormalizedTrack& track, qint64 nowMs) {
     if (!m_open || track.title.isEmpty()) {
         return std::nullopt;
     }
 
+    forgetUnplayed(nowMs);
+
     QSqlQuery query(QSqlDatabase::database(m_connectionName));
     query.prepare(QStringLiteral("SELECT duration_ms, kind, content, provider,"
-                                 " duration_mismatch, is_override, stored_at_ms"
+                                 " duration_mismatch, is_override, stored_at_ms, rowid"
                                  " FROM lyrics WHERE artist = ? AND title = ?"));
     query.addBindValue(foldKey(track.artist));
     query.addBindValue(foldKey(track.title));
@@ -198,6 +255,7 @@ std::optional<LyricsCache::Entry> LyricsCache::lookup(const NormalizedTrack& tra
     }
 
     std::optional<Entry> best;
+    qint64 bestRow = 0;
     qint64 bestDistanceMs = std::numeric_limits<qint64>::max();
 
     while (query.next()) {
@@ -236,7 +294,18 @@ std::optional<LyricsCache::Entry> LyricsCache::lookup(const NormalizedTrack& tra
 
         if (!best.has_value() || distanceMs < bestDistanceMs) {
             best = entry;
+            bestRow = query.value(7).toLongLong();
             bestDistanceMs = distanceMs;
+        }
+    }
+
+    if (best.has_value()) {
+        query.finish();
+        query.prepare(QStringLiteral("UPDATE lyrics SET played_at_ms = ? WHERE rowid = ?"));
+        query.addBindValue(nowMs);
+        query.addBindValue(bestRow);
+        if (!query.exec()) {
+            qCWarning(logCache) << "could not note the play:" << query.lastError().text();
         }
     }
 
@@ -266,8 +335,8 @@ void LyricsCache::write(const NormalizedTrack& track,
     QSqlQuery query(QSqlDatabase::database(m_connectionName));
     query.prepare(QStringLiteral("INSERT OR REPLACE INTO lyrics"
                                  " (artist, title, duration_ms, kind, content, provider,"
-                                 "  duration_mismatch, is_override, stored_at_ms)"
-                                 " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"));
+                                 "  duration_mismatch, is_override, stored_at_ms, played_at_ms)"
+                                 " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"));
     query.addBindValue(foldKey(track.artist));
     query.addBindValue(foldKey(track.title));
     query.addBindValue(track.durationMs);
@@ -276,6 +345,7 @@ void LyricsCache::write(const NormalizedTrack& track,
     query.addBindValue(result.providerId);
     query.addBindValue(result.durationMismatch);
     query.addBindValue(isOverride);
+    query.addBindValue(nowMs);
     query.addBindValue(nowMs);
 
     if (!query.exec()) {

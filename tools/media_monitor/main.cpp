@@ -66,8 +66,8 @@ int main(int argc, char* argv[]) {
     const QCommandLineOption playerOption(
         QStringList{QStringLiteral("p"), QStringLiteral("player")},
         QStringLiteral("Follow only this player. On Linux this is an MPRIS bus name such as "
-                       "org.mpris.MediaPlayer2.spotify; Windows chooses the session itself and "
-                       "ignores the option."),
+                       "org.mpris.MediaPlayer2.spotify, on Windows the id of its application "
+                       "such as Spotify.exe."),
         QStringLiteral("name"));
     parser.addOption(playerOption);
 

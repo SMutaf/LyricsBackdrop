@@ -11,12 +11,16 @@
 #include <QScreen>
 #include <QUrl>
 
+#include <algorithm>
+
 namespace lw::app {
 
 SettingsPage::SettingsPage(Settings& settings, platform::IAutostart* autostart, QObject* parent)
     : QObject(parent), m_settings(settings), m_autostart(autostart) {
     connect(qGuiApp, &QGuiApplication::screenAdded, this, &SettingsPage::screensChanged);
     connect(qGuiApp, &QGuiApplication::screenRemoved, this, &SettingsPage::screensChanged);
+    connect(&m_settings, &Settings::changed, this, &SettingsPage::listPlayers);
+    listPlayers();
 }
 
 SettingsPage::~SettingsPage() = default;
@@ -56,6 +60,63 @@ bool SettingsPage::isPlasmaPluginNeeded() const {
 
 QString SettingsPage::logLocation() const {
     return Logging::currentPath();
+}
+
+QStringList SettingsPage::playerIds() const {
+    return m_playerIds;
+}
+
+QVariantMap SettingsPage::players() const {
+    return m_players;
+}
+
+void SettingsPage::setPlayers(const QList<core::MediaPlayer>& open, const QString& followed) {
+    m_open = open;
+    m_followed = followed;
+    listPlayers();
+}
+
+void SettingsPage::listPlayers() {
+    const QVariantMap ignored = m_settings.ignoredPlayers();
+    for (auto player = ignored.constBegin(); player != ignored.constEnd(); ++player) {
+        m_seen.insert(player.key(), player.value().toString());
+    }
+    for (const core::MediaPlayer& player : m_open) {
+        m_seen.insert(player.id, player.name);
+    }
+
+    QVariantMap players;
+    for (auto player = m_seen.constBegin(); player != m_seen.constEnd(); ++player) {
+        const auto open = std::find_if(m_open.constBegin(), m_open.constEnd(), [&player](const auto& each) {
+            return each.id == player.key();
+        });
+        const bool isOpen = open != m_open.constEnd();
+        players.insert(player.key(),
+                       QVariantMap{{QStringLiteral("name"), player.value()},
+                                   {QStringLiteral("open"), isOpen},
+                                   {QStringLiteral("playing"),
+                                    isOpen && open->state == core::PlaybackState::Playing},
+                                   {QStringLiteral("paused"),
+                                    isOpen && open->state == core::PlaybackState::Paused},
+                                   {QStringLiteral("followed"),
+                                    isOpen && !m_followed.isEmpty() && player.key() == m_followed}});
+    }
+
+    QStringList ids = m_seen.keys();
+    std::sort(ids.begin(), ids.end(), [this](const QString& left, const QString& right) {
+        const int order = m_seen.value(left).compare(m_seen.value(right), Qt::CaseInsensitive);
+        return order != 0 ? order < 0 : left < right;
+    });
+
+    // What is said of them first: a row made for a new one reads it at once.
+    if (players != m_players) {
+        m_players = players;
+        emit playersChanged();
+    }
+    if (ids != m_playerIds) {
+        m_playerIds = ids;
+        emit playerIdsChanged();
+    }
 }
 
 void SettingsPage::finishFirstRun() {

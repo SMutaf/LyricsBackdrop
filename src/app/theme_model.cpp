@@ -11,6 +11,8 @@
 #include <QFileInfo>
 #include <QLoggingCategory>
 
+#include <algorithm>
+
 namespace lw::app {
 namespace {
 
@@ -128,32 +130,39 @@ QStringList ThemeModel::demoThemes() {
             QStringLiteral("cymatic_sand"), QStringLiteral("vinyl")};
 }
 
+QStringList ThemeModel::themeOrder() {
+    return {QStringLiteral("silk"), QStringLiteral("orb"),
+            QStringLiteral("spectrum"), QStringLiteral("particle_field"),
+            QStringLiteral("cover_lens"), QStringLiteral("sound_sea"),
+            QStringLiteral("block_heart"), QStringLiteral("filaments"),
+            QStringLiteral("spectrum_device"), QStringLiteral("pixel_heart")};
+}
+
 void ThemeModel::refresh() {
     beginResetModel();
 
     // Only themes with something that moves to the music: a theme of words
     // alone would be no different from no theme now that the words are
-    // chosen apart. The user's own are kept whatever is in them. And first,
-    // a way to have no scene at all, for words or a card on the wallpaper.
+    // chosen apart. The user's own are kept whatever is in them.
     m_themes.clear();
+    m_plain = style::StyleDocument::defaults();
 
-    style::StyleDocument plain = style::StyleDocument::defaults();
-    const QList<ThemeLibrary::Theme> all = m_library.themes();
-    for (const ThemeLibrary::Theme& theme : all) {
-        if (theme.fileName == QStringLiteral("default")) {
-            plain = theme.document;
-        }
-    }
-
-    ThemeLibrary::Theme none;
-    none.name = tr("None");
-    none.fileName = QStringLiteral("none");
-    none.document = plain;
-    m_themes.append(none);
+    QList<ThemeLibrary::Theme> all = m_library.themes();
+    const QStringList order = themeOrder();
+    const auto placeOf = [&order](const ThemeLibrary::Theme& theme) {
+        const qsizetype at = order.indexOf(theme.fileName);
+        return theme.yours ? order.size() + 1 : at < 0 ? order.size() : at;
+    };
+    std::stable_sort(all.begin(), all.end(), [&placeOf](const auto& left, const auto& right) {
+        return placeOf(left) < placeOf(right);
+    });
 
     const QStringList demos = demoThemes();
 
     for (const ThemeLibrary::Theme& theme : all) {
+        if (!theme.yours && theme.fileName == QStringLiteral("default")) {
+            m_plain = theme.document;
+        }
         if (!theme.yours && demos.contains(theme.fileName)) {
             continue;
         }
@@ -253,6 +262,11 @@ void ThemeModel::choose(int row) {
     setMessage({});
 
     emit chosen(withWordsOf(m_themes.at(row).document, m_current));
+}
+
+void ThemeModel::chooseNone() {
+    setMessage({});
+    emit chosen(withWordsOf(m_plain, m_current));
 }
 
 void ThemeModel::restoreCurrent() {

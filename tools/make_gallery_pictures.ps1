@@ -5,13 +5,18 @@
 #
 #   powershell -ExecutionPolicy Bypass -File tools\make_gallery_pictures.ps1
 #
+# With -Only cards, looks, screens or themes it draws those alone, so that
+# several can be drawn at the same time.
+#
 # Needs a release build (cmake --build --preset release) and Qt on the PATH.
+
+param([string[]]$Only = @("themes", "cards", "looks", "screens"))
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $tool = Join-Path $root "build\release\bin\ink-preview.exe"
 $out = Join-Path $root "src\app\previews"
-$work = Join-Path ([System.IO.Path]::GetTempPath()) "lw-gallery-frames"
+$work = Join-Path ([System.IO.Path]::GetTempPath()) "lw-gallery-frames-$PID"
 
 if (-not (Test-Path $tool)) {
     throw "ink-preview is not built: run cmake --build --preset release first"
@@ -33,6 +38,7 @@ function Draw([string]$theme, [string]$file, [string[]]$extra, [int]$seconds = 3
 }
 
 # Themes: the scene alone, without the words, as the gallery shows them.
+if ("themes" -in $Only) {
 Write-Host "themes"
 # These move with the beat and stand almost still between two, so they are
 # caught on one: the pretended drum lands a moment before the 204th frame.
@@ -41,15 +47,15 @@ Get-ChildItem (Join-Path $root "themes") -Filter *.json | ForEach-Object {
     $at = if ($_.BaseName -in $onTheBeat) { 204 } else { 0 }
     Draw $_.BaseName ("themes\" + $_.BaseName + ".jpg") @("--no-words") $(if ($at -gt 0) { 4 } else { 3 }) $at
 }
-# Having no theme is a card too: the plain look, without the words.
-Draw "default" "themes\none.jpg" @("--no-words")
-
+}
 # Lyric styles have no pictures here: they show the user's own look in each
 # style, so the window draws them itself, once, and keeps what it drew.
 
-# Cards: each card in the middle of the screen, large enough to be seen.
+# Cards: each card in the middle of the screen, large enough to be seen, with the
+# window's own sample cover.
+if ("cards" -in $Only) {
 Write-Host "cards"
-foreach ($card in "none", "vinyl", "glass", "polaroid", "letter", "minimal", "cd", "ticket",
+foreach ($card in "vinyl", "glass", "polaroid", "letter", "minimal", "cd", "ticket",
                   "cinema", "cyber", "note", "cassette", "receipt", "booklet", "aura", "gradient", "led",
                   "terminal", "pocket", "holo", "strip", "brutal", "hifi", "newspaper", "fold",
                   "tape", "player", "deck", "setlist", "capsule",
@@ -57,17 +63,22 @@ foreach ($card in "none", "vinyl", "glass", "polaroid", "letter", "minimal", "cd
     # The widest two would fill the picture at the others' size.
     $size = if ($card -in "vinyl", "glass") { "0.58" } else { "0.85" }
     # The folded newspaper is shut between two lines, and open again a second on.
-    $long = if ($card -eq "fold") { 6 } else { 5 }
+    # The record is caught once round, with its label the right way up.
+    $long = if ($card -eq "fold") { 6 } elseif ($card -eq "vinyl") { 8 } else { 5 }
+    $at = if ($card -eq "vinyl") { 470 } else { 0 }
     # These two come blended with the desktop, on a pane made of it.
     $blend = if ($card -in "float", "seven") { "true" } else { "false" }
     Draw "default" ("cardStyle\" + $card + ".jpg") @("--set", "lyrics.cardStyle=$card",
                                                     "--set", "lyrics.cardSize=$size",
                                                     "--set", "lyrics.cardBlend=$blend",
-                                                    "--set", "lyrics.anchor=center") $long
+                                                    "--set", "lyrics.anchor=center",
+                                                    "--artwork", (Join-Path $out "sample-cover.jpg")) $long $at
+}
 }
 
 # The looks a card can be drawn in, and where the festival poster puts the cover: the
 # part of the card that tells them apart, with the window's own sample cover.
+if ("looks" -in $Only) {
 Write-Host "looks"
 foreach ($look in @("capsule", "cardCapsuleLook", "classic", "0.9", "0,220,1920,640"),
                   @("capsule", "cardCapsuleLook", "glass", "0.95", "0,220,1920,640"),
@@ -95,9 +106,11 @@ foreach ($look in @("capsule", "cardCapsuleLook", "classic", "0.9", "0,220,1920,
                                                     "--artwork", (Join-Path $out "sample-cover.jpg"),
                                                     "--still-box", $box) $seconds
 }
+}
 
 # The full-screen screens: a line of the song settled on each, with the time and
 # the window's own sample cover on the ones that show them.
+if ("screens" -in $Only) {
 Write-Host "screens"
 New-Item -ItemType Directory -Force (Join-Path $out "screens") | Out-Null
 foreach ($screen in "belt", "gatefold", "shadow", "cue", "bars", "arcs", "side", "halves",
@@ -115,6 +128,7 @@ foreach ($screen in "belt", "gatefold") {
         Draw "default" ("screen-looks\$screen\" + $look + ".jpg") @("--screen", $screen, "--screen-set", "look=$look",
                                                                    "--artwork", (Join-Path $out "sample-cover.jpg"))
     }
+}
 }
 
 Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue

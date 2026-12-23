@@ -40,6 +40,20 @@ CachingLyricsProvider::CachingLyricsProvider(core::ILyricsProvider& inner,
         },
         Qt::QueuedConnection);
 
+    // Songs left unplayed go at the start, and not only when the next one is
+    // looked up. From this thread's own queue, so that a clock set right after
+    // this object is made is the one asked.
+    QMetaObject::invokeMethod(
+        this,
+        [this, cache] {
+            const qint64 startedAtMs = nowMs();
+            QMetaObject::invokeMethod(
+                cache,
+                [cache, startedAtMs] { cache->forgetUnplayed(startedAtMs); },
+                Qt::QueuedConnection);
+        },
+        Qt::QueuedConnection);
+
     connect(
         &m_inner, &core::ILyricsProvider::resultReady, this, &CachingLyricsProvider::onInnerResult);
     connect(&m_inner,

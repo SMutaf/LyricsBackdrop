@@ -50,6 +50,11 @@ public:
     // The built-in themes the gallery leaves out for now, by file name.
     [[nodiscard]] static QStringList demoThemes();
 
+    // The order the others are shown in, by file name: the ones that catch
+    // the eye and the kinds people look for first. One not named here comes
+    // after them, and the user's own after all of these.
+    [[nodiscard]] static QStringList themeOrder();
+
     enum Role {
         NameRole = Qt::UserRole + 1,
 
@@ -94,6 +99,10 @@ public:
 
     Q_INVOKABLE void choose(int row);
 
+    // No theme: the words, or their card, alone on the wallpaper. Not a card
+    // of its own, since it would be an empty picture.
+    Q_INVOKABLE void chooseNone();
+
     // The theme in use as it comes, with the words left alone.
     Q_INVOKABLE void restoreCurrent();
     Q_INVOKABLE void saveCurrentAs(const QString& name);
@@ -125,6 +134,9 @@ private:
     ThemeLibrary& m_library;
 
     QList<ThemeLibrary::Theme> m_themes;
+
+    // The plain look, for having no theme.
+    style::StyleDocument m_plain = style::StyleDocument::defaults();
 
     // One per row, kept and handed a new document rather than made again:
     // a card holds on to the one it was given, and a row that outlives its

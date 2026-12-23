@@ -55,6 +55,10 @@ public:
         // look, for the picture of it kept on disk.
         PreviewKeyRole,
 
+        // True for a style whose letters show what is behind them, which has
+        // to be drawn over something to be seen.
+        ShowsBehindRole,
+
         // The picture the application ships for it, made ahead of time by
         // tools/make_gallery_pictures.ps1, or nothing when there is none.
         ShippedPictureRole,

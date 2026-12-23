@@ -4,6 +4,7 @@ lw_add_module(core
     SOURCES
         enums.h
         track_info.h
+        media_player.h
         lyrics_line.h
         lyrics_document.h
         lyrics_document.cpp

@@ -4,8 +4,10 @@
 //
 // The mask is the words, drawn in any colour; only its coverage is used.
 // Where it covers, the wallpaper under the words is shown either lifted, so
-// the letters read as windows cut into a dark plate, or turned inside out,
-// so the words are always the opposite of whatever they are over. Where
+// the letters read as windows cut into a plate, or turned inside out,
+// so the words are always the opposite of whatever they are over. A window
+// onto a wallpaper as dark as the plate is lit until it stands apart from it,
+// and one as light as a light plate is shaded, in the wallpaper's own tint. Where
 // turning it over would leave the letters hardly apart from the wallpaper,
 // as on a mid grey, they are pushed to whichever of near black or near
 // white stands out more.
@@ -20,6 +22,8 @@ layout(std140, binding = 0) uniform buf {
     float mode;
     // How much the wallpaper is brightened in the first mode.
     float lift;
+    // What the windows are cut into.
+    vec4 plate;
 };
 
 layout(binding = 1) uniform sampler2D ground;
@@ -33,6 +37,20 @@ void main() {
     vec3 colour;
     if (mode < 0.5) {
         colour = clamp(behind * lift + vec3(0.06), 0.0, 1.0);
+        const float apart = 0.6;
+        float light = dot(colour, luma);
+        float under = dot(plate.rgb, luma);
+        if (under < 0.5) {
+            float wanted = min(under + apart, 0.97);
+            if (light < wanted) {
+                colour = mix(colour, vec3(1.0), (wanted - light) / (1.0 - light));
+            }
+        } else {
+            float wanted = max(under - apart, 0.05);
+            if (light > wanted) {
+                colour *= wanted / light;
+            }
+        }
     } else {
         colour = vec3(1.0) - behind;
         if (abs(dot(colour - behind, luma)) < 0.25) {

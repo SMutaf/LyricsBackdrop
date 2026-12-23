@@ -15,7 +15,7 @@ namespace {
 
 // A name for what a card shows, the same every run for the same look: the
 // picture kept of it on disk is found again by it.
-[[nodiscard]] QString previewKeyOf(const style::StyleDocument& document) {
+[[nodiscard]] QString previewKeyOf(const style::StyleDocument& document, bool showsBehind) {
     // With what the card is drawn over, so that a picture taken over
     // something else -- the wallpaper, which cards once had -- is taken again.
     //
@@ -33,14 +33,19 @@ namespace {
     }
     json.insert(QStringLiteral("layers"), shown);
     json.remove(QStringLiteral("name"));
-    const QByteArray written = QByteArrayLiteral("no wallpaper|") +
+    const QByteArray written = (showsBehind ? QByteArrayLiteral("treble clef, settled|")
+                                            : QByteArrayLiteral("no wallpaper, settled|")) +
                                QJsonDocument(json).toJson(QJsonDocument::Compact);
     return QString::fromLatin1(
         QCryptographicHash::hash(written, QCryptographicHash::Sha1).toHex().left(24));
 }
 
-
 const QString kLyricStyleKey = QStringLiteral("lyricStyle");
+
+// The styles whose letters show what is behind them.
+[[nodiscard]] bool showsBehind(const QString& id) {
+    return id == QStringLiteral("cutout") || id == QStringLiteral("inverted");
+}
 
 // The ids the schema offers, which is the only place that knows them.
 [[nodiscard]] QStringList idsFromSchema(const QString& key) {
@@ -55,8 +60,11 @@ const QString kLyricStyleKey = QStringLiteral("lyricStyle");
         return {};
     }
 
-    // The cards not ready to be offered are left out of the gallery.
+    // The cards not ready to be offered are left out of the gallery. So is
+    // having none at all, which would be an empty picture: the window has a
+    // button for that.
     QStringList ids = spec->options;
+    ids.removeAll(QStringLiteral("none"));
     if (key == QStringLiteral("cardStyle")) {
         for (const QString& demo : style::demoCardStyles()) {
             ids.removeAll(demo);
@@ -118,7 +126,7 @@ QVariant LyricStyleModel::data(const QModelIndex& index, int role) const {
     case LookRole:
         return QVariant::fromValue(m_looks.at(index.row()));
     case PreviewKeyRole:
-        return previewKeyOf(m_looks.at(index.row())->document());
+        return previewKeyOf(m_looks.at(index.row())->document(), showsBehind(id));
     case ShippedPictureRole: {
         // Only the cards have pictures made ahead of time. A lyric style is
         // the user's own words in their own look, and is drawn here.
@@ -127,6 +135,8 @@ QVariant LyricStyleModel::data(const QModelIndex& index, int role) const {
     }
     case YoursRole:
         return false;
+    case ShowsBehindRole:
+        return showsBehind(id);
     default:
         return {};
     }
@@ -141,6 +151,7 @@ QHash<int, QByteArray> LyricStyleModel::roleNames() const {
         {PreviewKeyRole, QByteArrayLiteral("previewKey")},
         {ShippedPictureRole, QByteArrayLiteral("shippedPicture")},
         {YoursRole, QByteArrayLiteral("yours")},
+        {ShowsBehindRole, QByteArrayLiteral("showsBehind")},
     };
 }
 
@@ -180,11 +191,10 @@ void LyricStyleModel::refreshLooks() {
         }
         if (m_key != QStringLiteral("cardStyle")) {
             shown.setValue(lyrics, QStringLiteral("cardStyle"), QStringLiteral("none"));
-        } else if (m_ids.at(row) != QStringLiteral("none") &&
-                   shown.resolved(lyrics).value(QStringLiteral("lyricStyle")).toString() ==
-                       QStringLiteral("none")) {
-            // A card shown with words in it, as choosing it would: a look
-            // with no words has nothing to put in a card.
+        } else if (shown.resolved(lyrics).value(QStringLiteral("lyricStyle")).toString() ==
+                   QStringLiteral("none")) {
+            // What is chosen for the words on the wallpaper says nothing of
+            // a card: with none of them its picture is still the same one.
             shown.setValue(lyrics, QStringLiteral("lyricStyle"), QStringLiteral("list"));
         }
 

@@ -106,6 +106,7 @@ private slots:
 
     void handsOverTheWholeThemeWhenACardIsChosen();
     void ignoresACardThatIsNotThere();
+    void takesTheThemeAwayAndLeavesTheWords();
 
     void addsACardWhenTheLookIsSaved();
     void takesTheSavedThemeAsTheLook();
@@ -129,7 +130,8 @@ void TestThemeModel::offersACardForEveryTheme() {
 
     // A theme is what moves to the music, so the themes of words alone are
     // not among them; the words are chosen apart, and the built-in ones
-    // held back for now are not offered. First comes having none.
+    // held back for now are not offered. Nor is having none, which is a
+    // button of its own.
     int withScene = 0;
     for (const ThemeLibrary::Theme& theme : world.library.themes()) {
         if (!theme.yours && ThemeModel::demoThemes().contains(theme.fileName)) {
@@ -140,14 +142,18 @@ void TestThemeModel::offersACardForEveryTheme() {
         }
     }
 
-    QCOMPARE(world.model.rowCount(), withScene + 1);
-    QCOMPARE(roleOf(world.model, 0, ThemeModel::NameRole).toString(), QStringLiteral("None"));
-    QVERIFY(rowCalled(world.model, QStringLiteral("Orb")) > 0);
+    QCOMPARE(world.model.rowCount(), withScene);
+    QCOMPARE(rowCalled(world.model, QStringLiteral("None")), -1);
+
+    // In the order set for them, with every one of them placed.
+    QCOMPARE(roleOf(world.model, 0, ThemeModel::NameRole).toString(), QStringLiteral("Silk"));
+    QCOMPARE(rowCalled(world.model, QStringLiteral("Orb")), 1);
+    QCOMPARE(ThemeModel::themeOrder().size(), withScene);
 
     // The ones drawn anew stand beside the ones they came from.
     for (const char* name : {"Cover Lens", "Silk", "Block Heart", "Sound Sea", "Spectrum",
                              "Pixel Heart", "Particle Field"}) {
-        QVERIFY2(rowCalled(world.model, QString::fromUtf8(name)) > 0, name);
+        QVERIFY2(rowCalled(world.model, QString::fromUtf8(name)) >= 0, name);
     }
 
     // And the ones taken out are gone, the glass bars being one of the
@@ -174,8 +180,9 @@ void TestThemeModel::groupsThePresetsApartFromTheUsersOwn() {
     QVERIFY(world.library.save(QStringLiteral("Mine"), someLook(), nullptr, nullptr));
     world.model.refresh();
 
+    // After all of the others.
     const int mine = rowCalled(world.model, QStringLiteral("Mine"));
-    QVERIFY(mine >= 0);
+    QCOMPARE(mine, world.model.rowCount() - 1);
     QVERIFY(roleOf(world.model, mine, ThemeModel::YoursRole).toBool());
 
     // The heading each card sits under comes from the model, because the
@@ -276,6 +283,27 @@ void TestThemeModel::handsOverTheWholeThemeWhenACardIsChosen() {
     }
     QCOMPARE(handed, expected);
     QCOMPARE(handed.value(kLyrics, kFontSize).toInt(), 61);
+}
+
+void TestThemeModel::takesTheThemeAwayAndLeavesTheWords() {
+    Isolated world;
+    StyleDocument current = themeCalled(world.library, QStringLiteral("Orb"));
+    QVERIFY(current.setValue(kLyrics, kFontSize, 61));
+    world.model.setCurrentDocument(current);
+
+    QSignalSpy spy(&world.model, &ThemeModel::chosen);
+    world.model.chooseNone();
+    QCOMPARE(spy.count(), 1);
+
+    const auto left = spy.at(0).at(0).value<StyleDocument>();
+    QVERIFY(!sceneOf(left));
+    QCOMPARE(left.value(kLyrics, kFontSize).toInt(), 61);
+
+    // And no card is marked as the one in use.
+    world.model.setCurrentDocument(left);
+    for (int row = 0; row < world.model.rowCount(); ++row) {
+        QVERIFY(!roleOf(world.model, row, ThemeModel::IsCurrentRole).toBool());
+    }
 }
 
 void TestThemeModel::ignoresACardThatIsNotThere() {

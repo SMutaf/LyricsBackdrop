@@ -17,6 +17,8 @@ Item {
     property real mode: 0
     property real lift: 1.7
     property color plainColor: "white"
+    // What windows are cut into, for them to stand apart from.
+    property color plate: "black"
 
     property string family: "Oswald"
     property int weight: Font.Bold
@@ -139,6 +141,7 @@ Item {
         property var mask: words
         property real mode: through.mode
         property real lift: through.lift
+        property color plate: through.plate
 
         fragmentShader: "qrc:/lw/view/text_through.frag.qsb"
     }

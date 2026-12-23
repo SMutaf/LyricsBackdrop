@@ -38,6 +38,17 @@ Item {
     // every card is what makes a window slow to scroll.
     property bool drawsWallpaper: true
 
+    // A small picture to draw in its place where it is not: a style that shows
+    // what is behind it has nothing to show in a gallery without one.
+    property url standIn: ""
+
+    // A cover and its colours for the card of a song that has none, which is
+    // how the settings window's own sample song has one. Only its card: a
+    // theme is shown as it is drawn without.
+    property url sampleArt: ""
+    property var samplePalette: []
+    readonly property bool sampled: root.lyrics.artworkUrl.toString() === "" && root.sampleArt.toString() !== ""
+
     // How finely the scene's shaders and ink are worked out: one on the
     // desktop, less in the editor's small preview. The words are not
     // affected.
@@ -153,10 +164,12 @@ Item {
                                          ? lyrics.accentColor
                                          : words.activeColor
 
-    // No words at all: the theme alone. Everything that is there for the
-    // words -- the words, the dim behind them, the line naming the song,
-    // the card they sit in -- goes with them.
-    readonly property bool wordless: words.lyricStyle === "none"
+    // No words on the wallpaper: the theme alone. What is there for them --
+    // the dim behind them, the line naming the song -- goes with them.
+    //
+    // A card is not: it is a thing of its own, with words of its own in it,
+    // and what is chosen for the ones on the wallpaper says nothing of it.
+    readonly property bool wordless: words.lyricStyle === "none" && !carded
 
     // How present the lyrics are: gone when nothing is playing or there are
     // to be none, a little stepped back when paused, full when playing.
@@ -280,7 +293,7 @@ Item {
                                           // whatever is chosen for the words on
                                           // the wallpaper; and a typed card has
                                           // its own say about the caret.
-                                          lyricStyle: words.lyricStyle !== "none" ? cardStyle.layout : "none",
+                                          lyricStyle: cardStyle.layout,
                                           showCaret: cardStyle.caret === true,
                                           textAlignment: cardStyle.align,
                                           textEffect: cardStyle.effect === "dots" || cardStyle.effect === "glow"
@@ -643,7 +656,7 @@ Item {
         id: wallpaper
 
         anchors.fill: parent
-        source: root.drawsWallpaper ? root.lyrics.wallpaperUrl : ""
+        source: root.drawsWallpaper ? root.lyrics.wallpaperUrl : root.standIn
         visible: source.toString() !== ""
 
         fillMode: Image.PreserveAspectCrop
@@ -697,7 +710,7 @@ Item {
         // Not under a card: the card is what the words read against, and the
         // dim would only show as a box round it -- through it, for glass.
         readonly property bool wanted: root.backdrop.enabled && root.backdrop.dimOpacity > 0
-                                       && root.presence > 0 && !root.carded
+                                       && root.presence > 0 && !root.carded && !root.wordless
         // Where nothing can run a shader, the plain dim below instead.
         readonly property bool shaded: GraphicsInfo.api !== GraphicsInfo.Software
 
@@ -860,9 +873,9 @@ Item {
                 ]
 
                 look: modelData
-                artwork: root.lyrics.artworkUrl
-                accent: root.lyrics.accentColor
-                palette: root.lyrics.artworkPalette
+                artwork: root.sampled ? root.sampleArt : root.lyrics.artworkUrl
+                accent: root.sampled ? "transparent" : root.lyrics.accentColor
+                palette: root.sampled ? root.samplePalette : root.lyrics.artworkPalette
                 notesMove: root.words.cardNotesMove !== false
                 hypnotic: root.words.cardHypnotic !== false
                 festivalCover: root.words.cardFestivalCover !== undefined
@@ -930,7 +943,7 @@ Item {
             y: root.boxY - height - root.recordGap
 
             // A card says what is playing itself.
-            visible: root.showTrackLine && root.presence > 0 && !root.carded
+            visible: root.showTrackLine && root.presence > 0 && !root.carded && !root.wordless
             opacity: root.presence * 0.85
 
             text: root.lyrics.trackArtist === ""
@@ -969,7 +982,7 @@ Item {
             // whose shadow falls past it, nor round words with a light or a
             // shade of their own.
             clip: !(root.carded && (root.cardLook === "fold" || root.cardStyle.loose === true))
-            visible: root.words.enabled && root.presence > 0
+            visible: root.words.enabled && root.presence > 0 && !root.wordless
             // A holo card's words go with the white and come back with the
             // card.
             opacity: root.presence * root.modeFade * (root.holo ? 1 - root.blank : 1)

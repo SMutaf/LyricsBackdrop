@@ -27,6 +27,7 @@
 #include <QQuickView>
 #include <QQuickWindow>
 #include <QSGRendererInterface>
+#include <QSignalSpy>
 #include <QSize>
 #include <QString>
 #include <QStringList>
@@ -132,6 +133,8 @@ private slots:
     void saysWhichSectionIsOpenInTheList();
     void putsThePreviewAwayForASettingsPage();
     void stopsThePlaceholderSongWhileASettingIsShowing();
+    void takesWhatIsChosenAwayWithOneButton();
+    void turnsAPlayerOffAndOn();
 
     void offersTheScreensAndShowsTheOneChosen();
     void offersColoursForTheScreensThatHaveThem();
@@ -153,6 +156,7 @@ private:
     std::unique_ptr<ThemeLibrary> m_library;
     std::unique_ptr<ThemeModel> m_themes;
     std::unique_ptr<LyricStyleModel> m_lyricStyles;
+    std::unique_ptr<LyricStyleModel> m_cardStyles;
     std::unique_ptr<StyleEditor> m_editor;
     std::unique_ptr<StylePreview> m_preview;
     std::unique_ptr<Settings> m_settings;
@@ -185,6 +189,7 @@ void TestMainWindow::init() {
     m_themes->refresh();
 
     m_lyricStyles = std::make_unique<LyricStyleModel>();
+    m_cardStyles = std::make_unique<LyricStyleModel>(QStringLiteral("cardStyle"));
 
     m_editor = std::make_unique<StyleEditor>();
     m_preview = std::make_unique<StylePreview>();
@@ -215,6 +220,7 @@ void TestMainWindow::cleanup() {
     m_settings.reset();
     m_preview.reset();
     m_editor.reset();
+    m_cardStyles.reset();
     m_lyricStyles.reset();
     m_themes.reset();
     m_library.reset();
@@ -229,6 +235,7 @@ void TestMainWindow::show() {
     m_view->rootContext()->setContextProperty(QStringLiteral("preview"), m_preview.get());
     m_view->rootContext()->setContextProperty(QStringLiteral("themes"), m_themes.get());
     m_view->rootContext()->setContextProperty(QStringLiteral("lyricStyles"), m_lyricStyles.get());
+    m_view->rootContext()->setContextProperty(QStringLiteral("cardStyles"), m_cardStyles.get());
     m_view->rootContext()->setContextProperty(QStringLiteral("settings"), m_settings.get());
     m_view->rootContext()->setContextProperty(QStringLiteral("machine"), m_page.get());
     m_view->rootContext()->setContextProperty(QStringLiteral("desktopIcons"), m_icons.get());
@@ -268,7 +275,7 @@ void TestMainWindow::openSection(const QString& section) {
 // Every section the list offers: the themes, the schema's groups, and the
 // settings pages.
 QStringList TestMainWindow::everySection() const {
-    QStringList sections{QStringLiteral("themes"), QStringLiteral("screens")};
+    QStringList sections{QStringLiteral("themes"), QStringLiteral("cards"), QStringLiteral("screens")};
 
     for (const QVariant& group : m_editor->categories()) {
         sections.append(group.toMap().value(QStringLiteral("id")).toString());
@@ -537,6 +544,100 @@ void TestMainWindow::saysWhichSectionIsOpenInTheList() {
     // One row is marked, whichever kind of section it is.
     QCOMPARE(marked.size(), 1);
     QCOMPARE(marked.first(), QStringLiteral("Notifications"));
+}
+
+void TestMainWindow::takesWhatIsChosenAwayWithOneButton() {
+    show();
+
+    // The words first: some are chosen, and a press of it takes them away.
+    openSection(QStringLiteral("lyricStyle"));
+    QQuickItem* none = itemNamed(root(), QStringLiteral("chooseNone"));
+    QVERIFY(none != nullptr);
+    QVERIFY(none->isVisible());
+    QVERIFY(none->isEnabled());
+    QCOMPARE(none->property("label").toString(), QStringLiteral("No lyrics"));
+
+    QMetaObject::invokeMethod(none, "clicked");
+    QVERIFY(!m_editor->hasLyricStyle());
+    QVERIFY(!none->isEnabled());
+
+    // A card and the words in it are another thing, and stay as they are.
+    m_editor->setValue(QStringLiteral("lyrics"), QStringLiteral("cardStyle"), QStringLiteral("glass"));
+    QVERIFY(!none->isEnabled());
+    m_editor->setValue(QStringLiteral("lyrics"), QStringLiteral("lyricStyle"), QStringLiteral("fade"));
+    m_editor->setValue(QStringLiteral("lyrics"), QStringLiteral("cardStyle"), QStringLiteral("glass"));
+    QVERIFY(none->isEnabled());
+    QMetaObject::invokeMethod(none, "clicked");
+    QVERIFY(!m_editor->hasLyricStyle());
+    QVERIFY(m_editor->hasCard());
+
+    // The card has its own, and leaves nothing behind.
+    openSection(QStringLiteral("cards"));
+    QMetaObject::invokeMethod(none, "clicked");
+    QVERIFY(!m_editor->hasCard());
+    QVERIFY(!none->isEnabled());
+
+    // Then a theme.
+    QSignalSpy spy(m_themes.get(), &ThemeModel::chosen);
+    openSection(QStringLiteral("themes"));
+    QCOMPARE(none->property("label").toString(), QStringLiteral("No theme"));
+    m_themes->choose(0);
+    QCOMPARE(spy.count(), 1);
+    m_editor->setDocument(spy.takeFirst().at(0).value<lw::style::StyleDocument>());
+    QVERIFY(m_editor->hasScene());
+    QVERIFY(none->isEnabled());
+    QMetaObject::invokeMethod(none, "clicked");
+    QCOMPARE(spy.count(), 1);
+
+    openSection(QStringLiteral("screens"));
+    QVERIFY(!none->isVisible());
+    QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
+}
+
+void TestMainWindow::turnsAPlayerOffAndOn() {
+    using lw::core::MediaPlayer;
+    using lw::core::PlaybackState;
+
+    // One turned off earlier and not open now, and two that are.
+    m_settings->setPlayerIgnored(QStringLiteral("gone"), QStringLiteral("Gone"), true);
+    const MediaPlayer music{QStringLiteral("Music.exe"), QStringLiteral("Music"), PlaybackState::Playing};
+    const MediaPlayer browser{QStringLiteral("Browser"), QStringLiteral("A browser"), PlaybackState::Playing};
+    m_page->setPlayers({music, browser}, browser.id);
+
+    show();
+    openSection(QStringLiteral("players"));
+
+    const auto rows = [this] { return itemsNamed(root(), QStringLiteral("playerSwitch")); };
+    const auto said = [&rows](const char* what) {
+        QStringList all;
+        for (QQuickItem* row : rows()) {
+            all.append(row->property(what).toString());
+        }
+        return all;
+    };
+    QCOMPARE(said("label"), QStringList({QStringLiteral("A browser"), QStringLiteral("Gone"),
+                                         QStringLiteral("Music")}));
+    QCOMPARE(said("checked"), QStringList({QStringLiteral("true"), QStringLiteral("false"),
+                                           QStringLiteral("true")}));
+    QCOMPARE(said("note"), QStringList({QStringLiteral("The song is taken from here now"),
+                                        QStringLiteral("Not open"), QStringLiteral("Playing")}));
+
+    // Turned off, it says so and stays where it is.
+    QMetaObject::invokeMethod(rows().at(0), "toggled", Q_ARG(bool, false));
+    QVERIFY(m_settings->ignoredPlayers().contains(browser.id));
+    m_page->setPlayers({music, browser}, music.id);
+    QCOMPARE(said("checked").first(), QStringLiteral("false"));
+    QCOMPARE(said("note").first(), QStringLiteral("Playing"));
+    QCOMPARE(said("note").last(), QStringLiteral("The song is taken from here now"));
+
+    // And one turned on again while it is closed does not go from under the
+    // switch.
+    QMetaObject::invokeMethod(rows().at(1), "toggled", Q_ARG(bool, true));
+    QVERIFY(!m_settings->ignoredPlayers().contains(QStringLiteral("gone")));
+    QCOMPARE(rows().size(), 3);
+    QCOMPARE(said("checked").at(1), QStringLiteral("true"));
+
+    QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
 }
 
 void TestMainWindow::putsThePreviewAwayForASettingsPage() {

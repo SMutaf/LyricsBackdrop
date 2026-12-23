@@ -1,10 +1,14 @@
 #pragma once
 
 #include "core/enums.h"
+#include "core/media_player.h"
 #include "core/track_info.h"
 
 #include <QByteArray>
+#include <QList>
 #include <QObject>
+#include <QString>
+#include <QStringList>
 #include <QtGlobal>
 
 namespace lw::core {
@@ -28,7 +32,20 @@ public:
     virtual void start() = 0;
     virtual void stop() = 0;
 
+    // The players open now, and the id of the one the song is taken from,
+    // empty while it is taken from none. A source that only ever has one
+    // place to look has nothing to say here.
+    [[nodiscard]] virtual QList<MediaPlayer> players() const { return {}; }
+    [[nodiscard]] virtual QString followedPlayer() const { return {}; }
+
+    // The players the song is never taken from, by id, open or not.
+    virtual void setIgnoredPlayers(const QStringList& ids) { Q_UNUSED(ids) }
+
 signals:
+    // Which players are open, what one of them is doing, or which of them
+    // the song is taken from is another than before.
+    void playersChanged();
+
     // Emitted once the metadata has settled. Metadata frequently arrives in
     // pieces, so implementations debounce before publishing.
     void trackChanged(const lw::core::TrackInfo& track);

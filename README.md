@@ -143,7 +143,7 @@ that song for good, so it is only ever corrected once.
 There is one window, and everything a person can change is in it. Down the
 left is what there is to change, in two groups: **Look**, which is the themes
 and the categories of the style document, and **Settings**, which is the sync
-offset, which player to follow, the notifications, the screen and the general
+offset, the players, the notifications, the screen and the general
 housekeeping. The tray's two entries are two doors into
 the same room: **Change how the lyrics look** opens it at the themes and
 **Settings** opens it at the settings.
@@ -156,7 +156,14 @@ words can be dragged, and sized by the handles on its edges: across is how
 wide it is, up and down is how many lines it holds. Every change is on the desktop
 before the mouse is let go, and every one of them can be undone. A settings
 section is a page of its own, because there is nothing to preview about which
-player to follow.
+players to listen to.
+
+With music in one program and a video in another, both open at once, the song
+is taken from the one that is playing, and from the last one started when both
+are. **Players** lists every one that is open or has been turned off, each with
+a switch: one turned off is never followed, whatever it plays. A browser is one
+player there, whichever site is playing in it, because that is all the system
+says of it.
 
 The words can be dragged around the preview, there are nine places to anchor
 them to, and the colour of the current line can be taken from the album art of
@@ -191,7 +198,9 @@ way the thing it is drawn from shows words. The film frame has subtitles, the
 terminal types each line out, the booklet and the receipt are a column of
 text, the neon card lights its line as a sign, the newspaper sets it as a
 pull-quote. Choosing a lyric style while a card is up puts the words back on
-the wallpaper in that style, and one undo brings the card back.
+the wallpaper in that style, and one undo brings the card back. **No lyrics**
+is about the words on the wallpaper alone: a card up then stays as it is, with
+its own words in it.
 
 **Screens** are not on the wallpaper. Each of them takes the whole display,
 over every window, and gives it to the song: a big line and very little else,
@@ -450,9 +459,12 @@ This application holds none of them and gives none away:
   installer. The screenshots and previews show placeholder lines.
 - **They are fetched when you play a song.** The title and the artist of
   what is playing go to LRCLIB, and its answer is shown.
-- **What is fetched stays on your computer.** It is kept in the lyrics cache
-  so that the same song is not asked for again, and nothing in the
-  application uploads, shares or exports it. Emptying the cache removes it.
+- **What is fetched stays on your computer, and not for long.** It is kept in
+  the lyrics cache so that a song you are listening to is not asked for again
+  and again, and nothing in the application uploads, shares or exports it. A
+  song not played for a week is deleted from it, words and all. Only a version
+  you picked by hand stays longer, until the cache is emptied, which removes
+  everything.
 - **LRCLIB is not this project's.** What it holds, and the right to hold it,
   is its own affair; this project has no licence from any publisher.
 
@@ -502,7 +514,7 @@ build/debug/bin/lyrics-monitor
 
 | Option | Meaning |
 | --- | --- |
-| `-p`, `--player <name>` | Follow one player only; an MPRIS bus name on Linux. Windows chooses the session itself and ignores it. |
+| `-p`, `--player <name>` | Follow one player only: an MPRIS bus name on Linux, the id of its application on Windows, such as `Spotify.exe`. |
 | `--cache <path>` | Cache database to use. Defaults to the application data directory; `:memory:` throws it away on exit. |
 | `--no-cache` | Ask the service every time. |
 | `--no-musicbrainz` | Do not consult MusicBrainz about tracks the rules cannot settle; they stay `Uncertain`. |

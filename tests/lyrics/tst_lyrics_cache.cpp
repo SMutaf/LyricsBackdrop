@@ -8,6 +8,7 @@
 #include <QSqlDatabase>
 #include <QSqlError>
 #include <QSqlQuery>
+#include <QFile>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -67,7 +68,9 @@ private slots:
 
     void returnsARecordOfNothingFound();
     void forgetsARecordOfNothingFoundAfterTheTtl();
-    void keepsFoundLyricsBeyondTheTtl();
+    void forgetsASongNotPlayedForAWeek();
+    void startsTheWeekOverWithEachPlay();
+    void leavesNoWordsOfAForgottenSongInTheFile();
 
     void marksPlainWordsForRecheckingOnceTheyAreOld();
     void doesNotMarkFreshPlainWords();
@@ -88,7 +91,7 @@ private slots:
     void replacesAnEntryForTheSameTrack();
     void clearEmptiesEverything();
     void doesNothingWithoutATitle();
-    void takesOutWhatNetEaseGave();
+    void bringsAnOlderFileUpToDate();
 
 private:
     std::unique_ptr<LyricsCache> m_cache;
@@ -178,13 +181,60 @@ void TestLyricsCache::forgetsARecordOfNothingFoundAfterTheTtl() {
     QVERIFY(!m_cache->lookup(makeTrack(), expired).has_value());
 }
 
-void TestLyricsCache::keepsFoundLyricsBeyondTheTtl() {
+void TestLyricsCache::forgetsASongNotPlayedForAWeek() {
+    const NormalizedTrack chosen = makeTrack(QStringLiteral("Second Song"));
+    m_cache->store(makeTrack(), syncedResult(), kNow);
+    m_cache->storeOverride(chosen, plainResult(), kNow);
+
+    m_cache->forgetUnplayed(kNow + LyricsCache::kUnplayedMs - 1);
+    QCOMPARE(m_cache->entryCount(), 2);
+
+    // Gone from the table and not only passed over, and without anything
+    // having to be looked up; what was picked by hand is not.
+    m_cache->forgetUnplayed(kNow + LyricsCache::kUnplayedMs);
+    QCOMPARE(m_cache->entryCount(), 1);
+    QVERIFY(m_cache->lookup(chosen, kNow + 10 * LyricsCache::kUnplayedMs).has_value());
+
+    // Looking another song up does it too.
+    m_cache->store(makeTrack(), syncedResult(), kNow);
+    QVERIFY(m_cache->lookup(chosen, kNow + LyricsCache::kUnplayedMs).has_value());
+    QCOMPARE(m_cache->entryCount(), 1);
+}
+
+void TestLyricsCache::startsTheWeekOverWithEachPlay() {
     m_cache->store(makeTrack(), syncedResult(), kNow);
 
-    const qint64 muchLater = kNow + (10 * LyricsCache::kNotFoundTtlMs);
-    const auto entry = m_cache->lookup(makeTrack(), muchLater);
-    QVERIFY(entry.has_value());
-    QVERIFY(entry->result.found());
+    // Played every six days it is there for good, long after it was stored.
+    const qint64 sixDays = LyricsCache::kUnplayedMs / 7 * 6;
+    qint64 now = kNow;
+    for (int play = 0; play < 10; ++play) {
+        now += sixDays;
+        QVERIFY(m_cache->lookup(makeTrack(), now).has_value());
+    }
+    QVERIFY(!m_cache->lookup(makeTrack(), now + LyricsCache::kUnplayedMs).has_value());
+    QCOMPARE(m_cache->entryCount(), 0);
+}
+
+void TestLyricsCache::leavesNoWordsOfAForgottenSongInTheFile() {
+    const QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QString path = directory.filePath(QStringLiteral("cache.sqlite"));
+    const auto holdsTheWords = [&path] {
+        QFile file(path);
+        return file.open(QIODevice::ReadOnly) && file.readAll().contains("Second line");
+    };
+
+    LyricsCache cache;
+    QVERIFY(cache.open(path));
+    cache.store(makeTrack(), plainResult(), kNow);
+    QVERIFY(holdsTheWords());
+    cache.forgetUnplayed(kNow + LyricsCache::kUnplayedMs);
+    QVERIFY(!holdsTheWords());
+
+    cache.store(makeTrack(), plainResult(), kNow);
+    QVERIFY(holdsTheWords());
+    cache.clear();
+    QVERIFY(!holdsTheWords());
 }
 
 void TestLyricsCache::marksPlainWordsForRecheckingOnceTheyAreOld() {
@@ -212,7 +262,7 @@ void TestLyricsCache::neverMarksSyncedWords() {
 
     // Timed words are already the best answer there is, so there is nothing
     // to go back for.
-    const auto entry = m_cache->lookup(makeTrack(), kNow + 10 * LyricsCache::kPlainRecheckMs);
+    const auto entry = m_cache->lookup(makeTrack(), kNow + 2 * LyricsCache::kPlainRecheckMs);
 
     QVERIFY(entry.has_value());
     QVERIFY(!entry->worthRechecking);
@@ -233,7 +283,7 @@ void TestLyricsCache::neverMarksAChosenVersion() {
 void TestLyricsCache::stillReturnsPlainWordsThatAreDueARecheck() {
     m_cache->store(makeTrack(), plainResult(), kNow);
 
-    const auto entry = m_cache->lookup(makeTrack(), kNow + 10 * LyricsCache::kPlainRecheckMs);
+    const auto entry = m_cache->lookup(makeTrack(), kNow + 2 * LyricsCache::kPlainRecheckMs);
 
     // The flag asks for another look; it does not throw away what is here.
     // Whoever acts on it has to be able to fall back on this.
@@ -351,7 +401,7 @@ void TestLyricsCache::doesNothingWithoutATitle() {
     QVERIFY(!m_cache->lookup(nameless, kNow).has_value());
 }
 
-void TestLyricsCache::takesOutWhatNetEaseGave() {
+void TestLyricsCache::bringsAnOlderFileUpToDate() {
     const QTemporaryDir directory;
     QVERIFY(directory.isValid());
     const QString path = directory.filePath(QStringLiteral("cache.sqlite"));
@@ -379,6 +429,8 @@ void TestLyricsCache::takesOutWhatNetEaseGave() {
         QSqlQuery query(database);
         QVERIFY2(query.exec(QStringLiteral("PRAGMA user_version = 1")),
                  qPrintable(query.lastError().text()));
+        QVERIFY2(query.exec(QStringLiteral("ALTER TABLE lyrics DROP COLUMN played_at_ms")),
+                 qPrintable(query.lastError().text()));
         query.finish();
         database.close();
     }
@@ -387,8 +439,12 @@ void TestLyricsCache::takesOutWhatNetEaseGave() {
     LyricsCache cache;
     QVERIFY(cache.open(path));
     QCOMPARE(cache.entryCount(), 1);
-    QVERIFY(cache.lookup(kept, kNow).has_value());
-    QVERIFY(!cache.lookup(gone, kNow).has_value());
+    // Nobody noted when its songs were played, so their week starts with this.
+    const qint64 now = kNow + 10 * LyricsCache::kUnplayedMs;
+    cache.forgetUnplayed(now);
+    QVERIFY(!cache.lookup(gone, now).has_value());
+    QCOMPARE(cache.entryCount(), 1);
+    QVERIFY(cache.lookup(kept, now + LyricsCache::kUnplayedMs - 1).has_value());
 }
 
 QTEST_GUILESS_MAIN(TestLyricsCache)

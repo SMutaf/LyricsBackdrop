@@ -85,6 +85,25 @@ Item {
         saturation: 0.25
     }
 
+    // How pale the cover is, from nought for one that white words read on as it
+    // is to one for a white one: its colours, the commonest counting the most.
+    readonly property real pale: {
+        const colours = look.card !== null && look.card.palette ? look.card.palette : [];
+        let sum = 0;
+        let weights = 0;
+        for (let i = 0, weight = 1; i < colours.length; ++i, weight /= 2) {
+            sum += look.card.luminance(Qt.color(colours[i])) * weight;
+            weights += weight;
+        }
+        return weights > 0 ? Math.max(0, Math.min(1, (sum / weights - 0.35) / 0.3)) : 0;
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        visible: look.pale > 0
+        color: Qt.rgba(0, 0, 0, 0.46 * look.pale)
+    }
+
     // Darker towards the foot, and a little at the head under the title.
     Rectangle {
         anchors.fill: parent

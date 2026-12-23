@@ -185,7 +185,7 @@ QJsonObject Settings::toJson() const {
     sync.insert(QStringLiteral("manualOffsetMs"), static_cast<double>(m_manualOffsetMs));
 
     QJsonObject sources;
-    sources.insert(QStringLiteral("preferredPlayer"), m_preferredPlayer);
+    sources.insert(QStringLiteral("ignoredPlayers"), QJsonObject::fromVariantMap(m_ignoredPlayers));
 
     QJsonArray muted;
     for (const QString& artist : m_mutedArtists) {
@@ -265,7 +265,14 @@ void Settings::fromJson(const QJsonObject& object) {
         static_cast<qint64>(sync.value(QStringLiteral("manualOffsetMs")).toDouble(0.0));
 
     const QJsonObject sources = object.value(QStringLiteral("sources")).toObject();
-    m_preferredPlayer = sources.value(QStringLiteral("preferredPlayer")).toString();
+    m_ignoredPlayers.clear();
+    const QJsonObject ignored = sources.value(QStringLiteral("ignoredPlayers")).toObject();
+    for (auto player = ignored.constBegin(); player != ignored.constEnd(); ++player) {
+        if (!player.key().isEmpty()) {
+            const QString name = player.value().toString();
+            m_ignoredPlayers.insert(player.key(), name.isEmpty() ? player.key() : name);
+        }
+    }
 
     const QJsonObject notifications = object.value(QStringLiteral("notifications")).toObject();
     m_notificationsEnabled = notifications.value(QStringLiteral("enabled")).toBool(true);
@@ -363,12 +370,22 @@ void Settings::setManualOffsetMs(qint64 offsetMs) {
     assign(m_manualOffsetMs, std::clamp<qint64>(offsetMs, -10000, 10000));
 }
 
-QString Settings::preferredPlayer() const {
-    return m_preferredPlayer;
+QVariantMap Settings::ignoredPlayers() const {
+    return m_ignoredPlayers;
 }
 
-void Settings::setPreferredPlayer(const QString& player) {
-    assign(m_preferredPlayer, player);
+void Settings::setPlayerIgnored(const QString& id, const QString& name, bool ignored) {
+    if (id.isEmpty()) {
+        return;
+    }
+
+    QVariantMap players = m_ignoredPlayers;
+    if (ignored) {
+        players.insert(id, name.isEmpty() ? id : name);
+    } else {
+        players.remove(id);
+    }
+    assign(m_ignoredPlayers, players);
 }
 
 bool Settings::notificationsEnabled() const {

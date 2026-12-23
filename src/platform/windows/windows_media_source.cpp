@@ -4,8 +4,10 @@
 #include "core/i_clock.h"
 #include "core/track_debouncer.h"
 #include "core/track_info.h"
+#include "platform/player_selector.h"
 
 #include <QByteArray>
+#include <QHash>
 #include <QLoggingCategory>
 #include <QMetaObject>
 #include <QString>
@@ -16,13 +18,16 @@
 #include <chrono>
 #include <mutex>
 #include <optional>
+#include <string>
 #include <utility>
 #include <vector>
 
 // The WinRT headers pull in windows.h, so they come last and the preprocessor
 // noise windows.h brings with it is switched off in the build configuration.
 #include <unknwn.h>
+#include <shlobj.h>
 #include <winrt/Windows.Foundation.h>
+#include <winrt/Windows.Foundation.Collections.h>
 #include <winrt/Windows.Media.Control.h>
 #include <winrt/Windows.Storage.Streams.h>
 
@@ -126,17 +131,63 @@ std::optional<Timeline> timelineOf(const GlobalSystemMediaTransportControlsSessi
     }
 }
 
-std::optional<core::PlaybackState> playbackStateOf(
-    const GlobalSystemMediaTransportControlsSession& session) {
+// What a player said it is doing.
+struct Playback {
+    core::PlaybackState state = core::PlaybackState::Stopped;
+    // It is between two songs, which says nothing about whether it is playing:
+    // no reason to turn to another player for a moment.
+    bool changing = false;
+};
+
+std::optional<Playback> playbackOf(const GlobalSystemMediaTransportControlsSession& session) {
     try {
         const auto told = session ? session.GetPlaybackInfo() : nullptr;
         if (!told) {
             return std::nullopt;
         }
-        return toPlaybackState(told.PlaybackStatus());
+        const auto status = told.PlaybackStatus();
+        return Playback{toPlaybackState(status),
+                        status == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Changing};
     } catch (const winrt::hresult_error&) {
         return std::nullopt;
     }
+}
+
+// What an application is called, from the id its player gives. The desktop
+// knows most by the shortcut they were installed with; the others say little
+// more than the name of their program.
+QString nameOf(const QString& id) {
+    static const QHash<QString, QString> known = {
+        {QStringLiteral("308046B0AF4A39CB"), QStringLiteral("Firefox")},
+        {QStringLiteral("AIMP.exe"), QStringLiteral("AIMP")},
+        {QStringLiteral("vlc.exe"), QStringLiteral("VLC")},
+    };
+    const auto name = known.constFind(id);
+    if (name != known.constEnd()) {
+        return *name;
+    }
+
+    const std::wstring path = (QStringLiteral("shell:AppsFolder\\") + id).toStdWString();
+    winrt::com_ptr<IShellItem> item;
+    if (SUCCEEDED(SHCreateItemFromParsingName(path.c_str(), nullptr, IID_PPV_ARGS(item.put())))) {
+        PWSTR shown = nullptr;
+        if (SUCCEEDED(item->GetDisplayName(SIGDN_NORMALDISPLAY, &shown)) && shown != nullptr) {
+            const QString called = QString::fromWCharArray(shown);
+            CoTaskMemFree(shown);
+            if (!called.isEmpty()) {
+                return called;
+            }
+        }
+    }
+
+    QString program = id.section(QLatin1Char('\\'), -1);
+    if (program.endsWith(QStringLiteral(".exe"), Qt::CaseInsensitive)) {
+        program.chop(4);
+    }
+    if (!program.isEmpty()) {
+        program[0] = program.at(0).toUpper();
+    }
+    return program.isEmpty() ? id : program;
 }
 
 // Qt initialises COM on the main thread before this code runs, which is why a
@@ -228,10 +279,14 @@ public:
 
         initApartment();
 
+        // Stopped and started again before the answer came, the first answer
+        // is not this start's: taken too, there would be two of everything.
+        const quint64 serial = ++m_startSerial;
+
         const auto bridge = m_bridge;
         try {
             GlobalSystemMediaTransportControlsSessionManager::RequestAsync().Completed(
-                [bridge,
+                [bridge, serial,
                  this](const IAsyncOperation<GlobalSystemMediaTransportControlsSessionManager>&
                            operation,
                        AsyncStatus status) {
@@ -244,7 +299,11 @@ public:
                     } catch (const winrt::hresult_error&) {
                         return;
                     }
-                    bridge->post([this, manager] { adoptManager(manager); });
+                    bridge->post([this, serial, manager] {
+                        if (serial == m_startSerial) {
+                            adoptManager(manager);
+                        }
+                    });
                 });
         } catch (const winrt::hresult_error& error) {
             qCWarning(logMediaSource) << "could not reach the system media session manager:"
@@ -259,14 +318,26 @@ public:
         }
         m_running = false;
 
-        detachFromSession();
-
         if (m_manager && m_currentSessionToken) {
             m_manager.CurrentSessionChanged(m_currentSessionToken);
         }
+        if (m_manager && m_sessionsToken) {
+            m_manager.SessionsChanged(m_sessionsToken);
+        }
         m_currentSessionToken = {};
+        m_sessionsToken = {};
         m_manager = nullptr;
 
+        for (const Player& player : m_players) {
+            unlisten(player);
+            m_selector.removePlayer(player.key);
+        }
+        m_players.clear();
+        m_followed.clear();
+        m_followedSerial = 0;
+        ++m_readSerial;
+
+        m_state = core::PlaybackState::Stopped;
         m_partialTrack = core::TrackInfo{};
         m_debouncer.reset();
     }
@@ -275,7 +346,66 @@ public:
         return m_running;
     }
 
+    void setPreferredPlayer(const QString& id) {
+        m_selector.setPreferredPlayer(id);
+        follow();
+    }
+
+    void setIgnoredPlayers(const QStringList& ids) {
+        if (m_selector.ignoredApplications() == ids) {
+            return;
+        }
+        m_selector.setIgnoredApplications(ids);
+        follow();
+    }
+
+    [[nodiscard]] QList<core::MediaPlayer> players() const {
+        QList<core::MediaPlayer> found;
+        for (const Player& player : m_players) {
+            const core::PlaybackState state = m_selector.playerState(player.key);
+            const auto same = std::find_if(found.begin(), found.end(), [&player](const auto& each) {
+                return each.id == player.id;
+            });
+            if (same == found.end()) {
+                if (!m_names.contains(player.id)) {
+                    m_names.insert(player.id, nameOf(player.id));
+                }
+                found.append({player.id, m_names.value(player.id), state});
+            } else if (state == core::PlaybackState::Playing) {
+                same->state = state;
+            }
+        }
+        return found;
+    }
+
+    [[nodiscard]] QString followedPlayer() const {
+        return m_selector.applicationOf(m_followed);
+    }
+
 private:
+    // One session, which is one player as Windows sees it. All of them are
+    // listened to, so that which one to follow is known without asking, and
+    // what the one followed has said is there when it is turned to.
+    struct Player {
+        // Its name among the players: the id of its application, or that and
+        // a number for a second session of the same one.
+        QString key;
+        QString id;
+        quint64 serial = 0;
+        GlobalSystemMediaTransportControlsSession session{nullptr};
+
+        winrt::event_token mediaPropertiesToken{};
+        winrt::event_token playbackInfoToken{};
+        winrt::event_token timelineToken{};
+
+        // The last of each it said, and whether it said so since it was
+        // listened to.
+        std::optional<Playback> playback;
+        std::optional<Timeline> timeline;
+        bool toldPlayback = false;
+        bool toldTimeline = false;
+    };
+
     // Everything below this point runs on the thread that owns the source.
 
     void adoptManager(const GlobalSystemMediaTransportControlsSessionManager& manager) {
@@ -287,131 +417,267 @@ private:
 
         const auto bridge = m_bridge;
         m_currentSessionToken = m_manager.CurrentSessionChanged(
-            [bridge, this](auto&&, auto&&) { bridge->post([this] { attachToCurrentSession(); }); });
+            [bridge, this](auto&&, auto&&) { bridge->post([this] { readSessions(); }); });
+        m_sessionsToken = m_manager.SessionsChanged(
+            [bridge, this](auto&&, auto&&) { bridge->post([this] { readSessions(); }); });
 
-        attachToCurrentSession();
+        readSessions();
+
+        if (m_followed.isEmpty()) {
+            // Nobody to follow at all: say so rather than nothing.
+            publishNobody();
+        }
     }
 
-    void attachToCurrentSession() {
+    // Which players there are, and which of them Windows holds to be the
+    // current one. Asked again whenever either changes.
+    void readSessions() {
         if (!m_running) {
             return;
         }
 
-        detachFromSession();
-
-        GlobalSystemMediaTransportControlsSession session{nullptr};
+        std::vector<GlobalSystemMediaTransportControlsSession> sessions;
+        QString current;
         try {
-            session = m_manager.GetCurrentSession();
-        } catch (const winrt::hresult_error&) {
-            session = nullptr;
-        }
-
-        if (!session) {
-            // No player is registered with the system at all. Report it as an
-            // empty track rather than leaving stale lyrics on screen.
-            m_partialTrack = core::TrackInfo{};
-            m_debouncer.submit(m_partialTrack);
-            emit m_owner.playbackStateChanged(core::PlaybackState::Stopped);
+            for (const auto& session : m_manager.GetSessions()) {
+                if (session) {
+                    sessions.push_back(session);
+                }
+            }
+            if (const auto session = m_manager.GetCurrentSession()) {
+                current = toQString(session.SourceAppUserModelId());
+            }
+        } catch (const winrt::hresult_error& error) {
+            qCWarning(logMediaSource) << "could not read the media sessions:"
+                                      << toQString(error.message());
             return;
         }
 
-        m_session = session;
+        // The new ones before the gone ones, so that a player that opened its
+        // session again is not left for another in between.
+        std::vector<quint64> there;
+        for (const auto& session : sessions) {
+            const auto known =
+                std::find_if(m_players.begin(), m_players.end(), [&session](const Player& player) {
+                    return player.session == session;
+                });
+            there.push_back(known != m_players.end() ? known->serial : listenTo(session));
+        }
+        for (auto player = m_players.begin(); player != m_players.end();) {
+            if (std::find(there.begin(), there.end(), player->serial) != there.end()) {
+                ++player;
+                continue;
+            }
+            unlisten(*player);
+            const QString key = player->key;
+            player = m_players.erase(player);
+            m_selector.removePlayer(key);
+        }
 
-        // Nothing this player says is about the song of the one before it.
-        m_sessionNamed = false;
-        m_heardAtMs = -1;
-        m_songSinceMs = m_clock.nowMs();
+        m_selector.setSystemChoice(current);
+        follow();
+        emit m_owner.playersChanged();
+    }
+
+    // Returns the serial it has from now on, or 0 when it could not be
+    // listened to: it was already leaving.
+    quint64 listenTo(const GlobalSystemMediaTransportControlsSession& session) {
+        Player player;
+        player.session = session;
+        player.serial = ++m_playerSerial;
 
         // What the new session already knows, instead of waiting for its first
         // change notification. Before it is listened to: from then on it is
         // read only as it speaks.
-        const std::optional<core::PlaybackState> state = playbackStateOf(m_session);
-        const std::optional<Timeline> timeline = timelineOf(m_session);
+        player.playback = playbackOf(session);
+        player.timeline = timelineOf(session);
 
-        const quint64 serial = ++m_sessionSerial;
-        m_toldState = false;
-        m_toldTimeline = false;
-
+        const quint64 serial = player.serial;
         const auto bridge = m_bridge;
-        m_mediaPropertiesToken = m_session.MediaPropertiesChanged(
-            [bridge, this](auto&&, auto&&) { bridge->post([this] { readMediaProperties(); }); });
-        m_playbackInfoToken = m_session.PlaybackInfoChanged(
-            [bridge, serial, this](const GlobalSystemMediaTransportControlsSession& from, auto&&) {
-                if (const auto told = playbackStateOf(from)) {
-                    bridge->post([this, serial, told] {
-                        if (serial == m_sessionSerial) {
-                            m_toldState = true;
-                            applyPlaybackState(*told);
+        try {
+            player.id = toQString(session.SourceAppUserModelId());
+            player.mediaPropertiesToken =
+                session.MediaPropertiesChanged([bridge, serial, this](auto&&, auto&&) {
+                    bridge->post([this, serial] {
+                        const Player* from = playerWith(serial);
+                        if (from != nullptr && from->key == m_followed) {
+                            readMediaProperties();
                         }
                     });
-                }
-            });
-        m_timelineToken = m_session.TimelinePropertiesChanged(
-            [bridge, serial, this](const GlobalSystemMediaTransportControlsSession& from, auto&&) {
-                if (const auto told = timelineOf(from)) {
-                    bridge->post([this, serial, told] {
-                        if (serial == m_sessionSerial) {
-                            m_toldTimeline = true;
-                            applyTimeline(*told);
-                        }
-                    });
-                }
-            });
-
-        readMediaProperties();
-        if (state) {
-            applyPlaybackState(*state);
+                });
+            player.playbackInfoToken = session.PlaybackInfoChanged(
+                [bridge, serial, this](const GlobalSystemMediaTransportControlsSession& from, auto&&) {
+                    if (const auto told = playbackOf(from)) {
+                        bridge->post([this, serial, told] {
+                            if (Player* player = playerWith(serial)) {
+                                player->toldPlayback = true;
+                                hearPlayback(*player, *told);
+                            }
+                        });
+                    }
+                });
+            player.timelineToken = session.TimelinePropertiesChanged(
+                [bridge, serial, this](const GlobalSystemMediaTransportControlsSession& from, auto&&) {
+                    if (const auto told = timelineOf(from)) {
+                        bridge->post([this, serial, told] {
+                            if (Player* player = playerWith(serial)) {
+                                player->toldTimeline = true;
+                                hearTimeline(*player, *told);
+                            }
+                        });
+                    }
+                });
+        } catch (const winrt::hresult_error&) {
+            unlisten(player);
+            return 0;
         }
-        if (timeline) {
-            applyTimeline(*timeline);
+
+        player.key = m_selector.hasPlayer(player.id)
+                         ? QStringLiteral("%1#%2").arg(player.id).arg(serial)
+                         : player.id;
+        m_players.push_back(player);
+        qCInfo(logMediaSource) << "player appeared:" << player.key;
+
+        // A state it is only passing through is all there is to go by here.
+        m_selector.addPlayer(player.key, player.id);
+        if (player.playback) {
+            m_selector.setPlayerState(player.key, player.playback->state, m_clock.nowMs());
         }
 
         // Something said between the reading and the listening would be missed.
         // A session that has been quiet since can be asked again.
         QTimer::singleShot(kQuietMs, &m_owner, [this, serial] {
-            if (serial != m_sessionSerial || !m_session) {
+            Player* quiet = playerWith(serial);
+            if (quiet == nullptr) {
                 return;
             }
-            if (!m_toldState) {
-                if (const auto told = playbackStateOf(m_session)) {
-                    applyPlaybackState(*told);
+            if (!quiet->toldPlayback) {
+                if (const auto told = playbackOf(quiet->session)) {
+                    hearPlayback(*quiet, *told);
                 }
             }
-            if (!m_toldTimeline) {
-                if (const auto told = timelineOf(m_session)) {
-                    applyTimeline(*told);
+            // Hearing it may have changed which one is followed, not which
+            // ones there are.
+            if (!quiet->toldTimeline) {
+                if (const auto told = timelineOf(quiet->session)) {
+                    hearTimeline(*quiet, *told);
                 }
             }
         });
+        return serial;
     }
 
-    void detachFromSession() {
-        // Anything of its still on the way here is dropped.
-        ++m_sessionSerial;
+    void unlisten(const Player& player) {
+        try {
+            if (player.mediaPropertiesToken) {
+                player.session.MediaPropertiesChanged(player.mediaPropertiesToken);
+            }
+            if (player.playbackInfoToken) {
+                player.session.PlaybackInfoChanged(player.playbackInfoToken);
+            }
+            if (player.timelineToken) {
+                player.session.TimelinePropertiesChanged(player.timelineToken);
+            }
+        } catch (const winrt::hresult_error&) {
+            // Gone already, and its handlers with it.
+        }
+    }
 
-        if (m_session) {
-            if (m_mediaPropertiesToken) {
-                m_session.MediaPropertiesChanged(m_mediaPropertiesToken);
-            }
-            if (m_playbackInfoToken) {
-                m_session.PlaybackInfoChanged(m_playbackInfoToken);
-            }
-            if (m_timelineToken) {
-                m_session.TimelinePropertiesChanged(m_timelineToken);
-            }
+    [[nodiscard]] Player* playerWith(quint64 serial) {
+        const auto player = std::find_if(m_players.begin(), m_players.end(), [serial](const Player& each) {
+            return each.serial == serial;
+        });
+        return player == m_players.end() ? nullptr : &*player;
+    }
+
+    [[nodiscard]] Player* followed() {
+        const auto player = std::find_if(m_players.begin(), m_players.end(), [this](const Player& each) {
+            return each.key == m_followed;
+        });
+        return m_followed.isEmpty() || player == m_players.end() ? nullptr : &*player;
+    }
+
+    void hearPlayback(Player& player, const Playback& playback) {
+        player.playback = playback;
+
+        const core::PlaybackState before = m_selector.playerState(player.key);
+        if (!playback.changing) {
+            m_selector.setPlayerState(player.key, playback.state, m_clock.nowMs());
         }
 
-        m_mediaPropertiesToken = {};
-        m_playbackInfoToken = {};
-        m_timelineToken = {};
-        m_session = nullptr;
+        // Turning to it says all it has said, this with it.
+        if (!follow() && player.key == m_followed) {
+            applyPlaybackState(playback.state);
+        }
+        if (m_selector.playerState(player.key) != before) {
+            emit m_owner.playersChanged();
+        }
+    }
+
+    void hearTimeline(Player& player, const Timeline& timeline) {
+        player.timeline = timeline;
+        if (player.key == m_followed) {
+            applyTimeline(timeline);
+        }
+    }
+
+    // Turns to the player the rules pick, if that is another one, or another
+    // session of the same one. Says whether it was.
+    bool follow() {
+        const QString chosen = m_selector.selectedPlayer();
+        const auto player = std::find_if(m_players.begin(), m_players.end(), [&chosen](const Player& each) {
+            return each.key == chosen;
+        });
+        const quint64 serial = chosen.isEmpty() || player == m_players.end() ? 0 : player->serial;
+        if (serial == m_followedSerial) {
+            return false;
+        }
+
+        m_followedSerial = serial;
+        m_followed = serial == 0 ? QString{} : chosen;
+        // Anything the last one is still being read for is dropped.
+        ++m_readSerial;
+        qCInfo(logMediaSource) << "following:" << (serial == 0 ? QStringLiteral("(none)") : chosen);
+
+        if (serial == 0) {
+            publishNobody();
+        } else {
+            publishFollowed(*player);
+        }
+        emit m_owner.playersChanged();
+        return true;
+    }
+
+    // No player is there to follow. Report it as an empty track rather than
+    // leaving stale lyrics on screen.
+    void publishNobody() {
+        m_partialTrack = core::TrackInfo{};
+        m_debouncer.submit(m_partialTrack);
+        m_state = core::PlaybackState::Stopped;
+        emit m_owner.playbackStateChanged(m_state);
+    }
+
+    void publishFollowed(const Player& player) {
+        // Nothing this player says is about the song of the one before it.
+        m_sessionNamed = false;
+        m_heardAtMs = -1;
+        m_songSinceMs = m_clock.nowMs();
+
+        readMediaProperties();
+        if (player.playback) {
+            applyPlaybackState(player.playback->state);
+        }
+        if (player.timeline) {
+            applyTimeline(*player.timeline);
+        }
     }
 
     // The only genuinely slow call in this file, so it is the only one that is
     // started asynchronously. Its completion arrives on a pool thread and
     // hands plain values back through the bridge.
     void readMediaProperties() {
-        if (!m_session) {
+        const Player* player = followed();
+        if (player == nullptr) {
             return;
         }
 
@@ -419,8 +685,8 @@ private:
         IAsyncOperation<GlobalSystemMediaTransportControlsSessionMediaProperties> operation{
             nullptr};
         try {
-            sourceApp = toQString(m_session.SourceAppUserModelId());
-            operation = m_session.TryGetMediaPropertiesAsync();
+            sourceApp = player->id;
+            operation = player->session.TryGetMediaPropertiesAsync();
         } catch (const winrt::hresult_error&) {
             return;
         }
@@ -468,7 +734,7 @@ private:
                 });
 
                 try {
-                    readThumbnail(completed.GetResults().Thumbnail(), serial);
+                    readThumbnail(bridge, completed.GetResults().Thumbnail(), serial);
                 } catch (const winrt::hresult_error&) {
                     postArtwork(bridge, serial, {});
                 }
@@ -479,9 +745,12 @@ private:
     // Runtime takes: ask for the stream, read it into a buffer, copy the
     // buffer out. Every one of them can fail, and every failure means the
     // same thing to the application: there is no art for this track.
-    void readThumbnail(const IRandomAccessStreamReference& reference, quint64 serial) {
-        const auto bridge = m_bridge;
-
+    //
+    // Called on a thread of Windows' own, when this object may be gone: the
+    // bridge is handed over, and nothing here is touched but through it.
+    void readThumbnail(const std::shared_ptr<Bridge>& bridge,
+                       const IRandomAccessStreamReference& reference,
+                       quint64 serial) {
         if (!reference) {
             postArtwork(bridge, serial, {});
             return;
@@ -624,14 +893,22 @@ private:
 
     bool m_running = false;
 
+    // Which start is the latest.
+    quint64 m_startSerial = 0;
+
     // Which read of the media properties is the latest; touched only on the
     // application's thread.
     quint64 m_readSerial = 0;
 
-    // Which session is listened to, and whether it has spoken since.
-    quint64 m_sessionSerial = 0;
-    bool m_toldState = false;
-    bool m_toldTimeline = false;
+    // Every player there is, and the name and the serial of the one followed.
+    std::vector<Player> m_players;
+    quint64 m_playerSerial = 0;
+    QString m_followed;
+    quint64 m_followedSerial = 0;
+    PlayerSelector m_selector;
+
+    // What each application is called, asked of the desktop once.
+    mutable QHash<QString, QString> m_names;
 
     core::PlaybackState m_state = core::PlaybackState::Stopped;
 
@@ -650,11 +927,8 @@ private:
     qint64 m_heardSampledAtMs = 0;
 
     GlobalSystemMediaTransportControlsSessionManager m_manager{nullptr};
-    GlobalSystemMediaTransportControlsSession m_session{nullptr};
     winrt::event_token m_currentSessionToken{};
-    winrt::event_token m_mediaPropertiesToken{};
-    winrt::event_token m_playbackInfoToken{};
-    winrt::event_token m_timelineToken{};
+    winrt::event_token m_sessionsToken{};
 };
 
 WindowsMediaSource::WindowsMediaSource(const core::IClock& clock, QObject* parent)
@@ -672,6 +946,22 @@ void WindowsMediaSource::stop() {
 
 bool WindowsMediaSource::isRunning() const {
     return m_impl->isRunning();
+}
+
+QList<core::MediaPlayer> WindowsMediaSource::players() const {
+    return m_impl->players();
+}
+
+QString WindowsMediaSource::followedPlayer() const {
+    return m_impl->followedPlayer();
+}
+
+void WindowsMediaSource::setIgnoredPlayers(const QStringList& ids) {
+    m_impl->setIgnoredPlayers(ids);
+}
+
+void WindowsMediaSource::setPreferredPlayer(const QString& id) {
+    m_impl->setPreferredPlayer(id);
 }
 
 }  // namespace lw::platform

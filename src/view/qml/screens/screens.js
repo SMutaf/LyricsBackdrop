@@ -8,7 +8,7 @@
 
 // Every screen there is, in the order they are offered and the arrow keys go
 // through them: the ones that are only the line first, then the loud ones, then the
-// ones with the time. The shaded ones are drawn by the graphics card and cannot be
+// ones with the time, and in each the ones that catch the eye before the quiet ones. The shaded ones are drawn by the graphics card and cannot be
 // drawn without one.
 //
 // The colours of a screen that can be chosen are in its list of them:
@@ -36,29 +36,7 @@ var all = [
         { id: "paper", own: function (o) { return own(o, "background") ? paperOn(o.made.background) : o.tones.light; } },
         { id: "title", own: function (o) { return own(o, "lyrics") ? o.made.lyrics : o.tones.mid; }, on: "band" },
         { id: "shade", own: function (o) { return own(o, "background") ? shadowOn(o.made.background) : o.tones.deep; } }] },
-    { id: "gatefold", name: "Gatefold", kind: "line", looks: coverLooks, colours: [
-        { id: "lyrics", name: "Lyrics", own: "album", album: "pale", on: "background" },
-        { id: "background", name: "Background", own: "album", album: "deep" },
-        { id: "page", name: "Cover page", own: "album", album: "soft", looks: ["cover", "record"] },
-        { id: "shade", own: function (o) { return own(o, "page") ? shadowOn(o.made.page) : o.tones.deep; } },
-        { id: "artist", own: function (o) {
-            return own(o, "lyrics") ? between(o.made.lyrics, o.made.background, 0.3) : o.tones.soft;
-        }, on: "background" }] },
     { id: "shadow", name: "Shadow", kind: "line", shaded: true },
-    { id: "cue", name: "Cue", kind: "line", colours: [
-        { id: "lyrics", name: "Lyrics", own: "#171615", album: "deep", on: "cards" },
-        { id: "cards", name: "Cards", own: "#fbfcfa", album: "pale" },
-        { id: "background", name: "Background", own: "#8db3a4", album: "soft" },
-        { id: "title", own: function (o) {
-            return own(o, "lyrics") ? o.made.lyrics : o.kept.lyrics ? o.tones.hot : "#c33b2a";
-        }, on: "cards" },
-        { id: "shade", own: function (o) { return o.kept.background ? shadowOn(o.made.background) : "#1c332b"; } }] },
-    { id: "bars", name: "Bars", kind: "line", shaded: true, colours: [
-        { id: "lyrics", name: "Lyrics", own: "#19140c", album: "deep", on: "background" },
-        { id: "bars", name: "Bars", own: function (o) { return o.made.lyrics; }, album: "mid", on: "background" },
-        { id: "background", name: "Background", own: "#e6a71e", album: "hot" }] },
-    { id: "arcs", name: "Arcs", kind: "line", shaded: true },
-    { id: "stripes", name: "Stripes", kind: "line", shaded: true },
     { id: "eclipse", name: "Eclipse", kind: "line", shaded: true, white: false, colours: [
         { id: "light", name: "Light", own: "#ff9945", album: "hot", on: "#000000", when: false },
         { id: "whiteLight", name: "Light", own: "#000000", album: "mid", on: "#ffffff", when: true }] },
@@ -67,11 +45,31 @@ var all = [
         { id: "lyrics", name: "Lyrics", own: "#171726", album: "deep", on: "background" },
         { id: "light", name: "Light", own: "#ff7854", album: "hot" },
         { id: "background", name: "Background", own: "#edf0f2", album: "light" }] },
+    { id: "bars", name: "Bars", kind: "line", shaded: true, colours: [
+        { id: "lyrics", name: "Lyrics", own: "#19140c", album: "deep", on: "background" },
+        { id: "bars", name: "Bars", own: function (o) { return o.made.lyrics; }, album: "mid", on: "background" },
+        { id: "background", name: "Background", own: "#e6a71e", album: "hot" }] },
+    { id: "gatefold", name: "Gatefold", kind: "line", looks: coverLooks, colours: [
+        { id: "lyrics", name: "Lyrics", own: "album", album: "pale", on: "background" },
+        { id: "background", name: "Background", own: "album", album: "deep" },
+        { id: "page", name: "Cover page", own: "album", album: "soft", looks: ["cover", "record"] },
+        { id: "shade", own: function (o) { return own(o, "page") ? shadowOn(o.made.page) : o.tones.deep; } },
+        { id: "artist", own: function (o) {
+            return own(o, "lyrics") ? between(o.made.lyrics, o.made.background, 0.3) : o.tones.soft;
+        }, on: "background" }] },
     { id: "sky", name: "Sky", kind: "line", shaded: true, colours: [
         { id: "lyrics", name: "Lyrics", own: "#fbfcff", album: "pale", on: "background" },
         { id: "background", name: "Sky", own: "#2666cc", album: "mid" },
         // A sky is lighter towards the ground.
         { id: "low", own: function (o) { return o.kept.background ? skyLow(o.made.background) : "#80bdf0"; } }] },
+    { id: "cue", name: "Cue", kind: "line", colours: [
+        { id: "lyrics", name: "Lyrics", own: "#171615", album: "deep", on: "cards" },
+        { id: "cards", name: "Cards", own: "#fbfcfa", album: "pale" },
+        { id: "background", name: "Background", own: "#8db3a4", album: "soft" },
+        { id: "title", own: function (o) {
+            return own(o, "lyrics") ? o.made.lyrics : o.kept.lyrics ? o.tones.hot : "#c33b2a";
+        }, on: "cards" },
+        { id: "shade", own: function (o) { return o.kept.background ? shadowOn(o.made.background) : "#1c332b"; } }] },
     { id: "pull", name: "Pull", kind: "line", shaded: true, colours: [
         { id: "lyrics", name: "Lyrics", own: "#ffb4a2", album: "soft", on: "background" },
         { id: "threads", name: "Threads", follows: true, own: function (o) {
@@ -83,39 +81,41 @@ var all = [
         { id: "tape", name: "Label", own: "#0c6b47", album: "mid" },
         { id: "background", name: "Background", own: "#f4d3da", album: "light" },
         { id: "shade", own: function (o) { return o.kept.background ? shadowOn(o.made.background) : "#5e2030"; } }] },
+    { id: "arcs", name: "Arcs", kind: "line", shaded: true },
+    { id: "stripes", name: "Stripes", kind: "line", shaded: true },
+    { id: "spray", name: "Spray", kind: "loud", shaded: true, colours: [
+        { id: "lyrics", name: "Lyrics", own: "#d6000c", album: "hot", on: "background" },
+        { id: "background", name: "Background", own: "#f6f6f6", album: "light" }] },
     { id: "blocks", name: "Blocks", kind: "loud", swap: true, colours: [
         { id: "lyrics", name: "Lyrics", own: "#ffffff", album: "pale", on: "background" },
         { id: "background", name: "Background", own: "#e2000f", album: "hot" }] },
     { id: "copy", name: "Copy", kind: "loud", shaded: true, colours: [
         { id: "lyrics", name: "Lyrics", own: "#e2000f", album: "hot", on: "background" },
         { id: "background", name: "Background", own: "#ffffff", album: "light" }] },
-    { id: "spray", name: "Spray", kind: "loud", shaded: true, colours: [
-        { id: "lyrics", name: "Lyrics", own: "#d6000c", album: "hot", on: "background" },
-        { id: "background", name: "Background", own: "#f6f6f6", album: "light" }] },
     { id: "chant", name: "Chant", kind: "loud", swap: true, colours: [
         { id: "lyrics", name: "Lyrics", own: "#ffffff", album: "pale", on: "background" },
         { id: "background", name: "Background", own: "#e2000f", album: "hot" }] },
+    { id: "flap", name: "Flap", kind: "clock", colours: [
+        { id: "background", name: "Background", own: "#ee6a26", album: "hot" }] },
+    { id: "night", name: "Night", kind: "clock", shaded: true, colours: [
+        { id: "lamps", name: "Lamps", own: "#ff3a22", album: "hot", on: "#050101" }] },
+    { id: "cover", name: "Cover", kind: "clock", shaded: true },
+    { id: "horizon", name: "Horizon", kind: "clock" },
+    { id: "halves", name: "Halves", kind: "clock", swap: true, colours: [
+        { id: "lyrics", name: "Lyrics", own: "#f6f6f4", album: "pale", on: "background" },
+        { id: "background", name: "Background", own: "#0a0a0a", album: "deep" }] },
     { id: "side", name: "Side", kind: "clock", colours: [
         { id: "lyrics", name: "Lyrics", own: "#ffffff", album: "pale", on: "background" },
         { id: "clock", name: "Clock", own: "album", album: "soft", on: "background" },
         { id: "background", name: "Background", own: "#000000", album: "deep" }] },
-    { id: "halves", name: "Halves", kind: "clock", swap: true, colours: [
-        { id: "lyrics", name: "Lyrics", own: "#f6f6f4", album: "pale", on: "background" },
-        { id: "background", name: "Background", own: "#0a0a0a", album: "deep" }] },
-    { id: "flap", name: "Flap", kind: "clock", colours: [
-        { id: "background", name: "Background", own: "#ee6a26", album: "hot" }] },
     { id: "desk", name: "Desk", kind: "clock", shaded: true },
-    { id: "cover", name: "Cover", kind: "clock", shaded: true },
     { id: "ink", name: "Ink", kind: "clock", colours: [
         { id: "lyrics", name: "Lyrics", own: function (o) { return o.night ? "#eeeeee" : "#121212"; },
           album: ["deep", "pale"], on: "background" },
         { id: "clock", name: "Clock", own: function (o) { return o.made.lyrics; }, album: ["mid", "soft"], on: "background" },
         // The page is black at night.
         { id: "background", name: "Background", own: function (o) { return o.night ? "#000000" : "#ffffff"; },
-          album: ["light", "deep"] }] },
-    { id: "night", name: "Night", kind: "clock", shaded: true, colours: [
-        { id: "lamps", name: "Lamps", own: "#ff3a22", album: "hot", on: "#050101" }] },
-    { id: "horizon", name: "Horizon", kind: "clock" }
+          album: ["light", "deep"] }] }
 ];
 
 function indexOf(id) {

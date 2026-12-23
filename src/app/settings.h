@@ -38,8 +38,9 @@ class Settings : public QObject {
     // Sync. Positive means the lyrics should be shown later.
     Q_PROPERTY(qint64 manualOffsetMs READ manualOffsetMs WRITE setManualOffsetMs NOTIFY changed)
 
-    // Sources. Empty means whichever player the rules pick.
-    Q_PROPERTY(QString preferredPlayer READ preferredPlayer WRITE setPreferredPlayer NOTIFY changed)
+    // Sources: the players the song is never taken from, each with the name
+    // it goes by, so that it can be listed while it is not open.
+    Q_PROPERTY(QVariantMap ignoredPlayers READ ignoredPlayers NOTIFY changed)
 
     // Notifications.
     Q_PROPERTY(bool notificationsEnabled READ notificationsEnabled WRITE setNotificationsEnabled
@@ -124,8 +125,8 @@ public:
     [[nodiscard]] qint64 manualOffsetMs() const;
     void setManualOffsetMs(qint64 offsetMs);
 
-    [[nodiscard]] QString preferredPlayer() const;
-    void setPreferredPlayer(const QString& player);
+    [[nodiscard]] QVariantMap ignoredPlayers() const;
+    Q_INVOKABLE void setPlayerIgnored(const QString& id, const QString& name, bool ignored);
 
     [[nodiscard]] bool notificationsEnabled() const;
     void setNotificationsEnabled(bool enabled);
@@ -189,7 +190,7 @@ private:
     QJsonObject m_legacyAppearance;
 
     qint64 m_manualOffsetMs = 0;
-    QString m_preferredPlayer;
+    QVariantMap m_ignoredPlayers;
 
     bool m_notificationsEnabled = true;
     QStringList m_mutedArtists;
