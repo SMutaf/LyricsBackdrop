@@ -145,14 +145,15 @@ void TestThemeModel::offersACardForEveryTheme() {
     QVERIFY(rowCalled(world.model, QStringLiteral("Orb")) > 0);
 
     // The ones drawn anew stand beside the ones they came from.
-    for (const char* name : {"Cover Lens", "Silk", "Spiral Galaxy", "Block Heart", "Sound Sea", "Spectrum",
-                             "Galaxy", "Pixel Heart", "Particle Field"}) {
+    for (const char* name : {"Cover Lens", "Silk", "Block Heart", "Sound Sea", "Spectrum",
+                             "Pixel Heart", "Particle Field"}) {
         QVERIFY2(rowCalled(world.model, QString::fromUtf8(name)) > 0, name);
     }
 
     // And the ones taken out are gone, the glass bars being one of the
     // spectrum's looks instead.
-    for (const char* name : {"Circular Equalizer", "Milkdrop Flow", "Glass Bars"}) {
+    for (const char* name : {"Circular Equalizer", "Milkdrop Flow", "Glass Bars", "Galaxy",
+                             "Spiral Galaxy", "Three lines"}) {
         QVERIFY2(rowCalled(world.model, QString::fromUtf8(name)) == -1, name);
     }
     QCOMPARE(rowCalled(world.model, QStringLiteral("Sidebar")), -1);

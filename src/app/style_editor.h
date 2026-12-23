@@ -182,6 +182,7 @@ private:
 
     void rebuildGroupModels();
     void keepWords();
+    bool putBack(const QString& layerId, const QString& key);
     void useTheme(const style::StyleDocument& document);
 
     QHash<QString, style::StyleDocument> m_kept;

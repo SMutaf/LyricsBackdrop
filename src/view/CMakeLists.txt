@@ -267,7 +267,6 @@ set(lw_shadertoy_files
         shadertoy/orb_metal.glsl
         shadertoy/orb_threads_sim.glsl
         shadertoy/orb_threads.glsl
-        shadertoy/galaxy.glsl
         shadertoy/sand_sim.glsl
         shadertoy/sand.glsl
         shadertoy/field_sim.glsl
@@ -281,8 +280,6 @@ set(lw_shadertoy_files
         shadertoy/cover_lens.glsl
         shadertoy/silk.glsl
         shadertoy/block_heart.glsl
-        shadertoy/spiral_sim.glsl
-        shadertoy/spiral.glsl
         shadertoy/sound_sea_sim.glsl
         shadertoy/sound_sea.glsl
 )
@@ -311,7 +308,6 @@ qt_add_resources(lw_view "lw_view_themes"
         "${PROJECT_SOURCE_DIR}/themes/quiet.json"
         "${PROJECT_SOURCE_DIR}/themes/spotlight.json"
         "${PROJECT_SOURCE_DIR}/themes/poster.json"
-        "${PROJECT_SOURCE_DIR}/themes/three-lines.json"
         "${PROJECT_SOURCE_DIR}/themes/vinyl.json"
         "${PROJECT_SOURCE_DIR}/themes/spectrum.json"
         "${PROJECT_SOURCE_DIR}/themes/spectrum_device.json"
@@ -319,7 +315,6 @@ qt_add_resources(lw_view "lw_view_themes"
         "${PROJECT_SOURCE_DIR}/themes/pixel_heart.json"
         "${PROJECT_SOURCE_DIR}/themes/deep_sea.json"
         "${PROJECT_SOURCE_DIR}/themes/orb.json"
-        "${PROJECT_SOURCE_DIR}/themes/galaxy.json"
         "${PROJECT_SOURCE_DIR}/themes/cymatic_sand.json"
         "${PROJECT_SOURCE_DIR}/themes/particle_field.json"
         "${PROJECT_SOURCE_DIR}/themes/synthwave_horizon.json"
@@ -327,7 +322,6 @@ qt_add_resources(lw_view "lw_view_themes"
         "${PROJECT_SOURCE_DIR}/themes/retro_tv.json"
         "${PROJECT_SOURCE_DIR}/themes/cover_lens.json"
         "${PROJECT_SOURCE_DIR}/themes/silk.json"
-        "${PROJECT_SOURCE_DIR}/themes/spiral_galaxy.json"
         "${PROJECT_SOURCE_DIR}/themes/block_heart.json"
         "${PROJECT_SOURCE_DIR}/themes/sound_sea.json"
 )

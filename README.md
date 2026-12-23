@@ -161,30 +161,6 @@ The words can be dragged around the preview, there are nine places to anchor
 them to, and the colour of the current line can be taken from the album art of
 whatever is playing.
 
-**Three lines** is the first theme that moves with the music: thin strings
-low on the screen, held at both ends, swelling with what is playing. They are
-one sound wave drawn several times — two waves of nearly the same length
-added together, which gives the long beating swells, travelling in opposite
-directions so the pattern never settles — and every string shares it, so the
-set moves as one thing instead of a tangle.
-
-They follow one part of the sound, which you choose: the guitar range in the
-middle by default, or the bass, the treble or the beat. **Set** decides how
-they are laid out against that wave: *ribbon*, all the same; *fan*, smaller
-the further down; *echo*, each one arriving a moment later so the movement
-travels down them. How many strings, how many waves across them, how far
-apart, how thick, how far they swing and the glow are all settings. The
-swing is a share of the screen's height — about a twelfth of it by default —
-with a **maximum height** beside it that it never passes however loud the
-song gets, which is what keeps a loud passage off the words.
-
-The colours are a setting of their own: white, one of your own, a soft
-palette with a colour for each string, a gradient running along the string,
-or borrowed from the album art or your wallpaper. Each string can be given
-its own shade of whatever was chosen, and the whole set can turn slowly
-through the wheel. The glow is always the string's own colour. The strings
-are an element anybody can add to a scene of their own.
-
 **Lyric style** is how the words themselves are shown, chosen apart from the
 theme, so any look can be drawn in any of them:
 
@@ -656,21 +632,13 @@ lyrics-wallpaper is released under the GNU GPL, version 3; see [LICENSE](LICENSE
 
 A few pieces of other people's work are used, all credited with their
 licence text in [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md). All of them
-are under the MIT License except two:
+are under the MIT License except one:
 
 - **Deep Sea**, the shader behind the Deep Sea theme
   (`src/view/shadertoy/deep_sea.glsl`), created by
   [xbiogg](https://www.shadertoy.com/user/xbiogg) on Shadertoy (2026-11-18),
   from [XBio](https://xbio.gg), under
   [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
-  (its own header says 3.0). The same applies: a copy that is sold has to
-  leave it out.
-- **Audio Reactive Galaxy**, the shader behind the Galaxy theme
-  (`src/view/shadertoy/galaxy.glsl`), created by
-  [JelyMe314](https://www.shadertoy.com/user/JelyMe314) on Shadertoy
-  (2021-09-09), a version of CBS's Simplicity Galaxy, which was inspired
-  by JoshP's [Simplicity](https://www.shadertoy.com/view/lslGWr); under
-  [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
-  The same applies here as well.
+  (its own header says 3.0): a copy that is sold has to leave it out.
 
 Qt is used under the LGPL v3 and is linked dynamically.

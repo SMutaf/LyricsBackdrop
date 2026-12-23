@@ -1,5 +1,5 @@
 // What the music is doing, kept from frame to frame: Buffer A of the Deep
-// Sea and Galaxy themes.
+// Sea theme.
 //
 // Written for this application. A shader with no memory can only answer
 // the spectrum as it is this frame, and the spectrum as it is says little

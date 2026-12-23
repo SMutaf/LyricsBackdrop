@@ -80,7 +80,6 @@ class TestThemeLibrary : public QObject {
 
 private slots:
     void offersThePresetsThatShipWithTheApplication();
-    void buildsTheThreeLinesPresetOutOfTheEngine();
     void buildsTheVinylPresetOutOfTheEngine();
     void buildsTheInkPresetOutOfTheEngine_data();
     void buildsTheInkPresetOutOfTheEngine();
@@ -119,63 +118,6 @@ void TestThemeLibrary::offersThePresetsThatShipWithTheApplication() {
     const QList<ThemeLibrary::Theme> themes = world.library.themes();
     QVERIFY(!themes.isEmpty());
     QCOMPARE(countNamed(themes, QStringLiteral("Default")), 1);
-}
-
-void TestThemeLibrary::buildsTheThreeLinesPresetOutOfTheEngine() {
-    const Isolated world;
-
-    const ThemeLibrary::Theme theme =
-        firstNamed(world.library.themes(), QStringLiteral("Three lines"));
-    QVERIFY2(!theme.name.isEmpty(), "the Three lines preset is not installed");
-
-    // One set of strings, made of the element type anybody can add and set
-    // with numbers anybody could have typed. Nothing about this preset is a
-    // special case in the code.
-    const QString stringsType = QString::fromUtf8(lw::style::kStringsType);
-    int sets = 0;
-
-    for (const lw::style::StyleLayer& layer : theme.document.layers()) {
-        if (layer.type != stringsType) {
-            continue;
-        }
-
-        ++sets;
-        QVERIFY2(lw::style::styleSchema().layer(layer.type) != nullptr, qPrintable(layer.type));
-
-        // One line, a sound wave drawn as a bell: the spectrum's outline
-        // over a steady wave, bold enough to read as a line on a screen.
-        QCOMPARE(theme.document.value(layer.id, QStringLiteral("count")).toInt(), 1);
-        QCOMPARE(theme.document.value(layer.id, QStringLiteral("stringMode")).toString(),
-                 QStringLiteral("bell"));
-        const qreal thickness =
-            theme.document.value(layer.id, QStringLiteral("thicknessPx")).toReal();
-        QVERIFY2(thickness >= 1.5 && thickness <= 4.0, qPrintable(QString::number(thickness)));
-
-        // Lit only a little, and swinging a part of the screen rather than
-        // a part of a line.
-        QVERIFY(theme.document.value(layer.id, QStringLiteral("glow")).toReal() > 0.0);
-
-        const qreal swing = theme.document.value(layer.id, QStringLiteral("amplitude")).toReal();
-        QVERIFY2(swing > 0.04 && swing <= 0.15, qPrintable(QString::number(swing)));
-
-        // However loud the song, bounded well short of the words.
-        const qreal most = theme.document.value(layer.id, QStringLiteral("maxHeight")).toReal();
-        QVERIFY2(most >= swing && most <= 0.2, qPrintable(QString::number(most)));
-
-        // White unless the user asks for more.
-        QCOMPARE(theme.document.value(layer.id, QStringLiteral("colorMode")).toString(),
-                 QStringLiteral("white"));
-
-        // Across the screen from edge to edge, below the middle, and the
-        // words lifted well above it, so a wave at its tallest never
-        // crosses a line of lyrics.
-        const qreal height = theme.document.value(layer.id, QStringLiteral("y")).toReal();
-        QVERIFY2(height >= 0.55 && height <= 0.75, qPrintable(QString::number(height)));
-        QCOMPARE(theme.document.value(layer.id, QStringLiteral("width")).toReal(), 1.0);
-        QVERIFY(theme.document.value(kLyrics, QStringLiteral("offsetY")).toReal() <= -0.15);
-    }
-
-    QCOMPARE(sets, 1);
 }
 
 void TestThemeLibrary::buildsTheVinylPresetOutOfTheEngine() {

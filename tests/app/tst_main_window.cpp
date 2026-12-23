@@ -399,7 +399,7 @@ void TestMainWindow::drawsEachCardWithItsOwnTheme() {
 
     bool seen = false;
     for (QQuickItem* card : cards()) {
-        if (card->property("name").toString() != QStringLiteral("Galaxy")) {
+        if (card->property("name").toString() != QStringLiteral("Silk")) {
             continue;
         }
 
@@ -417,7 +417,7 @@ void TestMainWindow::drawsEachCardWithItsOwnTheme() {
         seen = true;
     }
 
-    QVERIFY2(seen, "no card for the Galaxy preset");
+    QVERIFY2(seen, "no card for the Silk preset");
 }
 
 void TestMainWindow::opensTheSettingsOfWhateverIsPressedOnThePreview() {

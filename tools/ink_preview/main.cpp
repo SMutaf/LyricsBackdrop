@@ -319,8 +319,14 @@ int main(int argc, char* argv[]) {
         QStringLiteral("Also write the last frame, made small, as this JPEG: the picture a "
                        "gallery card ships with."),
         QStringLiteral("file"));
+    const QCommandLineOption stillBoxOption(
+        QStringLiteral("still-box"),
+        QStringLiteral("Only this part of the frame in the still: left, top, width and height, "
+                       "in pixels, with commas between."),
+        QStringLiteral("box"));
     parser.addOption(noWordsOption);
     parser.addOption(stillOption);
+    parser.addOption(stillBoxOption);
     parser.addOption(wallpaperOption);
     parser.addOption(artworkOption);
     parser.addOption(setOption);
@@ -1154,7 +1160,11 @@ int main(int argc, char* argv[]) {
     // The gallery's picture: wide enough for a card twice over, which is
     // what a screen at double density draws one at.
     if (parser.isSet(stillOption) && !lastKept.isNull()) {
-        const QImage small = lastKept.scaledToWidth(480, Qt::SmoothTransformation)
+        const QStringList box = parser.value(stillBoxOption).split(QLatin1Char(','));
+        const QImage part = box.size() == 4 ? lastKept.copy(box.at(0).toInt(), box.at(1).toInt(),
+                                                            box.at(2).toInt(), box.at(3).toInt())
+                                            : lastKept;
+        const QImage small = part.scaledToWidth(480, Qt::SmoothTransformation)
                                  .convertToFormat(QImage::Format_RGB32);
         const QString file = parser.value(stillOption);
         QDir().mkpath(QFileInfo(file).absolutePath());

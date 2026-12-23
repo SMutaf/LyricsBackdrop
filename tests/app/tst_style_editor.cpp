@@ -84,6 +84,7 @@ private slots:
     void keepsAThemeThatWasChosen();
     void ignoresAThemeThatIsTheLookAlready();
     void bringsTheFloatingCardBlended();
+    void bringsTheWideCardsSmall();
     void showsOnlyTheSettingsOfTheThingInHand();
     void keepsTheSettingsOfEachStyleApart();
     void keepsTheSettingsOfEachThemeApart();
@@ -890,6 +891,39 @@ void TestStyleEditor::bringsTheFloatingCardBlended() {
     QCOMPARE(editor.document().resolved(lyrics).value(QStringLiteral("cardStyle")).toString(),
              QStringLiteral("polaroid"));
     QCOMPARE(editor.document().resolved(lyrics).value(QStringLiteral("cardBlend")).toBool(), false);
+}
+
+// The turntable and the glass slab are so wide that at the others' size they
+// would cover the desktop: they come small, and reset to that.
+void TestStyleEditor::bringsTheWideCardsSmall() {
+    const QString card = QStringLiteral("cardStyle");
+    const QString size = QStringLiteral("cardSize");
+
+    for (const char* wide : {"vinyl", "glass"}) {
+        StyleEditor editor;
+        const auto sizeNow = [&] { return editor.document().resolved(kLyrics).value(size).toDouble(); };
+
+        editor.setValue(kLyrics, card, QStringLiteral("polaroid"));
+        QCOMPARE(sizeNow(), 0.5);
+        editor.setValue(kLyrics, card, QString::fromUtf8(wide));
+        QCOMPARE(sizeNow(), 0.3);
+        QVERIFY(editor.wordsAreDefault());
+
+        // Made larger, it stays so when it is chosen again.
+        editor.setValue(kLyrics, size, 0.6);
+        editor.setValue(kLyrics, card, QStringLiteral("polaroid"));
+        QCOMPARE(sizeNow(), 0.5);
+        editor.setValue(kLyrics, card, QString::fromUtf8(wide));
+        QCOMPARE(sizeNow(), 0.6);
+
+        // Put back, alone or with its section, it is as it came.
+        editor.resetValue(kLyrics, size);
+        QCOMPARE(sizeNow(), 0.3);
+        editor.setValue(kLyrics, size, 0.6);
+        editor.resetGroup(lw::style::styleSchema().layer(kLyrics)->property(size)->group);
+        QCOMPARE(sizeNow(), 0.3);
+        QCOMPARE(editor.document().value(kLyrics, card).toString(), QString::fromUtf8(wide));
+    }
 }
 
 QTEST_GUILESS_MAIN(TestStyleEditor)

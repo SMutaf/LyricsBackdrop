@@ -2,10 +2,10 @@
 
 This application is its own work, with the exceptions listed here. Most of
 them are distributed under the MIT License, whose full text is reproduced
-below each entry, together with the copyright line the work carries. Two are
-not: the Deep Sea and Galaxy shaders, which are under Creative Commons
-Attribution-NonCommercial-ShareAlike and are described in their own entries
-at the end.
+below each entry, together with the copyright line the work carries. One is
+not: the Deep Sea shader, which is under Creative Commons
+Attribution-NonCommercial-ShareAlike and is described in its own entry at the
+end.
 
 Qt itself is used under the LGPL and is linked dynamically; it is not
 redistributed as part of this source tree and is not listed here.
@@ -304,40 +304,12 @@ repository. It covers that file, and anything made from it:
 
 ---
 
-## Audio Reactive Galaxy (Shadertoy shader)
-
-**Used in:** `src/view/shadertoy/galaxy.glsl`, which the Galaxy theme
-(`themes/galaxy.json`) draws through its `shadertoy` layer.
-
-**What was taken:** the shader's two drifting fractal layers and its
-stars. Changed: it reads what the music has been doing from a buffer of
-this application's own (`beat_state.glsl`, GPL), so its drift surges on
-the beat; it reads the spectrum in bands given in hertz; it colours both
-layers from one palette under a soft shoulder rather than driving red,
-green and blue from a band each; its fractal no longer jitters and it no
-longer flares on a kick; and it gives its coverage as alpha, so the
-wallpaper shows through, quieter by the desktop's icons and behind the
-words, dithered. The file lists the changes in its header. It is a version of CBS's Simplicity Galaxy, which was inspired
-by JoshP's Simplicity (<https://www.shadertoy.com/view/lslGWr>); its
-comments also credit a formula from a Fractal Forums thread and star noise
-from a GLSL Sandbox piece.
-
-**Upstream:** "Audio Reactive Galaxy", created by JelyMe314 on Shadertoy,
-2021-09-09 — <https://www.shadertoy.com/user/JelyMe314>
-
-**Licence:** Creative Commons Attribution-NonCommercial-ShareAlike 4.0
-International (CC BY-NC-SA 4.0) —
-<https://creativecommons.org/licenses/by-nc-sa/4.0/>. The same three
-conditions as the shaders above.
-
----
-
-## The beat state shared by Deep Sea, Galaxy and Particle Field
+## The beat state shared by Deep Sea and Particle Field
 
 **Used in:** `src/view/shadertoy/beat_state.glsl`, and the same reckoning
 kept inside `src/view/shadertoy/field_sim.glsl` for Particle Field and inside
-`stage_sim.glsl`, `spiral_sim.glsl` and `sound_sea_sim.glsl` beside it for
-Cover Lens, Silk, Block Heart, Spiral Galaxy and Sound Sea, all
+`stage_sim.glsl` and `sound_sea_sim.glsl` beside it for Cover Lens, Silk,
+Block Heart and Sound Sea, all
 written for this application under its own licence.
 
 **What was taken:** ideas, no code. That a level means loud or quiet only

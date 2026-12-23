@@ -13,6 +13,9 @@ const QString kLyricStyle = QStringLiteral("lyricStyle");
 const QString kCardStyle = QStringLiteral("cardStyle");
 const QString kNone = QStringLiteral("none");
 
+// How much of the screen's height the widest cards come in.
+constexpr double kWideCardSize = 0.3;
+
 [[nodiscard]] QString lyricsId() {
     return QString::fromUtf8(style::kLyricsLayerId);
 }
@@ -77,6 +80,13 @@ void putShadersOf(const style::StyleDocument& theme, style::StyleDocument& kept)
     // wallpaper, and comes that way.
     if (card == QStringLiteral("float")) {
         document.setValue(lyricsId(), QStringLiteral("cardBlend"), true);
+    }
+
+    // The turntable and the slab of glass are twice as wide as they are
+    // tall: at the height the other cards come in they would take up most
+    // of the desktop, so these come small.
+    if (card == QStringLiteral("vinyl") || card == QStringLiteral("glass")) {
+        document.setValue(lyricsId(), QStringLiteral("cardSize"), kWideCardSize);
     }
     return document;
 }
@@ -473,8 +483,21 @@ void StyleEditor::setSceneStacking(const QString& stacking) {
     }
 }
 
+// One setting back to how it comes. For the words that is how the card or the
+// style in hand comes, which is not always the plain default.
+bool StyleEditor::putBack(const QString& layerId, const QString& key) {
+    if (layerId == lyricsId()) {
+        const style::StyleDocument fresh = withFreshWords(
+            m_document, wordsValue(m_document, kLyricStyle), wordsValue(m_document, kCardStyle));
+        if (!fresh.isDefault(layerId, key)) {
+            return m_document.setValue(layerId, key, fresh.value(layerId, key));
+        }
+    }
+    return m_document.resetValue(layerId, key);
+}
+
 void StyleEditor::resetValue(const QString& layerId, const QString& key) {
-    if (!m_document.resetValue(layerId, key)) {
+    if (!putBack(layerId, key)) {
         return;
     }
 
@@ -501,7 +524,7 @@ void StyleEditor::resetGroup(const QString& group) {
                 spec.controlFor(values) == QStringLiteral("cards")) {
                 continue;
             }
-            changed = m_document.resetValue(layer.id, spec.key) || changed;
+            changed = putBack(layer.id, spec.key) || changed;
         }
     }
 

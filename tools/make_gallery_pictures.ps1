@@ -36,7 +36,7 @@ function Draw([string]$theme, [string]$file, [string[]]$extra, [int]$seconds = 3
 Write-Host "themes"
 # These move with the beat and stand almost still between two, so they are
 # caught on one: the pretended drum lands a moment before the 204th frame.
-$onTheBeat = "cover_lens", "silk", "spiral_galaxy", "block_heart", "sound_sea", "orb"
+$onTheBeat = "cover_lens", "silk", "block_heart", "sound_sea", "orb"
 Get-ChildItem (Join-Path $root "themes") -Filter *.json | ForEach-Object {
     $at = if ($_.BaseName -in $onTheBeat) { 204 } else { 0 }
     Draw $_.BaseName ("themes\" + $_.BaseName + ".jpg") @("--no-words") $(if ($at -gt 0) { 4 } else { 3 }) $at
@@ -54,13 +54,43 @@ foreach ($card in "none", "vinyl", "glass", "polaroid", "letter", "minimal", "cd
                   "terminal", "pocket", "holo", "strip", "brutal", "hifi", "newspaper", "fold",
                   "tape", "player", "deck", "setlist", "capsule",
                   "festival", "pass", "swiss", "float", "marquee", "letterpress", "jukebox", "zine", "psych", "palette", "seven", "vu", "sheet") {
-    # Glass is seen through, so it is drawn over a theme with something to see.
-    $under = if ($card -in "glass", "capsule") { "galaxy" } else { "default" }
+    # The widest two would fill the picture at the others' size.
+    $size = if ($card -in "vinyl", "glass") { "0.58" } else { "0.85" }
     # The folded newspaper is shut between two lines, and open again a second on.
     $long = if ($card -eq "fold") { 6 } else { 5 }
-    Draw $under ("cardStyle\" + $card + ".jpg") @("--set", "lyrics.cardStyle=$card",
-                                                    "--set", "lyrics.cardSize=0.85",
+    Draw "default" ("cardStyle\" + $card + ".jpg") @("--set", "lyrics.cardStyle=$card",
+                                                    "--set", "lyrics.cardSize=$size",
                                                     "--set", "lyrics.anchor=center") $long
+}
+
+# The looks a card can be drawn in, and where the festival poster puts the cover: the
+# part of the card that tells them apart, with the window's own sample cover.
+Write-Host "looks"
+foreach ($look in @("capsule", "cardCapsuleLook", "classic", "0.9", "0,220,1920,640"),
+                  @("capsule", "cardCapsuleLook", "glass", "0.95", "0,220,1920,640"),
+                  @("cinema", "cardCinemaLook", "classic", "0.95", "410,455,1100,367"),
+                  @("cinema", "cardCinemaLook", "wide", "0.95", "42,313,1836,612"),
+                  @("cyber", "cardCyberLook", "hud", "0.95", "320,180,1280,427"),
+                  @("cyber", "cardCyberLook", "shard", "0.95", "410,181,1099,366"),
+                  @("cyber", "cardCyberLook", "sign", "0.95", "410,181,1099,366"),
+                  @("tape", "cardTapeLook", "deck", "0.95", "456,184,1008,336"),
+                  @("tape", "cardTapeLook", "clear", "0.95", "400,171,1120,373"),
+                  @("tape", "cardTapeLook", "pocket", "0.95", "400,171,1120,373"),
+                  @("festival", "cardFestivalCover", "hills", "0.95", "592,694,736,245"),
+                  @("festival", "cardFestivalCover", "sun", "0.95", "592,694,736,245"),
+                  @("festival", "cardFestivalCover", "photo", "0.95", "592,694,736,245"),
+                  @("festival", "cardFestivalCover", "band", "0.95", "592,694,736,245"),
+                  @("festival", "cardFestivalCover", "backdrop", "0.95", "592,694,736,245")) {
+    $card, $key, $value, $size, $box = $look
+    # The case's label has room for the first line, not for two at once.
+    $seconds = if ($value -eq "clear") { 3 } else { 6 }
+    $folder = if ($card -eq "festival") { "festival-covers" } else { "$card-looks" }
+    Draw "default" ("$folder\" + $value + ".jpg") @("--set", "lyrics.cardStyle=$card",
+                                                    "--set", "lyrics.$key=$value",
+                                                    "--set", "lyrics.cardSize=$size",
+                                                    "--set", "lyrics.anchor=center",
+                                                    "--artwork", (Join-Path $out "sample-cover.jpg"),
+                                                    "--still-box", $box) $seconds
 }
 
 # The full-screen screens: a line of the song settled on each, with the time and

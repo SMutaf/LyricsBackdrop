@@ -71,12 +71,6 @@ The layers are drawn in the order they are listed, and the view draws the
 ones it recognises and says so about the ones it does not, so a document
 written by a newer version still shows lyrics.
 
-The preset **Three lines** is made of three `path` elements and nothing
-else: each one a straight line of twenty-five points from one edge of the
-screen to the other, with a `wobble` reaction on a different band and a
-`hueShift` reaction on the bar. Nothing about it is a special case, so it
-can be opened, read and changed like any other theme.
-
 ## Reactions
 
 Any numeric property can follow the music. A reaction belongs to the element
@@ -184,12 +178,6 @@ was created by [xbiogg](https://www.shadertoy.com/user/xbiogg) on Shadertoy
 (2026-11-18), from [XBio](https://xbio.gg), and is under
 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 
-`galaxy.json` too: its shader, `src/view/shadertoy/galaxy.glsl`, is
-"Audio Reactive Galaxy", created by
-[JelyMe314](https://www.shadertoy.com/user/JelyMe314) on Shadertoy
-(2021-09-09) from CBS's Simplicity Galaxy, under
-[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
-
 `orb.json` is written for this application, under its own licence. It has
 four looks, chosen in its settings, each a shader of its own in
 `src/view/shadertoy/`. Glass (`orb_glass.glsl`), which it comes with, is a
@@ -230,11 +218,10 @@ wallpaper in Lively Wallpaper's catalogue, whose code was not seen; the
 current is curl noise, as in the curl-noise particles credited in
 [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md).
 
-`cover_lens.json`, `silk.json`, `spiral_galaxy.json`, `block_heart.json` and
-`sound_sea.json` are written for this application, under its own licence,
+`cover_lens.json`, `silk.json`, `block_heart.json` and `sound_sea.json` are written for this application, under its own licence,
 with shaders of their own in `src/view/shadertoy/`. They are measured against
-how loud each part of the song has itself lately been. Cover Lens, Spiral
-Galaxy and Sound Sea take their colours from the song's cover, which a
+how loud each part of the song has itself lately been. Cover Lens and
+Sound Sea take their colours from the song's cover, which a
 Shadertoy layer is given as `iChannel3`; Silk and Block Heart have colours of
 their own and take the cover's when told to, which a layer offers by having
 `coverColours` among its `features`. All of them take a colour chosen instead:
@@ -248,9 +235,6 @@ their own and take the cover's when told to, which a layer offers by having
   [webprofusion's web-audio-viz](https://github.com/webprofusion/web-audio-viz)
   (MIT); see [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md).
 - Silk (`silk.glsl`), four ribbons, each moved by its own part of the song.
-- Spiral Galaxy (`spiral_sim.glsl`, `spiral.glsl`), the spectrum lying across
-  its arms from the core out. It is not `galaxy.json`, whose shader is
-  somebody else's under a licence of its own, and has nothing of it.
 - Block Heart (`block_heart.glsl`), a pixel heart of keys that stand out as
   far as their part of the song is loud.
 - Sound Sea (`sound_sea_sim.glsl`, `sound_sea.glsl`), rows of points running
