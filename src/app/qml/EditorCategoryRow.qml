@@ -66,12 +66,13 @@ Item {
         }
     }
 
-    MouseArea {
+    EditorPress {
         id: area
 
         anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
+        says: root.note === "" ? root.label : root.label + ", " + root.note
+        current: root.current
+        clear: -2
         onClicked: root.clicked()
     }
 }

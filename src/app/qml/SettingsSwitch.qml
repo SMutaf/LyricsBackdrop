@@ -44,6 +44,7 @@ Item {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
 
+                says: root.label
                 checked: root.checked
                 onToggled: function(state) { root.toggled(state); }
             }

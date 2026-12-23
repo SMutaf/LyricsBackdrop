@@ -32,9 +32,10 @@ Item {
         width: parent.width
         height: 44
 
-        MouseArea {
+        EditorPress {
             anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
+            says: root.title
+            clear: -4
             onClicked: root.toggled()
         }
 
@@ -117,13 +118,12 @@ Item {
                 font.pixelSize: ui.smallFontSize
                 font.underline: true
 
-                MouseArea {
+                EditorPress {
                     id: resetArea
 
                     anchors.fill: parent
                     anchors.margins: -6
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
+                    says: qsTr("Reset %1").arg(root.title)
                     onClicked: editor.resetGroup(root.group)
                 }
             }

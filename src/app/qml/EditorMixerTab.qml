@@ -43,12 +43,13 @@ Item {
         visible: root.current
     }
 
-    MouseArea {
+    EditorPress {
         id: area
 
         anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
+        says: root.label
+        current: root.current
+        clear: -2
         onClicked: root.clicked()
     }
 }

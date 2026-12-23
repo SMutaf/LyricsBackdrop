@@ -12,6 +12,9 @@ Item {
     property var options: []
     property string value: ""
 
+    // What is being chosen, for a screen reader to say before each of them.
+    property string says: ""
+
     signal chosen(string value)
 
     readonly property int columns: 3
@@ -75,12 +78,13 @@ Item {
                     color: cell.current ? ui.accent : ui.textDim
                 }
 
-                MouseArea {
+                EditorPress {
                     id: area
 
                     anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
+                    says: root.says + " " + cell.modelData
+                    choice: true
+                    current: cell.current
                     onClicked: root.chosen(cell.modelData)
                 }
             }

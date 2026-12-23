@@ -14,13 +14,6 @@ Item {
 
     property string section: ""
 
-    // What an empty screen name means, which is the setting's default.
-    readonly property string primaryScreen: qsTr("Primary screen")
-
-    readonly property var screenLabels: machine.availableScreens.map(function(name) {
-        return name === "" ? root.primaryScreen : name;
-    })
-
     function componentFor(id) {
         switch (id) {
         case "sync": return syncPage;
@@ -28,11 +21,14 @@ Item {
         case "alerts": return alertsPage;
         case "screen": return screenPage;
         case "general": return generalPage;
+        case "about": return aboutPage;
         }
         return null;
     }
 
     EditorPalette { id: ui }
+
+    EditorFocusFollow { view: flick }
 
     Flickable {
         id: flick
@@ -109,6 +105,7 @@ Item {
                     anchors.rightMargin: 12
                     anchors.verticalCenter: parent.verticalCenter
 
+                    says: qsTr("Sync")
                     from: -3000
                     to: 3000
                     stepSize: 50
@@ -296,11 +293,12 @@ Item {
             EditorChoice {
                 width: parent.width
 
-                options: root.screenLabels
-                value: settings.screenName === "" ? root.primaryScreen : settings.screenName
+                says: qsTr("Display")
+                options: machine.screenLabels
+                value: machine.screenLabels[machine.availableScreens.indexOf(settings.screenName)] || ""
 
                 onChosen: function(label) {
-                    const index = root.screenLabels.indexOf(label);
+                    const index = machine.screenLabels.indexOf(label);
                     settings.screenName = index >= 0 ? machine.availableScreens[index] : "";
                 }
             }
@@ -325,7 +323,7 @@ Item {
 
                 label: qsTr("Start when I log in")
                 note: machine.autostartSupported
-                      ? machine.autostartLocation
+                      ? qsTr("It starts quietly, with only its icon beside the clock.")
                       : qsTr("This desktop offers nowhere to put a login entry.")
                 enabled: machine.autostartSupported
                 checked: settings.startOnLogin
@@ -344,25 +342,57 @@ Item {
                            + "forgotten. Settings are kept separately and are not touched.")
             }
 
+            // Asked twice, like the reset below, and said when it is done:
+            // there is nothing else on the page to see it by.
             Row {
+                id: cacheRow
+
+                property bool asking: false
+                property bool emptied: false
+
                 spacing: 8
 
                 EditorButton {
-                    label: qsTr("Empty the lyrics cache")
-                    onClicked: machine.requestClearCache()
+                    objectName: "emptyCache"
+                    visible: !cacheRow.asking
+                    enabled: !cacheRow.emptied
+                    label: cacheRow.emptied ? qsTr("The lyrics cache is empty") : qsTr("Empty the lyrics cache")
+                    onClicked: cacheRow.asking = true
                 }
 
                 EditorButton {
-                    label: qsTr("Open the log folder")
-                    onClicked: machine.openLogFolder()
+                    objectName: "emptyCacheSure"
+                    visible: cacheRow.asking
+                    primary: true
+                    label: qsTr("Yes, empty it")
+                    onClicked: {
+                        cacheRow.asking = false;
+                        cacheRow.emptied = true;
+                        machine.requestClearCache();
+                    }
                 }
+
+                EditorButton {
+                    visible: cacheRow.asking
+                    label: qsTr("Cancel")
+                    onClicked: cacheRow.asking = false
+                }
+            }
+
+            SettingsHeading {
+                width: parent.width
+                title: qsTr("If something goes wrong")
             }
 
             SettingsNote {
                 width: parent.width
-                text: machine.logLocation
-                font.pixelSize: ui.smallFontSize
-                wrapMode: Text.WrapAnywhere
+                text: qsTr("What the application does is written to a log on this computer. It is "
+                           + "sent nowhere, and is the first thing to look at when it misbehaves.")
+            }
+
+            EditorButton {
+                label: qsTr("Open the log folder")
+                onClicked: machine.openLogFolder()
             }
 
             SettingsHeading {
@@ -409,6 +439,90 @@ Item {
                     visible: resetRow.asking
                     label: qsTr("Cancel")
                     onClicked: resetRow.asking = false
+                }
+            }
+        }
+    }
+
+    // --- About --------------------------------------------------------------
+
+    Component {
+        id: aboutPage
+
+        Column {
+            id: about
+
+            // The licences in full are long, and few come here for them.
+            property bool reading: false
+
+            spacing: 14
+
+            SettingsHeading {
+                width: parent.width
+                title: qsTr("About")
+            }
+
+            Text {
+                text: "lyrics-wallpaper " + Qt.application.version
+                color: ui.text
+                font.pixelSize: ui.fontSize
+                font.weight: Font.DemiBold
+            }
+
+            SettingsNote {
+                width: parent.width
+                text: qsTr("Shows the words of the song you are playing on your wallpaper, in "
+                           + "time with it.")
+            }
+
+            SettingsHeading {
+                width: parent.width
+                title: qsTr("Where the words come from")
+            }
+
+            SettingsNote {
+                width: parent.width
+                text: qsTr("The title, artist, album and length of a song are sent to LRCLIB, a "
+                           + "free public service, and it answers with the words. When it is not "
+                           + "clear whether something is music, its title and artist are sent to "
+                           + "MusicBrainz to ask. Neither is part of this application, and the "
+                           + "words belong to those who wrote them.")
+            }
+
+            EditorButton {
+                label: qsTr("Open lrclib.net")
+                onClicked: Qt.openUrlExternally("https://lrclib.net")
+            }
+
+            SettingsHeading {
+                width: parent.width
+                title: qsTr("What it is built with")
+            }
+
+            SettingsNote {
+                width: parent.width
+                text: qsTr("Qt, used under the LGPL; Real-ESRGAN, which makes small covers "
+                           + "large; and the work of the others named in the notices.")
+            }
+
+            EditorButton {
+                objectName: "readNotices"
+                label: about.reading ? qsTr("Close the notices") : qsTr("Read the notices")
+                onClicked: about.reading = !about.reading
+            }
+
+            Loader {
+                width: parent.width
+                active: about.reading
+                visible: active
+
+                sourceComponent: Text {
+                    objectName: "notices"
+                    text: machine.notices()
+                    textFormat: Text.MarkdownText
+                    wrapMode: Text.Wrap
+                    color: ui.textDim
+                    font.pixelSize: ui.fontSize
                 }
             }
         }

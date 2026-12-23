@@ -37,6 +37,8 @@ QtObject {
     readonly property color selected: dark ? "#3a3936" : "#ebebe8"
     readonly property color field: dark ? "#1f1e1d" : "#f0f0ed"
     readonly property color line: dark ? "#3a3936" : "#e2e2de"
+    // Round a button, which has to be seen on the stage as well.
+    readonly property color edge: dark ? "#3a3936" : "#c8c7c1"
 
     // The stage: the preview and the gallery under it, one room a shade
     // darker than the window so what is on show stands out of it. Nearly

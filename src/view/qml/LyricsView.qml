@@ -717,8 +717,9 @@ Item {
             width: root.boxWidth
             y: root.boxY - height - root.recordGap
 
-            // A card says what is playing itself.
-            visible: root.showTrackLine && root.presence > 0 && !root.carded && !root.wordless
+            // A card says what is playing itself, and with the words put away
+            // their song goes with them: a theme in the gallery is only itself.
+            visible: root.showTrackLine && root.words.enabled && root.presence > 0 && !root.carded && !root.wordless
             opacity: root.presence * 0.85
 
             text: root.lyrics.trackArtist === ""

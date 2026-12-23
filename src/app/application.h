@@ -117,6 +117,7 @@ private:
     void buildNotifications();
     void buildView();
     void applySettings();
+    void applyColorScheme();
 
     // Tells the settings window which players there are.
     void listPlayers();
@@ -148,6 +149,9 @@ private:
 
     core::MonotonicClock m_clock;
     Settings m_settings;
+
+    // The light or dark last asked for, so that it is only asked for once.
+    QString m_colorScheme;
     SingleInstance m_instance;
 
     std::unique_ptr<core::IMediaSource> m_mediaSource;

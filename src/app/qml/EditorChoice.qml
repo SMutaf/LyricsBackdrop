@@ -13,6 +13,9 @@ Item {
     property var options: []
     property string value: ""
 
+    // What is being chosen, for a screen reader to say before each of them.
+    property string says: ""
+
     signal chosen(string value)
 
     implicitHeight: flow.implicitHeight
@@ -48,18 +51,20 @@ Item {
 
                     anchors.centerIn: parent
 
-                    text: key.modelData
+                    // The schema's own names are in small letters.
+                    text: key.modelData.charAt(0).toUpperCase() + key.modelData.slice(1)
                     color: key.current ? ui.inkOnAccent : ui.textDim
                     font.pixelSize: ui.smallFontSize
                     font.weight: key.current ? Font.DemiBold : Font.Normal
                 }
 
-                MouseArea {
+                EditorPress {
                     id: area
 
                     anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
+                    says: root.says + " " + text.text
+                    choice: true
+                    current: key.current
                     onClicked: root.chosen(key.modelData)
                 }
             }

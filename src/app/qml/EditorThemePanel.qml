@@ -15,6 +15,8 @@ Item {
 
     // A rack of them, as many across as fit. The user's own carry the tag
     // that says so, so they need no heading of their own.
+    EditorFocusFollow { view: list }
+
     GridView {
         id: list
 

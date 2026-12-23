@@ -122,12 +122,14 @@ Rectangle {
                     font.letterSpacing: ui.labelSpacing
                 }
 
-                MouseArea {
+                EditorPress {
                     id: area
 
                     anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
+                    says: key.modelData.tip
+                    choice: true
+                    current: key.current
+                    corner: key.radius
                     onClicked: settings.editorMode = key.modelData.id
                 }
             }

@@ -25,9 +25,15 @@ Item {
         color: ui.strip
     }
 
+    EditorFocusFollow { view: flick }
+
     Flickable {
+        id: flick
+
         anchors.fill: parent
+        // The rows stop short of the edge, and the bar has that room.
         anchors.margins: 12
+        anchors.rightMargin: 1
 
         contentWidth: width
         contentHeight: column.height
@@ -38,7 +44,7 @@ Item {
         Column {
             id: column
 
-            width: parent.width
+            width: parent.width - 11
             spacing: 4
 
             EditorSidebarHeading {

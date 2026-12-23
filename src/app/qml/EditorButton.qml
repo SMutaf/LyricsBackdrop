@@ -27,7 +27,7 @@ Item {
                             : (area.pressed ? ui.selected : (area.containsMouse ? ui.hover : "transparent"))
 
         border.width: root.primary ? 0 : 1
-        border.color: ui.line
+        border.color: ui.edge
     }
 
     Text {
@@ -41,12 +41,11 @@ Item {
         font.weight: root.primary ? Font.DemiBold : Font.Normal
     }
 
-    MouseArea {
+    EditorPress {
         id: area
 
         anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
+        says: root.label
         onClicked: root.clicked()
     }
 }

@@ -5,9 +5,11 @@
 #include "platform/i_autostart.h"
 
 #include <QDesktopServices>
+#include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QList>
+#include <QRegularExpression>
 #include <QScreen>
 #include <QUrl>
 
@@ -36,12 +38,47 @@ QStringList SettingsPage::availableScreens() const {
     return names;
 }
 
-bool SettingsPage::autostartSupported() const {
-    return m_autostart != nullptr;
+QStringList SettingsPage::screenLabels() const {
+    QStringList labels{QStringLiteral("Primary display")};
+    const QList<QScreen*> screens = QGuiApplication::screens();
+    for (const QScreen* screen : screens) {
+        labels.append(labelFor(static_cast<int>(labels.size()),
+                               screen->model(),
+                               screen->size() * screen->devicePixelRatio()));
+    }
+    return labels;
 }
 
-QString SettingsPage::autostartLocation() const {
-    return m_autostart != nullptr ? m_autostart->describe() : QString{};
+QString SettingsPage::labelFor(int number, const QString& model, const QSize& pixels) {
+    const QString name = model.trimmed().isEmpty()
+                             ? QStringLiteral("Display %1").arg(number)
+                             : QStringLiteral("Display %1, %2").arg(number).arg(model.trimmed());
+    return QStringLiteral("%1 (%2 × %3)").arg(name).arg(pixels.width()).arg(pixels.height());
+}
+
+QString SettingsPage::notices() const {
+    QFile file(QStringLiteral(":/lw/app/THIRD_PARTY_NOTICES.md"));
+    if (!file.open(QIODevice::ReadOnly)) {
+        return {};
+    }
+
+    // Addresses as plain text: Qt gives links in Markdown the desktop's own
+    // colour, which cannot be read on every ground here.
+    static const QRegularExpression address(QStringLiteral(R"((?<![`\w])(https?://[^\s`,)]*[^\s`,.)]))"));
+    QStringList lines = QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'));
+    bool quoted = false;
+    for (QString& line : lines) {
+        if (line.startsWith(QLatin1String("```"))) {
+            quoted = !quoted;
+        } else if (!quoted) {
+            line.replace(address, QStringLiteral("`\\1`"));
+        }
+    }
+    return lines.join(QLatin1Char('\n'));
+}
+
+bool SettingsPage::autostartSupported() const {
+    return m_autostart != nullptr;
 }
 
 bool SettingsPage::isFirstRun() const {
@@ -56,10 +93,6 @@ bool SettingsPage::isPlasmaPluginNeeded() const {
 #else
     return true;
 #endif
-}
-
-QString SettingsPage::logLocation() const {
-    return Logging::currentPath();
 }
 
 QStringList SettingsPage::playerIds() const {

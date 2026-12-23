@@ -91,6 +91,7 @@ Item {
             id: field
 
             objectName: "screenColour-" + colour.part.id
+            says: colour.part.name
             width: parent.width
             swatches: colour.swatches.split(" ")
             value: root.options[colour.part.id]
@@ -141,6 +142,8 @@ Item {
         }
     }
 
+    EditorFocusFollow { view: list }
+
     Flickable {
         id: list
 
@@ -185,6 +188,7 @@ Item {
                 id: looks
 
                 objectName: "screenLooks"
+                says: qsTr("Look")
                 width: parent.width
                 visible: root.look.looks !== undefined
                 options: visible ? root.look.looks.map(one => one.id) : []
@@ -224,6 +228,7 @@ Item {
                         readonly property var names: [qsTr("Black"), qsTr("White")]
 
                         objectName: "screenTheme"
+                        says: qsTr("Colour")
                         width: parent.width
                         visible: root.look.white !== undefined
                         options: names

@@ -12,6 +12,9 @@ Item {
     property var options: []
     property string value: ""
 
+    // What is being chosen, for a screen reader to say before each of them.
+    property string says: ""
+
     // Where the pictures are, under the gallery's pictures.
     property string folder: ""
 
@@ -73,12 +76,13 @@ Item {
                     font.weight: tile.current ? Font.DemiBold : Font.Normal
                 }
 
-                MouseArea {
+                EditorPress {
                     id: area
 
                     anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
+                    says: root.says + " " + caption.text
+                    choice: true
+                    current: tile.current
                     onClicked: root.chosen(tile.modelData)
                 }
             }

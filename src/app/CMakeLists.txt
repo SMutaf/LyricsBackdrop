@@ -78,6 +78,8 @@ qt_add_resources(lw_app "lw_app_qml"
         qml/EditorLcd.qml
         qml/EditorMeter.qml
         qml/EditorMixerTab.qml
+        qml/EditorPress.qml
+        qml/EditorFocusFollow.qml
         qml/EditorButton.qml
         qml/EditorSlider.qml
         qml/EditorToggle.qml
@@ -126,6 +128,14 @@ file(GLOB_RECURSE lw_gallery_pictures RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}"
 qt_add_resources(lw_app "lw_app_gallery_pictures"
     PREFIX "/lw/app"
     FILES ${lw_gallery_pictures}
+)
+
+# Whose work is in here, for the About page: read in the window, so that it is
+# there wherever the program has been put.
+qt_add_resources(lw_app "lw_app_notices"
+    PREFIX "/lw/app"
+    BASE "${PROJECT_SOURCE_DIR}"
+    FILES "${PROJECT_SOURCE_DIR}/THIRD_PARTY_NOTICES.md"
 )
 
 # WIN32 so that starting it does not flash a console window: everything it

@@ -8,6 +8,9 @@ Item {
     property var options: []
     property string value: ""
 
+    // What is being chosen, for a screen reader to say before each of them.
+    property string says: ""
+
     signal chosen(string value)
 
     implicitHeight: 34
@@ -70,12 +73,13 @@ Item {
                     }
                 }
 
-                MouseArea {
+                EditorPress {
                     id: area
 
                     anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
+                    says: root.says + " " + button.modelData
+                    choice: true
+                    current: button.current
                     onClicked: root.chosen(button.modelData)
                 }
             }

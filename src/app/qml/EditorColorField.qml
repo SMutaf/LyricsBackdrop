@@ -13,6 +13,9 @@ Item {
 
     property color value: "#ffffff"
 
+    // What it is the colour of, for a screen reader to say.
+    property string says: ""
+
     signal picked(color value)
 
     // A swatch before the others that is whatever the cover of the song has, for the
@@ -109,12 +112,15 @@ Item {
                 }
             }
 
-            MouseArea {
+            EditorPress {
                 id: albumArea
 
                 anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
+                says: root.says + " " + qsTr("from the album")
+                choice: true
+                current: root.fromAlbum
+                corner: 15
+                clear: 1
                 onClicked: root.albumPicked()
             }
         }
@@ -159,12 +165,15 @@ Item {
                     }
                 }
 
-                MouseArea {
+                EditorPress {
                     id: area
 
                     anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
+                    says: root.says + " " + swatch.modelData
+                    choice: true
+                    current: swatch.current
+                    corner: 15
+                    clear: 1
                     onClicked: root.picked(Qt.color(swatch.modelData))
                 }
             }
@@ -224,10 +233,11 @@ Item {
                 border.color: ui.line
             }
 
-            MouseArea {
+            EditorPress {
                 anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
+                says: root.says + " " + qsTr("of your own")
+                corner: 15
+                clear: 1
                 onClicked: root.advanced = !root.advanced
             }
         }
@@ -254,9 +264,9 @@ Item {
             border.width: 1
             border.color: ui.line
 
-            MouseArea {
+            EditorPress {
                 anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
+                says: root.says + " " + qsTr("in the colour picker")
                 onClicked: dialog.open()
             }
         }
@@ -272,6 +282,10 @@ Item {
 
             TextInput {
                 id: field
+
+                activeFocusOnTab: true
+                Accessible.role: Accessible.EditableText
+                Accessible.name: root.says
 
                 anchors.fill: parent
                 anchors.leftMargin: 10

@@ -26,7 +26,7 @@ Item {
 
         color: area.pressed ? ui.selected : (area.containsMouse ? ui.hover : "transparent")
         border.width: 1
-        border.color: ui.line
+        border.color: ui.edge
     }
 
     Shape {
@@ -70,16 +70,15 @@ Item {
         }
     }
 
-    MouseArea {
+    EditorPress {
         id: area
 
         anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
+        says: root.tip
         onClicked: root.clicked()
     }
 
-    ToolTip.visible: area.containsMouse && root.tip !== ""
+    ToolTip.visible: (area.containsMouse || area.activeFocus) && root.tip !== ""
     ToolTip.delay: 500
     ToolTip.text: root.tip
 }

@@ -47,6 +47,7 @@
 #include <QLoggingCategory>
 #include <QScreen>
 #include <QStandardPaths>
+#include <QStyleHints>
 
 namespace lw::app {
 namespace {
@@ -351,7 +352,28 @@ void Application::listPlayers() {
     }
 }
 
+void Application::applyColorScheme() {
+    const QString mode = m_settings.editorMode();
+    if (m_colorScheme == mode) {
+        return;
+    }
+    m_colorScheme = mode;
+
+    // The title bar, the tray's menu and the colour picker are the desktop's
+    // to draw, and are to match the window. Left alone, they and the window
+    // are whatever the desktop is, and change when it does.
+    QStyleHints* hints = QGuiApplication::styleHints();
+    if (mode == QLatin1String("light")) {
+        hints->setColorScheme(Qt::ColorScheme::Light);
+    } else if (mode == QLatin1String("dark")) {
+        hints->setColorScheme(Qt::ColorScheme::Dark);
+    } else {
+        hints->unsetColorScheme();
+    }
+}
+
 void Application::applySettings() {
+    applyColorScheme();
     m_offset->setOffsetMs(m_settings.manualOffsetMs());
 
     if (m_mediaSource) {

@@ -21,6 +21,8 @@ Item {
 
     EditorPalette { id: ui }
 
+    EditorFocusFollow { view: list }
+
     GridView {
         id: list
 

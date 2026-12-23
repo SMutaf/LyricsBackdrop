@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QObject>
+#include <QSize>
 #include <QString>
 
 #include <memory>
@@ -53,6 +54,10 @@ public:
     // Brings it up at a section, building it the first time. A window nobody
     // has opened costs nothing until they do.
     void show(const QString& section);
+
+    // As large as asked for, or as there is room for: a laptop's display is
+    // often smaller than this window would like to be.
+    [[nodiscard]] static QSize fitting(const QSize& wanted, const QSize& room);
 
     [[nodiscard]] bool isVisible() const;
 

@@ -28,7 +28,8 @@ Item {
         { "id": "players", "label": qsTr("Players") },
         { "id": "alerts", "label": qsTr("Notifications") },
         { "id": "screen", "label": qsTr("Display") },
-        { "id": "general", "label": qsTr("General") }
+        { "id": "general", "label": qsTr("General") },
+        { "id": "about", "label": qsTr("About") }
     ]
 
     // The groups each of the three puts on the mixer, in order. Advanced is
@@ -127,6 +128,9 @@ Item {
     readonly property bool covered: typeof screenShow !== "undefined" && screenShow !== null && screenShow.open
     readonly property bool onScreens: root.main === "screens"
 
+    // The welcome is over everything: Tab is not to go behind it.
+    readonly property bool welcoming: machine.firstRun
+
     function firstTab() {
         return root.tabs.length > 0 ? root.tabs[0].id : "";
     }
@@ -204,6 +208,7 @@ Item {
         height: 58
 
         color: ui.window
+        enabled: !root.welcoming
 
         Row {
             anchors.left: parent.left
@@ -333,6 +338,8 @@ Item {
         anchors.bottom: parent.bottom
         width: 210
 
+        enabled: !root.welcoming
+
         main: root.looking ? root.main : ""
         section: root.section
         settingsSections: root.settingsSections
@@ -362,6 +369,7 @@ Item {
         anchors.leftMargin: 1
 
         visible: root.looking
+        enabled: !root.welcoming
 
         // --- the mixer, on the right ---
 
@@ -660,6 +668,7 @@ Item {
         anchors.leftMargin: 1
 
         visible: !root.looking
+        enabled: !root.welcoming
         section: root.section
     }
 
@@ -669,7 +678,7 @@ Item {
         anchors.fill: parent
         z: 10
 
-        active: machine.firstRun
+        active: root.welcoming
         sourceComponent: welcomeOverlay
     }
 
@@ -679,14 +688,18 @@ Item {
         WelcomeOverlay {}
     }
 
-    // The two that are worth having on the keyboard. Everything else in this
-    // window is something to be pointed at.
+    // The two that are worth having on the keyboard, while what they change
+    // is in sight: not on a page of settings, nor on the screens.
+    readonly property bool undoing: root.looking && !root.onScreens && !root.welcoming
+
     Shortcut {
+        enabled: root.undoing
         sequences: [StandardKey.Undo]
         onActivated: editor.undo()
     }
 
     Shortcut {
+        enabled: root.undoing
         sequences: [StandardKey.Redo]
         onActivated: editor.redo()
     }

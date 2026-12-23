@@ -76,6 +76,8 @@ Item {
         return group.label;
     }
 
+    EditorFocusFollow { view: flick }
+
     Flickable {
         id: flick
 

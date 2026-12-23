@@ -341,12 +341,14 @@ Item {
         border.color: root.isCurrent ? ui.accent : (area.containsMouse ? ui.textDim : ui.line)
     }
 
-    MouseArea {
+    EditorPress {
         id: area
 
         anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
+        says: root.name
+        choice: true
+        current: root.isCurrent
+        clear: -3
         onClicked: root.clicked()
     }
 }

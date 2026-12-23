@@ -77,12 +77,11 @@ Item {
         }
     }
 
-    MouseArea {
+    EditorPress {
         id: area
 
         anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
+        says: root.value === "" ? qsTr("Key, none") : qsTr("Key, %1").arg(root.value)
         onClicked: field.activeFocus ? field.focus = false : field.forceActiveFocus()
     }
 }

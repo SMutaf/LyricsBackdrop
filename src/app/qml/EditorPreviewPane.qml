@@ -37,23 +37,24 @@ Item {
                                             / screenHeight)
 
     // A soft shadow under the screen, so it sits on the stage rather than
-    // being cut out of it. Three widening veils rather than a blur: a blur
-    // would be redrawn under a preview that never stops moving.
+    // being cut out of it. Thin veils, each a little wider than the one
+    // before, rather than a blur: a blur would be redrawn under a preview
+    // that never stops moving.
     Repeater {
-        model: 3
+        model: 14
 
         delegate: Rectangle {
             required property int index
 
-            readonly property int spread: 6 + index * 8
+            readonly property real spread: 1 + index * 1.5
 
             x: frame.x - spread
-            y: frame.y - spread + 10
+            y: frame.y - spread + 5
             width: frame.width + spread * 2
             height: frame.height + spread * 2
-            radius: spread + 4
+            radius: spread + 2
             color: "#000000"
-            opacity: 0.16 - index * 0.045
+            opacity: ui.dark ? 0.03 : 0.012
         }
     }
 
@@ -328,6 +329,7 @@ Item {
             width: 34
             anchors.verticalCenter: parent.verticalCenter
 
+            says: qsTr("Wallpaper")
             checked: preview.showWallpaper
             onToggled: function(state) { preview.showWallpaper = state; }
         }
@@ -351,6 +353,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             visible: desktopIcons.any
 
+            says: qsTr("Desktop icons")
             checked: preview.showIcons
             onToggled: function(state) { preview.showIcons = state; }
         }
@@ -367,8 +370,8 @@ Item {
 
     // To the right of the switches, never under them: centred on the pane
     // on its own, it ran into them as soon as the pane was narrower than
-    // both together. Shortened rather than overlapping when there is not
-    // room for all of it.
+    // both together. Two ways of saying it, the second for when there is not
+    // room for the first.
     Text {
         id: caption
 
@@ -381,11 +384,8 @@ Item {
         horizontalAlignment: Text.AlignRight
         elide: Text.ElideRight
 
-        text: qsTr("%1 · %2×%3 · the words are a placeholder song, "
-                   + "and can be dragged; click a thing to see its settings, right-click to stack it")
-                  .arg(editor.styleName)
-                  .arg(root.screenWidth)
-                  .arg(root.screenHeight)
+        text: qsTr("Drag things to move them · click for settings · right-click for front or back")
+              + "\u009c" + qsTr("Drag to move · click for settings")
         color: ui.textDim
         font.pixelSize: ui.smallFontSize
     }

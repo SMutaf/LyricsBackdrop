@@ -105,12 +105,14 @@ Item {
         font.weight: root.isCurrent ? Font.DemiBold : Font.Normal
     }
 
-    MouseArea {
+    EditorPress {
         id: area
 
         anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
+        says: root.name
+        choice: true
+        current: root.isCurrent
+        clear: 0
         onClicked: root.clicked()
         onDoubleClicked: root.opened()
     }

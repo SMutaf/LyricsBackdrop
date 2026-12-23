@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.Basic
 
 // The font, picked from the ones this machine has, each shown in itself.
 //
@@ -48,6 +49,10 @@ Item {
         TextInput {
             id: query
 
+            activeFocusOnTab: true
+            Accessible.role: Accessible.EditableText
+            Accessible.name: hint.text
+
             anchors.fill: parent
             anchors.leftMargin: 10
             anchors.rightMargin: 10
@@ -60,6 +65,8 @@ Item {
         }
 
         Text {
+            id: hint
+
             anchors.left: parent.left
             anchors.leftMargin: 10
             anchors.verticalCenter: parent.verticalCenter
@@ -80,17 +87,33 @@ Item {
         radius: 6
 
         color: ui.panel
-        border.width: 1
-        border.color: ui.line
+        border.width: view.activeFocus ? 2 : 1
+        border.color: view.activeFocus ? ui.text : ui.line
 
         ListView {
             id: view
+
+            // One stop for Tab rather than hundreds: the arrows go from font
+            // to font.
+            function step(by) {
+                const at = Math.max(0, root.families.indexOf(root.value));
+                const next = Math.max(0, Math.min(root.families.length - 1, at + by));
+                root.picked(root.families[next]);
+                view.positionViewAtIndex(next, ListView.Contain);
+            }
+
+            activeFocusOnTab: true
+            Accessible.role: Accessible.List
+            Accessible.name: root.value === "" ? root.systemLabel : root.value
+            Keys.onUpPressed: view.step(-1)
+            Keys.onDownPressed: view.step(1)
 
             anchors.fill: parent
             anchors.margins: 1
             clip: true
             model: root.families
             boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: EditorScrollBar {}
 
             delegate: Item {
                 id: entry

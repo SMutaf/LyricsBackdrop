@@ -137,10 +137,10 @@ the lyrics, opens the window, and quits.
 There is one window, and everything a person can change is in it. Down the
 left is what there is to change, in two groups: **Look**, which is the themes
 and the categories of the style document, and **Settings**, which is the sync
-offset, the players, the notifications, the screen and the general
-housekeeping. The tray's two entries are two doors into
-the same room: **Change how the lyrics look** opens it at the themes and
-**Settings** opens it at the settings.
+offset, the players, the notifications, the display, the general
+housekeeping, and what the application is and is made of. The tray's two
+entries are two doors into the same room: **Change how the lyrics look** opens
+it at the themes and **Settings** opens it at the settings.
 
 A look section puts a live preview of your own wallpaper in the middle with
 the controls for that category beside it. Your real desktop icons are drawn

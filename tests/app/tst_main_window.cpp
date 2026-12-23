@@ -20,6 +20,7 @@
 #include <QFile>
 #include <QGuiApplication>
 #include <QImage>
+#include <QKeySequence>
 #include <QList>
 #include <QObject>
 #include <QQmlContext>
@@ -34,6 +35,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QUrl>
+#include <QWheelEvent>
 #include <QVariant>
 #include <QVariantList>
 #include <QVariantMap>
@@ -130,6 +132,7 @@ private slots:
     void dragsTheHeartOnThePreview();
     void stacksTheThemeFromThePreview();
     void resetsEverythingOnlyWhenAskedTwice();
+    void emptiesTheCacheOnlyWhenAskedTwice();
     void saysWhichSectionIsOpenInTheList();
     void putsThePreviewAwayForASettingsPage();
     void stopsThePlaceholderSongWhileASettingIsShowing();
@@ -140,6 +143,16 @@ private slots:
     void offersColoursForTheScreensThatHaveThem();
     void takesOnlyAKeyThatCanBeSpared();
 
+    void isNeverLargerThanTheDisplay();
+    void showsABarWhereverThereIsMoreThanFits();
+    void leavesTheWheelToThePage();
+    void answersTheKeyboard();
+    void namesEverythingThatCanBePressed();
+    void undoesOnlyWhatIsInSight();
+    void callsADisplayByWhatTellsItApart();
+    void showsWhoseWorkIsInHere();
+    void drawsAThemeInTheGalleryWithoutTheSong();
+
     void showsTheWelcomeOnAFirstRun();
     void showsNoWelcomeOnceItIsAnswered();
 
@@ -147,6 +160,7 @@ private:
     void show();
     void draw();
     void openSection(const QString& section);
+    void press(const char* name);
     [[nodiscard]] QStringList everySection() const;
     [[nodiscard]] QQuickItem* root() const;
     [[nodiscard]] QList<QQuickItem*> cards() const;
@@ -269,6 +283,15 @@ void TestMainWindow::draw() {
 void TestMainWindow::openSection(const QString& section) {
     QVERIFY(root() != nullptr);
     root()->setProperty("section", section);
+    draw();
+}
+
+// The button of this name, with the mouse.
+void TestMainWindow::press(const char* name) {
+    QQuickItem* button = itemNamed(root(), QString::fromLatin1(name));
+    QVERIFY2(button != nullptr && button->isVisible(), name);
+    QTest::mouseClick(m_view.get(), Qt::LeftButton, Qt::NoModifier,
+                      button->mapToScene(QPointF(button->width() / 2, button->height() / 2)).toPoint());
     draw();
 }
 
@@ -513,14 +536,6 @@ void TestMainWindow::resetsEverythingOnlyWhenAskedTwice() {
 
     show();
     openSection(QStringLiteral("general"));
-
-    const auto press = [this](const char* name) {
-        QQuickItem* button = itemNamed(root(), QString::fromLatin1(name));
-        QVERIFY2(button != nullptr && button->isVisible(), name);
-        QTest::mouseClick(m_view.get(), Qt::LeftButton, Qt::NoModifier,
-                          button->mapToScene(QPointF(button->width() / 2, button->height() / 2)).toPoint());
-        draw();
-    };
 
     press("resetEverything");
     QVERIFY(!m_editor->isDefault());
@@ -832,6 +847,195 @@ void TestMainWindow::takesOnlyAKeyThatCanBeSpared() {
     QCOMPARE(ScreenWindow::keyFor(Qt::Key_L, Qt::ShiftModifier), QString{});
     QCOMPARE(ScreenWindow::keyFor(Qt::Key_Control, Qt::ControlModifier), QString{});
     QCOMPARE(ScreenWindow::keyFor(Qt::Key_Escape, Qt::ControlModifier), QString{});
+}
+
+void TestMainWindow::emptiesTheCacheOnlyWhenAskedTwice() {
+    show();
+    openSection(QStringLiteral("general"));
+    const QSignalSpy asked(m_page.get(), &SettingsPage::clearCacheRequested);
+
+    press("emptyCache");
+    QCOMPARE(asked.count(), 0);
+    press("emptyCacheSure");
+    QCOMPARE(asked.count(), 1);
+
+    // And says that it is done, there being nothing else to see it by.
+    QQuickItem* button = itemNamed(root(), QStringLiteral("emptyCache"));
+    QVERIFY(button->isVisible());
+    QVERIFY(!button->isEnabled());
+    QCOMPARE(button->property("label").toString(), QStringLiteral("The lyrics cache is empty"));
+}
+
+void TestMainWindow::isNeverLargerThanTheDisplay() {
+    using lw::app::MainWindow;
+    const QSize wanted(1340, 840);
+
+    QCOMPARE(MainWindow::fitting(wanted, QSize(1904, 992)), wanted);
+    // 1920 by 1080 at a hundred and fifty percent.
+    QCOMPARE(MainWindow::fitting(wanted, QSize(1264, 632)), QSize(1264, 632));
+    QCOMPARE(MainWindow::fitting(wanted, QSize(1904, 632)), QSize(1340, 632));
+}
+
+void TestMainWindow::showsABarWhereverThereIsMoreThanFits() {
+    show();
+    openSection(QStringLiteral("lyricStyle"));
+
+    const auto bars = [this] {
+        int count = 0;
+        for (const QQuickItem* bar : itemsNamed(root(), QStringLiteral("scrollBar"))) {
+            // Seen without the list having moved, and without the mouse.
+            const auto* thumb = bar->property("contentItem").value<QQuickItem*>();
+            qreal seen = thumb == nullptr ? 0.0 : thumb->opacity();
+            if (thumb != nullptr && !thumb->childItems().isEmpty()) {
+                seen *= thumb->childItems().first()->opacity();
+            }
+            count += bar->isVisible() && bar->height() > 0 && seen > 0.3 ? 1 : 0;
+        }
+        return count;
+    };
+    // The gallery's, the settings' and the one of the fonts among them.
+    QVERIFY2(bars() >= 3, qPrintable(QString::number(bars())));
+
+    // A page with room for everything has none.
+    openSection(QStringLiteral("sync"));
+    QCOMPARE(bars(), 0);
+}
+
+void TestMainWindow::leavesTheWheelToThePage() {
+    show();
+    openSection(QStringLiteral("lyricStyle"));
+
+    QQuickItem* panel = itemNamed(root(), QStringLiteral("propertyPanel"));
+    QVERIFY(panel != nullptr);
+    const StyleDocument before = m_editor->document();
+
+    // Over the whole height of the settings, so over every slider in sight.
+    for (qreal y = 10; y < panel->height(); y += 12) {
+        const QPointF at = panel->mapToScene(QPointF(panel->width() / 2, y));
+        QWheelEvent wheel(at, m_view->mapToGlobal(at), QPoint(), QPoint(0, -120), Qt::NoButton,
+                          Qt::NoModifier, Qt::NoScrollPhase, false);
+        QCoreApplication::sendEvent(m_view.get(), &wheel);
+        QTest::qWait(5);
+    }
+    draw();
+    QVERIFY(m_editor->document() == before);
+}
+
+void TestMainWindow::answersTheKeyboard() {
+    show();
+    openSection(QStringLiteral("general"));
+
+    // Tab gets to everything, and each thing once on the way round.
+    QStringList reached;
+    QQuickItem* resetButton = itemNamed(root(), QStringLiteral("resetEverything"));
+    m_editor->setValue(QString::fromUtf8(lw::style::kLyricsLayerId), QStringLiteral("fontSizePx"), 71);
+    draw();
+    bool found = false;
+    for (int step = 0; step < 60 && !found; ++step) {
+        QTest::keyClick(m_view.get(), Qt::Key_Tab);
+        const QQuickItem* focused = m_view->activeFocusItem();
+        QVERIFY(focused != nullptr);
+        reached.append(focused->property("says").toString());
+        found = focused->parentItem() == resetButton;
+    }
+    QVERIFY2(found, qPrintable(reached.join(QLatin1Char('|'))));
+
+    // The space bar presses it.
+    QTest::keyClick(m_view.get(), Qt::Key_Space);
+    draw();
+    QVERIFY(itemNamed(root(), QStringLiteral("resetEverythingSure"))->isVisible());
+
+    // The arrows move a slider, a step at a time and back.
+    openSection(QStringLiteral("sync"));
+    for (int step = 0; step < 60; ++step) {
+        QTest::keyClick(m_view.get(), Qt::Key_Tab);
+        if (m_view->activeFocusItem()->property("stepSize").toInt() == 50) {
+            break;
+        }
+    }
+    QTest::keyClick(m_view.get(), Qt::Key_Right);
+    QCOMPARE(m_settings->manualOffsetMs(), 50);
+    QTest::keyClick(m_view.get(), Qt::Key_Left);
+    QTest::keyClick(m_view.get(), Qt::Key_Left);
+    QCOMPARE(m_settings->manualOffsetMs(), -50);
+}
+
+void TestMainWindow::namesEverythingThatCanBePressed() {
+    show();
+    for (const QString& section : everySection()) {
+        openSection(section);
+        int count = 0;
+        QList<QQuickItem*> rest{root()};
+        while (!rest.isEmpty()) {
+            QQuickItem* item = rest.takeLast();
+            if (!item->isVisible()) {
+                continue;
+            }
+            rest.append(item->childItems());
+            if (item->activeFocusOnTab() && item->property("says").isValid()) {
+                ++count;
+                QVERIFY2(!item->property("says").toString().trimmed().isEmpty(),
+                         qPrintable(section + QLatin1String(": ") + item->parentItem()->metaObject()->className()));
+            }
+        }
+        QVERIFY2(count > 8, qPrintable(section));
+    }
+}
+
+void TestMainWindow::undoesOnlyWhatIsInSight() {
+    const QString lyrics = QString::fromUtf8(lw::style::kLyricsLayerId);
+    show();
+    m_view->requestActivate();
+    openSection(QStringLiteral("lyricStyle"));
+    m_editor->setValue(lyrics, QStringLiteral("fontSizePx"), 71);
+    QVERIFY(m_editor->canUndo());
+
+    openSection(QStringLiteral("general"));
+    QTest::keySequence(m_view.get(), QKeySequence(QKeySequence::Undo));
+    QVERIFY(m_editor->canUndo());
+
+    openSection(QStringLiteral("lyricStyle"));
+    QTest::keySequence(m_view.get(), QKeySequence(QKeySequence::Undo));
+    QVERIFY(!m_editor->canUndo());
+}
+
+void TestMainWindow::callsADisplayByWhatTellsItApart() {
+    QCOMPARE(SettingsPage::labelFor(1, QStringLiteral("DELL U2720Q "), QSize(3840, 2160)),
+             QStringLiteral("Display 1, DELL U2720Q (3840 \u00d7 2160)"));
+    QCOMPARE(SettingsPage::labelFor(2, QString{}, QSize(1920, 1080)),
+             QStringLiteral("Display 2 (1920 \u00d7 1080)"));
+
+    // One for each there is, and one for whichever is the primary.
+    QCOMPARE(m_page->screenLabels().size(), m_page->availableScreens().size());
+    QCOMPARE(m_page->screenLabels().first(), QStringLiteral("Primary display"));
+}
+
+void TestMainWindow::showsWhoseWorkIsInHere() {
+    show();
+    openSection(QStringLiteral("about"));
+    QVERIFY(itemNamed(root(), QStringLiteral("notices")) == nullptr);
+
+    press("readNotices");
+    const QQuickItem* notices = itemNamed(root(), QStringLiteral("notices"));
+    QVERIFY(notices != nullptr);
+    QVERIFY(notices->property("text").toString().contains(QStringLiteral("Real-ESRGAN")));
+    QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
+}
+
+void TestMainWindow::drawsAThemeInTheGalleryWithoutTheSong() {
+    show();
+    openSection(QStringLiteral("themes"));
+
+    // Pointed at, a card draws its theme live.
+    QQuickItem* card = cards().first();
+    QTest::mouseMove(m_view.get(),
+                     card->mapToScene(QPointF(card->width() / 2, card->height() / 2)).toPoint());
+    draw();
+    const QList<QQuickItem*> songs = itemsNamed(card, QStringLiteral("trackLine"));
+    QVERIFY(!songs.isEmpty());
+    for (const QQuickItem* song : songs) {
+        QVERIFY(!song->isVisible());
+    }
 }
 
 void TestMainWindow::showsTheWelcomeOnAFirstRun() {

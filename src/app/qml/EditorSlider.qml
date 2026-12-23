@@ -17,6 +17,9 @@ Item {
     property real stepSize: 0
     property real value: 0
 
+    // What it sets, for a screen reader to say.
+    property string says: ""
+
     // Dragging is one step to undo, not one per pixel.
     signal gestureStarted()
     signal gestureEnded()
@@ -49,6 +52,38 @@ Item {
         if (next !== root.value) {
             root.moved(next);
         }
+    }
+
+    // One step along from the keyboard, or a hundredth of the way. The wheel
+    // is left to the page: it would change whatever slider the page scrolled
+    // under the pointer.
+    function nudge(steps) {
+        const step = root.stepSize > 0 ? root.stepSize : root.span / 100;
+        const next = Math.min(root.to, Math.max(root.from, root.value + steps * step));
+        if (next !== root.value) {
+            root.gestureStarted();
+            root.moved(next);
+            root.gestureEnded();
+        }
+    }
+
+    activeFocusOnTab: true
+    Accessible.role: Accessible.Slider
+    Accessible.name: root.says
+    Accessible.onIncreaseAction: root.nudge(1)
+    Accessible.onDecreaseAction: root.nudge(-1)
+    Keys.onLeftPressed: root.nudge(-1)
+    Keys.onDownPressed: root.nudge(-1)
+    Keys.onRightPressed: root.nudge(1)
+    Keys.onUpPressed: root.nudge(1)
+
+    Rectangle {
+        anchors.fill: parent
+        radius: ui.radius
+        color: "transparent"
+        border.width: 2
+        border.color: ui.text
+        visible: root.activeFocus
     }
 
     // The track, lit in the ink up to the knob.
@@ -113,17 +148,5 @@ Item {
 
         onReleased: root.gestureEnded()
         onCanceled: root.gestureEnded()
-
-        // A turn of the wheel nudges it by a step, or by a hundredth.
-        onWheel: function(wheel) {
-            const step = root.stepSize > 0 ? root.stepSize : root.span / 100;
-            const next = Math.min(root.to, Math.max(root.from,
-                                  root.value + (wheel.angleDelta.y > 0 ? step : -step)));
-            if (next !== root.value) {
-                root.gestureStarted();
-                root.moved(next);
-                root.gestureEnded();
-            }
-        }
     }
 }

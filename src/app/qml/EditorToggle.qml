@@ -7,6 +7,9 @@ Item {
 
     property bool checked: false
 
+    // What it turns on, for a screen reader to say.
+    property string says: ""
+
     signal toggled(bool checked)
 
     implicitWidth: 34
@@ -41,12 +44,15 @@ Item {
             }
         }
 
-        MouseArea {
+        EditorPress {
             id: area
 
             anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
+            says: root.says
+            corner: track.radius
+            Accessible.role: Accessible.CheckBox
+            Accessible.checkable: true
+            Accessible.checked: root.checked
             onClicked: root.toggled(!root.checked)
         }
     }

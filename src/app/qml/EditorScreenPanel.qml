@@ -14,6 +14,8 @@ Item {
 
     EditorPalette { id: ui }
 
+    EditorFocusFollow { view: list }
+
     Flickable {
         id: list
 

@@ -13,6 +13,8 @@
 #include <QQmlContext>
 #include <QQuickItem>
 #include <QQuickView>
+#include <QRect>
+#include <QScreen>
 #include <QSize>
 #include <QUrl>
 
@@ -28,6 +30,12 @@ constexpr int kHeight = 840;
 
 constexpr int kMinimumWidth = 1080;
 constexpr int kMinimumHeight = 660;
+
+// What the desktop puts round a window, with a little to spare: how much is
+// not known until it has been shown.
+constexpr int kTitleHeight = 32;
+constexpr int kFrameWidth = 16;
+constexpr int kFrameHeight = kTitleHeight + 8;
 
 }  // namespace
 
@@ -47,13 +55,26 @@ MainWindow::MainWindow(StyleEditor& editor,
 
 MainWindow::~MainWindow() = default;
 
+QSize MainWindow::fitting(const QSize& wanted, const QSize& room) {
+    return wanted.boundedTo(room);
+}
+
 void MainWindow::show(const QString& section) {
     if (!m_window) {
         m_window = std::make_unique<QQuickView>();
         m_window->setTitle(QStringLiteral("lyrics-wallpaper"));
         m_window->setResizeMode(QQuickView::SizeRootObjectToView);
-        m_window->resize(kWidth, kHeight);
-        m_window->setMinimumSize(QSize(kMinimumWidth, kMinimumHeight));
+
+        // In the middle of the display, and never larger than what it has
+        // left beside the taskbar.
+        QRect room = m_window->screen() != nullptr ? m_window->screen()->availableGeometry()
+                                                   : QRect(0, 0, kWidth, kHeight + kFrameHeight);
+        const QSize inside = room.size() - QSize(kFrameWidth, kFrameHeight);
+        const QSize size = fitting(QSize(kWidth, kHeight), inside);
+        m_window->setMinimumSize(fitting(QSize(kMinimumWidth, kMinimumHeight), inside));
+        m_window->resize(size);
+        m_window->setPosition(room.x() + (room.width() - size.width()) / 2,
+                              room.y() + (room.height() - size.height() - kFrameHeight) / 2 + kTitleHeight);
 
         connect(m_window.get(), &QWindow::visibilityChanged, this, [this] {
             emit openChanged(isOpen());

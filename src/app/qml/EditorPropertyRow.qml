@@ -147,12 +147,11 @@ Item {
                 font.pixelSize: 14
             }
 
-            MouseArea {
+            EditorPress {
                 id: revertArea
 
                 anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
+                says: qsTr("Reset %1").arg(root.label)
                 onClicked: {
                     if (root.asRows) {
                         editor.resetValue(root.layerId, "linesAbove");
@@ -202,6 +201,7 @@ Item {
         id: anchorGrid
 
         EditorAnchorGrid {
+            says: root.label
             options: root.options
             value: String(root.value)
             onChosen: function(chosen) { editor.setValue(root.layerId, root.key, chosen); }
@@ -212,6 +212,7 @@ Item {
         id: alignment
 
         EditorAlignment {
+            says: root.label
             options: root.options
             value: String(root.value)
             onChosen: function(chosen) { editor.setValue(root.layerId, root.key, chosen); }
@@ -231,6 +232,7 @@ Item {
         id: slider
 
         EditorSlider {
+            says: root.label
             from: root.minimum
             to: root.maximum
             stepSize: root.step
@@ -246,6 +248,7 @@ Item {
         id: rowSlider
 
         EditorSlider {
+            says: root.label
             from: 1
             to: 25
             stepSize: 1
@@ -261,6 +264,7 @@ Item {
         id: toggle
 
         EditorToggle {
+            says: root.label
             checked: root.value === true
             onToggled: function(state) { editor.setValue(root.layerId, root.key, state); }
         }
@@ -270,6 +274,7 @@ Item {
         id: choice
 
         EditorChoice {
+            says: root.label
             options: root.options
             value: String(root.value)
             onChosen: function(chosen) { editor.setValue(root.layerId, root.key, chosen); }
@@ -280,6 +285,7 @@ Item {
         id: pictures
 
         EditorPictureChoice {
+            says: root.label
             options: root.options
             value: String(root.value)
             folder: root.control.slice("pictures:".length)
@@ -291,6 +297,7 @@ Item {
         id: colour
 
         EditorColorField {
+            says: root.label
             value: root.value
             onPicked: function(chosen) { editor.setValue(root.layerId, root.key, chosen); }
         }

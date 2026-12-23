@@ -2,8 +2,8 @@ import QtQuick
 
 // The first run.
 //
-// It asks the two questions that cannot wait and then gets out of the way
-// for good. Everything else can be found later, in the window behind it.
+// It asks what cannot wait and then gets out of the way for good. Everything
+// else can be found later, in the window behind it.
 Rectangle {
     id: root
 
@@ -37,7 +37,7 @@ Rectangle {
         SettingsNote {
             width: parent.width
             text: qsTr("Play something and the words appear on your desktop, in time with "
-                       + "the music. Two things to decide first.")
+                       + "the music.")
         }
 
         Item {
