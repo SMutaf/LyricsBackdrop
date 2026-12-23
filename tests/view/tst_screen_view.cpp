@@ -13,7 +13,11 @@
 #include <QObject>
 #include <QQuickItem>
 #include <QQuickView>
+#include <QPointF>
 #include <QRect>
+#include <QRectF>
+#include <QSize>
+#include <QSizeF>
 #include <QString>
 #include <QStringList>
 #include <QTest>
@@ -26,6 +30,7 @@
 
 #include <cstdlib>
 #include <memory>
+#include <utility>
 
 namespace {
 
@@ -102,6 +107,9 @@ private slots:
     void changesTheColoursOverWithEveryLineOrNot();
     void stepsDownWithTheDrumButNeverTooOften();
     void fillsTheScreenWithALineOfAnyLength();
+    void waitsForItsWholeSize();
+    void findsRoomOnTheBoardForEveryLine_data();
+    void findsRoomOnTheBoardForEveryLine();
 
 private:
     void show(const QString& look);
@@ -524,6 +532,109 @@ void TestScreenView::stepsDownWithTheDrumButNeverTooOften() {
     song()->setProperty("kick", 0.5);
     song()->setProperty("kick", 0.62);
     QCOMPARE(chant->property("steps").toInt(), before + 4);
+}
+
+// A window has its width before its height as it opens. Laid out in between, the
+// stage was a hundred displays wide, and a board as wide as that took seconds.
+void TestScreenView::waitsForItsWholeSize() {
+    show(QStringLiteral("flap"));
+    QQuickItem* root = m_view->rootObject();
+
+    for (const QSizeF size : {QSizeF(0, 0), QSizeF(1920, 0), QSizeF(0, 1080)}) {
+        root->setSize(size);
+        QCOMPARE(song()->property("wide").toReal(), 1920.0);
+        QCOMPARE(song()->property("high").toReal(), 1080.0);
+        QCOMPARE(song()->property("pixel").toReal(), 1.0);
+    }
+
+    root->setSize(QSizeF(3440, 1440));
+    QCOMPARE(song()->property("wide").toReal(), 2580.0);
+    QCOMPARE(song()->property("high").toReal(), 1080.0);
+    root->setSize(QSizeF(1080, 1920));
+    QCOMPARE(song()->property("wide").toReal(), 1920.0);
+    QVERIFY(qAbs(song()->property("high").toReal() - 3413.333) < 0.01);
+}
+
+void TestScreenView::findsRoomOnTheBoardForEveryLine_data() {
+    QTest::addColumn<QSize>("size");
+    QTest::newRow("wide") << QSize(960, 540);
+    QTest::newRow("wider") << QSize(1290, 540);
+    QTest::newRow("square") << QSize(800, 600);
+    QTest::newRow("upright") << QSize(540, 960);
+    QTest::newRow("a card") << QSize(240, 135);
+}
+
+// Every letter of every line stands on the board, in order and whole words to a
+// row, however long the line is. Only a word longer than a row may be broken.
+void TestScreenView::findsRoomOnTheBoardForEveryLine() {
+    QFETCH(QSize, size);
+
+    const QStringList lines{
+        QStringLiteral("Ah"),
+        QStringLiteral("Işıkları açık bıraktım, döneceğini bilerek"),
+        QStringLiteral("I would have waited on the corner until the morning came around again for you "
+                       "and every single one of the lights along the river"),
+        QStringLiteral("Muvaffakiyetsizleştiricileştiriveremeyebileceklerimizdenmişsinizcesine"),
+        QStringLiteral("夜の街を歩いていた君の影"),
+    };
+    // Each in a song of its own and then all of them in one.
+    QList<QStringList> songs;
+    for (const QString& line : lines) {
+        songs.append({line});
+    }
+    songs.append(lines);
+
+    show(QStringLiteral("flap"));
+    m_view->resize(size);
+    QTRY_COMPARE(m_view->rootObject()->size(), QSizeF(size));
+
+    for (const QStringList& song : std::as_const(songs)) {
+        QList<lw::core::LyricsLine> timed;
+        for (const QString& line : song) {
+            timed.append({3000 * (timed.size() + 1), line});
+        }
+        m_publisher->setLyrics(lw::core::LyricsDocument::synced(timed));
+
+        for (qsizetype i = 0; i < song.size(); ++i) {
+            goTo(3000 * (i + 1) + 1500);
+
+            const QList<QQuickItem*> boards = itemsNamed(m_view->rootObject(), QStringLiteral("flapTiles"));
+            QCOMPARE(boards.size(), 1);
+            const QQuickItem* board = boards.first();
+            const int columns = board->property("columns").toInt();
+            const int rows = board->property("rows").toInt();
+            const QStringList cells =
+                board->property(board->property("second").toBool() ? "odd" : "even").toStringList();
+            QCOMPARE(cells.size(), columns * rows);
+
+            QStringList said;
+            for (int row = 0; row < rows; ++row) {
+                const QString text = cells.mid(row * columns, columns).join(QString{}).trimmed();
+                if (!text.isEmpty()) {
+                    said.append(text);
+                }
+            }
+            QString whole = said.join(QLatin1Char(' '));
+            whole.replace(QStringLiteral("- "), QString{});
+            QString wanted = song.at(i);
+            if (this->song()->property("turkish").toBool()) {
+                wanted.replace(QLatin1Char('i'), QStringLiteral("İ"));
+            }
+            wanted = wanted.toUpper();
+            if (song.at(i) == lines.at(4)) {
+                whole.remove(QLatin1Char(' '));
+            }
+            QCOMPARE(whole, wanted);
+
+            // And it is all on the screen.
+            const QRectF at = board->mapRectToScene(QRectF(0, 0, board->width(), board->height()));
+            QVERIFY2(QRectF(QPointF(0, 0), QSizeF(size)).contains(at),
+                     qPrintable(QStringLiteral("%1,%2 %3x%4 in a view of %5x%6")
+                                    .arg(at.x()).arg(at.y()).arg(at.width()).arg(at.height())
+                                    .arg(m_view->width()).arg(m_view->height())));
+        }
+    }
+    QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
 }
 
 void TestScreenView::fillsTheScreenWithALineOfAnyLength() {

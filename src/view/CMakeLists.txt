@@ -79,7 +79,7 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/screens/Digits.qml
         qml/screens/Poster.qml
         qml/screens/Sleeve.qml
-        qml/screens/Leaf.qml
+        qml/screens/Tiles.qml
         qml/screens/Shade.qml
         qml/screens/Soft.qml
         qml/screens/Plate.qml
@@ -110,6 +110,7 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/screens/Ink.qml
         qml/screens/Night.qml
         qml/screens/Horizon.qml
+        qml/screens/board.js
         qml/screens/screens.js
         qml/CardCover.qml
         qml/CardShape.qml
@@ -419,6 +420,7 @@ if(TARGET Qt6::ShaderTools)
             shaders/screen_page.frag
             shaders/screen_stencil.frag
             shaders/screen_stripes.frag
+            shaders/screen_tiles.frag
             shaders/screen_eclipse.frag
             shaders/screen_pool.frag
             shaders/screen_reed.frag

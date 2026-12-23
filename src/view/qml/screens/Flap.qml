@@ -1,159 +1,129 @@
 import QtQuick
 
-import "screens.js" as Screens
+import "board.js" as Board
 
-// A flap clock with a board beside it. Its leaves turn once for a new line, and
+// The split-flap board of a station with its clock beside it, both on one grid.
+// Each letter has a tile of its own and turns to the next line's flap by flap;
 // while nobody sings the board says what day it is.
 Item {
     id: root
 
     required property var s
+    // The tiles take their time, so they set out a little early.
+    readonly property real lead: 0.2
 
-    readonly property color ink: "#f7f1e6"
-    readonly property color ground: "#ee6a26"
-    readonly property real boardWidth: root.width - 740
-
-    Rectangle { anchors.fill: parent; color: root.ground }
-
-    // --- the board ------------------------------------------------------------
-
-    FontMetrics {
-        id: rule
-        font.family: "Oswald"
-        font.weight: 500
-        font.pixelSize: 200
+    // As words rather than as a date, which is another one with every minute and
+    // would have the board made anew each time.
+    readonly property string weekday: root.dated("dddd")
+    readonly property string day: root.dated("d MMMM")
+    function dated(how) {
+        const here = Qt.locale();
+        return root.s.today.toLocaleDateString(here, how).toLocaleUpperCase(here.name);
     }
 
-    // Four rows whatever it says, with what it says in the middle of them.
-    function board(turn) {
-        const rows = ["", "", "", ""];
-        let said;
-        if (turn === undefined || turn.rest) {
-            const day = Qt.locale();
-            said = [root.s.today.toLocaleDateString(day, "dddd"), root.s.today.toLocaleDateString(day, "d MMMM")]
-                       .map(t => t.toLocaleUpperCase(day.name));
-        } else {
-            said = Screens.blockOf(rule, root.s.capitals(turn.text), { size: 152, width: root.boardWidth - 130, most: 4 - Math.floor(turn.text.length / 60) })
-                       .rows.map(row => row.text);
-        }
-        // Longer than the board: the last row takes what is left.
-        while (said.length > 4) {
-            said[3] += " " + said.splice(4, 1)[0];
-        }
-        const top = Math.floor((4 - said.length) / 2);
-        for (let i = 0; i < said.length; ++i) {
-            rows[top + i] = said[i];
-        }
-        return rows;
+    // One board for the whole song, with the largest tiles that every line of it
+    // has room on.
+    readonly property var board: Board.boardFor(root.s.lines.map(line => root.s.capitals(line.text)).concat([root.weekday, root.day]),
+                                                Math.max(200, root.width - 180),
+                                                Math.max(100, Math.min(root.height - 180, (root.width - 180) * 0.52)),
+                                                root.s.pixel)
+
+    // As one text, which stays the same from song to song where the letters do, so
+    // that they are not all drawn again.
+    readonly property string alphabet: root.board.drum.join("\n")
+
+    function cells(n) {
+        const turn = root.s.turns[n];
+        const rows = turn === undefined || turn.rest
+                   ? Board.rowsOf(root.weekday, root.board.columns, 0).concat(Board.rowsOf(root.day, root.board.columns, 0))
+                   : Board.rowsOf(root.s.capitals(turn.text), root.board.columns, root.board.rows);
+        return Board.laid(rows, root.board.columns, root.board.rows);
     }
 
-    readonly property var now: root.board(root.s.turns[root.s.k])
-    readonly property var was: root.board(root.s.k > 0 ? root.s.turns[root.s.k - 1] : undefined)
+    // The time as it is, rather than on its way there from midnight.
+    Component.onCompleted: root.s.tick()
 
-    Repeater {
-        model: 4
+    Rectangle { anchors.fill: parent; color: "#ee6a26" }
 
-        delegate: Leaf {
-            id: row
+    Item {
+        id: both
 
-            required property int index
+        readonly property real edge: 26
 
-            readonly property real u: Screens.clamp((root.s.age - row.index * 0.05) / 0.36)
+        width: clock.width + root.board.apart / root.s.pixel + words.width
+        height: words.height
+        // On whole pixels, so that no tile is drawn between two of them.
+        x: Math.round((root.width - width) / 2 * root.s.pixel) / root.s.pixel
+        y: Math.round((root.height - height) / 2 * root.s.pixel) / root.s.pixel
 
-            x: 650
-            y: root.height / 2 - 450 + row.index * 230
-            width: root.boardWidth
-            height: 210
-            hinge: root.ground
-            from: root.was[row.index]
-            to: root.now[row.index]
-            // Let go slowly and landing with its own weight.
-            turn: row.from === row.to ? 1 : row.u * row.u * (1.7 - 0.7 * row.u)
-
-            writing: Component {
-                Item {
-                    id: say
-
-                    property string text
-
-                    Text {
-                        x: 48
-                        y: parent.height / 2 + 60 - baselineOffset
-                        width: say.width - 80
-                        text: say.text
-                        color: root.ink
-                        font.family: "Oswald"
-                        font.weight: 500
-                        font.pixelSize: 152
-                        // A row too long for the board is written smaller.
-                        fontSizeMode: Text.HorizontalFit
-                        minimumPixelSize: 40
-                        renderType: Text.CurveRendering
-                    }
-                }
-            }
+        Rectangle {
+            x: -both.edge
+            y: -both.edge
+            width: parent.width + both.edge * 2
+            height: parent.height + both.edge * 2
+            radius: 34
+            color: "#0a0a0b"
         }
-    }
 
-    // --- the clock -------------------------------------------------------------
+        Tiles {
+            id: clock
 
-    Repeater {
-        model: 2
-
-        delegate: Leaf {
-            id: leaf
-
-            required property int index
-
-            readonly property string time: leaf.index === 0 ? root.s.hourText : root.s.minuteText
             property string before: ""
+            readonly property string time: root.s.hourText + root.s.minuteText
 
-            x: 90
-            y: root.height / 2 - 450 + leaf.index * 460
-            width: 520
-            height: 440
-            hinge: root.ground
-            from: leaf.before
-            to: leaf.time
+            columns: 2
+            rows: 2
+            across: root.board.digitAcross
+            tall: root.board.digitTall
+            gap: root.board.gap
+            pixel: root.s.pixel
+            drum: Array.from(" 0123456789")
+            even: Array.from(clock.before)
+            odd: Array.from(clock.time)
+            second: true
+            weight: 600
+            capital: 0.72
+            most: 1
+            last: 0.42
+            sweep: 0.14
 
             onTimeChanged: {
-                if (leaf.before === "" || !root.s.running) {
-                    leaf.before = leaf.time;
-                    return;
+                if (clock.before === "" || !root.s.running) {
+                    clock.before = clock.time;
+                } else {
+                    falling.restart();
                 }
-                falling.restart();
             }
 
             NumberAnimation {
                 id: falling
 
-                target: leaf
-                property: "turn"
+                target: clock
+                property: "age"
                 from: 0
-                to: 1
-                duration: 460
-                easing.type: Easing.InQuad
-                onFinished: leaf.before = leaf.time
+                to: 0.7
+                duration: 700
+                onFinished: { clock.before = clock.time; clock.age = 9; }
             }
+        }
 
-            writing: Component {
-                Item {
-                    id: digits
+        Tiles {
+            id: words
 
-                    property string text
+            objectName: "flapTiles"
 
-                    Digits {
-                        x: 34
-                        y: 50
-                        width: digits.width - 68
-                        height: digits.height - 100
-                        text: digits.text
-                        face: "Oswald"
-                        weight: 600
-                        color: root.ink
-                    }
-                }
-            }
+            x: clock.width + root.board.apart / root.s.pixel
+            columns: root.board.columns
+            rows: root.board.rows
+            across: root.board.across
+            tall: root.board.tall
+            gap: root.board.gap
+            pixel: root.s.pixel
+            drum: root.alphabet.split("\n")
+            even: root.cells(root.s.evenTurn)
+            odd: root.cells(root.s.oddTurn)
+            second: root.s.k % 2 !== 0
+            age: root.s.age
         }
     }
 }

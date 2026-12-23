@@ -31,7 +31,11 @@ Item {
     // is drawn at the size of the screen and shown smaller.
     property real sharpness: 1
 
-    readonly property real unit: Math.max(0.01, Math.min(width / 1920, height / 1080))
+    // A window gives its width before its height as it opens. Until it has both
+    // the stage is the usual one, so that nothing is laid out for a display with
+    // no height to it.
+    readonly property bool sized: width > 0 && height > 0
+    readonly property real unit: root.sized ? Math.max(0.01, Math.min(width / 1920, height / 1080)) : 1
 
     // A cover and its colours to show for a song that has none, which is how
     // the window's own sample song has one.
@@ -58,8 +62,8 @@ Item {
         sampleArt: root.sampleArt
         samplePalette: root.samplePalette
         options: Screens.optionsOf(root.chosen, root.options)
-        wide: root.width / root.unit
-        high: root.height / root.unit
+        wide: root.sized ? Math.max(1920, 1080 * root.width / root.height) : 1920
+        high: root.sized ? Math.max(1080, 1920 * root.height / root.width) : 1080
         pixel: root.unit * root.sharpness
     }
 
