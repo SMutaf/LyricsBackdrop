@@ -51,6 +51,7 @@ private slots:
     void skipsInstrumentalsAndEmptyCandidates();
     void prefersAMatchingDuration();
     void prefersSyncedWhenDurationsAreEqual();
+    void prefersTimedWordsAmongSyncedThatFit();
     void takesTheClosestWhenNothingMatches();
     void ignoresDurationWhenTheTrackLengthIsUnknown();
 
@@ -146,6 +147,18 @@ void TestLrclibResponse::prefersSyncedWhenDurationsAreEqual() {
     };
 
     QCOMPARE(lyrics::chooseLrclibCandidate(candidates, 180000), 1);
+}
+
+void TestLrclibResponse::prefersTimedWordsAmongSyncedThatFit() {
+    LrclibCandidate byTheWord = makeCandidate(181000, true);
+    byTheWord.hasWordSync = true;
+    LrclibCandidate another = makeCandidate(240000, true);
+    another.hasWordSync = true;
+
+    // A second off is the same recording, and the words' times are worth
+    // more than that second; a minute off is another recording.
+    QCOMPARE(lyrics::chooseLrclibCandidate({makeCandidate(180000, true), byTheWord}, 180000), 1);
+    QCOMPARE(lyrics::chooseLrclibCandidate({makeCandidate(180000, true), another}, 180000), 0);
 }
 
 void TestLrclibResponse::takesTheClosestWhenNothingMatches() {

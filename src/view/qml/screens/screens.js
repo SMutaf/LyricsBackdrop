@@ -1,10 +1,11 @@
 .pragma library
+.import "../lyricstyles/singing.js" as Singing
 
 // What the full-screen screens share: easing, setting a line in rows, the order
 // of the song's lines and silences, and colours from a cover.
 //
-// Only the moment a line begins is ever known, so nothing here asks when a word
-// is sung.
+// Often only the moment a line begins is known. When a word is sung is asked by the
+// screens that can show it and only where the lyrics say so, and is never guessed.
 
 // Every screen there is, in the order they are offered and the arrow keys go
 // through them: the ones that are only the line first, then the loud ones, then the
@@ -37,6 +38,12 @@ var all = [
         { id: "title", own: function (o) { return own(o, "lyrics") ? o.made.lyrics : o.tones.mid; }, on: "band" },
         { id: "shade", own: function (o) { return own(o, "background") ? shadowOn(o.made.background) : o.tones.deep; } }] },
     { id: "shadow", name: "Shadow", kind: "line", shaded: true },
+    { id: "titles", name: "Titles", kind: "line" },
+    { id: "inside", name: "Inside", kind: "line" },
+    { id: "crowd", name: "Crowd", kind: "line", shaded: true, colours: [
+        { id: "lyrics", name: "Lyrics", own: "#fff3da", album: "pale", on: "cards" },
+        { id: "cards", name: "Cards", own: "#14606b", album: "deep" },
+        { id: "wave", name: "Wave", own: "#ff8a4c", album: "hot", on: "cards", least: 1.6 }] },
     { id: "eclipse", name: "Eclipse", kind: "line", shaded: true, white: false, colours: [
         { id: "light", name: "Light", own: "#ff9945", album: "hot", on: "#000000", when: false },
         { id: "whiteLight", name: "Light", own: "#000000", album: "mid", on: "#ffffff", when: true }] },
@@ -254,20 +261,23 @@ function two(n) { return (n < 10 ? "0" : "") + n; }
 
 // Lines and silences in one list, each with when it begins and when it is over,
 // in seconds. A silence carries the name of the song, for the screens that would
-// otherwise stand empty.
+// otherwise stand empty. A line also has its words with when each is sung, in
+// milliseconds of the song, where the lyrics say.
 var nothing = { t: -1e6, end: 1e9, text: "", rest: true, l: -1, after: true };
 
-function turnsOf(texts, times, title) {
+function turnsOf(texts, times, title, timings) {
     var lines = [], blanks = [], i;
     for (i = 0; i < times.length; ++i) {
         var words = (texts[i] || "").replace(/[\u266a\u266b\u266c\u2669]/g, "").trim(), at = times[i] / 1000;
+        var told = timings !== undefined && timings[i] !== undefined ? timings[i] : [];
         if (words === "") {
             // A line with no words is the file saying that nobody sings now.
             blanks.push(at);
         } else if (lines.length > 0 && at - lines[lines.length - 1].t < 0.05) {
             lines[lines.length - 1].text = words;
+            lines[lines.length - 1].told = told;
         } else {
-            lines.push({ t: at, text: words, rest: false, l: lines.length, after: false, end: 0 });
+            lines.push({ t: at, text: words, rest: false, l: lines.length, after: false, end: 0, told: told });
         }
     }
     if (lines.length === 0) {
@@ -330,6 +340,29 @@ function piecesOf(text) {
     return list;
 }
 
+// The same pieces with when each comes and when it has been sung, in seconds from the
+// start of the line: as it is sung, where the lyrics say. Where they do not they come
+// with the line, one only just behind another.
+function wordsOf(turn, text) {
+    var told = turn.rest || turn.told === undefined ? [] : turn.told, list = [], at = 0, i;
+    for (i = 0; i < told.length; ++i) {
+        var word = told[i].text.trim(), from = turn.text.indexOf(word, at);
+        if (word === "" || from < 0) { continue; }
+        list.push({ text: word, space: list.length > 0 && /\s/.test(turn.text.slice(at, from)),
+                    s: Math.max(0, told[i].startMs / 1000 - turn.t), e: told[i].endMs / 1000 - turn.t });
+        at = from + word.length;
+    }
+    if (list.length > 0) {
+        for (i = 0; i < list.length; ++i) {
+            if (list[i].e <= list[i].s) { list[i].e = i + 1 < list.length ? list[i + 1].s : list[i].s + 0.7; }
+        }
+        return { timed: true, list: list };
+    }
+    list = piecesOf(text);
+    for (i = 0; i < list.length; ++i) { list[i].s = list[i].e = i * Math.min(0.045, 0.22 / list.length); }
+    return { timed: false, list: list };
+}
+
 function joined(pieces, i, j) {
     var s = pieces[i].text;
     for (var n = i + 1; n < j; ++n) { s += (pieces[n].space ? " " : "") + pieces[n].text; }
@@ -345,6 +378,20 @@ function measured(metrics, pieces) {
     return { sum: sum, gap: gap };
 }
 function across(rule, pieces, i, j) { return rule.sum[j] - rule.sum[i] - (pieces[i].space ? rule.gap : 0); }
+
+// Where each piece of a row begins from the start of the row, by its place in the line:
+// one after another, or as they are read in a line that is read from the right.
+function startsOf(rule, pieces, from, to) {
+    var row = [], at = {}, x = 0, i;
+    for (i = from; i < to; ++i) { row.push(i); }
+    var seen = Singing.seen(row, pieces.map(function (piece) { return piece.text; }));
+    seen.forEach(function (n, k) {
+        x += k > 0 && pieces[Math.max(n, seen[k - 1])].space ? rule.gap : 0;
+        at[n] = x;
+        x += across(rule, pieces, n, n + 1);
+    });
+    return at;
+}
 
 // The pieces in so many rows, each as near to the others in length as can be:
 // where each row begins, and the end.
@@ -371,19 +418,21 @@ function evenly(rule, pieces, count) {
 // good; a short word in a row of its own is not.
 //   size, width, high: how large at most, and the room there is
 //   most, lead: how many rows at most, and how far apart
-function blockOf(metrics, text, o) {
-    var pieces = piecesOf(text), lead = o.lead || 1.14, best = null, top = -1;
+// The line may come as its pieces, and each row says which of them it has.
+function blockOf(metrics, line, o) {
+    var pieces = typeof line === "string" ? piecesOf(line) : line, lead = o.lead || 1.14, best = null, top = -1;
     // Room for something even before the screen has been given its size.
     var room = Math.max(10, o.width), high = o.high ? Math.max(10, o.high) : 1e6;
     if (pieces.length === 0 || pieces[0].text === "") { return { size: o.size, lead: o.size * lead, rows: [], w: 0, h: 0 }; }
     var rule = measured(metrics, pieces), k0 = o.size / 200;
     // A line much longer than usual gets a row or two more.
-    var most = Math.max(1, Math.min(pieces.length, (o.most || 4) + Math.floor(text.length / 60)));
+    var long_ = joined(pieces, 0, pieces.length).length;
+    var most = Math.max(1, Math.min(pieces.length, (o.most || 4) + Math.floor(long_ / 60)));
     for (var n = 1; n <= most; ++n) {
         var cuts = evenly(rule, pieces, n), rows = [], max = 0, min = 1e9;
         for (var i = 0; i < n; ++i) {
             var w = across(rule, pieces, cuts[i], cuts[i + 1]) * k0;
-            rows.push({ text: joined(pieces, cuts[i], cuts[i + 1]), w: w });
+            rows.push({ text: joined(pieces, cuts[i], cuts[i + 1]), w: w, from: cuts[i], to: cuts[i + 1] });
             max = Math.max(max, w);
             min = Math.min(min, w);
         }
@@ -401,11 +450,27 @@ function blockOf(metrics, text, o) {
 // The base line of row i when the block's middle stands at y.
 function baseOf(b, y, i) { return y - b.h / 2 + b.lead * (i + 0.5) + b.size * 0.35; }
 
-// A line set as a poster: rows all as wide as the box, and together as high.
-function posterOf(metrics, text, w, h, gap) {
-    var pieces = piecesOf(text), best = 99, found = [];
+// Where each piece of a block stands, from its middle: its left edge, how wide it is
+// and its base line.
+function placesOf(metrics, pieces, block) {
+    var list = [], rule = measured(metrics, pieces), k = block.size / 200;
+    block.rows.forEach(function (row, r) {
+        var at = startsOf(rule, pieces, row.from, row.to);
+        for (var i = row.from; i < row.to; ++i) {
+            list.push({ text: pieces[i].text, s: pieces[i].s, row: r, y: baseOf(block, 0, r),
+                        x: -row.w / 2 + at[i] * k, w: across(rule, pieces, i, i + 1) * k });
+        }
+    });
+    return list;
+}
+
+// A line set as a poster: rows all as wide as the box, and together as high. The line
+// may come as its pieces, and each row says which of them it has.
+function posterOf(metrics, line, w, h, gap) {
+    var pieces = typeof line === "string" ? piecesOf(line) : line, best = 99, found = [];
     if (pieces.length === 0 || pieces[0].text === "") { return found; }
-    var rule = measured(metrics, pieces), most = Math.min(6 + Math.floor(text.length / 60), pieces.length);
+    var rule = measured(metrics, pieces);
+    var most = Math.min(6 + Math.floor(joined(pieces, 0, pieces.length).length / 60), pieces.length);
     for (var n = 1; n <= most; ++n) {
         var cuts = evenly(rule, pieces, n), rows = [], all = 0, large = 0, small = 1e9, i;
         for (i = 0; i < n; ++i) {
@@ -413,7 +478,7 @@ function posterOf(metrics, text, w, h, gap) {
             var own = w * ink.height / Math.max(1, ink.width), tall = clamp(own, 0, h * 0.62);
             large = Math.max(large, own);
             small = Math.min(small, own);
-            rows.push({ text: t, ink: ink, y: 0, h: tall });
+            rows.push({ text: t, ink: ink, y: 0, h: tall, from: cuts[i], to: cuts[i + 1] });
             all += tall;
         }
         var k = (h - gap * (n - 1)) / all, off = Math.abs(Math.log(k)) + (k > 1 ? 0.12 : 0);
@@ -427,6 +492,21 @@ function posterOf(metrics, text, w, h, gap) {
         }
     }
     return found;
+}
+
+// The same with each piece where it stands from the corner of the box: the start of its
+// base line, and how much larger than on a rule of 200 pixels it is across and up.
+function posterPiecesOf(metrics, pieces, w, h, gap) {
+    var rule = measured(metrics, pieces), list = [];
+    posterOf(metrics, pieces, w, h, gap).forEach(function (row) {
+        var tall = row.h / Math.max(1, row.ink.height), wide = Math.min(w / Math.max(1, row.ink.width), tall * 1.9);
+        var x = (w - row.ink.width * wide) / 2 - row.ink.x * wide, at = startsOf(rule, pieces, row.from, row.to);
+        for (var i = row.from; i < row.to; ++i) {
+            list.push({ text: pieces[i].text, s: pieces[i].s, x: x + at[i] * wide,
+                        y: row.y - row.ink.y * tall, wide: wide, tall: tall });
+        }
+    });
+    return list;
 }
 
 // A line shouted back row by row until the screen is full: as many rows as fit

@@ -186,6 +186,10 @@ private:
 // would hold.
 [[nodiscard]] QString lyricStyleLabel(const QString& id);
 
+// Whether a lyric style shows each word as it is sung, for a song that says
+// when that is. Another it shows line by line.
+[[nodiscard]] bool lyricStyleFollowsWords(const QString& id);
+
 // What to call a card the words can sit in, by the id the document holds.
 [[nodiscard]] QString cardStyleLabel(const QString& id);
 

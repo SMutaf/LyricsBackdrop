@@ -93,6 +93,11 @@ public:
     [[nodiscard]] bool showsWallpaper() const;
     void setShowWallpaper(bool show);
 
+    // Whether the placeholder song says when each of its words is sung, so
+    // that the preview moves the way the desktop does for a song that does.
+    // It does until told otherwise.
+    void setWordByWord(bool enabled);
+
     // How long a line stays. Replaceable so that a test does not have to sit
     // through a song to watch the loop go round.
     void setLineIntervalMs(int intervalMs);

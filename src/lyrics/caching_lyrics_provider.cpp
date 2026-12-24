@@ -119,7 +119,8 @@ void CachingLyricsProvider::request(quint64 requestId, const core::TrackInfo& tr
                     }
 
                     if (entry.has_value()) {
-                        // Plain words, old enough that a timed version may
+                        // Plain words, or lines without the times of their
+                        // words, old enough that a better timed version may
                         // have appeared since. They are kept to fall back on,
                         // so that asking again can only improve matters.
                         m_fallback.insert_or_assign(requestId, entry->result);

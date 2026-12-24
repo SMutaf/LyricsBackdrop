@@ -59,6 +59,10 @@ public:
         // to be drawn over something to be seen.
         ShowsBehindRole,
 
+        // True for a style that shows each word as it is sung, for a song
+        // that says when that is.
+        FollowsWordsRole,
+
         // The picture the application ships for it, made ahead of time by
         // tools/make_gallery_pictures.ps1, or nothing when there is none.
         ShippedPictureRole,

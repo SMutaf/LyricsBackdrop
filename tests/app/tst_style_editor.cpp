@@ -86,6 +86,7 @@ private slots:
     void ignoresAThemeThatIsTheLookAlready();
     void bringsTheFloatingCardBlended();
     void bringsTheWideCardsSmall();
+    void bringsAStyleWithTheRoomItIsDrawnFor();
     void showsOnlyTheSettingsOfTheThingInHand();
     void keepsTheSettingsOfEachStyleApart();
     void keepsTheSettingsOfEachThemeApart();
@@ -956,6 +957,41 @@ void TestStyleEditor::bringsTheWideCardsSmall() {
         QCOMPARE(sizeNow(), 0.3);
         QCOMPARE(editor.document().value(kLyrics, card).toString(), QString::fromUtf8(wide));
     }
+}
+
+// A conversation is narrow and tall and a ring of words as wide as the screen:
+// each comes with the room it was drawn for, and what was chosen for one of
+// them is not carried over to the next.
+void TestStyleEditor::bringsAStyleWithTheRoomItIsDrawnFor() {
+    const QString style = QStringLiteral("lyricStyle");
+    const QString width = QStringLiteral("widthFraction");
+    const QString accent = QStringLiteral("accentColor");
+
+    StyleEditor editor;
+    const auto value = [&editor](const QString& key) { return editor.document().resolved(kLyrics).value(key); };
+    const double usual = value(width).toDouble();
+    const QString usualAccent = value(accent).toString();
+
+    editor.setValue(kLyrics, style, QStringLiteral("messages"));
+    QCOMPARE(value(width).toDouble(), 0.46);
+    QCOMPARE(value(QStringLiteral("linesBelow")).toInt(), 8);
+    QVERIFY(value(accent).toString() != usualAccent);
+    QVERIFY(editor.wordsAreDefault());
+
+    editor.setValue(kLyrics, width, 0.6);
+    editor.setValue(kLyrics, style, QStringLiteral("carousel"));
+    QCOMPARE(value(width).toDouble(), 0.85);
+
+    // One that says nothing of its room has the usual one.
+    editor.setValue(kLyrics, style, QStringLiteral("list"));
+    QCOMPARE(value(width).toDouble(), usual);
+    QCOMPARE(value(accent).toString(), usualAccent);
+
+    // And the change made to the first is still its own.
+    editor.setValue(kLyrics, style, QStringLiteral("messages"));
+    QCOMPARE(value(width).toDouble(), 0.6);
+    editor.resetValue(kLyrics, width);
+    QCOMPARE(value(width).toDouble(), 0.46);
 }
 
 QTEST_GUILESS_MAIN(TestStyleEditor)

@@ -22,6 +22,30 @@
 namespace lw::app {
 namespace {
 
+// A line with each of its words sung in turn, longer words for longer, and
+// done with well before the next line: a picture of a card is taken towards
+// the end of a line, and has to have the words in it.
+[[nodiscard]] core::LyricsLine timedLine(qint64 startMs, const QString& text) {
+    constexpr int kSungForMs = StylePreview::kLineIntervalMs * 9 / 20;
+
+    core::LyricsLine line{startMs, text, {}};
+    const QStringList parts = text.split(QLatin1Char(' '), Qt::SkipEmptyParts);
+
+    // What each counts for: its letters, and a little for being a word.
+    constexpr int kWordWeight = 3;
+    qsizetype all = 0;
+    for (const QString& part : parts) {
+        all += part.size() + kWordWeight;
+    }
+    qsizetype before = 0;
+    for (const QString& part : parts) {
+        const qsizetype after = before + part.size() + kWordWeight;
+        line.words.append({startMs + kSungForMs * before / all, startMs + kSungForMs * after / all, part});
+        before = after;
+    }
+    return line;
+}
+
 // A song that does not exist. The words are invented on purpose: the editor
 // must never put somebody's lyrics on screen as decoration, and a fixed set
 // of lines means the preview looks the same every time it is opened.
@@ -47,7 +71,7 @@ const core::LyricsDocument& placeholderSong() {
         QList<core::LyricsLine> lines;
         lines.reserve(words.size());
         for (qsizetype index = 0; index < words.size(); ++index) {
-            lines.append({index * StylePreview::kLineIntervalMs, words.at(index)});
+            lines.append(timedLine(index * StylePreview::kLineIntervalMs, words.at(index)));
         }
         return core::LyricsDocument::synced(lines);
     }();
@@ -194,6 +218,10 @@ void StylePreview::setShowWallpaper(bool show) {
     m_showWallpaper = show;
     m_model->setWallpaperUrl(m_showWallpaper ? m_wallpaperUrl : QUrl{});
     emit showWallpaperChanged();
+}
+
+void StylePreview::setWordByWord(bool enabled) {
+    m_publisher->setLyrics(enabled ? placeholderSong() : placeholderSong().withoutWordTimes());
 }
 
 void StylePreview::setLineIntervalMs(int intervalMs) {

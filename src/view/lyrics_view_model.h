@@ -54,6 +54,12 @@ class LyricsViewModel : public QObject {
     // before the next one, and shows something else over a long silence. Empty
     // for lyrics that do not say.
     Q_PROPERTY(QVariantList lineTimes READ lineTimes NOTIFY linesChanged)
+
+    // For each of those lines, its words with the moment each is sung, as
+    // activeWords has them -- but only where the lyrics say so. A line they
+    // say nothing of the words of has an empty list here, and a view shows it
+    // as a line: when its words are sung is not known, and is not guessed.
+    Q_PROPERTY(QVariantList lineWords READ lineWords NOTIFY linesChanged)
     Q_PROPERTY(QString plainText READ plainText NOTIFY linesChanged)
     Q_PROPERTY(bool hasSyncedLyrics READ hasSyncedLyrics NOTIFY linesChanged)
     Q_PROPERTY(bool hasLyrics READ hasLyrics NOTIFY linesChanged)
@@ -159,6 +165,7 @@ public:
 
     [[nodiscard]] QStringList lines() const;
     [[nodiscard]] QVariantList lineTimes() const;
+    [[nodiscard]] QVariantList lineWords() const;
     [[nodiscard]] QString plainText() const;
     [[nodiscard]] bool hasSyncedLyrics() const;
     [[nodiscard]] bool hasLyrics() const;
@@ -175,6 +182,10 @@ public:
     // clock of its own while something is playing, so a view asks for it
     // once a frame and nothing is sent to say the obvious.
     [[nodiscard]] Q_INVOKABLE qint64 positionNowMs() const;
+
+    // Where the words are now: the song, and however far ahead of it they are
+    // shown. What a word's or a line's time is compared with.
+    [[nodiscard]] Q_INVOKABLE qint64 wordsNowMs() const;
 
     // How much of the song has been played by now, from nothing to all of it,
     // by its own length. Where the player does not say how long it is, by
@@ -271,6 +282,7 @@ private:
 
     QStringList m_lines;
     QVariantList m_lineTimes;
+    QVariantList m_lineWords;
     QString m_plainText;
     bool m_synced = false;
 

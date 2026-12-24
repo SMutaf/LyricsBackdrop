@@ -48,12 +48,33 @@ function rowsOf(text, most) {
     return rows;
 }
 
+// Whether that is a letter or a digit: a letter is what has two cases. The
+// script engine here does not know the names regular expressions have for
+// either.
+function partOfWord(c) {
+    return c.toLowerCase() !== c.toUpperCase() || (c >= "0" && c <= "9");
+}
+
+// A word without the punctuation round it. One with no letter known here, in
+// an alphabet without cases, is left as it is.
+function bareWord(word) {
+    let from = 0;
+    let to = word.length;
+    while (from < to && !partOfWord(word[from])) {
+        ++from;
+    }
+    while (to > from && !partOfWord(word[to - 1])) {
+        --to;
+    }
+    return from < to ? word.slice(from, to) : /^[\x00-\x7f\u2000-\u206f]*$/.test(word) ? "" : word;
+}
+
 // The longest word of the line, without the punctuation round it: what a
 // style that sets one word large sets.
 function longestWord(text) {
     let best = "";
     for (const word of wordsOf(text)) {
-        const bare = word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+        const bare = bareWord(word);
         if (bare.length > best.length) {
             best = bare;
         }

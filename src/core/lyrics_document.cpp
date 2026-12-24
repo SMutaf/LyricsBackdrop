@@ -21,6 +21,20 @@ LyricsDocument LyricsDocument::synced(QList<LyricsLine> lines) {
     return document;
 }
 
+bool LyricsDocument::hasWordTimes() const {
+    return std::any_of(m_lines.cbegin(), m_lines.cend(), [](const LyricsLine& line) {
+        return !line.words.isEmpty();
+    });
+}
+
+LyricsDocument LyricsDocument::withoutWordTimes() const {
+    LyricsDocument document = *this;
+    for (LyricsLine& line : document.m_lines) {
+        line.words.clear();
+    }
+    return document;
+}
+
 LyricsDocument LyricsDocument::plain(QString text) {
     if (text.isEmpty()) {
         return {};

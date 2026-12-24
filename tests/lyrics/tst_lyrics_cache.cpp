@@ -74,7 +74,8 @@ private slots:
 
     void marksPlainWordsForRecheckingOnceTheyAreOld();
     void doesNotMarkFreshPlainWords();
-    void neverMarksSyncedWords();
+    void doesNotMarkFreshSyncedWords();
+    void asksAgainForTheTimesOfTheWords();
     void stillReturnsPlainWordsThatAreDueARecheck();
 
     void matchesADurationWithinTolerance();
@@ -250,15 +251,41 @@ void TestLyricsCache::doesNotMarkFreshPlainWords() {
     QVERIFY(!entry->worthRechecking);
 }
 
-void TestLyricsCache::neverMarksSyncedWords() {
+void TestLyricsCache::doesNotMarkFreshSyncedWords() {
     m_cache->store(makeTrack(), syncedResult(), kNow);
 
-    // Timed words are already the best answer there is, so there is nothing
-    // to go back for.
+    // Good enough not to go back for as often as plain words.
     const auto entry = m_cache->lookup(makeTrack(), kNow + 2 * LyricsCache::kPlainRecheckMs);
 
     QVERIFY(entry.has_value());
     QVERIFY(!entry->worthRechecking);
+}
+
+void TestLyricsCache::asksAgainForTheTimesOfTheWords() {
+    core::LyricsResult timed = syncedResult();
+    QList<core::LyricsLine> lines = timed.document.lines();
+    lines.first().words = {{lines.first().timeMs, lines.first().timeMs + 400, lines.first().text}};
+    timed.document = core::LyricsDocument::synced(lines);
+
+    const NormalizedTrack byTheLine = makeTrack(QStringLiteral("First Song"));
+    const NormalizedTrack byTheWord = makeTrack(QStringLiteral("Second Song"));
+    m_cache->store(byTheLine, syncedResult(), kNow);
+    m_cache->store(byTheWord, timed, kNow);
+
+    // Played every few days, so that neither is forgotten meanwhile.
+    for (qint64 at = kNow; at < kNow + LyricsCache::kLinesRecheckMs; at += LyricsCache::kPlainRecheckMs) {
+        const auto entry = m_cache->lookup(byTheLine, at);
+        QVERIFY(entry.has_value() && !entry->worthRechecking);
+        QVERIFY(m_cache->lookup(byTheWord, at).has_value());
+    }
+
+    const auto line = m_cache->lookup(byTheLine, kNow + LyricsCache::kLinesRecheckMs);
+    QVERIFY(line.has_value() && line->worthRechecking);
+
+    // Words timed one by one are the best answer there is.
+    const auto word = m_cache->lookup(byTheWord, kNow + LyricsCache::kLinesRecheckMs);
+    QVERIFY(word.has_value() && !word->worthRechecking);
+    QVERIFY(word->result.document.hasWordTimes());
 }
 
 void TestLyricsCache::stillReturnsPlainWordsThatAreDueARecheck() {
@@ -381,7 +408,10 @@ void TestLyricsCache::bringsAnOlderFileUpToDate() {
     QVERIFY(!cache.lookup(gone, now).has_value());
     QCOMPARE(cache.entryCount(), 1);
     const qint64 lastPlay = now + LyricsCache::kUnplayedMs - 1;
-    QVERIFY(cache.lookup(kept, lastPlay).has_value());
+    // Found before anybody read the times of the words, and so asked about
+    // again.
+    const auto entry = cache.lookup(kept, lastPlay);
+    QVERIFY(entry.has_value() && entry->worthRechecking);
 
     // A song like any other from then on, and new ones can be written.
     cache.forgetUnplayed(lastPlay + LyricsCache::kUnplayedMs);

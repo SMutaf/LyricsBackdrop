@@ -13,7 +13,10 @@ LyricsGrade gradeOf(const core::LyricsResult& result) {
         return LyricsGrade::Plain;
     }
 
-    return result.durationMismatch ? LyricsGrade::SyncedMismatch : LyricsGrade::SyncedMatch;
+    if (result.durationMismatch) {
+        return LyricsGrade::SyncedMismatch;
+    }
+    return result.document.hasWordTimes() ? LyricsGrade::WordsMatch : LyricsGrade::SyncedMatch;
 }
 
 }  // namespace lw::lyrics

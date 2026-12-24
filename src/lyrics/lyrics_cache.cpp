@@ -216,6 +216,19 @@ bool LyricsCache::bringUpToDate() {
                                 << query.lastError().text();
             return false;
         }
+        query.finish();
+    }
+
+    // Found before the words' times were read: as good as very old, so that
+    // each is asked about again the next time it plays.
+    if (version < 5) {
+        query.prepare(QStringLiteral("UPDATE lyrics SET stored_at_ms = 0 WHERE kind = ?"));
+        query.addBindValue(static_cast<int>(core::LyricsKind::Synced));
+        if (!query.exec()) {
+            qCWarning(logCache) << "could not mark the songs to ask about again:"
+                                << query.lastError().text();
+            return false;
+        }
     }
 
     return true;
@@ -291,11 +304,15 @@ std::optional<LyricsCache::Entry> LyricsCache::lookup(const NormalizedTrack& tra
 
         Entry entry;
         entry.storedAtMs = storedAtMs;
-        entry.worthRechecking =
-            kind == core::LyricsKind::Plain && nowMs - storedAtMs >= kPlainRecheckMs;
         entry.result.providerId = query.value(3).toString();
         entry.result.durationMismatch = query.value(4).toBool();
         entry.result.document = decodeDocument(kind, query.value(2).toString());
+
+        const qint64 ageMs = nowMs - storedAtMs;
+        entry.worthRechecking =
+            (kind == core::LyricsKind::Plain && ageMs >= kPlainRecheckMs) ||
+            (kind == core::LyricsKind::Synced && ageMs >= kLinesRecheckMs &&
+             !entry.result.document.hasWordTimes());
 
         if (!best.has_value() || distanceMs < bestDistanceMs) {
             best = entry;

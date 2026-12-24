@@ -47,6 +47,9 @@ public:
     // and asking is the only way to find out.
     static constexpr qint64 kPlainRecheckMs = 3LL * 24 * 60 * 60 * 1000;
 
+    // And one timed by the line, which may since have been timed by the word.
+    static constexpr qint64 kLinesRecheckMs = 14LL * 24 * 60 * 60 * 1000;
+
     // Two versions of a song whose durations differ by more than this are
     // treated as different recordings.
     static constexpr qint64 kDurationToleranceMs = 2000;
@@ -56,17 +59,20 @@ public:
     // that are not songs.
     // 3: when each song was last played.
     // 4: no version is chosen by hand any more, so none is kept for good.
-    static constexpr int kSchemaVersion = 4;
+    // 5: the time of each word is kept where it is known. What was found
+    // before that is asked about once more.
+    static constexpr int kSchemaVersion = 5;
 
     // What a lookup found.
     struct Entry {
         core::LyricsResult result;
         qint64 storedAtMs = 0;
 
-        // Plain words that have been here longer than kPlainRecheckMs. The
+        // Plain words that have been here longer than kPlainRecheckMs, or
+        // lines without their words' times longer than kLinesRecheckMs. The
         // entry is still returned and still usable; the flag only says that
         // the sources are worth asking again in case one of them has since
-        // gained a timed version.
+        // gained a better timed version.
         bool worthRechecking = false;
     };
 

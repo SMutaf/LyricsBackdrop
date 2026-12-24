@@ -34,6 +34,12 @@ public:
         return m_lines;
     }
 
+    // Whether any of the lines says when each of its words is sung.
+    [[nodiscard]] bool hasWordTimes() const;
+
+    // The same lyrics saying only when each line starts.
+    [[nodiscard]] LyricsDocument withoutWordTimes() const;
+
     // Unsynced text. Empty unless kind() is Plain.
     [[nodiscard]] const QString& plainText() const {
         return m_plainText;

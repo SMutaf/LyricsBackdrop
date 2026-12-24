@@ -844,6 +844,7 @@ Item {
                 rowHeight: root.rowHeight
                 visibleLines: root.visibleLines
 
+                cover: root.sampled ? root.sampleArt : root.lyrics.artworkUrl
                 ground: root.groundLayer
                 card: root.carded ? root.card : null
             }

@@ -63,6 +63,23 @@ void collect(QtMsgType type, const QMessageLogContext& context, const QString& m
     });
 }
 
+// The same kind of song where it is also known when each word is sung: every one of
+// the seven lines in four words, half a second apart.
+[[nodiscard]] lw::core::LyricsDocument songOfWords(bool known) {
+    const QStringList words{QStringLiteral("Işıkları"), QStringLiteral("open"), QStringLiteral("another"),
+                            QStringLiteral("door")};
+    QList<lw::core::LyricsLine> lines;
+    for (int i = 0; i < 7; ++i) {
+        lw::core::LyricsLine line{3000 + 4000 * i, words.join(QLatin1Char(' '))};
+        for (int w = 0; known && w < words.size(); ++w) {
+            const qint64 at = line.timeMs + 500 * w;
+            line.words.append({at, at + 400, words[w]});
+        }
+        lines.append(line);
+    }
+    return lw::core::LyricsDocument::synced(lines);
+}
+
 // Whether two pictures are the same but for the card's rounding: it now and then puts
 // a pixel one step up or down from one drawing to the next, with nothing changed.
 [[nodiscard]] bool alike(const QImage& one, const QImage& other) {
@@ -150,9 +167,20 @@ private slots:
     void findsRoomOnTheBoardForEveryLine_data();
     void findsRoomOnTheBoardForEveryLine();
 
+    void goesByTheWordWhereItIsKnown_data();
+    void goesByTheWordWhereItIsKnown();
+    void bringsTheLineInWholeWhereItIsNot_data();
+    void bringsTheLineInWholeWhereItIsNot();
+    void keepsMovingWhileALineStands_data();
+    void keepsMovingWhileALineStands();
+    void fallsIntoALetterOfTheLine();
+
 private:
     void show(const QString& look);
     void goTo(qint64 positionMs);
+    // The same from far off, since a small step is taken for the player putting itself
+    // right and is worn away; and what it looks like there.
+    [[nodiscard]] QImage jumpTo(qint64 positionMs);
     // The screen as it is in the middle of the second line, in silence or with
     // everything at its loudest.
     [[nodiscard]] QImage drawn(bool loud);
@@ -218,6 +246,12 @@ void TestScreenView::goTo(qint64 positionMs) {
     QVERIFY(!drawn.isNull());
 }
 
+QImage TestScreenView::jumpTo(qint64 positionMs) {
+    m_publisher->setPositionMs(positionMs + 60000);
+    m_publisher->setPositionMs(positionMs);
+    return m_view->grabWindow();
+}
+
 QObject* TestScreenView::song() const {
     return m_view->rootObject()->property("song").value<QObject*>();
 }
@@ -236,7 +270,7 @@ void TestScreenView::drawsTheWholeSong_data() {
     for (const char* look : {"belt", "gatefold", "shadow", "cue", "bars", "arcs", "side", "halves",
                              "flap", "desk", "cover", "ink", "night", "horizon", "stripes",
                              "eclipse", "pool", "reed", "sky", "pull", "label", "blocks", "copy",
-                             "spray", "chant"}) {
+                             "spray", "chant", "titles", "inside", "crowd"}) {
         QTest::newRow(look) << QString::fromLatin1(look);
     }
 }
@@ -371,7 +405,7 @@ void TestScreenView::standsStillHoweverLoudItIs_data() {
 
     for (const char* look : {"belt", "gatefold", "cue", "side", "desk", "cover", "ink", "stripes",
                              "eclipse", "pool", "reed", "sky", "pull", "label", "blocks", "copy",
-                             "spray"}) {
+                             "spray", "titles", "inside", "crowd"}) {
         QTest::newRow(look) << QString::fromLatin1(look);
     }
 }
@@ -521,6 +555,9 @@ constexpr Part kParts[] = {
     {"gatefold", "lyrics", "", "background"},
     {"gatefold", "background", "", ""},
     {"gatefold", "page", "", ""},
+    {"crowd", "lyrics", "#fff3da", "cards"},
+    {"crowd", "cards", "#14606b", ""},
+    {"crowd", "wave", "#ff8a4c", ""},
     {"cue", "lyrics", "#171615", "cards"},
     {"cue", "cards", "#fbfcfa", ""},
     {"cue", "background", "#8db3a4", ""},
@@ -631,7 +668,8 @@ void TestScreenView::drawsWithEachOfItsColours() {
     m_view->rootObject()->setProperty("pinnedTime", kDay);
     QVERIFY(QMetaObject::invokeMethod(song(), "tick"));
 
-    // None of them has this one, light or dark, before it is chosen.
+    // None of them has this one, light or dark, before it is chosen. In the crowd it
+    // comes up by itself where somebody's face meets a card.
     const QColor teal(QStringLiteral("#12dcc0"));
     const auto share = [&] {
         const QImage drawn = m_view->grabWindow();
@@ -658,7 +696,8 @@ void TestScreenView::drawsWithEachOfItsColours() {
     m_view->rootObject()->setProperty("options", QVariantMap{{look, chosen}});
     static_cast<void>(share());
     const double after = share();
-    QVERIFY2(before < 0.1 && after > 0.5, qPrintable(QStringLiteral("%1 and then %2").arg(before).arg(after)));
+    const double most = look == QStringLiteral("crowd") ? 1.3 : 0.1;
+    QVERIFY2(before < most && after > before + 0.5, qPrintable(QStringLiteral("%1 and then %2").arg(before).arg(after)));
     QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
 }
 
@@ -1129,6 +1168,124 @@ void TestScreenView::fillsTheScreenWithALineOfAnyLength() {
             }
         }
     }
+}
+
+// The ones that can show when each word is sung.
+void TestScreenView::goesByTheWordWhereItIsKnown_data() {
+    QTest::addColumn<QString>("look");
+    for (const char* look : {"titles", "inside", "crowd"}) {
+        QTest::newRow(look) << QString::fromLatin1(look);
+    }
+}
+
+void TestScreenView::goesByTheWordWhereItIsKnown() {
+    QFETCH(QString, look);
+
+    m_publisher->setLyrics(songOfWords(true));
+    holdStill(look);
+    if (!drawnAs(look)) {
+        QSKIP("No graphics card to draw it with.");
+    }
+
+    // Each line is set another way, and in all of them there is more to see once the
+    // last word is there.
+    for (int line = 0; line < 7; ++line) {
+        const qint64 from = 3000 + 4000 * line;
+        for (const int at : {-300, 0, 60, 550, 1100, 1700}) {
+            QVERIFY(!jumpTo(from + at).isNull());
+        }
+        const QImage early = jumpTo(from + 1000);
+        QVERIFY2(!alike(jumpTo(from + 2100), early), qPrintable(QString::number(line)));
+    }
+    QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
+}
+
+void TestScreenView::bringsTheLineInWholeWhereItIsNot_data() {
+    QTest::addColumn<bool>("known");
+    QTest::newRow("words") << true;
+    QTest::newRow("lines") << false;
+}
+
+void TestScreenView::bringsTheLineInWholeWhereItIsNot() {
+    QFETCH(bool, known);
+
+    m_publisher->setLyrics(songOfWords(known));
+    holdStill(QStringLiteral("titles"));
+    goTo(4000);
+
+    const QList<QQuickItem*> turns = itemsNamed(m_view->rootObject(), QStringLiteral("titlesTurn"));
+    QCOMPARE(turns.size(), 2);
+    for (QQuickItem* turn : turns) {
+        if (turn->property("n").toInt() != song()->property("k").toInt()) {
+            continue;
+        }
+        QCOMPARE(turn->property("timed").toBool(), known);
+        const QVariantList words = turn->property("words").toMap().value(QStringLiteral("list")).toList();
+        QCOMPARE(words.size(), 4);
+        const double last = words.last().toMap().value(QStringLiteral("s")).toDouble();
+        if (known) {
+            QCOMPARE(last, 1.5);
+        } else {
+            // Nothing made up about when it is sung: only just behind the first.
+            QVERIFY2(last < 0.25, qPrintable(QString::number(last)));
+        }
+    }
+}
+
+void TestScreenView::keepsMovingWhileALineStands_data() {
+    goesByTheWordWhereItIsKnown_data();
+}
+
+// Nothing new comes between one line and the next where only the lines are timed, and
+// a screen this large must not look as if it had stopped.
+void TestScreenView::keepsMovingWhileALineStands() {
+    QFETCH(QString, look);
+
+    m_publisher->setLyrics(songOfWords(false));
+    holdStill(look);
+    if (!drawnAs(look)) {
+        QSKIP("No graphics card to draw it with.");
+    }
+    for (int line = 0; line < 7; ++line) {
+        const qint64 from = 3000 + 4000 * line;
+        const QImage early = jumpTo(from + 1500);
+        QVERIFY2(!alike(jumpTo(from + 2500), early), qPrintable(QString::number(line)));
+    }
+}
+
+void TestScreenView::fallsIntoALetterOfTheLine() {
+    m_publisher->setLyrics(songOfWords(false));
+    holdStill(QStringLiteral("inside"));
+    auto* inside = m_view->rootObject()
+                       ->findChild<QQuickItem*>(QStringLiteral("screen"))
+                       ->property("item")
+                       .value<QObject*>();
+
+    // The song's name, seven lines and its name again.
+    QCOMPARE(inside->property("sheets").toList().size(), 9);
+
+    (void)jumpTo(5000);
+    QCOMPARE(inside->property("c").toInt(), 1);
+    QCOMPARE(inside->property("fallen").toDouble(), 0.0);
+    (void)jumpTo(6750);
+    QCOMPARE(inside->property("c").toInt(), 1);
+    const double fallen = inside->property("fallen").toDouble();
+    QVERIFY2(fallen > 0.2 && fallen < 0.8, qPrintable(QString::number(fallen)));
+    // It is there as the line begins.
+    (void)jumpTo(7100);
+    QCOMPARE(inside->property("c").toInt(), 2);
+    QCOMPARE(inside->property("fallen").toDouble(), 0.0);
+
+    // Of two words no letter shuts anything in, so there is a way out below them.
+    m_publisher->setLyrics(lw::core::LyricsDocument::synced(
+        {{3000, QStringLiteral("Uzun yıllı")}, {6000, QStringLiteral("Last line")}}));
+    (void)jumpTo(4500);
+    for (const QQuickItem* sheet : itemsNamed(m_view->rootObject(), QStringLiteral("insideSheet"))) {
+        if (sheet->property("n").toInt() == 1) {
+            QCOMPARE(sheet->property("gate").toMap().value(QStringLiteral("word")).toInt(), -1);
+        }
+    }
+    QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
 }
 
 QTEST_MAIN(TestScreenView)

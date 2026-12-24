@@ -59,6 +59,7 @@ Item {
             required property string previewKey
             required property string shippedPicture
             required property bool showsBehind
+            required property bool followsWords
 
             width: list.cellWidth
             height: list.cellHeight
@@ -74,6 +75,7 @@ Item {
                 previewKey: cell.previewKey
                 shippedPicture: cell.shippedPicture
                 showsBehind: cell.showsBehind
+                followsWords: cell.followsWords
 
                 onClicked: editor.setValue("lyrics", root.key, root.styles.idAt(cell.index))
             }

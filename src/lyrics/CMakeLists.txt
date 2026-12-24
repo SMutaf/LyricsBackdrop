@@ -4,6 +4,8 @@ lw_add_module(lyrics
     SOURCES
         title_normalizer.h
         title_normalizer.cpp
+        lyricsfile.h
+        lyricsfile.cpp
         lrclib_response.h
         lrclib_response.cpp
         lrclib_client.h

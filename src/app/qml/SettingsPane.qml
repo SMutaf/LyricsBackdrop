@@ -141,6 +141,18 @@ Item {
                     onClicked: settings.manualOffsetMs = 0
                 }
             }
+
+            SettingsSwitch {
+                objectName: "wordByWordSwitch"
+                width: parent.width
+
+                label: qsTr("Word by word")
+                note: qsTr("Songs that say when each word is sung are shown word by word in the lyric "
+                           + "styles marked for it and on the Titles, Inside and Crowd screens. The "
+                           + "others, and every song with this off, are shown line by line.")
+                checked: settings.wordByWord
+                onToggled: function(state) { settings.wordByWord = state; }
+            }
         }
     }
 

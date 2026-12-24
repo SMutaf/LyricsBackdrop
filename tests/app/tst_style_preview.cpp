@@ -20,6 +20,7 @@ class TestStylePreview : public QObject {
 private slots:
     void showsSomethingBeforeAnythingHasHappened();
     void showsInventedWordsAndNobodysSong();
+    void singsWordByWordUntilToldNotTo();
     void goesRoundTheLoop();
     void standsStillWhileTheEditorIsClosed();
     void drawsTheStyleItIsGiven();
@@ -48,6 +49,32 @@ void TestStylePreview::showsInventedWordsAndNobodysSong() {
     }
 
     QVERIFY(preview.lyrics()->hasSyncedLyrics());
+}
+
+void TestStylePreview::singsWordByWordUntilToldNotTo() {
+    StylePreview preview;
+    const QStringList lines = preview.lyrics()->lines();
+
+    // Every word of every line, and each line's done before the next one: a
+    // card's picture is taken towards the end of a line.
+    const auto timedLines = [&preview] {
+        int timed = 0;
+        for (const QVariant& words : preview.lyrics()->lineWords()) {
+            timed += words.toList().isEmpty() ? 0 : 1;
+        }
+        return timed;
+    };
+    QCOMPARE(timedLines(), lines.size());
+    const QVariantList first = preview.lyrics()->lineWords().first().toList();
+    QCOMPARE(first.size(), lines.first().split(QLatin1Char(' ')).size());
+    QVERIFY(first.last().toMap().value(QStringLiteral("endMs")).toInt() < StylePreview::kLineIntervalMs);
+
+    preview.setWordByWord(false);
+    QCOMPARE(timedLines(), 0);
+    QCOMPARE(preview.lyrics()->lines(), lines);
+
+    preview.setWordByWord(true);
+    QCOMPARE(timedLines(), lines.size());
 }
 
 void TestStylePreview::goesRoundTheLoop() {

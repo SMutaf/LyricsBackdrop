@@ -25,6 +25,8 @@ lw_add_module(view
         spectrum_glass_item.cpp
         spectrum_light_item.h
         spectrum_light_item.cpp
+        word_dust_item.h
+        word_dust_item.cpp
         qml_types.h
         qml_types.cpp
     PUBLIC_LIBS
@@ -61,6 +63,7 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/ScreenView.qml
         qml/screens/ScreenSong.qml
         qml/screens/Turn.qml
+        qml/screens/Said.qml
         qml/screens/Words.qml
         qml/screens/Digits.qml
         qml/screens/Poster.qml
@@ -83,6 +86,9 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/screens/Bars.qml
         qml/screens/Arcs.qml
         qml/screens/Stripes.qml
+        qml/screens/Titles.qml
+        qml/screens/Inside.qml
+        qml/screens/Crowd.qml
         qml/screens/Eclipse.qml
         qml/screens/Pool.qml
         qml/screens/Reed.qml
@@ -102,6 +108,8 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/screens/Night.qml
         qml/screens/Horizon.qml
         qml/screens/board.js
+        qml/screens/holes.js
+        qml/screens/titles.js
         qml/screens/screens.js
         qml/CardCover.qml
         qml/CardShape.qml
@@ -217,6 +225,34 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/lyricstyles/SetStyle.qml
         qml/lyricstyles/BoardStyle.qml
         qml/lyricstyles/StripsStyle.qml
+        qml/lyricstyles/singing.js
+        qml/lyricstyles/Sung.qml
+        qml/lyricstyles/SungLine.qml
+        qml/lyricstyles/SungWord.qml
+        qml/lyricstyles/SungCover.qml
+        qml/lyricstyles/SungSides.qml
+        qml/lyricstyles/MessagesStyle.qml
+        qml/lyricstyles/NoticesStyle.qml
+        qml/lyricstyles/ImpactStyle.qml
+        qml/lyricstyles/SharpenStyle.qml
+        qml/lyricstyles/MuralStyle.qml
+        qml/lyricstyles/LensStyle.qml
+        qml/lyricstyles/SingalongStyle.qml
+        qml/lyricstyles/SketchStyle.qml
+        qml/lyricstyles/GlideStyle.qml
+        qml/lyricstyles/DustStyle.qml
+        qml/lyricstyles/CarouselStyle.qml
+        qml/lyricstyles/ClotheslineStyle.qml
+        qml/lyricstyles/SwellStyle.qml
+        qml/lyricstyles/HingeStyle.qml
+        qml/lyricstyles/RippleStyle.qml
+        qml/lyricstyles/BorrowStyle.qml
+        qml/lyricstyles/TelescopeStyle.qml
+        qml/lyricstyles/DriftStyle.qml
+        qml/lyricstyles/RibbonStyle.qml
+        qml/lyricstyles/BalanceStyle.qml
+        qml/lyricstyles/PartingStyle.qml
+        qml/lyricstyles/DialStyle.qml
         qml/fonts/Jersey10-Regular.ttf
         qml/fonts/Micro5-Regular.ttf
         qml/fonts/CaveatBrush-Regular.ttf
@@ -359,6 +395,11 @@ if(TARGET Qt6::ShaderTools)
             shaders/screen_window.frag
             shaders/screen_dots.frag
             shaders/screen_drop.frag
+            shaders/word_lens.frag
+            shaders/word_glide.frag
+            shaders/word_cloth.frag
+            shaders/word_sides.frag
+            shaders/word_rope.frag
             shaders/screen_soft.frag
             shaders/screen_cloud.frag
             shaders/screen_page.frag
@@ -377,6 +418,7 @@ if(TARGET Qt6::ShaderTools)
             shaders/screen_levels.frag
             shaders/screen_halftone.frag
             shaders/screen_colours.frag
+            shaders/screen_crowd.frag
             shaders/shadertoy.vert
     )
     # The particles' points read which point they are and fetch it from a

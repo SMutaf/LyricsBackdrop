@@ -131,6 +131,8 @@ QVariant LyricStyleModel::data(const QModelIndex& index, int role) const {
         return false;
     case ShowsBehindRole:
         return showsBehind(id);
+    case FollowsWordsRole:
+        return m_key == kLyricStyleKey && style::lyricStyleFollowsWords(id);
     default:
         return {};
     }
@@ -146,6 +148,7 @@ QHash<int, QByteArray> LyricStyleModel::roleNames() const {
         {ShippedPictureRole, QByteArrayLiteral("shippedPicture")},
         {YoursRole, QByteArrayLiteral("yours")},
         {ShowsBehindRole, QByteArrayLiteral("showsBehind")},
+        {FollowsWordsRole, QByteArrayLiteral("followsWords")},
     };
 }
 

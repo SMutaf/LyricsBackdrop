@@ -65,7 +65,7 @@ Item {
         if (others !== null) {
             letters.advanceWidth(others.slice(0, 40).join(""));
         }
-        const made = Screens.turnsOf(texts, list, "");
+        const made = Screens.turnsOf(texts, list, "", root.lyrics.lineWords);
         const was = root.rest;
         root.turkish = Specs.isTurkish(root.title + " " + root.artist + " " + texts.join(" "));
         root.k = -1;
@@ -107,6 +107,10 @@ Item {
     property int l: -1
     property real age: 9
     property real lineAge: 9
+    // The same for the turn however long it goes on, for the words in it; and how
+    // long it has been since the song was moved or its words were found.
+    property real into: 9
+    property real newly: 9
 
     // Which turns the two halves of a screen hold: the one that is on and, until
     // everything has settled, the one before it. After that the next one, so
@@ -190,6 +194,8 @@ Item {
         }
 
         const since = root.t + root.held - root.freshAt;
+        root.into = at - root.now.t;
+        root.newly = since;
         root.age = Math.max(0, Math.min(9, at + root.held - root.now.t, since));
         root.lineAge = l >= 0 && l < root.lines.length ? Math.max(0, Math.min(9, at + root.held - root.lines[l].t, since)) : 9;
 

@@ -67,6 +67,7 @@ private slots:
     void reschedulesAfterASeek();
     void appliesTheLeadTime();
     void appliesTheOffset();
+    void saysHowFarAheadTheWordsAre();
     void reschedulesWhenTheOffsetChanges();
     void reportsEachLineOnlyOnce();
     void doesNotScheduleForPlainLyrics();
@@ -258,6 +259,22 @@ void TestSyncEngine::appliesTheOffset() {
     // ten second pull, the line stamped 30 s is the current one.
     offset.setOffsetMs(-10000);
     QCOMPARE(m_engine->activeLineIndex(), 2);
+}
+
+void TestSyncEngine::saysHowFarAheadTheWordsAre() {
+    ManualOffsetProvider offset;
+    QCOMPARE(m_engine->aheadMs(), m_engine->leadTimeMs());
+
+    QSignalSpy spy(m_engine.get(), &SyncEngine::aheadChanged);
+    m_engine->setOffsetProvider(&offset);
+    QCOMPARE(spy.count(), 0);
+
+    // Told of it with no song playing as well: the shift is there before the
+    // words are.
+    offset.setOffsetMs(1000);
+    QCOMPARE(spy.count(), 1);
+    QCOMPARE(m_engine->aheadMs(), m_engine->leadTimeMs() - 1000);
+    QCOMPARE(spy.first().first().toLongLong(), m_engine->aheadMs());
 }
 
 void TestSyncEngine::reschedulesWhenTheOffsetChanges() {

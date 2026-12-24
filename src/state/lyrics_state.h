@@ -35,6 +35,12 @@ struct LyricsState {
     // all down a socket.
     qint64 positionMs = 0;
 
+    // How far ahead of that the words are shown, in milliseconds: a little
+    // early, so that they are there when they are sung, and moved by whatever
+    // shift the user has set. Each line's turn is worked out with it already;
+    // a view that shows the words one by one needs it for each of them.
+    qint64 aheadMs = 0;
+
     core::PlaybackState playbackState = core::PlaybackState::Stopped;
 
     // A sentence to show briefly, such as "No lyrics found".
@@ -78,6 +84,7 @@ enum class StateField {
     Lyrics,
     ActiveLine,
     Position,
+    Ahead,
     Playback,
     Status,
     Style,

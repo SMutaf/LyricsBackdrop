@@ -270,35 +270,61 @@ const QStringList& easings() {
 // Each one is a component of its own in the view, found by the id here, so
 // adding one is adding an entry here and a file beside the others.
 [[nodiscard]] QStringList lyricStyles() {
-    // In the order the gallery shows them: the ones people reach for in lyric
-    // players and lyric videos, and the ones that catch the eye, before the
-    // quiet ones. No words at all, which has nothing to show there, is first
-    // here and a button over the gallery.
+    // In the order the gallery shows them: the ones most likely to be liked at
+    // first sight before the quiet ones, whether or not they can follow each
+    // word. The first nine are what shows without scrolling, and are as unlike
+    // each other as they can be. Two made on the same thought, as the messages
+    // and the chat are, are kept well apart, the livelier one first.
+    //
+    // No words at all, which has nothing to show there, is first here and a
+    // button over the gallery.
     return {QStringLiteral("none"),
-            QStringLiteral("spotlight"),
+            QStringLiteral("messages"),
+            QStringLiteral("impact"),
+            QStringLiteral("swell"),
+            QStringLiteral("dust"),
+            QStringLiteral("carousel"),
+            QStringLiteral("borrow"),
             QStringLiteral("neon"),
+            QStringLiteral("telescope"),
+            QStringLiteral("clothesline"),
+            QStringLiteral("singalong"),
+            QStringLiteral("ribbon"),
+            QStringLiteral("mural"),
+            QStringLiteral("ripple"),
+            QStringLiteral("spotlight"),
+            QStringLiteral("hinge"),
+            QStringLiteral("lens"),
+            QStringLiteral("parting"),
             QStringLiteral("slab"),
-            QStringLiteral("chat"),
+            QStringLiteral("dial"),
+            QStringLiteral("notices"),
+            QStringLiteral("drift"),
+            QStringLiteral("glide"),
             QStringLiteral("poster"),
+            QStringLiteral("balance"),
+            QStringLiteral("sharpen"),
             QStringLiteral("list"),
-            QStringLiteral("karaoke"),
-            QStringLiteral("keyword"),
+            QStringLiteral("sketch"),
             QStringLiteral("flap"),
             QStringLiteral("ransom"),
-            QStringLiteral("wall"),
-            QStringLiteral("focus"),
+            QStringLiteral("keyword"),
+            QStringLiteral("karaoke"),
             QStringLiteral("depth"),
-            QStringLiteral("highlighter"),
             QStringLiteral("echo"),
+            QStringLiteral("highlighter"),
             QStringLiteral("cutout"),
+            QStringLiteral("wall"),
+            QStringLiteral("chat"),
+            QStringLiteral("focus"),
             QStringLiteral("credits"),
-            QStringLiteral("swiss"),
             QStringLiteral("inverted"),
-            QStringLiteral("stack"),
             QStringLiteral("tower"),
+            QStringLiteral("swiss"),
+            QStringLiteral("stack"),
             QStringLiteral("pop"),
-            QStringLiteral("composition"),
             QStringLiteral("typewriter"),
+            QStringLiteral("composition"),
             QStringLiteral("subtitle"),
             QStringLiteral("twoline"),
             QStringLiteral("ghost"),
@@ -307,6 +333,19 @@ const QStringList& easings() {
             QStringLiteral("split"),
             QStringLiteral("rail"),
             QStringLiteral("redacted")};
+}
+
+// The styles made to follow each word as it is sung, for a song that says when
+// that is. Another song's lines they show whole, in the same way.
+[[nodiscard]] QStringList wordStyles() {
+    return {QStringLiteral("messages"), QStringLiteral("impact"), QStringLiteral("sketch"),
+            QStringLiteral("dust"), QStringLiteral("carousel"), QStringLiteral("glide"),
+            QStringLiteral("singalong"), QStringLiteral("mural"), QStringLiteral("notices"),
+            QStringLiteral("lens"), QStringLiteral("clothesline"), QStringLiteral("sharpen"),
+            QStringLiteral("swell"), QStringLiteral("hinge"), QStringLiteral("ripple"),
+            QStringLiteral("borrow"), QStringLiteral("telescope"), QStringLiteral("drift"),
+            QStringLiteral("ribbon"), QStringLiteral("balance"), QStringLiteral("parting"),
+            QStringLiteral("dial")};
 }
 
 // The styles that change only when a line starts and are drawn in colours
@@ -329,6 +368,11 @@ const QStringList& easings() {
     for (const char* own : {"cutout", "inverted", "rail", "ghost", "redacted"}) {
         styles.removeAll(QString::fromLatin1(own));
     }
+    // Those that follow the words have it too, but for the two that change
+    // nothing about their colour.
+    styles += wordStyles();
+    styles.removeAll(QStringLiteral("sharpen"));
+    styles.removeAll(QStringLiteral("dust"));
     return styles;
 }
 
@@ -569,7 +613,20 @@ const QStringList& easings() {
           // A card's own way of showing its words, not a style to choose.
           QStringLiteral("lead")}},
     };
-    return readers.value(QString::fromLatin1(key));
+    const QString wanted = QString::fromLatin1(key);
+    QStringList styles = readers.value(wanted);
+
+    // Those that follow the words are all built of the same words, which are
+    // edged or shaded as asked where they lie on the desktop itself.
+    if (wanted == QStringLiteral("fontFamily")) {
+        styles += wordStyles();
+    } else if (wanted == QStringLiteral("textEffect") || wanted.startsWith(QStringLiteral("shadow"))) {
+        styles += wordStyles();
+        for (const char* own : {"messages", "notices", "clothesline"}) {
+            styles.removeAll(QString::fromLatin1(own));
+        }
+    }
+    return styles;
 }
 
 // How much the words that pop in move as they arrive.
@@ -597,7 +654,8 @@ const QStringList& easings() {
 // colours turned inside out.
 [[nodiscard]] QStringList withTextColour() {
     QStringList styles = withWords();
-    for (const char* own : {"chat", "slab", "ransom", "cutout", "highlighter", "wall", "inverted"}) {
+    for (const char* own : {"chat", "slab", "ransom", "cutout", "highlighter", "wall", "inverted", "messages",
+                            "notices", "clothesline"}) {
         styles.removeAll(QString::fromLatin1(own));
     }
     return styles;
@@ -1481,10 +1539,36 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
 
 }  // namespace
 
+bool lyricStyleFollowsWords(const QString& id) {
+    return wordStyles().contains(id);
+}
+
 QString lyricStyleLabel(const QString& id) {
     static const QHash<QString, QString> names = {
         {QStringLiteral("none"), QStringLiteral("No lyrics")},
         {QStringLiteral("list"), QStringLiteral("List")},
+        {QStringLiteral("messages"), QStringLiteral("Messages")},
+        {QStringLiteral("notices"), QStringLiteral("Notifications")},
+        {QStringLiteral("impact"), QStringLiteral("Impact")},
+        {QStringLiteral("sharpen"), QStringLiteral("Sharpen")},
+        {QStringLiteral("mural"), QStringLiteral("Mural")},
+        {QStringLiteral("lens"), QStringLiteral("Lens")},
+        {QStringLiteral("singalong"), QStringLiteral("Sing-along")},
+        {QStringLiteral("sketch"), QStringLiteral("Sketch")},
+        {QStringLiteral("glide"), QStringLiteral("Glide")},
+        {QStringLiteral("dust"), QStringLiteral("Dust")},
+        {QStringLiteral("carousel"), QStringLiteral("Carousel")},
+        {QStringLiteral("clothesline"), QStringLiteral("Clothesline")},
+        {QStringLiteral("swell"), QStringLiteral("Swell")},
+        {QStringLiteral("hinge"), QStringLiteral("Hinge")},
+        {QStringLiteral("ripple"), QStringLiteral("Ripple")},
+        {QStringLiteral("borrow"), QStringLiteral("Borrow")},
+        {QStringLiteral("telescope"), QStringLiteral("Telescope")},
+        {QStringLiteral("drift"), QStringLiteral("Drift")},
+        {QStringLiteral("ribbon"), QStringLiteral("Ribbon")},
+        {QStringLiteral("balance"), QStringLiteral("Balance")},
+        {QStringLiteral("parting"), QStringLiteral("Parting")},
+        {QStringLiteral("dial"), QStringLiteral("Dial")},
         {QStringLiteral("karaoke"), QStringLiteral("Karaoke")},
         {QStringLiteral("typewriter"), QStringLiteral("Typewriter")},
         {QStringLiteral("single"), QStringLiteral("Single line")},

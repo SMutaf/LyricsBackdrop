@@ -1,4 +1,5 @@
 import QtQuick
+import "card_specs.js" as Specs
 
 // Which way the words are shown, and the one place that knows the list.
 //
@@ -37,6 +38,9 @@ Item {
     required property real rowHeight
     required property int visibleLines
 
+    // The song's cover, for a style that shows it.
+    property url cover: ""
+
     // What is drawn behind the words: the wallpaper and anything under it.
     // The styles that show it through their letters, or turn it inside out
     // there, read it from here. Null where there is nothing to read.
@@ -58,6 +62,13 @@ Item {
                                         ? host.words.paperColor : "#f4f1ea"
     readonly property color panelColor: host.words.panelColor !== undefined
                                         ? host.words.panelColor : "#0b0b0b"
+
+    // A text in capitals, by the language the whole song is in: one line of it
+    // may have none of the letters that tell.
+    readonly property bool turkish: Specs.isTurkish(host.lyrics.lines.join(" "))
+    function capitals(text) {
+        return Specs.capitals(text, host.turkish);
+    }
 
     // Movement is left out when the system asks for less of it, as well as
     // whenever nothing is being shown.
@@ -121,6 +132,28 @@ Item {
 
     // The styles this build knows. The id is what the document holds.
     readonly property var known: ({
+        "messages": "lyricstyles/MessagesStyle.qml",
+        "notices": "lyricstyles/NoticesStyle.qml",
+        "impact": "lyricstyles/ImpactStyle.qml",
+        "sharpen": "lyricstyles/SharpenStyle.qml",
+        "mural": "lyricstyles/MuralStyle.qml",
+        "lens": "lyricstyles/LensStyle.qml",
+        "singalong": "lyricstyles/SingalongStyle.qml",
+        "sketch": "lyricstyles/SketchStyle.qml",
+        "glide": "lyricstyles/GlideStyle.qml",
+        "dust": "lyricstyles/DustStyle.qml",
+        "carousel": "lyricstyles/CarouselStyle.qml",
+        "clothesline": "lyricstyles/ClotheslineStyle.qml",
+        "swell": "lyricstyles/SwellStyle.qml",
+        "hinge": "lyricstyles/HingeStyle.qml",
+        "ripple": "lyricstyles/RippleStyle.qml",
+        "borrow": "lyricstyles/BorrowStyle.qml",
+        "telescope": "lyricstyles/TelescopeStyle.qml",
+        "drift": "lyricstyles/DriftStyle.qml",
+        "ribbon": "lyricstyles/RibbonStyle.qml",
+        "balance": "lyricstyles/BalanceStyle.qml",
+        "parting": "lyricstyles/PartingStyle.qml",
+        "dial": "lyricstyles/DialStyle.qml",
         "list": "lyricstyles/ListStyle.qml",
         "karaoke": "lyricstyles/KaraokeStyle.qml",
         "typewriter": "lyricstyles/TypewriterStyle.qml",

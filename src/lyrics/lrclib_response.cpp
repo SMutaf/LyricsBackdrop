@@ -2,6 +2,7 @@
 
 #include "core/lrc_parser.h"
 #include "core/lyrics_document.h"
+#include "lyrics/lyricsfile.h"
 
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -22,6 +23,8 @@ LrclibCandidate candidateFromObject(const QJsonObject& object) {
     candidate.instrumental = object.value(QStringLiteral("instrumental")).toBool();
     candidate.plainLyrics = object.value(QStringLiteral("plainLyrics")).toString();
     candidate.syncedLyrics = object.value(QStringLiteral("syncedLyrics")).toString();
+    candidate.lyricsfile = object.value(QStringLiteral("lyricsfile")).toString();
+    candidate.hasWordSync = object.value(QStringLiteral("hasWordSync")).toBool();
 
     // LRCLIB reports seconds, sometimes fractional.
     const double durationSeconds = object.value(QStringLiteral("duration")).toDouble();
@@ -73,6 +76,7 @@ int chooseLrclibCandidate(const QList<LrclibCandidate>& candidates, qint64 durat
     int best = -1;
     qint64 bestDistanceMs = std::numeric_limits<qint64>::max();
     bool bestIsSynced = false;
+    bool bestHasWords = false;
 
     for (int index = 0; index < candidates.size(); ++index) {
         const LrclibCandidate& candidate = candidates.at(index);
@@ -83,16 +87,19 @@ int chooseLrclibCandidate(const QList<LrclibCandidate>& candidates, qint64 durat
 
         const qint64 distanceMs = durationDistanceMs(candidate, durationMs);
         const bool isSynced = !candidate.syncedLyrics.isEmpty();
+        const bool hasWords = isSynced && candidate.hasWordSync;
 
         if (best < 0) {
             best = index;
             bestDistanceMs = distanceMs;
             bestIsSynced = isSynced;
+            bestHasWords = hasWords;
             continue;
         }
 
         // A version that fits the track beats one that does not, whatever it
-        // offers; among versions that fit equally well, synced lyrics win.
+        // offers; among versions that fit equally well, synced lyrics win, and
+        // of those the ones that say when each word is sung.
         const bool withinTolerance = distanceMs <= kDurationToleranceMs;
         const bool bestWithinTolerance = bestDistanceMs <= kDurationToleranceMs;
 
@@ -101,6 +108,8 @@ int chooseLrclibCandidate(const QList<LrclibCandidate>& candidates, qint64 durat
             better = withinTolerance;
         } else if (isSynced != bestIsSynced) {
             better = isSynced;
+        } else if (hasWords != bestHasWords && withinTolerance) {
+            better = hasWords;
         } else {
             better = distanceMs < bestDistanceMs;
         }
@@ -109,6 +118,7 @@ int chooseLrclibCandidate(const QList<LrclibCandidate>& candidates, qint64 durat
             best = index;
             bestDistanceMs = distanceMs;
             bestIsSynced = isSynced;
+            bestHasWords = hasWords;
         }
     }
 
@@ -123,7 +133,11 @@ core::LyricsResult toLyricsResult(const LrclibCandidate& candidate, qint64 durat
         return result;
     }
 
-    if (!candidate.syncedLyrics.isEmpty()) {
+    if (candidate.hasWordSync) {
+        result.document = core::LyricsDocument::synced(linesWithWords(candidate.lyricsfile));
+    }
+
+    if (result.document.isEmpty() && !candidate.syncedLyrics.isEmpty()) {
         result.document = core::parseLrc(candidate.syncedLyrics).document;
     }
 

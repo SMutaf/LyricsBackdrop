@@ -114,6 +114,10 @@ public slots:
 private:
     void buildMedia();
     void buildLyrics();
+
+    // Hands the song's lyrics to the view, with or without the times of
+    // their words as the user has it.
+    void showLyrics();
     void buildNotifications();
     void buildView();
     void applySettings();

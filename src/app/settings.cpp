@@ -183,6 +183,7 @@ QJsonObject Settings::toJson() const {
 
     QJsonObject sync;
     sync.insert(QStringLiteral("manualOffsetMs"), static_cast<double>(m_manualOffsetMs));
+    sync.insert(QStringLiteral("wordByWord"), m_wordByWord);
 
     QJsonObject sources;
     sources.insert(QStringLiteral("ignoredPlayers"), QJsonObject::fromVariantMap(m_ignoredPlayers));
@@ -263,6 +264,7 @@ void Settings::fromJson(const QJsonObject& object) {
     const QJsonObject sync = object.value(QStringLiteral("sync")).toObject();
     m_manualOffsetMs =
         static_cast<qint64>(sync.value(QStringLiteral("manualOffsetMs")).toDouble(0.0));
+    m_wordByWord = sync.value(QStringLiteral("wordByWord")).toBool(true);
 
     const QJsonObject sources = object.value(QStringLiteral("sources")).toObject();
     m_ignoredPlayers.clear();
@@ -368,6 +370,14 @@ void Settings::setManualOffsetMs(qint64 offsetMs) {
     // Beyond a few seconds either way this stops being a correction and
     // starts being a different song.
     assign(m_manualOffsetMs, std::clamp<qint64>(offsetMs, -10000, 10000));
+}
+
+bool Settings::wordByWord() const {
+    return m_wordByWord;
+}
+
+void Settings::setWordByWord(bool enabled) {
+    assign(m_wordByWord, enabled);
 }
 
 QVariantMap Settings::ignoredPlayers() const {

@@ -16,11 +16,12 @@ enum class LyricsGrade {
     Plain = 1,           // words, no timing
     SyncedMismatch = 2,  // timed, but for a recording of a different length
     SyncedMatch = 3,     // timed, and the lengths agree
+    WordsMatch = 4,      // the same, with the time of each word
 };
 
 // The best there is. An answer this good ends a lookup at once: nothing still
 // in flight could beat it, so waiting for it would only cost time.
-inline constexpr LyricsGrade kTopGrade = LyricsGrade::SyncedMatch;
+inline constexpr LyricsGrade kTopGrade = LyricsGrade::WordsMatch;
 
 // Grades an answer.
 //

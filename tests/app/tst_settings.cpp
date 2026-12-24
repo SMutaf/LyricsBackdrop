@@ -103,6 +103,7 @@ void TestSettings::startsOnTheDefaults() {
     QVERIFY(settings.themeName().isEmpty());
     QCOMPARE(settings.style(), StyleDocument::defaults());
     QCOMPARE(settings.manualOffsetMs(), 0);
+    QVERIFY(settings.wordByWord());
     QVERIFY(settings.ignoredPlayers().isEmpty());
     QVERIFY(settings.notificationsEnabled());
     QVERIFY(settings.mutedArtists().isEmpty());
@@ -130,6 +131,7 @@ void TestSettings::survivesARoundTrip() {
     original.setThemeName(QStringLiteral("placeholder"));
     original.setStyle(documentWithABiggerFont());
     original.setManualOffsetMs(-250);
+    original.setWordByWord(false);
     original.setPlayerIgnored(QStringLiteral("Placeholder.exe"), QStringLiteral("Placeholder"), true);
     original.setPlayerIgnored(QStringLiteral("other"), QString{}, true);
     original.setPlayerIgnored(QStringLiteral("back"), QStringLiteral("Back again"), true);
@@ -151,6 +153,7 @@ void TestSettings::survivesARoundTrip() {
     QCOMPARE(restored.themeName(), QStringLiteral("placeholder"));
     QCOMPARE(restored.style(), documentWithABiggerFont());
     QCOMPARE(restored.manualOffsetMs(), -250);
+    QVERIFY(!restored.wordByWord());
     QCOMPARE(restored.ignoredPlayers(),
              (QVariantMap{{QStringLiteral("Placeholder.exe"), QStringLiteral("Placeholder")},
                           {QStringLiteral("other"), QStringLiteral("other")}}));

@@ -63,6 +63,12 @@ public:
     [[nodiscard]] const LyricsDocument& document() const;
     [[nodiscard]] int activeLineIndex() const;
 
+    // How far ahead of the song the words are shown, in milliseconds: the
+    // lead time, less however much later the user has asked for them. Below
+    // nought where they are shown behind it. A view that shows words as they
+    // are sung adds this to where the song is.
+    [[nodiscard]] qint64 aheadMs() const;
+
     // Milliseconds until the engine next intends to wake up, or -1 when
     // nothing is scheduled. Idle time between lines is the whole point of the
     // design, so it is observable.
@@ -72,6 +78,7 @@ signals:
     void lyricsReady(const lw::core::LyricsDocument& document);
     void lyricsUnavailable();
     void activeLineChanged(int index);
+    void aheadChanged(qint64 aheadMs);
 
 private:
     void reschedule();
@@ -87,6 +94,7 @@ private:
     LyricsDocument m_document;
     int m_activeLineIndex = kNoLine;
     int m_leadTimeMs = kDefaultLeadTimeMs;
+    qint64 m_toldAheadMs = kDefaultLeadTimeMs;
 };
 
 }  // namespace lw::core

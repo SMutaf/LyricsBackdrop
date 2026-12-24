@@ -186,7 +186,10 @@ void TestParallelAggregator::endsAtOnceOnTimedWordsThatFit() {
     QVERIFY(ready.isValid());
 
     m_aggregator->request(kRequestId, aTrack());
-    m_first->answerWith(kRequestId, syncedFrom(QStringLiteral("first"), false));
+    lw::core::LyricsResult timed = syncedFrom(QStringLiteral("first"), false);
+    timed.document = lw::core::LyricsDocument::synced(
+        {{0, QStringLiteral("First"), {{0, 400, QStringLiteral("First")}}}});
+    m_first->answerWith(kRequestId, timed);
 
     // Nothing still in flight could beat this, so waiting for it would only
     // delay the words.

@@ -41,6 +41,19 @@ namespace {
     return sum / (255.0 * few.width() * few.height());
 }
 
+[[nodiscard]] QVariantList wordsForQml(const QList<core::SungWord>& words) {
+    QVariantList entries;
+    entries.reserve(words.size());
+    for (const core::SungWord& word : words) {
+        QVariantMap entry;
+        entry.insert(QStringLiteral("text"), word.text);
+        entry.insert(QStringLiteral("startMs"), word.startMs);
+        entry.insert(QStringLiteral("endMs"), word.endMs);
+        entries.append(entry);
+    }
+    return entries;
+}
+
 }  // namespace
 
 LyricsViewModel::LyricsViewModel(state::ILyricsStateSource& source, QObject* parent)
@@ -168,14 +181,24 @@ void LyricsViewModel::onLyricsChanged() {
 
     m_lines.clear();
     m_lineTimes.clear();
+    m_lineWords.clear();
     m_wordsOverMs = 0;
 
     if (m_synced) {
         m_lines.reserve(document.lines().size());
         m_lineTimes.reserve(document.lines().size());
-        for (const core::LyricsLine& line : document.lines()) {
+        m_lineWords.reserve(document.lines().size());
+        for (qsizetype i = 0; i < document.lines().size(); ++i) {
+            const core::LyricsLine& line = document.lines().at(i);
             m_lines.append(line.text);
             m_lineTimes.append(static_cast<double>(line.timeMs));
+
+            // One appended to another, a list would be put into it entry by
+            // entry: wrapped, it goes in as the one thing it is.
+            const qint64 nextMs =
+                i + 1 < document.lines().size() ? document.lines().at(i + 1).timeMs : 0;
+            m_lineWords.append(QVariant::fromValue(
+                line.words.isEmpty() ? QVariantList{} : wordsForQml(core::sungWords(line, nextMs))));
         }
         if (!document.lines().isEmpty()) {
             const core::LyricsLine& last = document.lines().last();
@@ -224,14 +247,7 @@ void LyricsViewModel::rebuildActiveWords() {
     m_activeLineStartMs = lines.at(index).timeMs;
     m_activeLineEndMs = m_activeWords.isEmpty() ? m_activeLineStartMs : m_activeWords.last().endMs;
 
-    m_activeWordsForQml.reserve(m_activeWords.size());
-    for (const core::SungWord& word : m_activeWords) {
-        QVariantMap entry;
-        entry.insert(QStringLiteral("text"), word.text);
-        entry.insert(QStringLiteral("startMs"), word.startMs);
-        entry.insert(QStringLiteral("endMs"), word.endMs);
-        m_activeWordsForQml.append(entry);
-    }
+    m_activeWordsForQml = wordsForQml(m_activeWords);
 }
 
 qint64 LyricsViewModel::nowMs() const {
@@ -262,6 +278,10 @@ qint64 LyricsViewModel::positionNowMs() const {
     }
 
     return m_positionMs + std::max<qint64>(0, nowMs() - m_positionHeardAtMs);
+}
+
+qint64 LyricsViewModel::wordsNowMs() const {
+    return positionNowMs() + m_source.state().aheadMs;
 }
 
 qreal LyricsViewModel::playedFractionNow() const {
@@ -300,6 +320,10 @@ QStringList LyricsViewModel::lines() const {
 
 QVariantList LyricsViewModel::lineTimes() const {
     return m_lineTimes;
+}
+
+QVariantList LyricsViewModel::lineWords() const {
+    return m_lineWords;
 }
 
 QString LyricsViewModel::plainText() const {

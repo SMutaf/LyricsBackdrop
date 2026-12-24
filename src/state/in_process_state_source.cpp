@@ -34,6 +34,9 @@ void InProcessStateSource::onFieldChanged(StateField field, const LyricsState& s
     case StateField::Position:
         emit positionChanged(state.positionMs);
         break;
+    case StateField::Ahead:
+        emit aheadChanged(state.aheadMs);
+        break;
     case StateField::Playback:
         emit playbackStateChanged(state.playbackState);
         break;

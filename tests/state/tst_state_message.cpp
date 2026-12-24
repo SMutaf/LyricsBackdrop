@@ -39,6 +39,7 @@ state::LyricsState makeState() {
     lyricsState.style = QJsonObject{{QStringLiteral("name"), QStringLiteral("placeholder")},
                                     {QStringLiteral("fontSize"), 32}};
     lyricsState.accentColor = QStringLiteral("#c04030");
+    lyricsState.aheadMs = -350;
     lyricsState.lyricsVisible = false;
     return lyricsState;
 }
@@ -186,6 +187,8 @@ void TestStateMessage::fieldMessagesCarryOnlyTheirField_data() {
     QTest::newRow("track") << state::StateField::Track << MessageType::Track;
     QTest::newRow("lyrics") << state::StateField::Lyrics << MessageType::Lyrics;
     QTest::newRow("active line") << state::StateField::ActiveLine << MessageType::ActiveLine;
+    QTest::newRow("position") << state::StateField::Position << MessageType::Position;
+    QTest::newRow("ahead") << state::StateField::Ahead << MessageType::Ahead;
     QTest::newRow("playback") << state::StateField::Playback << MessageType::Playback;
     QTest::newRow("status") << state::StateField::Status << MessageType::Status;
     QTest::newRow("style") << state::StateField::Style << MessageType::Style;
@@ -221,6 +224,7 @@ void TestStateMessage::everyFieldHasAMessageAndBack() {
     for (const state::StateField field : {state::StateField::Track,
                                           state::StateField::Lyrics,
                                           state::StateField::ActiveLine,
+                                          state::StateField::Ahead,
                                           state::StateField::Playback,
                                           state::StateField::Status,
                                           state::StateField::Style,

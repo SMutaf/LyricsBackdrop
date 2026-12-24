@@ -13,6 +13,7 @@
 
 #include "artwork/enlarged_cover.h"
 #include "audio/simulated_rhythm_source.h"
+#include "core/lrc_parser.h"
 #include "state/in_process_state_source.h"
 #include "state/lyrics_state_publisher.h"
 #include "style/album_accent.h"
@@ -654,7 +655,6 @@ int main(int argc, char* argv[]) {
         {{songAtMs, QStringLiteral("First line of the placeholder song")},
          {songAtMs + 4000, QStringLiteral("Second line, a little longer than the one before it")},
          {songAtMs + 8000, QStringLiteral("And a third to come after them")}}));
-    int ownLines = 0;
     if (parser.isSet(wordsOption)) {
         QFile file(parser.value(wordsOption));
         if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
@@ -670,8 +670,23 @@ int main(int argc, char* argv[]) {
                     lines.append({songAtMs + at, line.trimmed()});
                 }
             }
-            ownLines = static_cast<int>(lines.size());
             publisher.setLyrics(lw::core::LyricsDocument::synced(lines));
+
+            // An LRC file says when its lines, and its words, are sung.
+            file.seek(0);
+            const lw::core::LyricsDocument timed =
+                lw::core::parseLrc(QString::fromUtf8(file.readAll())).document;
+            if (timed.kind() == lw::core::LyricsKind::Synced) {
+                lines = timed.lines();
+                for (lw::core::LyricsLine& line : lines) {
+                    line.timeMs += songAtMs;
+                    for (lw::core::SungWord& word : line.words) {
+                        word.startMs += songAtMs;
+                        word.endMs = word.hasEnd() ? word.endMs + songAtMs : 0;
+                    }
+                }
+                publisher.setLyrics(lw::core::LyricsDocument::synced(lines));
+            }
         }
     }
 
@@ -888,9 +903,14 @@ int main(int argc, char* argv[]) {
         // The song moves on with the frames, so the words change line when
         // the placeholder lyrics say they do and a style's change from one
         // line to the next is drawn as it would be on the desktop.
-        publisher.setPositionMs((changedSong ? 0 : songAtMs) + static_cast<qint64>(atMs));
-        publisher.setActiveLineIndex(ownLines > 0 ? qMin(ownLines - 1, static_cast<int>(atMs / 4000.0))
-                                                   : (atMs < 4000.0 ? 0 : (atMs < 8000.0 ? 1 : 2)));
+        const qint64 positionMs = (changedSong ? 0 : songAtMs) + static_cast<qint64>(atMs);
+        publisher.setPositionMs(positionMs);
+        const QList<lw::core::LyricsLine>& sungLines = publisher.state().document.lines();
+        int sungNow = -1;
+        while (sungNow + 1 < sungLines.size() && sungLines.at(sungNow + 1).timeMs <= positionMs) {
+            ++sungNow;
+        }
+        publisher.setActiveLineIndex(sungNow);
 
         // The next song as the application gives it: its name at once, with
         // no words, and its words a moment later, once they are found.

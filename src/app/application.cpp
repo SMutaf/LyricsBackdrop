@@ -176,11 +176,21 @@ void Application::buildMedia() {
     connect(m_engine.get(),
             &core::SyncEngine::lyricsReady,
             this,
-            [this](const core::LyricsDocument& document) { m_publisher.setLyrics(document); });
+            [this] { showLyrics(); });
+
+    m_publisher.setAheadMs(m_engine->aheadMs());
+    connect(m_engine.get(), &core::SyncEngine::aheadChanged, this, [this](qint64 aheadMs) {
+        m_publisher.setAheadMs(aheadMs);
+    });
 
     connect(m_engine.get(), &core::SyncEngine::lyricsUnavailable, this, [this] {
         m_publisher.setLyrics(core::LyricsDocument{});
     });
+}
+
+void Application::showLyrics() {
+    const core::LyricsDocument& document = m_engine->document();
+    m_publisher.setLyrics(m_settings.wordByWord() ? document : document.withoutWordTimes());
 }
 
 void Application::buildLyrics() {
@@ -375,6 +385,11 @@ void Application::applyColorScheme() {
 void Application::applySettings() {
     applyColorScheme();
     m_offset->setOffsetMs(m_settings.manualOffsetMs());
+
+    showLyrics();
+    if (m_stylePreview) {
+        m_stylePreview->setWordByWord(m_settings.wordByWord());
+    }
 
     if (m_mediaSource) {
         m_mediaSource->setIgnoredPlayers(m_settings.ignoredPlayers().keys());
@@ -670,6 +685,7 @@ void Application::showWindow(const QString& section) {
     if (!m_styleEditor) {
         m_styleEditor = std::make_unique<StyleEditor>();
         m_stylePreview = std::make_unique<StylePreview>();
+        m_stylePreview->setWordByWord(m_settings.wordByWord());
 
         // The themes are files, and this is the only place that knows where
         // the user's files go.

@@ -38,6 +38,11 @@ class Settings : public QObject {
     // Sync. Positive means the lyrics should be shown later.
     Q_PROPERTY(qint64 manualOffsetMs READ manualOffsetMs WRITE setManualOffsetMs NOTIFY changed)
 
+    // Whether the styles that can show each word as it is sung do, for the
+    // songs whose words are timed. Without it every song is shown line by
+    // line.
+    Q_PROPERTY(bool wordByWord READ wordByWord WRITE setWordByWord NOTIFY changed)
+
     // Sources: the players the song is never taken from, each with the name
     // it goes by, so that it can be listed while it is not open.
     Q_PROPERTY(QVariantMap ignoredPlayers READ ignoredPlayers NOTIFY changed)
@@ -125,6 +130,9 @@ public:
     [[nodiscard]] qint64 manualOffsetMs() const;
     void setManualOffsetMs(qint64 offsetMs);
 
+    [[nodiscard]] bool wordByWord() const;
+    void setWordByWord(bool enabled);
+
     [[nodiscard]] QVariantMap ignoredPlayers() const;
     Q_INVOKABLE void setPlayerIgnored(const QString& id, const QString& name, bool ignored);
 
@@ -190,6 +198,7 @@ private:
     QJsonObject m_legacyAppearance;
 
     qint64 m_manualOffsetMs = 0;
+    bool m_wordByWord = true;
     QVariantMap m_ignoredPlayers;
 
     bool m_notificationsEnabled = true;

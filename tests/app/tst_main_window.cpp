@@ -152,6 +152,7 @@ private slots:
     void callsADisplayByWhatTellsItApart();
     void showsWhoseWorkIsInHere();
     void drawsAThemeInTheGalleryWithoutTheSong();
+    void putsThePictureAwayWhileTheCardMoves();
 
     void showsTheWelcomeOnAFirstRun();
     void showsNoWelcomeOnceItIsAnswered();
@@ -692,7 +693,7 @@ void TestMainWindow::offersTheScreensAndShowsTheOneChosen() {
 
     // Each with a picture of its own to be known by.
     const QList<QQuickItem*> offered = itemsNamed(root(), QStringLiteral("screenCard"));
-    QCOMPARE(offered.size(), 25);
+    QCOMPARE(offered.size(), 28);
     for (QQuickItem* card : offered) {
         const QString look = card->property("look").toString();
         QVERIFY2(QFile::exists(QStringLiteral(":/lw/app/previews/screens/%1.jpg").arg(look)),
@@ -1036,6 +1037,35 @@ void TestMainWindow::drawsAThemeInTheGalleryWithoutTheSong() {
     for (const QQuickItem* song : songs) {
         QVERIFY(!song->isVisible());
     }
+}
+
+void TestMainWindow::putsThePictureAwayWhileTheCardMoves() {
+    show();
+    openSection(QStringLiteral("themes"));
+
+    // What a card draws live lets through what is under it, so the picture
+    // there would be seen with it, the words written over themselves.
+    QQuickItem* card = cards().first();
+    const QQuickItem* picture = itemNamed(card, QStringLiteral("cardPicture"));
+    QVERIFY(picture != nullptr);
+    QCOMPARE(picture->opacity(), 1.0);
+
+    // From somewhere else: the mouse may have been left here before, and is
+    // only noticed when it moves.
+    QTest::mouseMove(m_view.get(), QPoint(2, 2));
+    draw();
+    QTest::mouseMove(m_view.get(),
+                     card->mapToScene(QPointF(card->width() / 2, card->height() / 2)).toPoint());
+    draw();
+    QVERIFY(card->property("hovered").toBool());
+    draw();
+    QTRY_COMPARE_WITH_TIMEOUT(picture->opacity(), 0.0, 5000);
+
+    // And it is there again once the mouse has gone.
+    QTest::mouseMove(m_view.get(), QPoint(2, 2));
+    draw();
+    draw();
+    QTRY_COMPARE_WITH_TIMEOUT(picture->opacity(), 1.0, 5000);
 }
 
 void TestMainWindow::showsTheWelcomeOnAFirstRun() {

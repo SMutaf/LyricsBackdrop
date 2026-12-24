@@ -16,6 +16,30 @@ const QString kNone = QStringLiteral("none");
 // How much of the screen's height the widest cards come in.
 constexpr double kWideCardSize = 0.3;
 
+// The room and the accent a lyric style is drawn for, where they are not what
+// the words come with: a conversation is narrow and tall, a ring of words
+// nearly as wide as the screen.
+struct StyleRoom {
+    const char* style;
+    double width;
+    int rowsBelow;
+    const char* accent;
+};
+
+constexpr StyleRoom kStyleRooms[] = {
+    {"messages", 0.46, 8, "#ff6b57"},  {"notices", 0.52, 5, "#ff6b57"},
+    {"impact", 0.8, 5, "#ff6b57"},     {"sharpen", 0.75, 3, nullptr},
+    {"mural", 0.75, 7, "#ff6b57"},     {"lens", 0.75, 6, "#ff6b57"},
+    {"singalong", 0.75, 4, "#ffb84d"}, {"sketch", 0.75, 4, "#ff6b57"},
+    {"glide", 0.85, 3, "#ffb84d"},     {"dust", 0.85, 7, nullptr},
+    {"carousel", 0.85, 5, "#ff6b57"},  {"clothesline", 0.8, 6, "#ff6b57"},
+    {"swell", 0.7, 6, "#ff6b57"},      {"hinge", 0.75, 6, "#ff6b57"},
+    {"ripple", 0.75, 5, "#ff6b57"},    {"borrow", 0.75, 6, "#ffb84d"},
+    {"telescope", 0.8, 7, "#ff6b57"},  {"drift", 0.8, 6, "#ff6b57"},
+    {"ribbon", 0.9, 6, "#ffb84d"},     {"balance", 0.75, 6, "#ffb84d"},
+    {"parting", 0.8, 6, "#ff6b57"},    {"dial", 0.85, 7, "#ff6b57"},
+};
+
 [[nodiscard]] QString lyricsId() {
     return QString::fromUtf8(style::kLyricsLayerId);
 }
@@ -87,6 +111,19 @@ void putShadersOf(const style::StyleDocument& theme, style::StyleDocument& kept)
     // of the desktop, so these come small.
     if (card == QStringLiteral("vinyl") || card == QStringLiteral("glass")) {
         document.setValue(lyricsId(), QStringLiteral("cardSize"), kWideCardSize);
+    }
+
+    if (card == kNone) {
+        for (const StyleRoom& room : kStyleRooms) {
+            if (lyricStyle != QLatin1String(room.style)) {
+                continue;
+            }
+            document.setValue(lyricsId(), QStringLiteral("widthFraction"), room.width);
+            document.setValue(lyricsId(), QStringLiteral("linesBelow"), room.rowsBelow);
+            if (room.accent != nullptr) {
+                document.setValue(lyricsId(), QStringLiteral("accentColor"), QString::fromLatin1(room.accent));
+            }
+        }
     }
     return document;
 }

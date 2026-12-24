@@ -8,6 +8,7 @@
 #include "view/spectrum_glass_item.h"
 #include "view/spectrum_item.h"
 #include "view/spectrum_light_item.h"
+#include "view/word_dust_item.h"
 
 #include <QFontDatabase>
 #include <QGuiApplication>
@@ -47,6 +48,7 @@ void registerQmlTypes() {
     qmlRegisterType<QuietInkItem>(kModule, 1, 0, "QuietInk");
     qmlRegisterType<PixelHeartItem>(kModule, 1, 0, "PixelHeart");
     qmlRegisterType<ShadertoyItem>(kModule, 1, 0, "ShadertoyView");
+    qmlRegisterType<WordDustItem>(kModule, 1, 0, "WordDust");
 
     // Not a thing to draw: the one answer QML cannot work out for itself
     // about whether there are shaders of ours to run.

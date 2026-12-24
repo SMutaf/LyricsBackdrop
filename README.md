@@ -176,6 +176,40 @@ theme, so any look can be drawn in any of them:
 | **Composition** | The line is set like a small poster, a few words carrying it. |
 | **Fade** | One line at a time, arriving out of a blur and leaving in a fade. |
 
+and so on: there are fifty-four. In twenty-two of them it is the words
+themselves that move, each as it is sung, where the lyrics say when that is:
+
+| Style | What the words do |
+| --- | --- |
+| **Messages** | The song is a conversation on a phone, each line a message. |
+| **Impact** | Each is thrown at the screen, lands hard and knocks the others. |
+| **Swell** | One block of capitals, in which the word being sung swells and the others give way. |
+| **Dust** | They gather out of dust and go back to it. |
+| **Carousel** | Each line is written round a drum, which turns to bring the word to the front. |
+| **Borrow** | Each line is made of the letters of the one before it. |
+| **Telescope** | Each grows out from under the last and pushes it up and back. |
+| **Clothesline** | They are pegged out on a line. |
+| **Sing-along** | The line fills with colour as it is sung, with the next one waiting small under it. |
+| **Ribbon** | The whole song runs through the picture on one ribbon, in slow waves. |
+| **Mural** | The whole song is painted on one wall seen at an angle, and the view moves down it. |
+| **Ripple** | They float, and each new one sends a ring out through the others. |
+| **Hinge** | They hang under the line by their first letters and swing up into it. |
+| **Lens** | They turn on a drum behind a lens, which pulls the one being sung tall. |
+| **Parting** | The line that was sung is cut along its middle, and the next one grows in the opening. |
+| **Dial** | The lines stand round one another as on a dial, which turns to the word. |
+| **Notifications** | Each line slides down onto a pile of notices. |
+| **Drift** | They stand at different depths, and each comes forward as it is sung. |
+| **Glide** | A few at a time sweep in from one side with a streak behind them. |
+| **Balance** | Every row is a beam on its middle, and tips as a word lands on it. |
+| **Sharpen** | The line is there from the start out of focus, and each comes into it as it is sung. |
+| **Sketch** | Each rises into its place out of a blur. |
+
+A mark in the corner of the card tells these from the rest. Few songs have the
+time of every word, so each of them has a second way of moving, for a line of
+which only the beginning is known: the line comes in whole and goes on moving
+while it stands. Which of the two it is, is decided line by line, and a word's
+time is never guessed.
+
 Each is a card showing your own look in that style, over the placeholder
 song, so what a card shows is what choosing it does. Whatever the chosen style
 has to be set appears under the cards, and nothing that belongs to another
@@ -203,14 +237,20 @@ or a line beside the time, for a computer left playing across the room. Press
 go through the others and Esc closes it. The key is changed in the window,
 under **Screens**, and it can be none.
 
-There are twenty-five. Thirteen are only the line: **Belt**, **Gatefold**,
-**Shadow**, **Cue**, **Bars**, **Arcs**, **Stripes**, **Eclipse**, **Pool**,
-**Reed**, **Sky**, **Pull** and **Label**. Four are loud, red and white and
-from edge to edge: **Blocks**, **Copy**, **Spray** and **Chant**. Eight have
-the time too: **Side**, **Halves**, **Flap**, **Desk**, **Cover**, **Ink**,
-**Night** and **Horizon**. They change with the line rather than with the word,
-since when a line begins is all that is known, and when nobody sings they show
-the song's name or the time.
+There are twenty-eight. Sixteen are only the line: **Belt**, **Gatefold**,
+**Shadow**, **Titles**, **Inside**, **Crowd**, **Cue**, **Bars**, **Arcs**,
+**Stripes**, **Eclipse**, **Pool**, **Reed**, **Sky**, **Pull** and **Label**.
+Four are loud, red and white and from edge to edge: **Blocks**, **Copy**,
+**Spray** and **Chant**. Eight have the time too: **Side**, **Halves**,
+**Flap**, **Desk**, **Cover**, **Ink**, **Night** and **Horizon**. They change
+with the line rather than with the word, since for most songs when a line begins
+is all that is known, and when nobody sings they show the song's name or the
+time.
+
+Three of them go by the word where the lyrics say when each is sung, and bring the
+line in whole where they do not. **Titles** sets every line another way, as large
+as the display lets it be; **Inside** has the next line waiting in a letter of this
+one and falls into it; and in **Crowd** a full stand holds the words up on cards.
 
 **Belt** and **Gatefold** have the album art on them, in one of four looks chosen
 beside the gallery: **Cover**, the picture whole and no larger than it stays sharp,
@@ -227,8 +267,8 @@ song. Belt but for its band, Gatefold and the clock of Side do so from the
 start. A colour you leave alone keeps away from the ones you choose, so that
 the words can still be read. **Eclipse** is black or white, with a light of
 any colour, and in Blocks, Chant and Halves the two colours change places with
-every line unless you turn that off. Shadow, Arcs, Stripes, Pool, Desk, Cover
-and Horizon are as they are.
+every line unless you turn that off. Shadow, Titles, Inside, Arcs, Stripes,
+Pool, Desk, Cover and Horizon are as they are.
 
 The window is made when it is asked for and thrown away when it is closed, the
 wallpaper behind it stops being drawn, and the display is kept on while a song

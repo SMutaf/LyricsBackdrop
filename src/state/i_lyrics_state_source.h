@@ -43,6 +43,9 @@ signals:
     // The song has reached there. Sent when the position jumps rather than
     // as it runs: a view carries it forward on its own clock.
     void positionChanged(qint64 positionMs);
+
+    // The words are shown that far ahead of the song from now on.
+    void aheadChanged(qint64 aheadMs);
     void playbackStateChanged(lw::core::PlaybackState state);
     void statusChanged(const QString& message, const QStringList& tags);
     void styleChanged(const QJsonObject& style);

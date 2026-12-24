@@ -22,6 +22,15 @@ namespace {
     return result;
 }
 
+// The same, with the time of a word in it.
+[[nodiscard]] lw::core::LyricsResult wordsResult(bool durationMismatch) {
+    lw::core::LyricsResult result = syncedResult(durationMismatch);
+    result.document = lw::core::LyricsDocument::synced(
+        {{0, QStringLiteral("First"), {{0, 400, QStringLiteral("First")}}},
+         {2000, QStringLiteral("Second line")}});
+    return result;
+}
+
 [[nodiscard]] lw::core::LyricsResult plainResult() {
     lw::core::LyricsResult result;
     result.document = lw::core::LyricsDocument::plain(QStringLiteral("First line\nSecond line"));
@@ -56,6 +65,10 @@ void TestLyricsScore::gradesWhatASourceFound_data() {
         << syncedResult(true) << static_cast<int>(LyricsGrade::SyncedMismatch);
     QTest::newRow("synced, lengths agree")
         << syncedResult(false) << static_cast<int>(LyricsGrade::SyncedMatch);
+    QTest::newRow("words timed, lengths disagree")
+        << wordsResult(true) << static_cast<int>(LyricsGrade::SyncedMismatch);
+    QTest::newRow("words timed, lengths agree")
+        << wordsResult(false) << static_cast<int>(LyricsGrade::WordsMatch);
 }
 
 void TestLyricsScore::gradesWhatASourceFound() {
@@ -80,7 +93,8 @@ void TestLyricsScore::ranksTimingThatFitsAboveTimingThatDoesNot() {
 void TestLyricsScore::theTopGradeIsTimedWordsThatFit() {
     // What the aggregator stops waiting on. If anything could outrank this,
     // ending a lookup early would be throwing away a better answer.
-    QCOMPARE(gradeOf(syncedResult(false)), kTopGrade);
+    QCOMPARE(gradeOf(wordsResult(false)), kTopGrade);
+    QVERIFY(gradeOf(syncedResult(false)) < kTopGrade);
 }
 
 void TestLyricsScore::ignoresAMismatchFlagOnWordsWithNoTiming() {

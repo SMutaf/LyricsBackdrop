@@ -56,6 +56,34 @@ const QString kStyleKey = QStringLiteral("lyricStyle");
     });
 }
 
+// The same song saying when each of its words is sung: evenly through the
+// most of its line.
+[[nodiscard]] lw::core::LyricsDocument wordTimed(const lw::core::LyricsDocument& song) {
+    QList<lw::core::LyricsLine> lines = song.lines();
+    for (lw::core::LyricsLine& line : lines) {
+        const QStringList words = line.text.split(QLatin1Char(' '));
+        const qint64 each = 1500 / words.size();
+        for (int i = 0; i < words.size(); ++i) {
+            line.words.append({line.timeMs + i * each, line.timeMs + (i + 1) * each, words.at(i)});
+        }
+    }
+    return lw::core::LyricsDocument::synced(lines);
+}
+
+// The song a style is shown with. One that follows the words goes by where
+// the song is, and is on its way to the next line before that starts: its
+// second line has time left when it is looked at.
+[[nodiscard]] lw::core::LyricsDocument songFor(const QString& style, const lw::core::LyricsDocument& song,
+                                               bool timed) {
+    if (!lw::style::lyricStyleFollowsWords(style)) {
+        return song;
+    }
+    QList<lw::core::LyricsLine> lines = song.lines();
+    lines.last().timeMs = 12000;
+    const lw::core::LyricsDocument longer = lw::core::LyricsDocument::synced(lines);
+    return timed ? wordTimed(longer) : longer;
+}
+
 // The line being sung in that song.
 const QString kAwkwardLine =
     QStringLiteral("Wandering through electromagnetic avenues tonight, singing everything we remember");
@@ -256,28 +284,34 @@ QStringList TestLyricStyles::drawnText() const {
 
 void TestLyricStyles::everyStyleTheSchemaOffersDrawsTheWords_data() {
     QTest::addColumn<QString>("style");
+    QTest::addColumn<bool>("timed");
 
     for (const QString& style : everyStyle()) {
-        QTest::newRow(qPrintable(style)) << style;
+        QTest::newRow(qPrintable(style)) << style << false;
+        if (lw::style::lyricStyleFollowsWords(style)) {
+            QTest::newRow(qPrintable(style + QLatin1String("/words"))) << style << true;
+        }
     }
 }
 
 void TestLyricStyles::everyStyleTheSchemaOffersDrawsTheWords() {
     QFETCH(QString, style);
+    QFETCH(bool, timed);
 
-    show(style);
+    show(style, true, {}, songFor(style, placeholderSong(), timed));
 
     // Whatever the style does with them, the words of the line being sung
     // are on screen. A style whose file is missing draws nothing at all,
-    // which is what this is here to catch.
+    // which is what this is here to catch. One may set it in capitals or
+    // letter by letter, and one that has a single word at a time in front is
+    // at the last of them.
     const QStringList drawn = drawnText();
     QVERIFY2(!drawn.isEmpty(), qPrintable(style));
 
-    bool sawTheLine = false;
-    for (const QString& text : drawn) {
-        sawTheLine = sawTheLine || text.contains(QStringLiteral("Second")) ||
-                     text.contains(QStringLiteral("longer"));
-    }
+    const QString all = drawn.join(QString{}).remove(QLatin1Char(' '));
+    const bool sawTheLine = all.contains(QStringLiteral("Second"), Qt::CaseInsensitive) ||
+                            all.contains(QStringLiteral("longer"), Qt::CaseInsensitive) ||
+                            (timed && all.contains(QStringLiteral("beforeit"), Qt::CaseInsensitive));
 
     QVERIFY2(sawTheLine, qPrintable(style + QLatin1String(": ") + drawn.join(QLatin1Char('|'))));
 }
@@ -352,9 +386,14 @@ void TestLyricStyles::keepsACardAsItIsWithNoWordsChosen() {
     wear(QStringLiteral("list"));
     QTRY_VERIFY(shownCard() != nullptr);
     QTRY_VERIFY(!sung().isEmpty());
-    // Past the words arriving in it.
-    QTest::qWait(300);
-    const QSet<QString> before = asSet(sung());
+    // Past the words arriving in it. One of them hides them for a moment as it opens.
+    QSet<QString> before;
+    const auto settled = [&] {
+        before = asSet(sung());
+        QTest::qWait(300);
+        return !before.isEmpty() && asSet(sung()) == before;
+    };
+    QTRY_VERIFY(settled());
 
     wear(QStringLiteral("none"));
     QTest::qWait(300);
@@ -458,7 +497,11 @@ void TestLyricStyles::keepsCutOutLettersApartFromTheirPlate() {
 }
 
 void TestLyricStyles::fallsBackToTheListForLyricsWithNoTiming_data() {
-    everyStyleTheSchemaOffersDrawsTheWords_data();
+    QTest::addColumn<QString>("style");
+
+    for (const QString& style : everyStyle()) {
+        QTest::newRow(qPrintable(style)) << style;
+    }
 }
 
 void TestLyricStyles::fallsBackToTheListForLyricsWithNoTiming() {
@@ -481,8 +524,9 @@ void TestLyricStyles::keepsTheWordsInsideTheBox_data() {
 
 void TestLyricStyles::keepsTheWordsInsideTheBox() {
     QFETCH(QString, style);
+    QFETCH(bool, timed);
 
-    show(style);
+    show(style, true, {}, songFor(style, placeholderSong(), timed));
 
     // The box is where the words live, whatever is drawing them: a style
     // that laid its words out past the box would be drawing over whatever
@@ -504,15 +548,19 @@ void TestLyricStyles::keepsTheWordsInsideTheBox() {
 void TestLyricStyles::cutsNoLetterAtAnySize_data() {
     QTest::addColumn<QString>("style");
     QTest::addColumn<QVariantMap>("values");
+    QTest::addColumn<bool>("timed");
 
     for (const QString& style : everyStyle()) {
         for (const BoxSize& size : kBoxSizes) {
-            QTest::newRow(qPrintable(style + QLatin1Char('/') + QLatin1String(size.name)))
-                << style
-                << QVariantMap{{QStringLiteral("widthFraction"), size.widthFraction},
-                               {QStringLiteral("fontSizePx"), size.fontSizePx},
-                               {QStringLiteral("linesAbove"), size.linesAbove},
-                               {QStringLiteral("linesBelow"), size.linesBelow}};
+            const QString row = style + QLatin1Char('/') + QLatin1String(size.name);
+            const QVariantMap values{{QStringLiteral("widthFraction"), size.widthFraction},
+                                     {QStringLiteral("fontSizePx"), size.fontSizePx},
+                                     {QStringLiteral("linesAbove"), size.linesAbove},
+                                     {QStringLiteral("linesBelow"), size.linesBelow}};
+            QTest::newRow(qPrintable(row)) << style << values << false;
+            if (lw::style::lyricStyleFollowsWords(style)) {
+                QTest::newRow(qPrintable(row + QLatin1String("/words"))) << style << values << true;
+            }
         }
     }
 }
@@ -579,8 +627,9 @@ void collectTexts(QQuickItem* item, QList<QQuickItem*>& found) {
 void TestLyricStyles::cutsNoLetterAtAnySize() {
     QFETCH(QString, style);
     QFETCH(QVariantMap, values);
+    QFETCH(bool, timed);
 
-    show(style, true, values, awkwardSong());
+    show(style, true, values, songFor(style, awkwardSong(), timed));
     if (QTest::currentTestFailed()) {
         return;
     }

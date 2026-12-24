@@ -57,6 +57,8 @@ private slots:
     void forgetsLyricsWhenTheTrackChanges();
     void followsTheActiveLine();
     void timesTheWordsOfTheCurrentLine();
+    void givesTheWordsOnlyOfLinesThatSayWhenTheyAreSung();
+    void saysWhereTheWordsAreAheadOfTheSong();
     void hasNoWordsForLyricsWithNoTimestamps();
     void carriesThePositionForwardWhilePlaying();
     void leavesThePositionWhereItIsWhilePaused();
@@ -217,6 +219,42 @@ void TestLyricsViewModel::timesTheWordsOfTheCurrentLine() {
     // The instrumental line has a timestamp and no words.
     m_publisher->setActiveLineIndex(2);
     QVERIFY(m_model->activeWords().isEmpty());
+}
+
+void TestLyricsViewModel::givesTheWordsOnlyOfLinesThatSayWhenTheyAreSung() {
+    m_publisher->beginTrack(makeTrack());
+    m_publisher->setLyrics(core::LyricsDocument::synced(
+        {{1000,
+          QStringLiteral("First line"),
+          {{1000, 0, QStringLiteral("First")}, {1700, 2400, QStringLiteral("line")}}},
+         {5000, QStringLiteral("Second line")}}));
+
+    // One list to a line, in step with the lines: the first's words, and an
+    // empty one for the second, whose words nobody timed.
+    const QVariantList lines = m_model->lineWords();
+    QCOMPARE(lines.size(), m_model->lines().size());
+    const QVariantList words = lines.at(0).toList();
+    QCOMPARE(words.size(), 2);
+    QCOMPARE(words.at(1).toMap().value(QStringLiteral("startMs")).toLongLong(), 1700);
+
+    // Where a word's end is not said it is the next one's start.
+    QCOMPARE(words.at(0).toMap().value(QStringLiteral("endMs")).toLongLong(), 1700);
+    QCOMPARE(words.at(1).toMap().value(QStringLiteral("endMs")).toLongLong(), 2400);
+    QVERIFY(lines.at(1).toList().isEmpty());
+}
+
+void TestLyricsViewModel::saysWhereTheWordsAreAheadOfTheSong() {
+    playFirstLine();
+    QCOMPARE(m_model->wordsNowMs(), m_model->positionNowMs());
+
+    // Shown a little early, and later again by as much as the user asks;
+    // the song itself is where it is.
+    m_publisher->setAheadMs(150);
+    m_clock->advanceMs(200);
+    QCOMPARE(m_model->wordsNowMs(), 1350);
+    m_publisher->setAheadMs(-850);
+    QCOMPARE(m_model->wordsNowMs(), 350);
+    QCOMPARE(m_model->positionNowMs(), 1200);
 }
 
 void TestLyricsViewModel::hasNoWordsForLyricsWithNoTimestamps() {

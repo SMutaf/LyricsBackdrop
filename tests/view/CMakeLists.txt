@@ -34,6 +34,19 @@ lw_add_test(tst_lyric_styles
     LIBS Qt6::Quick lw::core lw::state lw::style lw::view
 )
 
+# What the styles that follow each word are built on: the song read as lines
+# and words, the words set in rows, and which picture is drawn for which word.
+lw_add_test(tst_singing
+    SOURCES tst_singing.cpp
+    LIBS Qt6::Qml lw::view
+)
+
+# The motes that gather into words: how many each line gets.
+lw_add_test(tst_word_dust
+    SOURCES tst_word_dust.cpp
+    LIBS Qt6::Quick lw::view
+)
+
 # The full-screen screens, each of them drawn, and the order of lines and
 # silences they all go by.
 lw_add_test(tst_screen_view

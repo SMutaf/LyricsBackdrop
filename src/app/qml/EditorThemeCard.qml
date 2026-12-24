@@ -37,6 +37,9 @@ Item {
     // Whether the look shows what is behind it, and so is drawn over a picture.
     property bool showsBehind: false
 
+    // What it is called to somebody who hears the window.
+    property string says: root.name
+
     signal clicked()
 
     readonly property int screenWidth: Math.max(1, preview.screenSize.width)
@@ -66,9 +69,12 @@ Item {
         color: "#000000"
         clip: true
 
-        // The frame kept, under the live view while there is one.
+        // The frame kept. It goes as the live view comes: what the view
+        // draws lets it through, and the words were written over themselves.
         Image {
             id: picture
+
+            objectName: "cardPicture"
 
             anchors.fill: parent
             source: root.snapshot
@@ -80,6 +86,11 @@ Item {
             // Decoded at the size it is drawn at, not the size it was made at.
             sourceSize.width: Math.max(1, Math.round(thumbnail.width * 2))
 
+            opacity: view.item === null ? 1 : 0
+
+            Behavior on opacity {
+                NumberAnimation { duration: 120 }
+            }
         }
 
         Loader {
@@ -330,6 +341,16 @@ Item {
         }
     }
 
+    // Whatever else a card has to say of what it shows, on the picture and
+    // under the frame.
+    property alias marks: marks.data
+
+    Item {
+        id: marks
+
+        anchors.fill: thumbnail
+    }
+
     // The frame, over everything: a hairline, or the ink round the one in
     // use.
     Rectangle {
@@ -345,7 +366,7 @@ Item {
         id: area
 
         anchors.fill: parent
-        says: root.name
+        says: root.says
         choice: true
         current: root.isCurrent
         clear: -3

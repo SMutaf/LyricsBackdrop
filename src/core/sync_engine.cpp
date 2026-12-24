@@ -116,12 +116,27 @@ int SyncEngine::activeLineIndex() const {
     return m_activeLineIndex;
 }
 
+qint64 SyncEngine::aheadMs() const {
+    const qint64 offsetMs =
+        m_offsetProvider == nullptr ? 0 : m_offsetProvider->offsetMsFor(m_track);
+
+    // The lead time moves the comparison forward so a line becomes active
+    // before it is sung; a positive offset means the lyrics belong later and
+    // therefore moves it back.
+    return m_leadTimeMs - offsetMs;
+}
+
 qint64 SyncEngine::msUntilNextLine() const {
     return m_timer.isActive() ? m_timer.remainingTime() : -1;
 }
 
 void SyncEngine::reschedule() {
     m_timer.stop();
+
+    if (const qint64 ahead = aheadMs(); ahead != m_toldAheadMs) {
+        m_toldAheadMs = ahead;
+        emit aheadChanged(ahead);
+    }
 
     if (m_document.kind() != LyricsKind::Synced) {
         return;
@@ -161,13 +176,7 @@ void SyncEngine::setActiveLineIndex(int index) {
 }
 
 qint64 SyncEngine::effectivePositionMs() const {
-    const qint64 offsetMs =
-        m_offsetProvider == nullptr ? 0 : m_offsetProvider->offsetMsFor(m_track);
-
-    // The lead time moves the comparison forward so a line becomes active
-    // before it is sung; a positive offset means the lyrics belong later and
-    // therefore moves it back.
-    return m_playbackClock.positionMs() + m_leadTimeMs - offsetMs;
+    return m_playbackClock.positionMs() + aheadMs();
 }
 
 int SyncEngine::lineIndexAt(qint64 effectivePositionMs) const {

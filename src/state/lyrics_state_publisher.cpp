@@ -44,6 +44,15 @@ void LyricsStatePublisher::setPositionMs(qint64 positionMs) {
     announce(StateField::Position);
 }
 
+void LyricsStatePublisher::setAheadMs(qint64 aheadMs) {
+    if (m_state.aheadMs == aheadMs) {
+        return;
+    }
+
+    m_state.aheadMs = aheadMs;
+    announce(StateField::Ahead);
+}
+
 void LyricsStatePublisher::setPlaybackState(core::PlaybackState playbackState) {
     if (m_state.playbackState == playbackState) {
         return;

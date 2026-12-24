@@ -23,6 +23,11 @@ struct LrclibCandidate {
     QString plainLyrics;
     QString syncedLyrics;
 
+    // The same song as a Lyricsfile, and whether that says when each word is
+    // sung.
+    QString lyricsfile;
+    bool hasWordSync = false;
+
     [[nodiscard]] bool hasLyrics() const {
         return !syncedLyrics.isEmpty() || !plainLyrics.isEmpty();
     }
@@ -41,15 +46,17 @@ inline constexpr qint64 kDurationToleranceMs = 2000;
 [[nodiscard]] QList<LrclibCandidate> parseLrclibCandidates(const QByteArray& json);
 
 // Picks the version that fits a track of `durationMs`, preferring one within
-// the tolerance and synced lyrics over plain. Returns an index into
-// `candidates`, or -1 when none of them is usable.
+// the tolerance, synced lyrics over plain, and synced word by word over synced
+// by the line. Returns an index into `candidates`, or -1 when none of them is
+// usable.
 //
 // A duration of zero means the player did not say how long the track is, in
 // which case the duration cannot be used to judge anything.
 [[nodiscard]] int chooseLrclibCandidate(const QList<LrclibCandidate>& candidates,
                                         qint64 durationMs);
 
-// Turns a candidate into a result, parsing its LRC when it has any. The
+// Turns a candidate into a result: with the time of each word where it has
+// them, and from its LRC otherwise. The
 // `durationMismatch` flag is set when the candidate's duration is outside the
 // tolerance, which is what later warns the user that the timing may drift.
 [[nodiscard]] core::LyricsResult toLyricsResult(const LrclibCandidate& candidate,

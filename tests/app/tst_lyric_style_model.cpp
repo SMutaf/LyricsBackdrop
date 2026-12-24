@@ -52,6 +52,7 @@ private slots:
     void drawsTheLookBeingEditedInEveryStyle();
     void saysWhichStyleARowIs();
     void drawsOverAPictureOnlyWhatShowsWhatIsBehindIt();
+    void marksTheStylesThatFollowTheWords();
 };
 
 void TestLyricStyleModel::offersACardForEveryStyleTheSchemaHas() {
@@ -138,6 +139,25 @@ void TestLyricStyleModel::drawsOverAPictureOnlyWhatShowsWhatIsBehindIt() {
     over.sort();
     QCOMPARE(over, QStringList({QStringLiteral("cutout"), QStringLiteral("inverted")}));
     QCOMPARE(keys.removeDuplicates(), 0);
+}
+
+// A card for the words to sit in is never marked: how it shows a line is its
+// own business.
+void TestLyricStyleModel::marksTheStylesThatFollowTheWords() {
+    const LyricStyleModel model;
+    int marked = 0;
+    for (int row = 0; row < model.rowCount(); ++row) {
+        const bool follows = model.index(row, 0).data(LyricStyleModel::FollowsWordsRole).toBool();
+        QCOMPARE(follows, lw::style::lyricStyleFollowsWords(roleOf(model, row, LyricStyleModel::IdRole)));
+        marked += follows ? 1 : 0;
+    }
+    QVERIFY(marked > 0);
+    QVERIFY(marked < model.rowCount());
+
+    const LyricStyleModel cards(QStringLiteral("cardStyle"));
+    for (int row = 0; row < cards.rowCount(); ++row) {
+        QVERIFY(!cards.index(row, 0).data(LyricStyleModel::FollowsWordsRole).toBool());
+    }
 }
 
 QTEST_MAIN(TestLyricStyleModel)
