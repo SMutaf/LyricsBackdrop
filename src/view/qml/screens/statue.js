@@ -73,6 +73,15 @@ function lateOf(index, row, many, lasts) {
     return Math.min(0.030 * index + 0.02 * Math.abs(row), 0.12 * lasts * (index + 1) / Math.max(1, many));
 }
 
+// When a word that is sung so far into a line sets out, and how long it takes: every one in
+// its turn, and the last of them, sung at `last`, early enough to be read before the line goes on.
+var ride = 1.25, readFor = 0.7;
+function setsOut(s, last, lasts) {
+    var by = Math.max(0.3 * lasts, lasts - rideOf(lasts) * 0.6 - readFor);
+    return last > by ? s * by / last : s;
+}
+function rideOf(lasts) { return Math.min(ride, 0.5 * lasts); }
+
 // How far a word is from its place in the line: come is how far in its line is and left how
 // far out again, both from nothing to one, and through is how much of its time it has had.
 //   way    1 where a line is read from the left and -1 where from the right

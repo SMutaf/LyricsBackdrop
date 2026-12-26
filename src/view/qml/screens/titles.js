@@ -118,12 +118,12 @@ function rowOf(plan, rule, face, words, first, h) {
 var makers = {
     rows: function (plan, faces, caps) {
         plan.rows = Screens.posterOf(faces.tall, caps, plan.W - 104, plan.H - 104, 28).map(function (row) {
-            return rowOf(plan, faces.tall, "tall", caps.slice(row.from, row.to), row.from, row.h);
+            return rowOf(plan, faces.tall, "tall", row.pieces, row.from, row.h);
         });
     },
     slide: function (plan, faces, caps) {
         plan.rows = Screens.posterOf(faces.wide, caps, plan.W - 176, plan.H - 104, 34).map(function (row) {
-            return rowOf(plan, faces.wide, "wide", caps.slice(row.from, row.to), row.from, row.h);
+            return rowOf(plan, faces.wide, "wide", row.pieces, row.from, row.h);
         });
     },
     full: function (plan, faces, caps) {

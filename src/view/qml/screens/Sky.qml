@@ -3,7 +3,7 @@ import QtQuick
 import "screens.js" as Screens
 
 // Written in vapour on an empty sky. It softens while it stands, and the wind
-// takes it when the next one comes.
+// takes it when the next one comes. A word at a time where it is known when each is sung.
 Item {
     id: root
 
@@ -27,6 +27,8 @@ Item {
             y: root.height / 2 + set.size * 0.02
             centred: true
             text: root.s.capitals(page.text)
+            pieces: page.capitals
+            tone: page.tone
             face: root.s.plainFace
             weight: 700
             size: 240
@@ -86,7 +88,8 @@ Item {
         property color ink: root.s.options.lyrics
         property vector2d room: Qt.vector2d(root.width, root.height)
         property real time: root.s.t
-        property real come: Screens.inOut(root.on.age)
+        property real come: root.on.telling ? 2 : Screens.inOut(root.on.age)
+        property vector4d told: root.on.told
         property real old: Screens.clamp(root.on.age / 8)
         property real gone: root.on.blown
         property real wasGone: root.off.blown

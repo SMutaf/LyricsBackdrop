@@ -896,9 +896,17 @@ int main(int argc, char* argv[]) {
 
     QImage lastKept;
     int written = 0;
+    QElapsedTimer sinceStart;
+    sinceStart.start();
     for (int frame = 0; frame < frames; ++frame) {
         const qreal atMs = frame * kStepMs;
         nowFrame = frame;
+
+        // A screen follows the song by the clock on the wall, so its frames are drawn no
+        // faster than they would be shown.
+        if (drawsScreen && atMs > sinceStart.elapsed()) {
+            QThread::usleep(static_cast<unsigned long>((atMs - sinceStart.elapsed()) * 1000.0));
+        }
 
         // The song moves on with the frames, so the words change line when
         // the placeholder lyrics say they do and a style's change from one

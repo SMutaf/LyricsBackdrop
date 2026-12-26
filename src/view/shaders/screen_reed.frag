@@ -1,7 +1,8 @@
 #version 440
+#extension GL_GOOGLE_include_directive : require
 
 // Ribbed glass. What is far behind it is cut into strips; the line is brought up
-// to it, and against the glass it can be read.
+// to it, and against the glass it can be read. Or its words are, one by one.
 
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
@@ -18,11 +19,32 @@ layout(std140, binding = 0) uniform buf {
     // How far off the line still is, and how much of it is there.
     float deep;
     float shown;
+    vec4 told;
+    vec4 late;
 };
 
 layout(binding = 1) uniform sampler2D words;
 
 const float kRib = 48.0;
+// How long a word takes to be against the glass.
+const float kTakes = 0.5;
+
+#include "sung.glsl"
+
+// Through the glass, from where something that far off is seen: one of nine looks at it.
+vec4 behind(vec2 p, float bend, float far, int i) {
+    float j = (float(i) - 4.0) / 4.0;
+    vec2 q = p + vec2(-bend * (far * 230.0 + 5.0) + j * far * 46.0, j * far * 20.0);
+    return textureLod(words, q / room, far * 4.0);
+}
+
+// The word that is sung at one.x, and came one.y ago, while it is still being brought up.
+float brought(vec2 one, vec2 p, float bend) {
+    if (one.y >= kTakes) { return 0.0; }
+    float far = pow(1.0 - one.y / kTakes, 3.0), sum = 0.0;
+    for (int i = 0; i < 9; ++i) { sum += only(behind(p, bend, far, i), one.x); }
+    return sum / 9.0 * clamp(one.y / 0.1, 0.0, 1.0);
+}
 
 void main() {
     vec2 p = qt_TexCoord0 * room;
@@ -33,13 +55,12 @@ void main() {
     float word = 0.0;
     if (deep < 0.002) {
         // Up against the glass there is nothing to soften, and it stays there.
-        word = texture(words, (p - vec2(bend * 5.0, 0.0)) / room).a;
+        vec4 at = texture(words, (p - vec2(bend * 5.0, 0.0)) / room);
+        float coming = max(only(at, late.x) * step(late.y, kTakes), only(at, late.z) * step(late.w, kTakes));
+        word = (at.a - coming) * step(0.0, since(at, told));
+        word = max(word, max(brought(late.xy, p, bend), brought(late.zw, p, bend)));
     } else {
-        for (int i = 0; i < 9; ++i) {
-            float j = (float(i) - 4.0) / 4.0;
-            vec2 q = p + vec2(-bend * (deep * 230.0 + 5.0) + j * deep * 46.0, j * deep * 20.0);
-            word += textureLod(words, q / room, deep * 4.0).a;
-        }
+        for (int i = 0; i < 9; ++i) { word += behind(p, bend, deep, i).a; }
         word /= 9.0;
     }
     word *= shown;

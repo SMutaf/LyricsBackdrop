@@ -508,12 +508,17 @@ void Settings::unsetScreenOption(const QString& look, const QString& name) {
 }
 
 void Settings::resetScreenColours(const QString& look) {
-    // Which of its looks a screen has is not one of its colours.
-    const QString which = QStringLiteral("look");
+    // Which of its looks a screen has, and whether it goes by the word, are not colours.
     QVariantMap options = m_screenOptions;
-    const QVariant kept = options.take(look).toMap().value(which);
-    if (kept.isValid()) {
-        options.insert(look, QVariantMap{{which, kept}});
+    const QVariantMap own = options.take(look).toMap();
+    QVariantMap kept;
+    for (const QString& name : {QStringLiteral("look"), QStringLiteral("words")}) {
+        if (own.contains(name)) {
+            kept.insert(name, own.value(name));
+        }
+    }
+    if (!kept.isEmpty()) {
+        options.insert(look, kept);
     }
     assign(m_screenOptions, options);
 }

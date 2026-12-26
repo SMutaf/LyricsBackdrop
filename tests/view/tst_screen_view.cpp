@@ -16,6 +16,7 @@
 #include <QPair>
 #include <QQuickItem>
 #include <QQuickView>
+#include <QSGRendererInterface>
 #include <QPointF>
 #include <QRect>
 #include <QRectF>
@@ -110,6 +111,20 @@ void collect(QtMsgType type, const QMessageLogContext& context, const QString& m
     return true;
 }
 
+// How much of a picture is plainly another in the second, out of a hundred.
+[[nodiscard]] double changed(const QImage& one, const QImage& other) {
+    if (one.isNull() || one.size() != other.size()) {
+        return 100;
+    }
+    int many = 0;
+    for (int y = 0; y < one.height(); ++y) {
+        for (int x = 0; x < one.width(); ++x) {
+            many += std::abs(qGray(one.pixel(x, y)) - qGray(other.pixel(x, y))) > 24 ? 1 : 0;
+        }
+    }
+    return 100.0 * many / (one.width() * one.height());
+}
+
 // By what is drawn inside what, since what a repeater makes has no other parent.
 [[nodiscard]] QList<QQuickItem*> itemsNamed(QQuickItem* from, const QString& name) {
     QList<QQuickItem*> found;
@@ -179,6 +194,10 @@ private slots:
 
     void goesByTheWordWhereItIsKnown_data();
     void goesByTheWordWhereItIsKnown();
+    void goesByTheLineWhereToldTo_data();
+    void goesByTheLineWhereToldTo();
+    void hasTheWholeLineOnceItIsSung_data();
+    void hasTheWholeLineOnceItIsSung();
     void bringsTheLineInWholeWhereItIsNot_data();
     void bringsTheLineInWholeWhereItIsNot();
     void keepsMovingWhileALineStands_data();
@@ -223,6 +242,7 @@ private:
     // Whether it is that screen that is drawn, and not the plain one that stands in for
     // it where there is no graphics card.
     [[nodiscard]] bool drawnAs(const QString& look) const;
+    [[nodiscard]] bool showsTheWords(const QString& look) const;
     [[nodiscard]] QVariantMap turn(int index) const;
     // What is drawn for the song: the file of its own that each screen is.
     [[nodiscard]] QObject* screenItem() const;
@@ -295,6 +315,12 @@ QObject* TestScreenView::song() const {
 
 bool TestScreenView::drawnAs(const QString& look) const {
     return m_view->rootObject()->property("drawn").toMap().value(QStringLiteral("id")).toString() == look;
+}
+
+// The tiles of the board are blank without a graphics card.
+bool TestScreenView::showsTheWords(const QString& look) const {
+    return drawnAs(look) && (look != QStringLiteral("flap") ||
+                             m_view->rendererInterface()->graphicsApi() != QSGRendererInterface::Software);
 }
 
 QObject* TestScreenView::screenItem() const {
@@ -1429,10 +1455,7 @@ void TestScreenView::fillsTheScreenWithALineOfAnyLength() {
 
 // The ones that can show when each word is sung.
 void TestScreenView::goesByTheWordWhereItIsKnown_data() {
-    QTest::addColumn<QString>("look");
-    for (const char* look : {"titles", "inside", "crowd"}) {
-        QTest::newRow(look) << QString::fromLatin1(look);
-    }
+    drawsTheWholeSong_data();
 }
 
 void TestScreenView::goesByTheWordWhereItIsKnown() {
@@ -1440,13 +1463,14 @@ void TestScreenView::goesByTheWordWhereItIsKnown() {
 
     m_publisher->setLyrics(songOfWords(true));
     holdStill(look);
-    if (!drawnAs(look)) {
+    if (!showsTheWords(look)) {
         QSKIP("No graphics card to draw it with.");
     }
 
-    // Each line is set another way, and in all of them there is more to see once the
-    // last word is there.
-    for (int line = 0; line < 7; ++line) {
+    // There is more to see once the last word is there. In some of them each line is set
+    // another way.
+    const bool alwaysTheSame = !QStringList{QStringLiteral("titles"), QStringLiteral("inside"), QStringLiteral("crowd")}.contains(look);
+    for (int line = alwaysTheSame ? 6 : 0; line < 7; ++line) {
         const qint64 from = 3000 + 4000 * line;
         for (const int at : {-300, 0, 60, 550, 1100, 1700}) {
             QVERIFY(!jumpTo(from + at).isNull());
@@ -1455,6 +1479,57 @@ void TestScreenView::goesByTheWordWhereItIsKnown() {
         QVERIFY2(!alike(jumpTo(from + 2100), early), qPrintable(QString::number(line)));
     }
     QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
+}
+
+void TestScreenView::goesByTheLineWhereToldTo_data() {
+    drawsTheWholeSong_data();
+}
+
+// As it is with a song nothing is known of but its lines, and back again.
+void TestScreenView::goesByTheLineWhereToldTo() {
+    QFETCH(QString, look);
+
+    m_publisher->setLyrics(songOfWords(false));
+    holdStill(look);
+    if (!showsTheWords(look)) {
+        QSKIP("No graphics card to draw it with.");
+    }
+    const auto twoWordsIn = [this]() { return jumpTo(7700); };
+    const QImage byLine = twoWordsIn();
+    m_publisher->setLyrics(songOfWords(true));
+    const QImage byWord = twoWordsIn();
+    QVERIFY(changed(byWord, byLine) > 0.2);
+
+    m_view->rootObject()->setProperty(
+        "options", QVariantMap{{look, QVariantMap{{QStringLiteral("words"), false}}}});
+    QCOMPARE(changed(twoWordsIn(), byLine), 0.0);
+    m_view->rootObject()->setProperty("options", QVariantMap{});
+    QCOMPARE(changed(twoWordsIn(), byWord), 0.0);
+    QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
+}
+
+void TestScreenView::hasTheWholeLineOnceItIsSung_data() {
+    drawsTheWholeSong_data();
+}
+
+void TestScreenView::hasTheWholeLineOnceItIsSung() {
+    QFETCH(QString, look);
+
+    m_publisher->setLyrics(songOfWords(false));
+    holdStill(look);
+    if (!showsTheWords(look)) {
+        QSKIP("No graphics card to draw it with.");
+    }
+    if (look == QStringLiteral("titles")) {
+        QSKIP("It sets a line another way where its words are not timed.");
+    }
+    const QImage byLine = jumpTo(7000 + 2600);
+    m_publisher->setLyrics(songOfWords(true));
+    const double threeWordsIn = changed(jumpTo(7000 + 1300), byLine);
+    const double after = changed(jumpTo(7000 + 2600), byLine);
+    // A word by itself may be a pixel from where it is in the line, but none is missing.
+    QVERIFY2(after < threeWordsIn * 0.8,
+             qPrintable(QStringLiteral("%1 and then %2").arg(threeWordsIn).arg(after)));
 }
 
 void TestScreenView::bringsTheLineInWholeWhereItIsNot_data() {
@@ -1490,7 +1565,10 @@ void TestScreenView::bringsTheLineInWholeWhereItIsNot() {
 }
 
 void TestScreenView::keepsMovingWhileALineStands_data() {
-    goesByTheWordWhereItIsKnown_data();
+    QTest::addColumn<QString>("look");
+    for (const char* look : {"titles", "inside", "crowd"}) {
+        QTest::newRow(look) << QString::fromLatin1(look);
+    }
 }
 
 // Nothing new comes between one line and the next where only the lines are timed, and

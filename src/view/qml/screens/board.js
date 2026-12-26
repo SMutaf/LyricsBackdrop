@@ -45,9 +45,11 @@ function lettersOf(word) {
     });
 }
 
-function wordsOf(text) {
-    return Screens.piecesOf(plain(text)).filter(function (piece) { return piece.text !== ""; }).map(function (piece) {
-        return { letters: lettersOf(piece.text), space: piece.space };
+// The words of a line, which may come as its pieces with when each is sung.
+function wordsOf(line) {
+    var pieces = typeof line === "string" ? Screens.piecesOf(plain(line)) : line;
+    return pieces.filter(function (piece) { return piece.text !== ""; }).map(function (piece) {
+        return { letters: lettersOf(plain(piece.text)), space: piece.space, s: piece.s || 0 };
     });
 }
 
@@ -68,11 +70,11 @@ function cut(words, columns) {
         var rest = word.letters, space = word.space;
         while (rest.length > columns) {
             var spelt = /^[A-Za-z\u00c0-\u024f]/.test(rest[0]), at = spelt ? breakAt(rest, columns - 1) : columns;
-            list.push({ letters: rest.slice(0, at).concat(spelt ? ["-"] : []), space: space });
+            list.push({ letters: rest.slice(0, at).concat(spelt ? ["-"] : []), space: space, s: word.s });
             rest = rest.slice(at);
             space = false;
         }
-        list.push({ letters: rest, space: space });
+        list.push({ letters: rest, space: space, s: word.s });
     });
     return list;
 }
@@ -124,9 +126,11 @@ function evenly(words, columns, count) {
 }
 
 // The words in as few rows as they go in, or one more where that stands them in the
-// middle of a board of so many and leaves no short word by itself.
-function rowsOf(text, columns, all) {
-    var words = cut(wordsOf(text), columns), count = rowsFor(words, columns), rows = [];
+// middle of a board of so many and leaves no short word by itself. Every tile of a row
+// has its letter and when that is sung.
+function rowsOf(line, columns, all) {
+    var words = cut(wordsOf(line), columns), count = rowsFor(words, columns), rows = [];
+    var right = words.some(function (word) { return fromRight.test(word.letters.join("")); });
     if (words.length === 0) { return rows; }
     var cuts = evenly(words, columns, count);
     if (count > 1 && count < all && (all - count) % 2 !== 0) {
@@ -134,13 +138,26 @@ function rowsOf(text, columns, all) {
         if (more !== null && more.every(function (at, r) { return r === 0 || long(words, more[r - 1], at) > 3; })) { cuts = more; }
     }
     for (var r = 1; r < cuts.length; ++r) {
-        var row = [];
-        for (var m = cuts[r - 1]; m < cuts[r]; ++m) {
-            row = row.concat(m > cuts[r - 1] && words[m].space ? [" "] : [], words[m].letters);
-        }
-        rows.push(fromRight.test(text) ? turnedRound(row) : row);
+        var row = tilesOf(words.slice(cuts[r - 1], cuts[r]));
+        rows.push(right ? turnedRound(row) : row);
     }
     return rows;
+}
+
+// What is on each tile of a row: a letter, when its word is sung, and its place in that.
+var blank = { letter: " ", s: 0, nth: 0 };
+function tilesOf(words) {
+    return words.reduce(function (row, word, i) {
+        return row.concat(i > 0 && word.space ? [blank] : [],
+                          word.letters.map(function (letter, k) { return { letter: letter, s: word.s, nth: k }; }));
+    }, []);
+}
+
+// The same of a line's pieces that are one row already, for whoever gives every letter
+// the same room but has no board.
+function rowOf(pieces) {
+    var row = tilesOf(pieces.map(function (piece) { return { letters: lettersOf(piece.text), space: piece.space, s: piece.s || 0 }; }));
+    return row.some(function (tile) { return fromRight.test(tile.letter); }) ? turnedRound(row) : row;
 }
 
 // A row that is read from the right, with what is read from the left in it, as
@@ -148,7 +165,7 @@ function rowsOf(text, columns, all) {
 function turnedRound(row) {
     var out = [], run = [];
     for (var i = row.length - 1; i >= 0; --i) {
-        if (/^[0-9A-Za-z\u00c0-\u024f]/.test(row[i])) {
+        if (/^[0-9A-Za-z\u00c0-\u024f]/.test(row[i].letter)) {
             run.unshift(row[i]);
         } else {
             out = out.concat(run);
@@ -162,7 +179,7 @@ function turnedRound(row) {
 // What stands on each tile, row after row, with the words in the middle.
 function laid(rows, columns, count) {
     var cells = [], first = Math.max(0, Math.floor((count - rows.length) / 2));
-    for (var i = 0; i < columns * count; ++i) { cells.push(" "); }
+    for (var i = 0; i < columns * count; ++i) { cells.push(blank); }
     for (var r = 0; r < rows.length && r < count; ++r) {
         var start = Math.floor((columns - rows[r].length) / 2);
         for (var c = 0; c < rows[r].length; ++c) { cells[(first + r) * columns + start + c] = rows[r][c]; }

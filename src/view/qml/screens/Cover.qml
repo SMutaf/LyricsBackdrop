@@ -118,7 +118,7 @@ Item {
     Repeater {
         model: 2
 
-        delegate: Turn {
+        delegate: Said {
             id: turn
 
             s: root.s
@@ -127,7 +127,7 @@ Item {
             Repeater {
                 id: rows
 
-                model: words.set.rows
+                model: turn.timed ? [] : words.set.rows
 
                 // Each row uncovered from the left, and covered again from there.
                 delegate: Item {
@@ -162,17 +162,35 @@ Item {
                 }
             }
 
-            Words {
-                id: words
+            // Or each word as it is sung, and all of them covered at once.
+            Item {
+                readonly property real room: words.set.w + 60
+                readonly property real went: Screens.inOut(turn.leaving)
 
-                visible: false
-                text: turn.text
-                face: root.s.plainFace
-                weight: 700
-                tight: -0.022
-                size: 128
-                room: root.width - 1020 - 70
-                most: 5
+                x: 1010 + room * went
+                width: Math.max(0, room * (1 - went))
+                height: root.height
+                clip: went > 0
+                visible: turn.timed
+
+                Words {
+                    id: words
+
+                    x: 10 - parent.room * parent.went
+                    y: root.height / 2
+                    text: turn.text
+                    pieces: turn.pieces
+                    since: turn.since
+                    takes: 0.3
+                    unveiled: true
+                    color: root.tones.deep
+                    face: root.s.plainFace
+                    weight: 700
+                    tight: -0.022
+                    size: 128
+                    room: root.width - 1020 - 70
+                    most: 5
+                }
             }
         }
     }

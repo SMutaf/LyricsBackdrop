@@ -3,7 +3,8 @@ import QtQuick
 import "screens.js" as Screens
 
 // Strips cross the screen on fixed paths. They wipe one line off and leave the
-// next, and while nobody sings they are the music itself.
+// next, and while nobody sings they are the music itself. Words that come one by one
+// are driven in along the same paths.
 Item {
     id: root
 
@@ -13,16 +14,14 @@ Item {
     readonly property bool odd: root.s.k % 2 === 1
 
     // The two lines as pictures, each drawn once.
-    component Page: Item {
+    component Page: Said {
         id: page
 
-        property int index: 0
-        readonly property int n: page.index === 0 ? root.s.evenTurn : root.s.oddTurn
-        readonly property var it: page.n >= 0 && page.n < root.s.turns.length ? root.s.turns[page.n] : Screens.nothing
         property alias picture: source
 
-        width: root.width
-        height: root.height
+        s: root.s
+        visible: true
+        opacity: 1
 
         Item {
             id: sheet
@@ -32,7 +31,9 @@ Item {
             Words {
                 x: 156
                 y: root.height / 2
-                text: page.it.rest ? "" : root.s.capitals(page.it.text)
+                text: root.s.capitals(page.text)
+                pieces: page.capitals
+                tone: page.tone
                 face: "Oswald"
                 weight: 700
                 size: 268
@@ -72,6 +73,8 @@ Item {
         property real grain: 1 / Math.max(0.01, root.s.pixel)
         property real age: root.s.k > 0 ? root.s.age : 9
         property real rest: root.s.rest
+        property vector4d told: (root.odd ? other : even).told
+        property vector4d late: (root.odd ? other : even).late
         property vector4d low: Qt.vector4d(root.s.bar(0), root.s.bar(1 / 9), root.s.bar(2 / 9), root.s.bar(3 / 9))
         property vector4d middle: Qt.vector4d(root.s.bar(4 / 9), root.s.bar(5 / 9), root.s.bar(6 / 9), root.s.bar(7 / 9))
         property real last: root.s.bar(8 / 9)

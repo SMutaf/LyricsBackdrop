@@ -3,7 +3,7 @@ import QtQuick
 import "screens.js" as Screens
 
 // Letters drawn out to the upper and the lower edge like threads. A new line's
-// are pulled tight; the old one's let go.
+// are pulled tight, or each word's as it is sung; the old one's let go.
 Item {
     id: root
 
@@ -27,6 +27,8 @@ Item {
             y: root.height / 2 + set.size * 0.06
             centred: true
             text: root.s.capitals(page.text)
+            pieces: page.capitals
+            tone: page.tone
             face: "Oswald"
             weight: 700
             size: 290
@@ -55,8 +57,9 @@ Item {
         // Taken from where the letters are at their fullest, not from their feet.
         property real up: root.on.first - root.on.tall * 0.74
         property real low: root.on.last - root.on.tall * 0.26
-        property real far: Screens.out(root.on.age / 0.7) * (1 - Screens.inOut(root.on.leaving))
-        property real shown: Screens.clamp(root.on.age / 0.1) * (1 - Screens.clamp(root.on.leaving * 1.6 - 0.6))
+        property real far: (root.on.telling ? 1 : Screens.out(root.on.age / 0.7)) * (1 - Screens.inOut(root.on.leaving))
+        property vector4d told: root.on.told
+        property real shown: (root.on.telling ? 1 : Screens.clamp(root.on.age / 0.1)) * (1 - Screens.clamp(root.on.leaving * 1.6 - 0.6))
 
         fragmentShader: "qrc:/lw/view/screen_pull.frag.qsb"
     }

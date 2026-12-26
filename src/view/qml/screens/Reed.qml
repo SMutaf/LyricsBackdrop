@@ -3,7 +3,8 @@ import QtQuick
 import "screens.js" as Screens
 
 // A line behind ribbed glass: in strips while it is far off, and to be read once
-// it is against it. One patch of colour wanders about behind.
+// it is against it. One patch of colour wanders about behind. The words are brought up
+// to it one by one where it is known when each is sung.
 Item {
     id: root
 
@@ -22,6 +23,8 @@ Item {
             y: root.height / 2
             centred: true
             text: page.text
+            pieces: page.pieces
+            tone: page.tone
             face: root.s.plainFace
             weight: 700
             size: 260
@@ -50,8 +53,10 @@ Item {
         property vector2d room: Qt.vector2d(root.width, root.height)
         property vector2d patchAt: Qt.vector2d(root.width / 2 + 520 * Math.sin(root.s.t * 0.11 + 1),
                                                root.height / 2 + 20 + 170 * Math.sin(root.s.t * 0.17))
-        property real deep: Math.max(1 - Screens.out(root.on.age / 0.75, 3), Screens.inOut(root.on.leaving))
-        property real shown: Screens.clamp(root.on.age / 0.14) * (1 - Screens.smooth(0.6, 1, root.on.leaving))
+        property real deep: Math.max(root.on.telling ? 0 : 1 - Screens.out(root.on.age / 0.75, 3), Screens.inOut(root.on.leaving))
+        property vector4d told: root.on.told
+        property vector4d late: root.on.late
+        property real shown: (root.on.telling ? 1 : Screens.clamp(root.on.age / 0.14)) * (1 - Screens.smooth(0.6, 1, root.on.leaving))
 
         fragmentShader: "qrc:/lw/view/screen_reed.frag.qsb"
     }

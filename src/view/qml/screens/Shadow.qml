@@ -4,7 +4,7 @@ import "screens.js" as Screens
 
 // White letters on a white wall: only their shadow can be read. The sun is low
 // on one side for one line and on the other for the next, and climbs while the
-// line is up.
+// line is up. Where it is known when each word is sung its shadow grows out of it then.
 Item {
     id: root
 
@@ -22,13 +22,13 @@ Item {
     Repeater {
         model: 2
 
-        delegate: Turn {
+        delegate: Said {
             id: turn
 
             s: root.s
             rests: true
 
-            readonly property real here: Screens.out(turn.age / 0.55, 3) * (1 - Screens.inOut(turn.leaving))
+            readonly property real here: (turn.telling ? 1 : Screens.out(turn.age / 0.55, 3)) * (1 - Screens.inOut(turn.leaving))
             readonly property real lean: (64 - 5 * Math.min(turn.age, 7)) * Screens.TAU / 360
             readonly property real across: (turn.n % 2 ? 1 : -1) * Math.sin(turn.lean)
             readonly property real down: Math.cos(turn.lean)
@@ -49,6 +49,8 @@ Item {
                     y: root.height / 2 - 40
                     centred: true
                     text: root.s.capitals(turn.text)
+                    pieces: turn.capitals
+                    tone: turn.tone
                     face: "Archivo Black"
                     weight: 400
                     size: 226
@@ -56,7 +58,6 @@ Item {
                     tall: root.height - 200
                     most: 4
                     lead: 1.2
-                    color: "#eaeef1"
                     onBlockChanged: letters.scheduleUpdate()
                 }
             }
@@ -83,6 +84,7 @@ Item {
                 layer.textureSize: Qt.size(Math.ceil(root.width * root.s.pixel / 2), Math.ceil(root.height * root.s.pixel / 2))
 
                 property var words: letters
+                property vector4d told: turn.told
                 property vector2d way: Qt.vector2d(turn.across * turn.reach / root.width, turn.down * turn.reach / root.height)
                 property color close: "#64768f"
                 property color away: "#e2e7ec"
@@ -95,7 +97,11 @@ Item {
                 width: root.width
                 height: root.height
 
-                property var source: letters
+                property var words: letters
+                property vector4d told: turn.told
+                property color ink: "#eaeef1"
+
+                fragmentShader: "qrc:/lw/view/screen_words.frag.qsb"
             }
         }
     }

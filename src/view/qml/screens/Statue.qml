@@ -6,8 +6,8 @@ import "statue.js" as Round
 import "../lyricstyles/singing.js" as Singing
 
 // A statue of leaves in the middle of an empty room. The words come out from behind her,
-// go round to the front in an oval, are read there, and go on round the other side and
-// behind her again. Every line that comes turns her a little and stirs her cloth.
+// go round to the front in an oval, one by one where it is known when each is sung, are read
+// there, and go on round the other side and behind her again. Every line that comes turns her a little and stirs her cloth.
 Item {
     id: root
 
@@ -171,13 +171,16 @@ Item {
             // Not on yet, only being made ready.
             readonly property bool coming: turn.n > root.s.k
 
-            readonly property var words: Screens.piecesOf(turn.text)
+            readonly property var said: Screens.wordsOf(turn.it, turn.text)
+            readonly property bool timed: turn.said.timed
+            readonly property var words: turn.said.list
             readonly property var block: turn.text === "" || rule.font.pixelSize !== 200 || root.width < 200
                 ? ({ size: 1, lead: 1, rows: [], w: 0, h: 0 })
                 : Screens.blockOf(rule, turn.words, { size: root.stand.unit * 0.150, width: root.oval.front * root.stand.unit,
                                                       high: root.stand.unit * (root.stand.tall ? 0.34 : 0.25),
                                                       most: root.stand.tall ? 4 : 3, lead: 0.98 })
-            readonly property var written: turn.block.rows.length === 0 ? [] : Screens.placesOf(rule, turn.words, turn.block)
+            readonly property var written: turn.block.rows.length === 0 ? [] : Screens.placesOf(rule, turn.block.pieces, turn.block)
+            readonly property int many: turn.words.length
             readonly property int way: Singing.way(turn.text) < 0 ? -1 : 1
 
             // How far it is from the front to where none of the line is seen.
@@ -212,7 +215,10 @@ Item {
                     readonly property real size: turn.block.size
                     readonly property real late: Round.lateOf(word.index, word.place.row - (turn.block.rows.length - 1) / 2, turn.written.length,
                                                               turn.n < root.s.k ? turn.next : turn.lasts)
-                    readonly property real come: root.s.posed || turn.coming ? 1 : (turn.age - word.late) / Round.sweepOf(turn.lasts)
+                    readonly property real come: root.s.posed || turn.coming ? 1
+                        : !turn.timed ? (turn.age - word.late) / Round.sweepOf(turn.lasts)
+                        : turn.n < root.s.k ? 1
+                        : root.s.sung(Round.setsOut(word.place.s, turn.words[turn.many - 1].s, turn.lasts), word.index) / Round.rideOf(turn.lasts)
                     readonly property real go: root.s.posed || turn.coming ? 0 : Screens.clamp((turn.off - word.late) / Round.sweepOf(turn.next))
 
                     // Where it is along the oval, and how far round that is.

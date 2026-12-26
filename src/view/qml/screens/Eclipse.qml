@@ -4,7 +4,8 @@ import "screens.js" as Screens
 
 // Black letters in front of a black wall. The light behind them shows only their
 // edges, and goes slowly from one side to the other while the line is up. Or all of
-// it the other way round: white letters on a white wall, and a black light.
+// it the other way round: white letters on a white wall, and a black light. It is lit
+// behind each word as that is sung, where that is known.
 Item {
     id: root
 
@@ -23,6 +24,8 @@ Item {
             y: root.height / 2
             centred: true
             text: page.text
+            pieces: page.pieces
+            tone: page.tone
             face: root.s.plainFace
             weight: 700
             size: 280
@@ -51,7 +54,8 @@ Item {
         property real white: root.s.options.white ? 1 : 0
         property vector2d room: Qt.vector2d(root.width, root.height)
         property real grain: 1 / Math.max(0.01, root.s.pixel)
-        property real lit: Screens.out(root.on.age / 0.9, 3) * (1 - Screens.inOut(root.on.leaving))
+        property real lit: (root.on.telling ? 1 : Screens.out(root.on.age / 0.9, 3)) * (1 - Screens.inOut(root.on.leaving))
+        property vector4d told: root.on.told
         property vector2d away: Qt.vector2d((root.s.k % 2 ? 1 : -1) * (9 - 2.4 * Math.min(root.on.age, 7.5)),
                                             -7 + 1.2 * root.on.age)
 

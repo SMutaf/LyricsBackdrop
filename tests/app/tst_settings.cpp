@@ -329,6 +329,16 @@ void TestSettings::keepsWhatIsChosenAboutAScreen() {
     QCOMPARE(again.screenOptions(), settings.screenOptions());
     settings.resetScreenColours(statue);
     QCOMPARE(settings.screenOptions().value(statue).toMap(), QVariantMap({{look, QStringLiteral("turn")}}));
+
+    // Nor does going by the line go with them.
+    const QString words = QStringLiteral("words");
+    settings.setScreenOption(statue, words, false);
+    settings.setScreenOption(statue, colours, QStringLiteral("vase"));
+    settings.resetScreenColours(statue);
+    QCOMPARE(settings.screenOptions().value(statue).toMap(),
+             QVariantMap({{look, QStringLiteral("turn")}, {words, false}}));
+    again.fromJson(settings.toJson());
+    QCOMPARE(again.screenOptions(), settings.screenOptions());
 }
 
 void TestSettings::clampsTheOffsetToACorrection() {

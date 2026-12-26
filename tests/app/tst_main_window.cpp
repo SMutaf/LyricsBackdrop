@@ -149,6 +149,7 @@ private slots:
     void offersTheScreensAndShowsTheOneChosen();
     void offersColoursForTheScreensThatHaveThem();
     void offersSetsOfColoursForTheNewerScreens();
+    void letsEveryScreenGoByTheLine();
     void takesOnlyAKeyThatCanBeSpared();
     void makesAPictureOfWhatIsInFront();
 
@@ -986,6 +987,48 @@ void TestMainWindow::offersColoursForTheScreensThatHaveThem() {
     QCOMPARE(whiteLight->property("value").value<QColor>(), QColor(Qt::black));
     QCOMPARE(kept("eclipse"), QVariantMap({{QStringLiteral("white"), true}}));
 
+    draw();
+    QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
+}
+
+// Each is marked in the gallery for following the words, until it is told not to.
+void TestMainWindow::letsEveryScreenGoByTheLine() {
+    show();
+    openSection(QStringLiteral("screens"));
+    QQuickItem* words = itemNamed(root(), QStringLiteral("screenWords"));
+    QVERIFY(words != nullptr);
+
+    const QString kept = QStringLiteral("words");
+    for (QQuickItem* card : itemsNamed(root(), QStringLiteral("screenCard"))) {
+        const QString look = card->property("look").toString();
+        QVERIFY(QMetaObject::invokeMethod(card, "clicked"));
+        QQuickItem* mark = itemNamed(card, QStringLiteral("wordByWordMark"));
+        QVERIFY2(mark != nullptr && mark->isVisible(), qPrintable(look));
+        QVERIFY2(words->isEnabled() && words->property("checked").toBool(), qPrintable(look));
+
+        QVERIFY(QMetaObject::invokeMethod(words, "toggled", Q_ARG(bool, false)));
+        QCOMPARE(m_settings->screenOptions().value(look).toMap(), QVariantMap({{kept, false}}));
+        QVERIFY2(!words->property("checked").toBool() && !mark->isVisible(), qPrintable(look));
+        // The ones that need a graphics card give way to another without one.
+        auto* shown = itemNamed(root(), QStringLiteral("screenPreview"))->property("item").value<QObject*>();
+        if (shown->property("drawn").toMap().value(QStringLiteral("id")).toString() == look) {
+            QVERIFY2(shown->property("song").value<QObject*>()->property("byLine").toBool(), qPrintable(look));
+        }
+
+        // The way it comes is no choice.
+        QVERIFY(QMetaObject::invokeMethod(words, "toggled", Q_ARG(bool, true)));
+        QVERIFY(m_settings->screenOptions().isEmpty());
+        QVERIFY(words->property("checked").toBool() && mark->isVisible());
+    }
+
+    // It is not one of the colours.
+    m_settings->setScreenLook(QStringLiteral("blocks"));
+    QVERIFY(QMetaObject::invokeMethod(words, "toggled", Q_ARG(bool, false)));
+    QVERIFY(!itemNamed(root(), QStringLiteral("resetScreenColours"))->isEnabled());
+
+    // And there is nothing to choose while no song goes by the word.
+    m_settings->setWordByWord(false);
+    QVERIFY(!words->isEnabled() && !words->property("checked").toBool());
     draw();
     QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
 }

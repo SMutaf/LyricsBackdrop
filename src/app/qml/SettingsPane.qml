@@ -148,8 +148,8 @@ Item {
 
                 label: qsTr("Word by word")
                 note: qsTr("Songs that say when each word is sung are shown word by word in the lyric "
-                           + "styles marked for it and on the Titles, Inside and Crowd screens. The "
-                           + "others, and every song with this off, are shown line by line.")
+                           + "styles and on the full-screen screens marked for it. The others, and "
+                           + "every song with this off, are shown line by line.")
                 checked: settings.wordByWord
                 onToggled: function(state) { settings.wordByWord = state; }
             }

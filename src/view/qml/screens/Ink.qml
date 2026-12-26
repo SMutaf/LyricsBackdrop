@@ -63,13 +63,13 @@ Item {
     Repeater {
         model: 2
 
-        delegate: Turn {
+        delegate: Said {
             id: turn
 
             s: root.s
 
-            readonly property real come: Screens.smooth(0, 0.42, turn.age)
-            // Out of focus as it comes and as it goes.
+            readonly property real come: turn.telling ? 1 : Screens.smooth(0, 0.42, turn.age)
+            // Out of focus as it comes, or as each of its words does, and as it goes.
             readonly property real soft: 26 * (1 - turn.come) + 20 * turn.leaving
 
             fade: Math.pow(turn.come, 0.7) * (1 - turn.leaving)
@@ -90,6 +90,10 @@ Item {
                 y: root.height / 2 - 12
                 centred: true
                 text: turn.text
+                pieces: turn.pieces
+                since: turn.since
+                haze: 26
+                seen: u => Math.pow(Screens.smooth(0, 1, u), 0.7)
                 face: "Playfair Display"
                 weight: 500
                 size: 176

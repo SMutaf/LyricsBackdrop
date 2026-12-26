@@ -2,8 +2,9 @@ import QtQuick
 
 import "screens.js" as Screens
 
-// Lamps for a dark room, red ones unless others are chosen. A line is swept in between them and the time is
-// small below; when nobody sings the dots are the time.
+// Lamps for a dark room, red ones unless others are chosen. A line is swept in between
+// them, or its words come on as they are sung, and the time is small below; when nobody
+// sings the dots are the time.
 Item {
     id: root
 
@@ -15,13 +16,14 @@ Item {
 
     // One of the two boards: what the dots say, small enough that each dot is a
     // few of its pixels.
-    component Board: Item {
+    component Board: Said {
         id: board
 
-        property int index: 0
-        readonly property int n: board.index === 0 ? root.s.evenTurn : root.s.oddTurn
-        readonly property var it: board.n >= 0 && board.n < root.s.turns.length ? root.s.turns[board.n] : Screens.nothing
         property alias picture: source
+
+        s: root.s
+        visible: true
+        opacity: 1
 
         Item {
             id: sheet
@@ -37,7 +39,9 @@ Item {
                 width: sheet.width - 120
                 height: sheet.height - 170
                 visible: !board.it.rest
-                text: board.it.rest ? "" : root.s.capitals(board.it.text)
+                text: root.s.capitals(board.text)
+                pieces: board.capitals
+                tone: board.tone
                 onRowsChanged: source.scheduleUpdate()
             }
 
@@ -168,6 +172,7 @@ Item {
         property vector2d room: Qt.vector2d(root.width, root.height)
         property real grain: 1 / Math.max(0.01, root.s.pixel)
         property real age: root.s.k > 0 ? root.s.age : 9
+        property vector4d told: (root.s.k % 2 === 0 ? even : odd).told
         property real side: root.s.k % 2
         property real showSmall: Screens.clamp(1 - root.s.rest * 2)
         property real hit: root.hit

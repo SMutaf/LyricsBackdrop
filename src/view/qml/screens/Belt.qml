@@ -3,7 +3,7 @@ import QtQuick
 import "screens.js" as Screens
 
 // The paper band round a Japanese record: pulled along by one line at a time in
-// front of the sleeve. What is behind it is one of four: a plain sleeve with the cover
+// front of the sleeve, or bare until each word is sung and comes up on it. What is behind it is one of four: a plain sleeve with the cover
 // printed on it, the record itself, the cover in large dots, or only its colours.
 Item {
     id: root
@@ -181,7 +181,7 @@ Item {
             Repeater {
                 model: 2
 
-                delegate: Turn {
+                delegate: Said {
                     id: turn
 
                     s: root.s
@@ -199,6 +199,11 @@ Item {
                         y: root.tall / 2 + 4
                         centred: true
                         text: root.s.capitals(turn.text)
+                        pieces: turn.capitals
+                        since: turn.since
+                        takes: 0.34
+                        cut: turn.telling
+                        sink: (u, lead) => (1 - Screens.out(u, 3)) * lead * 1.1
                         face: "Oswald"
                         weight: 600
                         size: 168

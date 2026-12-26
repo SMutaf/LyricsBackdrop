@@ -13,6 +13,8 @@ Item {
     required property string name
     property bool isCurrent: false
     property bool live: true
+    // Whether it follows each word as it is sung: every one does until it is told not to.
+    readonly property bool followsWords: (settings.screenOptions[root.look] || ({})).words !== false
 
     signal clicked()
     signal opened()
@@ -45,6 +47,13 @@ Item {
             active: area.containsMouse && root.live
             onActiveChanged: root.start()
             Component.onCompleted: root.start()
+        }
+
+        EditorWordMark {
+            x: 6
+            y: 6
+            visible: root.followsWords
+            open: area.containsMouse
         }
 
         Rectangle {
@@ -109,7 +118,7 @@ Item {
         id: area
 
         anchors.fill: parent
-        says: root.name
+        says: root.followsWords ? qsTr("%1, word by word").arg(root.name) : root.name
         choice: true
         current: root.isCurrent
         clear: 0

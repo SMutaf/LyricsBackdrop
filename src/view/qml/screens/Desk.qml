@@ -71,7 +71,7 @@ Item {
     Repeater {
         model: 2
 
-        delegate: Turn {
+        delegate: Said {
             id: turn
 
             s: root.s
@@ -84,6 +84,8 @@ Item {
                 x: 1048
                 y: root.height / 2
                 text: turn.text
+                pieces: turn.pieces
+                since: turn.since
                 face: root.s.plainFace
                 weight: 600
                 tight: -0.022
@@ -91,9 +93,11 @@ Item {
                 room: root.width - 1048 - 62
                 most: 5
                 color: root.ink
-                // Each row rises into its own place and out over the top of it.
-                cut: turn.coming || turn.age < 1.2 || turn.up > 0
-                drop: (i, lead) => (1 - Screens.out((turn.age - i * 0.05) / 0.42)) * lead * 1.25 - turn.up * lead * 1.25
+                // Each row, or each word as it is sung, rises into its own place and out over
+                // the top of it.
+                cut: turn.coming || turn.age < 1.2 || turn.up > 0 || turn.telling
+                drop: (i, lead) => (turn.timed ? 0 : (1 - Screens.out((turn.age - i * 0.05) / 0.42)) * lead * 1.25) - turn.up * lead * 1.25
+                sink: (u, lead) => (1 - Screens.out(u)) * lead * 1.25
             }
         }
     }

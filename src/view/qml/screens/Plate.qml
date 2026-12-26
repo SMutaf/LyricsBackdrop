@@ -5,7 +5,7 @@ import QtQuick
 // made ready, so that nothing is left to draw at the moment it comes on.
 //
 // What is put in here is what is drawn, and has to say when it has changed.
-Turn {
+Said {
     id: root
 
     default property alias words: sheet.data

@@ -124,7 +124,8 @@ foreach ($look in "leaves", "paper", "threads") {
 }
 
 # The full-screen screens: a line of the song settled on each, with the time and
-# the window's own sample cover on the ones that show them.
+# the window's own sample cover on the ones that show them. Not the last frame, for by
+# then some of them are letting go of the line.
 if ("screens" -in $Only) {
 Write-Host "screens"
 New-Item -ItemType Directory -Force (Join-Path $out "screens") | Out-Null
@@ -133,7 +134,7 @@ foreach ($screen in "belt", "gatefold", "shadow", "cue", "bars", "arcs", "side",
                     "pool", "reed", "sky", "pull", "label", "blocks", "copy", "spray", "chant",
                     "kaleidoscope", "fish", "smoke") {
     Draw "default" ("screens\" + $screen + ".jpg") @("--screen", $screen, "--clock", "18:42",
-                                                     "--artwork", (Join-Path $out "sample-cover.jpg"))
+                                                     "--artwork", (Join-Path $out "sample-cover.jpg")) 3 150
 }
 
 # The looks of the ones that have more than one.
@@ -146,7 +147,7 @@ foreach ($screen in $looksOf.Keys) {
     New-Item -ItemType Directory -Force (Join-Path $out "screen-looks\$screen") | Out-Null
     foreach ($look in $looksOf[$screen]) {
         Draw "default" ("screen-looks\$screen\" + $look + ".jpg") @("--screen", $screen, "--screen-set", "look=$look",
-                                                                   "--artwork", (Join-Path $out "sample-cover.jpg"))
+                                                                   "--artwork", (Join-Path $out "sample-cover.jpg")) 3 150
     }
 }
 

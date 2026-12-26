@@ -115,13 +115,13 @@ Item {
         Repeater {
             model: 2
 
-            delegate: Turn {
+            delegate: Said {
                 id: turn
 
                 s: root.s
                 hold: 0.5
 
-                readonly property real sunk: 1 - Screens.out(turn.age / 0.7) + Screens.inOut(turn.gone / 0.3)
+                readonly property real sunk: (turn.telling ? 0 : 1 - Screens.out(turn.age / 0.7)) + Screens.inOut(turn.gone / 0.3)
 
                 Words {
                     id: words
@@ -134,6 +134,11 @@ Item {
                        + turn.sunk * (words.set.h + 90)
                     centred: true
                     text: turn.text
+                    pieces: turn.pieces
+                    since: turn.since
+                    takes: 0.6
+                    // Each up out of the sea by itself, where it is known when it is sung.
+                    sink: u => (1 - Screens.out(u)) * (words.set.h + 90)
                     face: "Playfair Display"
                     weight: 500
                     size: 200

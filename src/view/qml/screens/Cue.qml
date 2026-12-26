@@ -2,7 +2,8 @@ import QtQuick
 
 import "screens.js" as Screens
 
-// The song held up on cards, each dropped when its line is over.
+// The song held up on cards, each dropped when its line is over. The next one has all of
+// its line on it already, or has each word written on it as it is sung.
 Item {
     id: root
 
@@ -18,6 +19,8 @@ Item {
         property bool named: false
         property real shade: 0.4
         property bool coming: false
+        property var pieces: []
+        property var since: null
 
         width: 1500
         height: 880
@@ -44,6 +47,10 @@ Item {
             y: card.height / 2 - 6
             centred: true
             text: root.s.capitals(card.text)
+            pieces: card.pieces
+            since: card.since
+            takes: 0.24
+            unveiled: true
             face: "Caveat Brush"
             weight: 400
             size: 280
@@ -82,6 +89,11 @@ Item {
             opacity: held.coming ? 0.0015 : 1
             named: held.it !== undefined && held.it.rest
             text: held.it === undefined ? "" : held.it.rest ? root.s.restText : held.it.text
+
+            readonly property var said: held.it === undefined ? ({ timed: false, list: [] }) : Screens.wordsOf(held.it, held.text)
+            pieces: held.said.timed ? held.said.list.map(word => Object.assign({}, word, { text: root.s.capitals(word.text) })) : []
+            since: (s, i) => held.n === root.s.k ? root.s.sung(s, i) : 9
+
             shade: 0.45
 
             transform: [

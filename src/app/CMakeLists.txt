@@ -123,6 +123,7 @@ qt_add_resources(lw_app "lw_app_qml"
         qml/EditorPictureChoice.qml
         qml/EditorKeyField.qml
         qml/EditorScreenCard.qml
+        qml/EditorWordMark.qml
         qml/EditorScreenPanel.qml
         qml/EditorScreenMixer.qml
         qml/EditorScreenPreview.qml

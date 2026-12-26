@@ -416,6 +416,7 @@ if(TARGET Qt6::ShaderTools)
             shaders/screen_bars.frag
             shaders/screen_arcs.frag
             shaders/screen_shadow.frag
+            shaders/screen_words.frag
             shaders/screen_dial.frag
             shaders/screen_window.frag
             shaders/screen_dots.frag

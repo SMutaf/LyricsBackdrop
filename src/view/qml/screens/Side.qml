@@ -59,11 +59,13 @@ Item {
                 readonly property int n: root.s.firstLine + (((row.index - root.s.firstLine) % 6) + 6) % 6
                 readonly property var it: row.n >= 0 && row.n < root.s.lines.length ? root.s.lines[row.n] : null
                 readonly property alias tall: words.tallness
+                // The words light up in their line, which is there before them.
+                readonly property var said: row.it !== null ? Screens.wordsOf(row.it, row.it.text) : ({ timed: false, list: [] })
                 readonly property real on: row.n === root.s.l ? column.along : row.n === root.s.l - 1 ? 1 - column.along : 0
 
                 x: 20
                 y: root.height / 2 + column.placeOf(row.n)
-                opacity: Screens.mix(0.2, 1, row.on)
+                opacity: row.said.timed ? 1 : Screens.mix(0.2, 1, row.on)
                 visible: row.it !== null
 
                 Words {
@@ -72,6 +74,11 @@ Item {
                     readonly property real tallness: words.set.h
 
                     text: row.it !== null ? row.it.text : ""
+                    pieces: row.said.timed ? row.said.list : []
+                    since: (s, i) => row.n === root.s.l && !root.s.now.rest ? root.s.sung(s, i) : 9
+                    takes: 0.3
+                    seen: u => Screens.mix(0.2, 1, row.on * Screens.clamp(u * 2))
+                    sink: (u, lead) => -0.09 * lead * Math.sin(Math.PI * u)
                     face: root.s.plainFace
                     weight: 600
                     tight: -0.022

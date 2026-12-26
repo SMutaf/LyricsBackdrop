@@ -1,9 +1,11 @@
 import QtQuick
 
+import "board.js" as Board
 import "screens.js" as Screens
 
 // The line on strips of embossed tape, stuck to an empty wall. Every line is a
-// new one out of the machine, and pushes the last off the other side.
+// new one out of the machine, and pushes the last off the other side. Where it is known
+// when each word is sung the tape is empty until then, and the word is pressed into it.
 Item {
     id: root
 
@@ -20,8 +22,10 @@ Item {
 
         // A machine like this gives every letter the same room.
         readonly property var set: page.text === "" || rule.font.pixelSize !== 200 ? ({ rows: [], size: 100 })
-            : Screens.blockOf(rule, root.s.capitals(page.text), { size: 190, width: 1300, most: 3, lead: 1 })
-        readonly property var strips: page.set.rows.map(row => Array.from(row.text))
+            : Screens.blockOf(rule, page.timed ? page.capitals : root.s.capitals(page.text), { size: 190, width: 1300, most: 3, lead: 1 })
+        readonly property var strips: page.set.rows.map(row => Board.rowOf(page.set.pieces.slice(row.from, row.to)))
+        // Each letter is pressed with its word, one just behind another.
+        function toneOf(tile) { return page.timed ? page.tone(Math.min(page.span, tile.s + 0.03 * tile.nth)) : "white"; }
         readonly property real each: /[\u3040-\u9fff\uac00-\ud7af]/.test(page.text) ? 1.08 : 0.8
         readonly property real size: Math.min(page.set.size, 168,
                                               1640 / (Math.max(1, ...page.strips.map(strip => strip.length)) * page.each + 0.9),
@@ -57,15 +61,15 @@ Item {
                     model: strip.modelData
 
                     delegate: Text {
-                        required property string modelData
+                        required property var modelData
                         required property int index
 
                         x: page.size * (0.45 + page.each * index)
                         y: page.tall / 2 + page.size * 0.35 - baselineOffset
                         width: page.size * page.each
                         horizontalAlignment: Text.AlignHCenter
-                        text: modelData
-                        color: "white"
+                        text: modelData.letter
+                        color: page.toneOf(modelData)
                         font.family: "Bahnschrift"
                         font.weight: 600
                         font.pixelSize: Math.max(1, page.size)
@@ -144,6 +148,7 @@ Item {
                         property vector2d shape: Qt.vector2d(tape.width, tape.height)
                         property vector2d from: Qt.vector2d(0, tapes.page.topOf(tape.index))
                         property vector2d room: Qt.vector2d(root.width, root.height)
+                        property vector4d told: tapes.page.told
                         property real margin: edge
                         property real grain: 1 / Math.max(0.01, root.s.pixel)
 

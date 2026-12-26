@@ -3,7 +3,7 @@ import QtQuick
 import "screens.js" as Screens
 
 // The same line in every row, as a crowd shouts it back. One of them is filled in,
-// and steps down with the drum.
+// and steps down with the drum. A word at a time where it is known when each is sung.
 Item {
     id: root
 
@@ -44,14 +44,14 @@ Item {
     Repeater {
         model: 2
 
-        delegate: Turn {
+        delegate: Said {
             id: turn
 
             objectName: "chantTurn"
 
             readonly property var chant: turn.text === "" || rule.font.pixelSize !== 200 || root.width < 200
                 ? ({ rows: [], times: 0 })
-                : Screens.chantOf(rule, root.s.capitals(turn.text), root.width - 80, root.height)
+                : Screens.chantOf(rule, turn.timed ? turn.capitals : root.s.capitals(turn.text), root.width - 80, root.height)
             readonly property int per: turn.chant.rows.length
             readonly property int count: turn.per * turn.chant.times
             readonly property real tall: root.height / Math.max(1, turn.count)
@@ -60,7 +60,9 @@ Item {
             readonly property color ground: turn.turned ? root.s.options.lyrics : root.s.options.background
             readonly property color ink: turn.turned ? root.s.options.background : root.s.options.lyrics
 
-            readonly property real shake: turn.age < 1 && !turn.coming ? Math.exp(-turn.age * 13) : 0
+            // As the line comes, and with each word of it.
+            readonly property real struck: Math.min(turn.age, turn.telling ? turn.late.y : 9)
+            readonly property real shake: turn.struck < 1 && !turn.coming ? Math.exp(-turn.struck * 13) : 0
 
             // How far off to the side row i still is.
             function off(i) {
@@ -96,6 +98,9 @@ Item {
                     height: parent.height - 34
                     text: shout.said !== null ? shout.said.text : ""
                     ink: shout.said !== null ? shout.said.ink : Qt.rect(0, 0, 1, 1)
+                    pieces: turn.timed && shout.said !== null && height > 1 ? Screens.rowPiecesOf(rule, shout.said, width, height) : []
+                    since: (s, i) => turn.since(s, i) - 0.012 * shout.at
+                    away: root.width * (turn.fromRight ? -1 : 1)
                     font: rule.font
                     color: shout.filled ? turn.ground : turn.ink
                 }
@@ -107,8 +112,8 @@ Item {
             z: turn.n === root.s.k ? 1 : 0
 
             Item {
-                x: 23 * turn.shake * Math.sin(turn.age * 95)
-                y: 18 * turn.shake * Math.cos(turn.age * 78)
+                x: 23 * turn.shake * Math.sin(turn.struck * 95)
+                y: 18 * turn.shake * Math.cos(turn.struck * 78)
                 width: root.width
                 height: root.height
 

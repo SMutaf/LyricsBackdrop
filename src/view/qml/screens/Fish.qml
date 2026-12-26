@@ -4,8 +4,8 @@ import lw.view
 import "screens.js" as Screens
 
 // A fish swimming in deep water, lit by whichever lamp it is near. The words are carried
-// in on the water from where it swims away from, sway while they stand, give way to it
-// when it comes by, and are carried off again.
+// in on the water from where it swims away from, each as it is sung where that is known,
+// sway while they stand, give way to it when it comes by, and are carried off again.
 Item {
     id: root
 
@@ -157,7 +157,7 @@ Item {
     Repeater {
         model: 2
 
-        delegate: Turn {
+        delegate: Said {
             id: turn
 
             objectName: "fishTurn"
@@ -165,17 +165,16 @@ Item {
             s: root.s
             rests: true
 
-            readonly property var words: Screens.piecesOf(turn.text)
             readonly property var block: turn.text === "" || rule.font.pixelSize !== 200 || root.width < 200
                 ? ({ size: root.size, lead: root.size, rows: [], w: 0, h: 0 })
-                : Screens.blockOf(rule, turn.words, { size: root.size, width: root.width * 0.84, high: root.height * 0.46,
+                : Screens.blockOf(rule, turn.words.list, { size: root.size, width: root.width * 0.84, high: root.height * 0.46,
                                                       most: 3, lead: 1.12 })
-            readonly property var written: turn.block.rows.length === 0 ? [] : Screens.placesOf(rule, turn.words, turn.block)
+            readonly property var written: turn.block.rows.length === 0 ? [] : Screens.placesOf(rule, turn.block.pieces, turn.block)
             readonly property int many: turn.written.length
 
             readonly property real lasts: turn.it.end - turn.it.t
-            readonly property real entry: Math.min(1.25, turn.lasts * 0.34)
-            readonly property real exit: Math.min(0.85, turn.lasts * 0.24)
+            readonly property real entry: turn.timed ? 0.8 : Math.min(1.25, turn.lasts * 0.34)
+            readonly property real exit: turn.timed ? 0.45 : Math.min(0.85, turn.lasts * 0.24)
             readonly property real gap: Math.min(0.10, 0.9 / Math.max(1, turn.many))
             readonly property real middle: root.height * (0.80 - 0.055 * turn.block.rows.length)
 
@@ -197,7 +196,7 @@ Item {
 
                     // How far in it is, and how far on its way off.
                     readonly property real come: root.s.posed || turn.coming ? 1
-                        : Screens.clamp((turn.age - word.index * turn.gap) / turn.entry)
+                        : Screens.clamp((turn.timed ? turn.since(word.at.s, word.index) : turn.age - word.index * turn.gap) / turn.entry)
                     readonly property real go: root.s.posed || turn.coming ? 0
                         : root.going * Screens.clamp((root.s.t + root.s.lead - turn.it.end + turn.exit + 0.02
                                                       + (turn.many - 1 - word.index) * turn.gap * 0.35) / turn.exit)

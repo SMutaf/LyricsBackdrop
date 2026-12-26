@@ -3,8 +3,8 @@ import QtQuick
 import "board.js" as Board
 
 // The split-flap board of a station with its clock beside it, both on one grid.
-// Each letter has a tile of its own and turns to the next line's flap by flap;
-// while nobody sings the board says what day it is.
+// Each letter has a tile of its own and turns to the next line's flap by flap, or where it
+// is known when each word is sung the tiles are cleared and turn to it then; while nobody sings the board says what day it is.
 Item {
     id: root
 
@@ -32,11 +32,22 @@ Item {
     // that they are not all drawn again.
     readonly property string alphabet: root.board.drum.join("\n")
 
-    function cells(n) {
-        const turn = root.s.turns[n];
+    component Held: Said {
+        id: held
+
+        readonly property var tiles: root.cells(held)
+        s: root.s
+        visible: false
+    }
+
+    Held { id: even; index: 0 }
+    Held { id: odd; index: 1 }
+
+    function cells(held) {
+        const turn = root.s.turns[held.n];
         const rows = turn === undefined || turn.rest
                    ? Board.rowsOf(root.weekday, root.board.columns, 0).concat(Board.rowsOf(root.day, root.board.columns, 0))
-                   : Board.rowsOf(root.s.capitals(turn.text), root.board.columns, root.board.rows);
+                   : Board.rowsOf(held.timed ? held.capitals : root.s.capitals(turn.text), root.board.columns, root.board.rows);
         return Board.laid(rows, root.board.columns, root.board.rows);
     }
 
@@ -120,8 +131,11 @@ Item {
             gap: root.board.gap
             pixel: root.s.pixel
             drum: root.alphabet.split("\n")
-            even: root.cells(root.s.evenTurn)
-            odd: root.cells(root.s.oddTurn)
+            even: even.tiles.map(tile => tile.letter)
+            odd: odd.tiles.map(tile => tile.letter)
+            evenMoments: even.tiles.map(tile => tile.s / Math.max(0.5, even.span))
+            oddMoments: odd.tiles.map(tile => tile.s / Math.max(0.5, odd.span))
+            told: (second ? odd : even).told
             second: root.s.k % 2 !== 0
             age: root.s.age
         }

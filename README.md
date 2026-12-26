@@ -246,15 +246,19 @@ There are thirty-two. Twenty are only the line: **Belt**, **Gatefold**,
 **Pool**, **Reed**, **Sky**, **Pull** and **Label**.
 Four are loud, red and white and from edge to edge: **Blocks**, **Copy**,
 **Spray** and **Chant**. Eight have the time too: **Side**, **Halves**,
-**Flap**, **Desk**, **Cover**, **Ink**, **Night** and **Horizon**. They change
-with the line rather than with the word, since for most songs when a line begins
-is all that is known, and when nobody sings they show the song's name or the
-time.
+**Flap**, **Desk**, **Cover**, **Ink**, **Night** and **Horizon**. When nobody
+sings they show the song's name or the time.
 
-Three of them go by the word where the lyrics say when each is sung, and bring the
-line in whole where they do not. **Titles** sets every line another way, as large
-as the display lets it be; **Inside** has the next line waiting in a letter of this
-one and falls into it; and in **Crowd** a full stand holds the words up on cards.
+All of them go by the word where the lyrics say when each is sung, every one in its
+own way: on Flap the letters of a word turn over together, on Label it is pressed
+into the tape. For most songs when a line begins is all that is known, and for those
+the line comes in whole. The gallery has the same mark on them as on the lyric styles.
+**Word by word**, beside the gallery, is there for each screen by itself: with it off
+that one is shown line by line and has no mark.
+
+**Titles** sets every line another way, as large as the display lets it be;
+**Inside** has the next line waiting in a letter of this one and falls into it; and
+in **Crowd** a full stand holds the words up on cards.
 
 **Kaleidoscope** looks down a tube of three mirrors. A line slides in across the
 middle, from the left or the right as chance has it, stands there and melts away

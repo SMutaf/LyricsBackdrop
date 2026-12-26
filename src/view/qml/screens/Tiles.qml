@@ -23,6 +23,11 @@ Item {
     property var even: []
     property var odd: []
     property bool second: false
+    // When each of them is sung, as shares of the line, where the words come one by one: see
+    // sung.glsl. All the rest are cleared as the line comes, and turn when it is their time.
+    property var evenMoments: []
+    property var oddMoments: []
+    property vector4d told: Qt.vector4d(9, 0, 9, 0)
 
     // How long it has been on, in seconds, and how the flaps fall: how many of
     // them at most, how long one takes and the last one, and how long the board
@@ -55,6 +60,7 @@ Item {
         id: written
 
         property var cells: []
+        property var moments: []
         readonly property alias picture: map
 
         Item {
@@ -76,7 +82,7 @@ Item {
                     width: 1
                     height: 1
                     antialiasing: false
-                    color: Qt.rgba((place % 256) / 255, Math.floor(place / 256) / 255, 0, 1)
+                    color: Qt.rgba((place % 256) / 255, Math.floor(place / 256) / 255, Math.min(1, written.moments[index] || 0), 1)
                 }
             }
         }
@@ -91,8 +97,8 @@ Item {
         }
     }
 
-    Written { id: evenly; cells: root.even }
-    Written { id: oddly; cells: root.odd }
+    Written { id: evenly; cells: root.even; moments: root.evenMoments }
+    Written { id: oddly; cells: root.odd; moments: root.oddMoments }
 
     // --- the letters -----------------------------------------------------------
 
@@ -200,6 +206,7 @@ Item {
         property real flap: root.flap
         property real last: root.last
         property real sweep: root.sweep
+        property vector4d told: root.told
 
         fragmentShader: "qrc:/lw/view/screen_tiles.frag.qsb"
     }

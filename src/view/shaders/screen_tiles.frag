@@ -1,4 +1,5 @@
 #version 440
+#extension GL_GOOGLE_include_directive : require
 
 // A split-flap board. Every tile is two halves on a hinge; to change its letter
 // the upper half falls forward, showing the top of the next letter behind it, and
@@ -24,14 +25,17 @@ layout(std140, binding = 0) uniform buf {
     float flap;
     float last;
     float sweep;
+    vec4 told;
 };
 
-// Which letter each tile had, and which it has.
+// Which letter each tile had, and which it has; and in blue when that one is sung.
 layout(binding = 1) uniform sampler2D had;
 layout(binding = 2) uniform sampler2D has;
 layout(binding = 3) uniform sampler2D letters;
 
 const float kPi = 3.14159265;
+
+#include "sung.glsl"
 
 float hash(vec2 p) {
     p = fract(p * vec2(0.1031, 0.1030));
@@ -73,26 +77,37 @@ void main() {
     vec2 cell = clamp(floor(p / pitch), vec2(0.0), grid - 1.0), at = p - cell * pitch - gap * 0.5;
 
     vec2 dot_ = (cell + 0.5) / grid;
-    float from = place(texture(had, dot_)), to = place(texture(has, dot_));
+    vec4 next_ = texture(has, dot_);
+    float from = place(texture(had, dot_)), to = place(next_), begun = age;
     float own = hash(cell + 7.0);
+
+    // A letter that is not sung yet leaves its tile blank, which is the first of the drum.
+    // The first ones of a line are too soon for that.
+    float ago = since(vec4(1.0, next_.b, 0.0, 1.0), told);
+    if (told.w > 0.0) {
+        bool later = next_.b * told.w > 0.45;
+        begun = later && ago < 0.0 ? age : max(ago, 0.0);
+        from = later && ago >= 0.0 ? 0.0 : from;
+        to = later && ago < 0.0 ? 0.0 : to;
+    }
 
     // Round the drum to the letter, the last few flaps only where that is long.
     float ahead = min(mod(to - from + drum, drum), most);
-    float since = age - sweep * (0.70 * cell.x / grid.x + 0.18 * cell.y / grid.y + 0.12 * hash(cell + 31.0));
+    float gone = begun - sweep * (0.70 * cell.x / grid.x + 0.18 * cell.y / grid.y + 0.12 * hash(cell + 31.0));
     float whole = (ahead - 1.0) * flap + last;
 
     // The letter being left, the one coming, and how far the flap has fallen from
     // standing at nothing through edge-on at a half.
     float old = to, next = to, turn = 1.0;
-    if (ahead > 0.5 && since < whole) {
-        float n = clamp(floor(since / flap), 0.0, ahead - 1.0);
-        float u = clamp((since - n * flap) / (n > ahead - 1.5 ? last : flap), 0.0, 1.0);
+    if (ahead > 0.5 && gone < whole) {
+        float n = clamp(floor(gone / flap), 0.0, ahead - 1.0);
+        float u = clamp((gone - n * flap) / (n > ahead - 1.5 ? last : flap), 0.0, 1.0);
         old = n < 0.5 ? from : mod(to - ahead + n + drum, drum);
         next = mod(to - ahead + n + 1.0 + drum, drum);
         turn = u * u;
     } else if (ahead > 0.5) {
         // Landed, it lifts once more.
-        float b = (since - whole) / 0.10;
+        float b = (gone - whole) / 0.10;
         turn = b < 1.0 ? 1.0 - 0.09 * sin(b * kPi) * (1.0 - b) : 1.0;
     }
 

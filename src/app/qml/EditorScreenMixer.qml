@@ -4,8 +4,9 @@ import QtQuick.Controls.Basic
 import "../view/screens/screens.js" as Screens
 import "screen_sample.js" as Sample
 
-// What there is to a screen besides which one: opening it, the looks and the colours
-// of the ones that have a choice of them, and the key that opens it from anywhere.
+// What there is to a screen besides which one: opening it, whether it goes by the word,
+// the looks and the colours of the ones that have a choice of them, and the key that
+// opens it from anywhere.
 Item {
     id: root
 
@@ -20,7 +21,7 @@ Item {
     readonly property string coloured: root.look.colours !== undefined ? root.look.id : ""
     // What has been chosen about it, and what it comes to: with the album's colours of
     // the song that is playing, or of the sample where there is none.
-    readonly property var kept: settings.screenOptions[root.coloured] || ({})
+    readonly property var kept: settings.screenOptions[root.look.id] || ({})
     readonly property bool sampled: preview.lyrics.artworkUrl.toString() === ""
     readonly property var tones: root.sampled ? Screens.tonesOf(Sample.palette.map(c => Qt.color(c)), null)
                                               : Screens.tonesOf(preview.lyrics.artworkPalette, preview.lyrics.accentColor)
@@ -193,6 +194,32 @@ Item {
 
             SettingsHeading {
                 width: parent.width
+                title: qsTr("Lyrics")
+            }
+
+            SettingsSwitch {
+                objectName: "screenWords"
+                width: parent.width
+                enabled: settings.wordByWord
+                label: qsTr("Word by word")
+                note: settings.wordByWord
+                      ? qsTr("For songs that say when each word is sung. The others, and every song with this off, are shown line by line.")
+                      : qsTr("Turned off for everything in the settings, under Sync.")
+                checked: settings.wordByWord && root.options.words
+                onToggled: function(on) {
+                    // Only the other way is a choice.
+                    if (on) {
+                        settings.unsetScreenOption(root.look.id, "words");
+                    } else {
+                        settings.setScreenOption(root.look.id, "words", false);
+                    }
+                }
+            }
+
+            Item { width: 1; height: 1 }
+
+            SettingsHeading {
+                width: parent.width
                 title: qsTr("Look")
                 visible: looks.visible
             }
@@ -312,7 +339,7 @@ Item {
                         EditorButton {
                             objectName: "resetScreenColours"
                             label: qsTr("Reset colours")
-                            enabled: Object.keys(root.kept).some(name => name !== "look")
+                            enabled: Object.keys(root.kept).some(name => name !== "look" && name !== "words")
                             onClicked: settings.resetScreenColours(root.coloured)
                         }
                     }

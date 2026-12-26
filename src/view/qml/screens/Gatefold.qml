@@ -5,7 +5,8 @@ import "screens.js" as Screens
 // An opened record sleeve: on the right an empty page with the line on it, in the
 // cover's own dark unless another is chosen, and on the left one of four: the cover as
 // a photograph put on the page, the record with the cover for its label, the cover in
-// large dots from edge to edge, or the cover on a ground of its own colours.
+// large dots from edge to edge, or the cover on a ground of its own colours. The words
+// come up on the page with their line, or each as it is sung.
 Item {
     id: root
 
@@ -154,12 +155,12 @@ Item {
     Repeater {
         model: 2
 
-        delegate: Turn {
+        delegate: Said {
             id: turn
 
             s: root.s
             rests: true
-            fade: Screens.clamp(turn.age / 0.3) * (1 - turn.leaving)
+            fade: (turn.telling ? 1 : Screens.clamp(turn.age / 0.3)) * (1 - turn.leaving)
 
             Words {
                 id: words
@@ -167,8 +168,13 @@ Item {
                 ahead: turn.coming
 
                 x: root.fold + 104
-                y: root.height / 2 + 26 * (1 - Screens.out(turn.age / 0.45, 3))
+                y: root.height / 2 + (turn.telling ? 0 : 26 * (1 - Screens.out(turn.age / 0.45, 3)))
                 text: turn.text
+                pieces: turn.pieces
+                since: turn.since
+                takes: 0.45
+                sink: u => 30 * (1 - Screens.out(u, 3))
+                seen: u => Screens.clamp(u * 1.5)
                 face: "Playfair Display"
                 weight: 500
                 size: 124

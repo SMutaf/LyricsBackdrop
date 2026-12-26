@@ -3,7 +3,7 @@ import QtQuick
 import "screens.js" as Screens
 
 // Paint sprayed on a wall through a stencil. It gets past the edges, and runs
-// slowly down from the last row.
+// slowly down from the last row. In one go, or a word at a time as they are sung.
 Item {
     id: root
 
@@ -31,6 +31,8 @@ Item {
             gap: 36
             stencil: true
             text: root.s.capitals(page.text)
+            pieces: page.capitals
+            tone: page.tone
             onRowsChanged: page.renew()
         }
     }
@@ -65,11 +67,13 @@ Item {
 
         property var painted: root.s.k % 2 ? otherWall.picture : evenWall.picture
         property var soft: root.on.soft
+        property var wide: root.on.wide
+        property vector4d told: root.on.told
         property color paint: root.s.options.lyrics
         property color wall: root.s.options.background
         property vector2d room: Qt.vector2d(root.width, root.height)
         property real grain: 1 / Math.max(0.01, root.s.pixel)
-        property real come: Screens.clamp(root.on.age / 0.34)
+        property real come: root.on.telling ? 2 : Screens.clamp(root.on.age / 0.34)
         property real age: root.on.age
         property real foot: root.on.foot
         property real seed: root.on.seed

@@ -3,7 +3,8 @@ import QtQuick
 import "screens.js" as Screens
 
 // One half is the time, the other the line. A new line comes in from the right,
-// the next from the left, and the two colours change places.
+// the next from the left, and the two colours change places. Where it is known when each
+// word is sung it is drawn up out of its row then.
 Item {
     id: root
 
@@ -99,6 +100,8 @@ Item {
             readonly property int n: side.index === 0 ? root.s.evenLine : root.s.oddLine
             readonly property bool coming: side.n > root.l
             readonly property bool ahead: side.n === root.l
+            readonly property var it: side.n >= 0 && side.n < root.s.lines.length ? root.s.lines[side.n] : null
+            readonly property var said: side.it === null ? ({ timed: false, list: [] }) : Screens.wordsOf(side.it, side.it.text)
 
             x: {
                 if (side.coming) {
@@ -115,7 +118,7 @@ Item {
             width: root.half
             height: root.height
             color: root.under(side.n)
-            visible: side.n >= 0 && side.n < root.s.lines.length && (side.coming || (side.ahead ? x < root.width && x > -root.half
+            visible: side.it !== null && (side.coming || (side.ahead ? x < root.width && x > -root.half
                                                                  : root.follows && !root.silent && root.come < 1))
 
             Poster {
@@ -123,7 +126,9 @@ Item {
                 y: 80
                 width: root.half - 160
                 height: root.height - 160
-                text: side.n >= 0 && side.n < root.s.lines.length ? root.s.capitals(root.s.lines[side.n].text) : ""
+                text: side.it !== null ? root.s.capitals(side.it.text) : ""
+                pieces: !side.said.timed ? [] : side.said.list.map(word => Object.assign({}, word, { text: root.s.capitals(word.text) }))
+                since: (s, i) => side.ahead && !root.silent ? root.s.sung(s, i) : 9
                 color: root.over(side.n)
             }
         }

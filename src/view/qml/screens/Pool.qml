@@ -3,7 +3,8 @@ import QtQuick
 import "screens.js" as Screens
 
 // The line lies on the bottom of a pool. With each one a drop falls, and as its
-// ring widens the old line goes with it and the new one stays.
+// ring widens the old line goes with it and the new one stays. Where it is known when
+// each word is sung a small one falls on it and leaves it there.
 Item {
     id: root
 
@@ -15,11 +16,22 @@ Item {
 
         s: root.s
 
+        // The drop on the word that is sung at that share of the line and came so long ago.
+        function drop(share, ago) {
+            const word = ago > 2 ? undefined : lines.places.find(at => Math.abs(at.s - share * page.span) < 0.01);
+            return word === undefined ? Qt.vector3d(0, 0, 9)
+                : Qt.vector3d(lines.x + word.x + word.w / 2, lines.y + word.y - lines.set.size * 0.33, ago);
+        }
+
         Words {
+            id: lines
+
             x: root.width / 2
             y: root.height / 2
             centred: true
             text: page.text
+            pieces: page.pieces
+            tone: page.tone
             face: root.s.plainFace
             weight: 700
             size: 250
@@ -52,6 +64,9 @@ Item {
         property real front: 1600 * root.on.age + 300 * root.on.age * root.on.age
         property real force: root.on.age < 9 ? Math.exp(-1.5 * root.on.age) : 0
         property real time: root.s.t
+        property vector4d told: root.on.told
+        property vector3d one: root.on.drop(root.on.late.x, root.on.late.y)
+        property vector3d two: root.on.drop(root.on.late.z, root.on.late.w)
 
         fragmentShader: "qrc:/lw/view/screen_pool.frag.qsb"
     }

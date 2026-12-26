@@ -68,7 +68,7 @@ Item {
         if (others !== null) {
             letters.advanceWidth(others.slice(0, 40).join(""));
         }
-        const made = Screens.turnsOf(texts, list, "", root.lyrics.lineWords);
+        const made = Screens.turnsOf(texts, list, "", root.byLine ? [] : root.lyrics.lineWords);
         const was = root.rest;
         root.turkish = Specs.isTurkish(root.title + " " + root.artist + " " + texts.join(" "));
         root.k = -1;
@@ -81,6 +81,10 @@ Item {
         root.restOff = was - root.restNow();
         root.step(0);
     }
+
+    // Whether the user would rather have the screen go by the line, whatever is known.
+    readonly property bool byLine: root.options.words === false
+    onByLineChanged: root.gather()
 
     FontMetrics {
         id: letters
@@ -160,6 +164,18 @@ Item {
         const gap = root.t - root.placeNow();
         root.off = Math.abs(gap) < 1.5 ? gap : 0;
         root.step(0);
+    }
+
+    // How long ago the word that comes `s` seconds into the turn that is on came, or how
+    // long until it does, below nothing. The `i` is its place, for words that are all there
+    // already as the song is moved into the middle of a line: those come in again. In a
+    // picture every word is there.
+    function sung(s, i) {
+        if (root.posed) {
+            return 9;
+        }
+        const ago = root.into - s;
+        return ago < 0 ? ago : Math.min(ago + root.held, root.newly - Math.min(0.03 * i, 0.3));
     }
 
     function fresh() {

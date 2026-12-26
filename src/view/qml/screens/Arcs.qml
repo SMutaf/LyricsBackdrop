@@ -74,13 +74,13 @@ Item {
     Repeater {
         model: 2
 
-        delegate: Turn {
+        delegate: Said {
             id: turn
 
             s: root.s
             hold: 0.2
             rests: true
-            fade: Screens.out(turn.age / 0.35, 3) * (1 - turn.leaving)
+            fade: (turn.telling ? 1 : Screens.out(turn.age / 0.35, 3)) * (1 - turn.leaving)
 
             Words {
                 id: words
@@ -91,6 +91,11 @@ Item {
                 // From the foot of the sheet up.
                 y: root.height - 100 - words.set.h / 2 + words.set.lead * 0.5 - words.set.size * 0.35
                 text: turn.text
+                pieces: turn.pieces
+                since: turn.since
+                takes: 0.35
+                sink: u => 24 * (1 - Screens.out(u, 3))
+                seen: u => Screens.out(u, 3)
                 face: root.s.plainFace
                 weight: 700
                 tight: -0.022

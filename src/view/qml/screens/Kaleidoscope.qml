@@ -5,7 +5,8 @@ import "screens.js" as Screens
 // Down the tube of a kaleidoscope: three mirrors, and one of four things turning
 // between them. A line slides in across the middle, from the left or from the right as
 // chance has it, stands there and melts away just before the next one comes, and with each
-// the tube is given a turn.
+// the tube is given a turn. Where it is known when each word is sung they come one by one,
+// and always from the side the next one is on, so that none has to pass another.
 Item {
     id: root
 
@@ -182,7 +183,7 @@ Item {
 
         model: 2
 
-        delegate: Turn {
+        delegate: Said {
             id: turn
 
             objectName: "kaleidoscopeTurn"
@@ -190,20 +191,19 @@ Item {
             s: root.s
             rests: true
 
-            readonly property var words: Screens.piecesOf(turn.text)
             readonly property var block: turn.text === "" || rule.font.pixelSize !== 200 || root.width < 200
                 ? ({ size: root.size, lead: root.size, rows: [], w: 0, h: 0 })
-                : Screens.blockOf(rule, turn.words, { size: root.size, width: root.width * 0.86, high: root.height * 0.5,
+                : Screens.blockOf(rule, turn.words.list, { size: root.size, width: root.width * 0.86, high: root.height * 0.5,
                                                       most: 2, lead: 1.14 })
-            readonly property var written: turn.block.rows.length === 0 ? [] : turn.trained(Screens.placesOf(rule, turn.words, turn.block))
-            readonly property int from: root.ways.from[Math.max(0, Math.min(turn.n, root.ways.from.length - 1))]
+            readonly property var written: turn.block.rows.length === 0 ? [] : turn.trained(Screens.placesOf(rule, turn.block.pieces, turn.block))
+            readonly property int from: turn.timed ? (turn.fromRight ? -1 : 1) : root.ways.from[Math.max(0, Math.min(turn.n, root.ways.from.length - 1))]
 
             readonly property real lasts: turn.it.end - turn.it.t
-            readonly property real entry: Math.min(1.55, turn.lasts * 0.46)
+            readonly property real entry: turn.timed ? 0.95 : Math.min(1.55, turn.lasts * 0.46)
             // How long it has been there, and how far it is on its way out.
             readonly property real been: root.s.posed ? 9 : turn.age
             readonly property real melted: root.s.posed ? 0
-                : root.going * Screens.smooth(Math.min(1.25, turn.lasts * 0.3), 0, turn.it.end - root.s.t - root.s.lead)
+                : root.going * Screens.smooth(turn.timed ? 0.4 : Math.min(1.25, turn.lasts * 0.3), 0, turn.it.end - root.s.t - root.s.lead)
             // It never stands quite still: on the way it came, a little further.
             // One that only waits stands still, or it would be drawn anew all the time.
             readonly property real now: turn.coming ? 0 : root.s.t
@@ -219,7 +219,7 @@ Item {
                 const rows = {};
                 list.forEach(word => (rows[word.row] = rows[word.row] || []).push(word));
                 Object.keys(rows).forEach(function (row) {
-                    const side = turn.from * (row % 2 ? -1 : 1), many = rows[row].length;
+                    const side = turn.timed ? turn.from : turn.from * (row % 2 ? -1 : 1), many = rows[row].length;
                     rows[row].sort((a, b) => side * (a.x - b.x));
                     rows[row].forEach(function (word, i) {
                         word.side = side;
@@ -262,7 +262,8 @@ Item {
 
                         required property int index
                         readonly property var at: turn.written[word.index] || null
-                        readonly property real away: 1 - Screens.out((turn.been - (word.at !== null ? word.at.after : 0)) / turn.entry, 4.2)
+                        readonly property real been: word.at === null ? 0 : turn.timed ? turn.since(word.at.s, word.index) : turn.been - word.at.after
+                        readonly property real away: 1 - Screens.out(word.been / turn.entry, 4.2)
                         readonly property real side: word.at !== null ? word.at.side : 1
                         readonly property real k: turn.block.size / 200
 

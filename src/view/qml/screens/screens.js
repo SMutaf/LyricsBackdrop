@@ -12,6 +12,9 @@
 // ones with the time, and in each the ones that catch the eye before the quiet ones. The shaded ones are drawn by the graphics card and cannot be
 // drawn without one.
 //
+// All of them go by the word where that is known, each in its own way, and by the line for
+// whoever would rather have that on one of them.
+//
 // The colours of a screen that can be chosen are in its list of them:
 //   own    what it is until one is chosen: a colour, the album's, or worked out from
 //          the others        album  which of the cover's colours it is when asked for
@@ -220,7 +223,7 @@ function indexOf(id) {
 // Something for every name any of them asks by. The screen before is still there for
 // a moment as another takes over, and still asks for its own.
 var askedFor = (function () {
-    var names = { swap: false, white: false, look: "" };
+    var names = { swap: false, white: false, words: true, look: "" };
     all.forEach(function (look) { (look.colours || []).forEach(function (part) { names[part.id] = "#000000"; }); });
     return names;
 })();
@@ -316,13 +319,15 @@ function own(o, id) { return o.kept[id] !== undefined && o.kept[id] !== "album";
 // What a screen is drawn in, with what the user has chosen about it, which is kept
 // by the name of the screen: for each of its colours one of their own, the word
 // album for the one the cover has for it, or nothing, and where it has sets of them the
-// name of one or the word album. Grounds come first and what is
+// name of one or the word album. Whether it goes by the word. Grounds come first and what is
 // read on them after, so that a colour nobody picked keeps out of the way of one that
 // somebody did. And which of its looks: without a graphics card, one that needs none.
 function optionsOf(look, chosen, tones, night, plain) {
-    var o = { kept: keptFor(look, chosen && chosen[look.id] ? chosen[look.id] : {}), tones: tones, night: night === true, made: {} };
+    var its = chosen && chosen[look.id] ? chosen[look.id] : {};
+    var o = { kept: keptFor(look, its), tones: tones, night: night === true, made: {} };
     var parts = look.colours || [], name;
     for (name in askedFor) { o.made[name] = askedFor[name]; }
+    o.made.words = its.words !== false;
     ["swap", "white"].forEach(function (flag) {
         if (look[flag] !== undefined) { o.made[flag] = o.kept[flag] !== undefined ? o.kept[flag] === true : look[flag]; }
     });
@@ -406,6 +411,8 @@ function turnsOf(texts, times, title, timings) {
         // Long enough to be read and sung, and then the line steps aside
         // rather than standing through the whole of a break.
         var stay = clamp(2.4 + 0.36 * line.text.split(/\s+/).length, 5, 12);
+        // Never before its last word has been sung, where that is known.
+        if (line.told.length > 0) { stay = Math.max(stay, line.told[line.told.length - 1].startMs / 1000 - line.t + 1.5); }
         if (next - line.t > stay + 3) {
             end = line.t + stay;
         }
@@ -457,15 +464,17 @@ function piecesOf(text) {
 }
 
 // The same pieces with when each comes and when it has been sung, in seconds from the
-// start of the line: as it is sung, where the lyrics say. Where they do not they come
-// with the line, one only just behind another.
+// start of the line: as it is sung, where the lyrics say, and never so late that the line
+// is over before it is there. Where they do not they come with the line, one only just
+// behind another.
 function wordsOf(turn, text) {
     var told = turn.rest || turn.told === undefined ? [] : turn.told, list = [], at = 0, i;
+    var last = Math.max(0, turn.end - turn.t - 0.4);
     for (i = 0; i < told.length; ++i) {
         var word = told[i].text.trim(), from = turn.text.indexOf(word, at);
         if (word === "" || from < 0) { continue; }
         list.push({ text: word, space: list.length > 0 && /\s/.test(turn.text.slice(at, from)),
-                    s: Math.max(0, told[i].startMs / 1000 - turn.t), e: told[i].endMs / 1000 - turn.t });
+                    s: clamp(told[i].startMs / 1000 - turn.t, 0, last), e: told[i].endMs / 1000 - turn.t });
         at = from + word.length;
     }
     if (list.length > 0) {
@@ -485,15 +494,16 @@ function joined(pieces, i, j) {
     return s;
 }
 
-// How wide the pieces are on a rule of 200 pixels, measured once for each.
+// How wide the pieces are on a rule of 200 pixels, measured once for each. Before one there
+// is a space, or none, or as many as it says.
 function measured(metrics, pieces) {
     var gap = metrics.advanceWidth("n n") - metrics.advanceWidth("nn"), sum = [0];
     for (var i = 0; i < pieces.length; ++i) {
-        sum.push(sum[i] + metrics.advanceWidth(pieces[i].text) + (pieces[i].space ? gap : 0));
+        sum.push(sum[i] + metrics.advanceWidth(pieces[i].text) + gap * Number(pieces[i].space));
     }
     return { sum: sum, gap: gap };
 }
-function across(rule, pieces, i, j) { return rule.sum[j] - rule.sum[i] - (pieces[i].space ? rule.gap : 0); }
+function across(rule, pieces, i, j) { return rule.sum[j] - rule.sum[i] - rule.gap * Number(pieces[i].space); }
 
 // Where each piece of a row begins from the start of the row, by its place in the line:
 // one after another, or as they are read in a line that is read from the right.
@@ -502,7 +512,7 @@ function startsOf(rule, pieces, from, to) {
     for (i = from; i < to; ++i) { row.push(i); }
     var seen = Singing.seen(row, pieces.map(function (piece) { return piece.text; }));
     seen.forEach(function (n, k) {
-        x += k > 0 && pieces[Math.max(n, seen[k - 1])].space ? rule.gap : 0;
+        x += k > 0 ? rule.gap * Number(pieces[Math.max(n, seen[k - 1])].space) : 0;
         at[n] = x;
         x += across(rule, pieces, n, n + 1);
     });
@@ -534,7 +544,8 @@ function evenly(rule, pieces, count) {
 // good; a short word in a row of its own is not.
 //   size, width, high: how large at most, and the room there is
 //   most, lead: how many rows at most, and how far apart
-// The line may come as its pieces, and each row says which of them it has.
+// The line may come as its pieces, and each row says which of them it has. The block keeps
+// them, so that the two are never of different lines.
 function blockOf(metrics, line, o) {
     var pieces = typeof line === "string" ? piecesOf(line) : line, lead = o.lead || 1.14, best = null, top = -1;
     // Room for something even before the screen has been given its size.
@@ -558,7 +569,7 @@ function blockOf(metrics, line, o) {
             top = score;
             var k = size / o.size;
             for (var m = 0; m < n; ++m) { rows[m].w *= k; }
-            best = { size: size, lead: size * lead, rows: rows, w: max * k, h: size * lead * n };
+            best = { size: size, lead: size * lead, rows: rows, w: max * k, h: size * lead * n, pieces: pieces };
         }
     }
     return best;
@@ -581,7 +592,7 @@ function placesOf(metrics, pieces, block) {
 }
 
 // A line set as a poster: rows all as wide as the box, and together as high. The line
-// may come as its pieces, and each row says which of them it has.
+// may come as its pieces, and each row has its own of them and says where they begin.
 function posterOf(metrics, line, w, h, gap) {
     var pieces = typeof line === "string" ? piecesOf(line) : line, best = 99, found = [];
     if (pieces.length === 0 || pieces[0].text === "") { return found; }
@@ -594,7 +605,7 @@ function posterOf(metrics, line, w, h, gap) {
             var own = w * ink.height / Math.max(1, ink.width), tall = clamp(own, 0, h * 0.62);
             large = Math.max(large, own);
             small = Math.min(small, own);
-            rows.push({ text: t, ink: ink, y: 0, h: tall, from: cuts[i], to: cuts[i + 1] });
+            rows.push({ text: t, ink: ink, y: 0, h: tall, from: cuts[i], pieces: pieces.slice(cuts[i], cuts[i + 1]) });
             all += tall;
         }
         var k = (h - gap * (n - 1)) / all, off = Math.abs(Math.log(k)) + (k > 1 ? 0.12 : 0);
@@ -610,27 +621,32 @@ function posterOf(metrics, line, w, h, gap) {
     return found;
 }
 
-// The same with each piece where it stands from the corner of the box: the start of its
-// base line, and how much larger than on a rule of 200 pixels it is across and up.
+// The same with each piece where it stands from the corner of the box.
 function posterPiecesOf(metrics, pieces, w, h, gap) {
-    var rule = measured(metrics, pieces), list = [];
-    posterOf(metrics, pieces, w, h, gap).forEach(function (row) {
-        var tall = row.h / Math.max(1, row.ink.height), wide = Math.min(w / Math.max(1, row.ink.width), tall * 1.9);
-        var x = (w - row.ink.width * wide) / 2 - row.ink.x * wide, at = startsOf(rule, pieces, row.from, row.to);
-        for (var i = row.from; i < row.to; ++i) {
-            list.push({ text: pieces[i].text, s: pieces[i].s, x: x + at[i] * wide,
-                        y: row.y - row.ink.y * tall, wide: wide, tall: tall });
-        }
+    return posterOf(metrics, pieces, w, h, gap).reduce(function (list, row) {
+        return list.concat(rowPiecesOf(metrics, row, w, row.h).map(function (piece) { piece.y += row.y; return piece; }));
+    }, []);
+}
+// And of one row, pulled out to a box of that size: the start of the base line of each,
+// how much larger than on a rule of 200 pixels it is across and up, and how wide that is.
+// In a box it does not fill it stands in the middle, or at the left edge.
+function rowPiecesOf(metrics, row, w, h, atLeft) {
+    var tall = h / Math.max(1, row.ink.height), wide = Math.min(w / Math.max(1, row.ink.width), tall * 1.9);
+    var x = (atLeft ? 0 : (w - row.ink.width * wide) / 2) - row.ink.x * wide;
+    var rule = measured(metrics, row.pieces), at = startsOf(rule, row.pieces, 0, row.pieces.length);
+    return row.pieces.map(function (piece, i) {
+        return { text: piece.text, s: piece.s, x: x + at[i] * wide, y: -row.ink.y * tall, wide: wide, tall: tall,
+                 w: across(rule, row.pieces, i, i + 1) * wide, ink: row.ink };
     });
-    return list;
 }
 
 // A line shouted back row by row until the screen is full: as many rows as fit
 // without pressing the letters flat. A line too long for one row is so many rows
-// to a shout, and one too short for one is said more than once in it.
+// to a shout, and one too short for one is said more than once in it. The line may come as
+// its pieces, and each row has its own of them.
 //   rows: the rows of one shout, with the ink of each      times: how many shouts
-function chantOf(metrics, text, w, h) {
-    var pieces = piecesOf(text), found = { rows: [], times: 0 };
+function chantOf(metrics, line, w, h) {
+    var pieces = typeof line === "string" ? piecesOf(line) : line, found = { rows: [], times: 0 };
     if (pieces.length === 0 || pieces[0].text === "") { return found; }
     var rule = measured(metrics, pieces);
     for (var n = 1; n <= Math.min(4, pieces.length); ++n) {
@@ -646,7 +662,9 @@ function chantOf(metrics, text, w, h) {
                 own = w * ink.height / Math.max(1, ink.width);
             }
             tall = Math.min(tall, own);
-            rows.push({ text: t, ink: ink });
+            var its = pieces.slice(cuts[i], cuts[i + 1]), all = its;
+            for (; said > 1; --said) { all = all.concat(Object.assign({}, its[0], { space: 2 }), its.slice(1)); }
+            rows.push({ text: t, ink: ink, pieces: all });
         }
         var fit = h / (tall * 1.12 + 26);
         found = { rows: rows, times: clamp(Math.round(fit / n), n === 1 ? 3 : 2, Math.max(2, Math.floor(7 / n))) };

@@ -3,7 +3,8 @@ import QtQuick
 import "screens.js" as Screens
 
 // Straight lines on an empty sheet. A line of the song goes through them from the
-// left: inside the letters they are thicker and half a step off.
+// left: inside the letters they are thicker and half a step off. Or its words come up in
+// them one by one, where it is known when each is sung.
 Item {
     id: root
 
@@ -21,6 +22,8 @@ Item {
             y: root.height / 2 + set.size * 0.02
             centred: true
             text: root.s.capitals(page.text)
+            pieces: page.capitals
+            tone: page.tone
             face: "Archivo Black"
             weight: 400
             size: 290
@@ -46,7 +49,8 @@ Item {
         property color ink: "#0e0e11"
         property vector2d room: Qt.vector2d(root.width, root.height)
         property real grain: 1 / Math.max(0.01, root.s.pixel)
-        property real come: Screens.inOut(root.on.age / 0.8)
+        property real come: root.on.telling ? 2 : Screens.inOut(root.on.age / 0.8)
+        property vector4d told: root.on.told
         property real gone: Screens.inOut(root.on.leaving)
 
         fragmentShader: "qrc:/lw/view/screen_stripes.frag.qsb"

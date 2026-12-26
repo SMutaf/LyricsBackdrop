@@ -1,4 +1,5 @@
 #version 440
+#extension GL_GOOGLE_include_directive : require
 
 // A line written in vapour on an empty sky. It loosens while it stands, and when
 // its time is over the wind takes it.
@@ -20,6 +21,7 @@ layout(std140, binding = 0) uniform buf {
     float old;
     float gone;
     float wasGone;
+    vec4 told;
 };
 
 layout(binding = 1) uniform sampler2D now;
@@ -30,6 +32,8 @@ layout(binding = 4) uniform sampler2D wasWide;
 layout(binding = 5) uniform sampler2D clouds;
 
 const float kCells = 16.0;
+
+#include "sung.glsl"
 
 float hash(vec2 p) {
     p = fract(p * vec2(0.1031, 0.1030));
@@ -59,8 +63,10 @@ void main() {
 
     vec2 q = blown(p, drift, old, gone);
     float written = smoothstep(0.0, 1.0, (come * (room.x + 580.0) - p.x + (texture(clouds, p / 60.0 / kCells).r - 0.48) * 260.0) / 420.0);
-    float d = vapour(texture(now, q / room).a, texture(nowWide, q / room).a,
-                     fineAt(q, drift), old, gone) * written;
+    // Or a word at a time, each gathering out of the air as it comes.
+    vec4 far = texture(nowWide, q / room);
+    written *= smoothstep(0.0, 1.0, (since(far, told) / 0.5 + (texture(clouds, p / 60.0 / kCells + 0.17).r - 0.48) * 0.9) / 0.9);
+    float d = vapour(texture(now, q / room).a, far.a, fineAt(q, drift), old, gone) * written;
     if (wasGone < 1.0) {
         q = blown(p, drift, 0.5, wasGone);
         d = max(d, vapour(texture(was, q / room).a, texture(wasWide, q / room).a,

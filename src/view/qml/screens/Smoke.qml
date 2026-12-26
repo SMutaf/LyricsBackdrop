@@ -6,8 +6,8 @@ import "smoke.js" as Smoke
 
 // A cloud of smoke in one colour over another. It bursts out of the corner with a new
 // song, is held back at once and flows on slowly behind the words for as long as the song
-// lasts, and is drawn in again as the song ends. The words are thrown out of it, carried
-// along, and pushed on out of the picture.
+// lasts, and is drawn in again as the song ends. The words are thrown out of it, each as it
+// is sung where that is known, carried along, and pushed on out of the picture.
 Item {
     id: root
 
@@ -210,7 +210,7 @@ Item {
     Repeater {
         model: 2
 
-        delegate: Turn {
+        delegate: Said {
             id: turn
 
             objectName: "smokeTurn"
@@ -218,12 +218,11 @@ Item {
             s: root.s
             rests: true
 
-            readonly property var words: Screens.piecesOf(turn.text)
             readonly property var block: turn.text === "" || rule.font.pixelSize !== 200 || root.width < 200
                 ? ({ size: root.size, lead: root.size, rows: [], w: 0, h: 0 })
-                : Screens.blockOf(rule, turn.words, { size: root.size, width: root.width * 0.80, high: root.height * 0.56,
+                : Screens.blockOf(rule, turn.words.list, { size: root.size, width: root.width * 0.80, high: root.height * 0.56,
                                                       most: 3, lead: 1.04 })
-            readonly property var written: turn.block.rows.length === 0 ? [] : Screens.placesOf(rule, turn.words, turn.block)
+            readonly property var written: turn.block.rows.length === 0 ? [] : Screens.placesOf(rule, turn.block.pieces, turn.block)
             readonly property real lasts: Math.min(60, turn.it.end - turn.it.t)
             readonly property var room: ({ wide: root.width, high: root.height, mx: root.width * 0.53, my: root.height * 0.43,
                                            size: turn.block.size, lasts: turn.lasts, flow: turn.coming ? 0 : root.flow })
@@ -247,13 +246,14 @@ Item {
                     required property int index
                     readonly property var at: turn.written[word.index] || ({ x: 0, y: 0, w: 1, row: 0, text: "" })
                     readonly property var part: ({ cx: word.at.x + word.at.w / 2, cy: word.at.y - turn.block.size * 0.36,
-                                                   nth: word.index, many: turn.written.length,
+                                                   nth: turn.timed ? 0 : word.index, many: turn.written.length,
                                                    one: Screens.hash(turn.n * 13 + word.index) - 0.5,
                                                    two: Screens.hash(turn.n * 7 + word.index * 3 + 5) - 0.5 })
-                    readonly property var now: Smoke.wordAt(word.part, turn.room, turn.been, turn.remains)
+                    readonly property real been: turn.timed && !root.s.posed ? turn.since(word.at.s, word.index) : turn.been
+                    readonly property var now: Smoke.wordAt(word.part, turn.room, word.been, turn.remains)
                     // And where it was while a picture of it is taken.
                     readonly property var before: turn.coming || root.s.posed ? word.now
-                        : Smoke.wordAt(word.part, turn.room, turn.been - 0.022, turn.remains + 0.022)
+                        : Smoke.wordAt(word.part, turn.room, word.been - 0.022, turn.remains + 0.022)
 
                     x: word.now.x
                     y: word.now.y

@@ -4,7 +4,8 @@ import "screens.js" as Screens
 
 // Every row of the line is a slab from edge to edge, one in the colour of the
 // words on the ground and the next the other way round. They are driven in one
-// after another, from one side and then the other.
+// after another, from one side and then the other. Where it is known when the words are
+// sung the slabs come empty and each word is driven into its own.
 Item {
     id: root
 
@@ -27,25 +28,26 @@ Item {
     Repeater {
         model: 2
 
-        delegate: Turn {
+        delegate: Said {
             id: turn
 
             readonly property var rows: turn.text === "" || rule.font.pixelSize !== 200 || root.width < 2 ? []
-                : Screens.posterOf(rule, root.s.capitals(turn.text), root.width, root.height, 0)
+                : Screens.posterOf(rule, turn.timed ? turn.capitals : root.s.capitals(turn.text), root.width, root.height, 0)
             readonly property real all: turn.rows.reduce((sum, row) => sum + row.h, 0)
             readonly property real share: root.height / Math.max(1, turn.all)
 
             // The slab that begins, which is another one with every line if asked for.
             readonly property int first: root.s.options.swap ? turn.n % 2 : 0
 
-            // Each slab shakes the ones that are in already as it lands.
+            // Each slab shakes the ones that are in already as it lands, and each word does.
             readonly property real knock: {
                 let sum = 0;
                 for (let i = 0; i < turn.rows.length && turn.age < 2; ++i) {
                     const since = turn.age - i * 0.085 - 0.07;
                     sum += since > 0 ? 16 * Math.exp(-since * 16) * Math.sin(since * 70) : 0;
                 }
-                return sum;
+                const word = turn.telling ? turn.late.y - 0.07 : 0;
+                return sum + (word > 0 && word < 1 ? 13 * Math.exp(-word * 16) * Math.sin(word * 70) : 0);
             }
 
             s: root.s
@@ -88,6 +90,10 @@ Item {
                         height: parent.height - 60
                         text: slab.modelData.text
                         ink: slab.modelData.ink
+                        pieces: turn.timed && width > 1 ? Screens.rowPiecesOf(rule, slab.modelData, width, height) : []
+                        since: turn.since
+                        // From the side the next word is on, so that it goes over none.
+                        away: root.width * (turn.fromRight ? -1 : 1)
                         font: rule.font
                         color: slab.turned ? root.s.options.background : root.s.options.lyrics
                     }
