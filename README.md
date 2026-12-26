@@ -127,7 +127,7 @@ platform backend per build.
 ## Running it
 
 ```
-build\debugin\dreambackdrop.exe
+build\debug\bin\dreambackdrop.exe
 ```
 
 It puts an icon in the tray and nothing else. Play something and the lyrics
@@ -554,7 +554,7 @@ the beat, the tempo and a row of bars for the spectrum. This is how the
 listening is checked against real music rather than a test signal.
 
 ```
-build\debuginudio-probe.exe
+build\debug\bin\audio-probe.exe
 ```
 
 | Option | Meaning |
@@ -570,7 +570,7 @@ can see, and changes nothing. This is the first thing to run when the lyrics
 do not appear on the desktop.
 
 ```
-build\debugin\desktop-probe.exe
+build\debug\bin\desktop-probe.exe
 ```
 
 | Option | Meaning |

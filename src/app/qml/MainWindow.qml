@@ -244,11 +244,11 @@ Item {
                 spacing: 3
 
                 Text {
-                    text: "LYRICS  ·  WALLPAPER"
+                    text: "DreamBackdrop"
                     color: ui.text
                     font.family: ui.monoFont
-                    font.pixelSize: 12
-                    font.letterSpacing: 3
+                    font.pixelSize: 14
+                    font.letterSpacing: 1.5
                 }
 
                 Text {
