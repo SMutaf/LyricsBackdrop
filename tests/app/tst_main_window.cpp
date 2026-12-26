@@ -131,6 +131,8 @@ private slots:
     void opensTheSettingsOfWhateverIsPressedOnThePreview();
     void dragsTheHeartOnThePreview();
     void stacksTheThemeFromThePreview();
+    void deletesWhatIsPressedOnThePreview();
+    void deletesWithTheKeyWhatTheOpenSectionIsAbout();
     void resetsEverythingOnlyWhenAskedTwice();
     void emptiesTheCacheOnlyWhenAskedTwice();
     void saysWhichSectionIsOpenInTheList();
@@ -161,6 +163,7 @@ private:
     void show();
     void draw();
     void openSection(const QString& section);
+    void showAllThree();
     void press(const char* name);
     [[nodiscard]] QStringList everySection() const;
     [[nodiscard]] QQuickItem* root() const;
@@ -526,6 +529,141 @@ void TestMainWindow::stacksTheThemeFromThePreview() {
 
     m_editor->undo();
     QCOMPARE(stacking(), QStringLiteral("back"));
+    QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
+}
+
+// All three of them on the wallpaper, and the themes wired as the application has them.
+void TestMainWindow::showAllThree() {
+    lw::style::StyleDocument document = lw::style::StyleDocument::defaults();
+    QVERIFY(!document.addElement(QString::fromUtf8(lw::style::kSpectrumType)).isEmpty());
+    QVERIFY(document.setValue(QString::fromUtf8(lw::style::kLyricsLayerId), QStringLiteral("cardStyle"),
+                              QStringLiteral("polaroid")));
+    connect(m_themes.get(), &ThemeModel::chosen, m_editor.get(), &StyleEditor::applyTheme);
+    const auto follow = [this] { m_themes->setCurrentDocument(m_editor->document()); };
+    connect(m_editor.get(), &StyleEditor::documentChanged, m_themes.get(), follow);
+    m_editor->setDocument(document);
+    follow();
+    show();
+    QVERIFY(m_editor->hasLyricStyle() && m_editor->hasCard() && m_editor->hasScene());
+}
+
+void TestMainWindow::deletesWhatIsPressedOnThePreview() {
+    showAllThree();
+    openSection(QStringLiteral("lyricStyle"));
+    QQuickItem* area = itemNamed(root(), QStringLiteral("previewArea"));
+    QVERIFY(area != nullptr);
+
+    const auto ask = [&](const QPointF& at) {
+        QTest::mouseClick(m_view.get(), Qt::RightButton, Qt::NoModifier, area->mapToScene(at).toPoint());
+        draw();
+    };
+    const auto press = [&]() -> QString {
+        QQuickItem* row = itemNamed(m_view->contentItem(), QStringLiteral("deleteThing"));
+        if (row == nullptr || !row->isVisible()) {
+            return {};
+        }
+        const QString said = row->property("says").toString();
+        QTest::mouseClick(m_view.get(), Qt::LeftButton, Qt::NoModifier,
+                          row->mapToScene(QPointF(row->width() / 2, row->height() / 2)).toPoint());
+        draw();
+        return said;
+    };
+    const auto middleOfTheBox = [&] {
+        QQuickItem* box = itemNamed(area->parentItem(), QStringLiteral("lyricsBox"));
+        return area->mapFromItem(box, QPointF(box->width() / 2, box->height() / 2));
+    };
+
+    // Pressed on the words in the card, it is the card: they have no life without it.
+    // The words of the wallpaper are another thing, and there again.
+    ask(middleOfTheBox());
+    QCOMPARE(press(), QStringLiteral("Delete card"));
+    QVERIFY(!m_editor->hasCard());
+    QVERIFY(m_editor->hasLyricStyle());
+    QVERIFY(m_editor->hasScene());
+
+    ask(middleOfTheBox());
+    QCOMPARE(press(), QStringLiteral("Delete lyrics"));
+    QVERIFY(!m_editor->hasLyricStyle());
+    QVERIFY(m_editor->hasScene());
+
+    ask({6, 6});
+    QCOMPARE(press(), QStringLiteral("Delete theme"));
+    QVERIFY(!m_editor->hasScene());
+
+    // Nothing left to press on.
+    ask({6, 6});
+    QCOMPARE(press(), QString{});
+
+    // A step each, and all of them back.
+    m_editor->undo();
+    QVERIFY(m_editor->hasScene());
+    m_editor->undo();
+    QVERIFY(m_editor->hasLyricStyle());
+    m_editor->undo();
+    QVERIFY(m_editor->hasCard());
+    QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
+}
+
+void TestMainWindow::deletesWithTheKeyWhatTheOpenSectionIsAbout() {
+    showAllThree();
+    m_view->requestActivate();
+    QVERIFY(QTest::qWaitForWindowActive(m_view.get()));
+    const auto key = [&] {
+        QTest::keyClick(m_view.get(), Qt::Key_Delete);
+        draw();
+    };
+
+    // Not where none of them is in sight.
+    for (const char* section : {"general", "screens"}) {
+        openSection(QString::fromLatin1(section));
+        key();
+        QVERIFY(m_editor->hasLyricStyle() && m_editor->hasCard() && m_editor->hasScene());
+    }
+
+    // Pressed on the card, which opens its section: it is the one.
+    openSection(QStringLiteral("lyricStyle"));
+    QQuickItem* area = itemNamed(root(), QStringLiteral("previewArea"));
+    QVERIFY(area != nullptr);
+    QQuickItem* box = itemNamed(area->parentItem(), QStringLiteral("lyricsBox"));
+    QVERIFY(box != nullptr);
+    QTest::mouseClick(m_view.get(), Qt::LeftButton, Qt::NoModifier,
+                      box->mapToScene(QPointF(box->width() / 2, box->height() / 2)).toPoint());
+    draw();
+    QCOMPARE(root()->property("main").toString(), QStringLiteral("cards"));
+    key();
+    QVERIFY(!m_editor->hasCard());
+    QVERIFY(m_editor->hasLyricStyle() && m_editor->hasScene());
+    // With none of them left the key does nothing more.
+    key();
+    QVERIFY(m_editor->hasLyricStyle() && m_editor->hasScene());
+
+    // Pressed with the menu up, it is about the thing the menu is for.
+    openSection(QStringLiteral("lyricStyle"));
+    QTest::mouseClick(m_view.get(), Qt::RightButton, Qt::NoModifier,
+                      area->mapToScene(QPointF(6, 6)).toPoint());
+    draw();
+    key();
+    QVERIFY(!m_editor->hasScene());
+    QVERIFY(m_editor->hasLyricStyle());
+
+    // In a field it is the letter after the cursor.
+    openSection(QStringLiteral("text"));
+    QQuickItem* field = nullptr;
+    QList<QQuickItem*> left{root()};
+    while (!left.isEmpty() && field == nullptr) {
+        QQuickItem* one = left.takeLast();
+        field = one->inherits("QQuickTextInput") && one->isVisible() ? one : nullptr;
+        left.append(one->childItems());
+    }
+    QVERIFY(field != nullptr);
+    field->forceActiveFocus();
+    key();
+    QVERIFY(m_editor->hasLyricStyle());
+
+    root()->forceActiveFocus();
+    openSection(QStringLiteral("lyricStyle"));
+    key();
+    QVERIFY(!m_editor->hasLyricStyle());
     QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
 }
 

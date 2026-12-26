@@ -69,6 +69,29 @@ Item {
         }
     }
 
+    // The lyrics, the card or the theme taken off the wallpaper, as one step to undo. The
+    // words in a card are the card's, and go with it.
+    function deleteThing(thing) {
+        if (thing === "scene") {
+            themes.chooseNone();
+        } else {
+            editor.setValue("lyrics", editor.hasCard ? "cardStyle" : "lyricStyle", "none");
+        }
+    }
+
+    // What the open section is about, which is also what was pressed on the preview last:
+    // a press there opens its section.
+    function deleteChosen() {
+        if (!root.somethingChosen) {
+            return;
+        }
+        if (root.main === "themes") {
+            themes.chooseNone();
+        } else {
+            editor.setValue("lyrics", root.main === "cards" ? "cardStyle" : "lyricStyle", "none");
+        }
+    }
+
     readonly property var mixerGroups: ({
         "lyrics": ["lyricStyle", "text", "colors", "animation", "layout", "position"],
         "themes": ["place", "shape", "colors", "animation", "advanced"],
@@ -500,6 +523,7 @@ Item {
                     // outline for a card, the scene's things on a theme.
                     mode: root.main
                     onPicked: function(thing) { root.pick(thing); }
+                    onDeleted: function(thing) { root.deleteThing(thing); }
                 }
 
                 // The screens have a preview of their own, made when they
@@ -564,13 +588,7 @@ Item {
                     label: root.main === "themes" ? qsTr("No theme")
                                                   : root.main === "cards" ? qsTr("No card")
                                                                           : qsTr("No lyrics")
-                    onClicked: {
-                        if (root.main === "themes") {
-                            themes.chooseNone();
-                        } else {
-                            editor.setValue("lyrics", root.main === "cards" ? "cardStyle" : "lyricStyle", "none");
-                        }
-                    }
+                    onClicked: root.deleteChosen()
                 }
 
                 // The cards are live views, and the ones nobody is looking
@@ -688,7 +706,7 @@ Item {
         WelcomeOverlay {}
     }
 
-    // The two that are worth having on the keyboard, while what they change
+    // The ones that are worth having on the keyboard, while what they change
     // is in sight: not on a page of settings, nor on the screens.
     readonly property bool undoing: root.looking && !root.onScreens && !root.welcoming
 
@@ -702,5 +720,12 @@ Item {
         enabled: root.undoing
         sequences: [StandardKey.Redo]
         onActivated: editor.redo()
+    }
+
+    // A field being written in keeps the key for itself.
+    Shortcut {
+        enabled: root.undoing
+        sequences: [StandardKey.Delete]
+        onActivated: root.deleteChosen()
     }
 }

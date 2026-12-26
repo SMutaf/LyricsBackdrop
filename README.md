@@ -148,7 +148,10 @@ over it, where they really are, so the words can be placed around the icons
 you actually have; a switch under the preview puts them away. The box of
 words can be dragged, and sized by the handles on its edges: across is how
 wide it is, up and down is how many lines it holds. Every change is on the desktop
-before the mouse is let go, and every one of them can be undone. A settings
+before the mouse is let go, and every one of them can be undone. A click on
+something in the preview opens its settings, and a right-click brings the theme
+to the front, sends it back, or deletes what was pressed; the Delete key does
+the same to the lyrics, the card or the theme whose section is open. A settings
 section is a page of its own, because there is nothing to preview about which
 players to listen to.
 

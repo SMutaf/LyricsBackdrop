@@ -29,6 +29,9 @@ Item {
     // draws ("scene"): whose settings are wanted.
     signal picked(string thing)
 
+    // Not wanted any more: "words", "card" or "scene".
+    signal deleted(string thing)
+
     readonly property int screenWidth: Math.max(1, preview.screenSize.width)
     readonly property int screenHeight: Math.max(1, preview.screenSize.height)
 
@@ -249,7 +252,8 @@ Item {
             anchors.fill: parent
 
             enabled: root.mode === "lyrics"
-            active: root.mode === "lyrics" && (root.wordsPicked || dragArea.moving)
+            active: root.mode === "lyrics" && (editor.hasLyricStyle || editor.hasCard)
+                    && (root.wordsPicked || dragArea.moving)
 
             drawn: view.item
             factor: root.factor
@@ -309,6 +313,7 @@ Item {
             id: stackingMenu
 
             stacking: editor.style.sceneStacking
+            onDeleted: function(thing) { root.deleted(thing); }
         }
     }
 
@@ -384,7 +389,7 @@ Item {
         horizontalAlignment: Text.AlignRight
         elide: Text.ElideRight
 
-        text: qsTr("Drag things to move them · click for settings · right-click for front or back")
+        text: qsTr("Drag things to move them · click for settings · right-click for more")
               + "\u009c" + qsTr("Drag to move · click for settings")
         color: ui.textDim
         font.pixelSize: ui.smallFontSize
