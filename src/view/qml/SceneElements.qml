@@ -3,7 +3,8 @@ import QtQuick.Shapes
 
 import lw.view
 
-// The scene's own elements: a row of bars, the ink, the heart, the shaders.
+// The scene's own elements: a row of bars, the ink, the heart, the fish, the
+// shaders.
 //
 // Everything arrives from the model already worked out, including what the
 // music has done to it. Nothing here measures anything or keeps anything: it
@@ -583,6 +584,47 @@ Item {
                     color: pixels.color
                     flash: pixels.here && piece.it.flash !== undefined ? piece.it.flash : 0
                 }
+            }
+
+            // --- a fish -------------------------------------------------------
+
+            // It swims about the middle its place says, on a screen that
+            // stands on its end up and down rather than across, and takes its
+            // light from the wallpaper it is over.
+            SwimmingFish {
+                id: fish
+
+                objectName: "sceneFish"
+
+                readonly property bool here: piece.it.type === "fish"
+                readonly property bool tall: root.width < root.height
+                readonly property real wide: root.width * (fish.here ? piece.it.roam : 0)
+                readonly property real high: root.height * (fish.here ? piece.it.roam : 0)
+
+                visible: fish.here
+                width: fish.here ? root.width : 0
+                height: fish.here ? root.height : 0
+
+                look: fish.here ? piece.it.look : "leaves"
+                time: fish.here ? piece.it.time : 0
+                pixel: Pixels.ratio > 0 ? 1 / Pixels.ratio : 1
+                bright: 1.05
+
+                body: fish.here ? piece.it.color : "#ffffff"
+                fins: fish.here ? piece.it.fins : "#ffffff"
+                tips: fish.here ? piece.it.tips : "#ffffff"
+
+                upright: fish.tall
+                middle: fish.here ? Qt.point(piece.it.x * root.width, piece.it.y * root.height) : Qt.point(0, 0)
+                roam: fish.tall ? Qt.size(fish.wide * 0.21, fish.high * 0.30)
+                                : Qt.size(fish.wide * 0.35, fish.high * 0.22)
+                length: fish.here ? piece.it.size * (fish.tall ? root.width * 0.84
+                                                              : Math.min(root.height, root.width / 1.5)) : 0
+                pace: 0.24
+
+                wallpaper: fish.here ? root.wallpaperUrl : ""
+                wallpaperGround: root.desktopColor
+                screenSize: fish.here ? Qt.size(root.width, root.height) : Qt.size(0, 0)
             }
 
             // --- a Shadertoy shader -----------------------------------------

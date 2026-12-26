@@ -13,6 +13,8 @@
 #include <QTest>
 #include <QVariantMap>
 
+#include <cmath>
+
 using lw::style::LayerSchema;
 using lw::style::PropertySpec;
 using lw::style::StyleDocument;
@@ -82,6 +84,7 @@ private slots:
     void saysWhichSideOfTheWordsEachElementIsOn();
     void offersWhatSitsSomewhereToBeDragged();
     void standsStillWithNothingBoundToTheMusic();
+    void swimsOnThroughAPauseWithoutListening();
     void keepsDrawingUntilTheInkHasDrawnItselfIn();
     void burstsTheInkApartAgainWhenTheMusicComesBack();
     void followsTheMusicWithBarsInTheSceneAndNoReactions();
@@ -458,7 +461,7 @@ void TestStyleModel::offersWhatSitsSomewhereToBeDragged() {
     };
 
     for (const char* type : {lw::style::kPixelHeartType, lw::style::kSpectrumDeviceType,
-                             lw::style::kSpectrumType, lw::style::kInkType}) {
+                             lw::style::kSpectrumType, lw::style::kInkType, lw::style::kFishType}) {
         QCOMPARE(placesOf(type).size(), 1);
     }
     QCOMPARE(placesOf(lw::style::kShadertoyType, QStringLiteral("speed,box")).size(), 1);
@@ -484,6 +487,43 @@ void TestStyleModel::standsStillWithNothingBoundToTheMusic() {
     // and nothing for the machine to do between songs.
     QVERIFY(!model.isReacting());
     QVERIFY(!model.isMoving());
+}
+
+// The fish answers no music: it swims while a song is paused as well, goes on from
+// where it is when it is made faster, and not at all once it is switched off.
+void TestStyleModel::swimsOnThroughAPauseWithoutListening() {
+    StyleDocument scene = StyleDocument::defaults();
+    QVERIFY(!scene.movesOnItsOwn());
+    const QString id = scene.addElement(QString::fromUtf8(lw::style::kFishType));
+    QVERIFY(!id.isEmpty());
+    QVERIFY(scene.movesOnItsOwn());
+    QVERIFY(!scene.followsTheMusic());
+
+    StyleModel model;
+    model.setDocument(scene);
+    QVERIFY(model.isMoving());
+    const auto swum = [&](int frames) {
+        for (int frame = 0; frame < frames; ++frame) {
+            model.advance(16);
+        }
+        for (const QVariant& entry : model.elements()) {
+            const QVariantMap element = entry.toMap();
+            if (element.value(QStringLiteral("type")).toString() == QLatin1String(lw::style::kFishType)) {
+                return element.value(QStringLiteral("time")).toReal();
+            }
+        }
+        return -1.0;
+    };
+    const qreal first = swum(50);
+    QVERIFY2(std::abs(first - 0.8) < 0.05, qPrintable(QString::number(first)));
+
+    QVERIFY(scene.setValue(id, QStringLiteral("speed"), 2.0));
+    model.setDocument(scene);
+    const qreal faster = swum(50) - first;
+    QVERIFY2(std::abs(faster - 1.6) < 0.1, qPrintable(QString::number(faster)));
+
+    QVERIFY(scene.setLayerEnabled(id, false));
+    QVERIFY(!scene.movesOnItsOwn());
 }
 
 QTEST_GUILESS_MAIN(TestStyleModel)

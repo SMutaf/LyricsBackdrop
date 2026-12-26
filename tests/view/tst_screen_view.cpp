@@ -185,6 +185,14 @@ private slots:
     void turnsEachPatternBetweenTheMirrors();
     void slidesItsLinesInFromEitherSide();
     void cutsTheCoverIntoAPattern();
+    void swimsInEachOfItsLooks_data();
+    void swimsInEachOfItsLooks();
+    void blowsForAsLongAsTheSongLasts();
+    void blowsOnWhereNobodyKnowsHowLongTheSongIs();
+    void drawsTheSmokeInBeforeTheNextSong();
+    void blowsOnceForOneSong();
+    void takesNoLeapWhereTheSongDoes();
+    void keepsTheWordsApartFromTheSmoke();
 
 private:
     void show(const QString& look);
@@ -203,6 +211,11 @@ private:
     // it where there is no graphics card.
     [[nodiscard]] bool drawnAs(const QString& look) const;
     [[nodiscard]] QVariantMap turn(int index) const;
+    // What is drawn for the song: the file of its own that each screen is.
+    [[nodiscard]] QObject* screenItem() const;
+    // The smoke as it has gone after so many seconds of the song from there, in steps of a
+    // sixtieth, and how far its front ever got from one to the next.
+    [[nodiscard]] double blow(double fromSeconds, double toSeconds);
 
     std::unique_ptr<lw::state::LyricsStatePublisher> m_publisher;
     std::unique_ptr<lw::state::InProcessStateSource> m_source;
@@ -271,6 +284,27 @@ bool TestScreenView::drawnAs(const QString& look) const {
     return m_view->rootObject()->property("drawn").toMap().value(QStringLiteral("id")).toString() == look;
 }
 
+QObject* TestScreenView::screenItem() const {
+    return m_view->rootObject()->findChild<QQuickItem*>(QStringLiteral("screen"))->property("item").value<QObject*>();
+}
+
+double TestScreenView::blow(double fromSeconds, double toSeconds) {
+    QObject* smoke = screenItem();
+    double furthest = 0;
+    double last = smoke->property("front").toDouble();
+    for (int step = 0; step < qRound((toSeconds - fromSeconds) * 60); ++step) {
+        m_publisher->setPositionMs(qRound64((fromSeconds + step / 60.0) * 1000));
+        // Not little by little, as where a player puts itself right.
+        song()->setProperty("off", 0.0);
+        QMetaObject::invokeMethod(song(), "step", Q_ARG(QVariant, QVariant(0.0)));
+        QMetaObject::invokeMethod(smoke, "blow", Q_ARG(QVariant, QVariant(1 / 60.0)));
+        const double now = smoke->property("front").toDouble();
+        furthest = std::max(furthest, std::abs(now - last));
+        last = now;
+    }
+    return furthest;
+}
+
 QVariantMap TestScreenView::turn(int index) const {
     return song()->property("turns").toList().value(index).toMap();
 }
@@ -281,7 +315,7 @@ void TestScreenView::drawsTheWholeSong_data() {
     for (const char* look : {"belt", "gatefold", "shadow", "cue", "bars", "arcs", "side", "halves",
                              "flap", "desk", "cover", "ink", "night", "horizon", "stripes",
                              "eclipse", "pool", "reed", "sky", "pull", "label", "blocks", "copy",
-                             "spray", "chant", "titles", "inside", "crowd", "kaleidoscope"}) {
+                             "spray", "chant", "titles", "inside", "crowd", "kaleidoscope", "fish", "smoke"}) {
         QTest::newRow(look) << QString::fromLatin1(look);
     }
 }
@@ -416,7 +450,7 @@ void TestScreenView::standsStillHoweverLoudItIs_data() {
 
     for (const char* look : {"belt", "gatefold", "cue", "side", "desk", "cover", "ink", "stripes",
                              "eclipse", "pool", "reed", "sky", "pull", "label", "blocks", "copy",
-                             "spray", "titles", "inside", "crowd", "kaleidoscope"}) {
+                             "spray", "titles", "inside", "crowd", "kaleidoscope", "fish", "smoke"}) {
         QTest::newRow(look) << QString::fromLatin1(look);
     }
 }
@@ -573,6 +607,15 @@ constexpr Part kParts[] = {
     {"kaleidoscope", "petals", "#5f86ff", ""},
     {"kaleidoscope", "pollen", "#ffae2b", ""},
     {"kaleidoscope", "behind", "#8d1f55", ""},
+    {"fish", "lyrics", "#ffffff", ""},
+    {"fish", "body", "#2a5cf0", ""},
+    {"fish", "fins", "#e8541c", ""},
+    {"fish", "tips", "#ffb52e", ""},
+    {"fish", "light", "#d8200a", ""},
+    {"fish", "second", "#ff7a18", ""},
+    {"smoke", "lyrics", "#ffffff", "background"},
+    {"smoke", "smoke", "#ff5a14", ""},
+    {"smoke", "background", "#060607", ""},
     {"cue", "lyrics", "#171615", "cards"},
     {"cue", "cards", "#fbfcfa", ""},
     {"cue", "background", "#8db3a4", ""},
@@ -712,7 +755,9 @@ void TestScreenView::drawsWithEachOfItsColours() {
     static_cast<void>(share());
     const double after = share();
     const double most = look == QStringLiteral("crowd") ? 1.3 : 0.1;
-    QVERIFY2(before < most && after > before + 0.5, qPrintable(QStringLiteral("%1 and then %2").arg(before).arg(after)));
+    // The fish is a small thing on a large display, and its parts are smaller.
+    const double least = look == QStringLiteral("fish") ? 0.1 : 0.5;
+    QVERIFY2(before < most && after > before + least, qPrintable(QStringLiteral("%1 and then %2").arg(before).arg(after)));
     QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
 }
 
@@ -1652,6 +1697,203 @@ void TestScreenView::cutsTheCoverIntoAPattern() {
 
     // It may still have one of them open, and the folder goes first.
     m_view.reset();
+}
+
+void TestScreenView::swimsInEachOfItsLooks_data() {
+    QTest::addColumn<QString>("look");
+    QTest::addColumn<QSize>("shape");
+    for (const char* look : {"leaves", "paper", "threads"}) {
+        QTest::addRow("%s, wide", look) << QString::fromLatin1(look) << QSize(960, 540);
+        QTest::addRow("%s, upright", look) << QString::fromLatin1(look) << QSize(540, 960);
+    }
+}
+
+// The fish swims on while a line stands, whatever it is cut from, and stays on the
+// display and off the words for the most part.
+void TestScreenView::swimsInEachOfItsLooks() {
+    QFETCH(QString, look);
+    QFETCH(QSize, shape);
+
+    holdStill(QStringLiteral("fish"));
+    if (!drawnAs(QStringLiteral("fish"))) {
+        QSKIP("No graphics card to draw it with.");
+    }
+    m_view->rootObject()->setSize(shape);
+    m_view->rootObject()->setProperty("options", QVariantMap{{QStringLiteral("fish"), QVariantMap{{QStringLiteral("look"), look}}}});
+
+    const QList<QQuickItem*> all = itemsNamed(m_view->rootObject(), QStringLiteral("fish"));
+    QCOMPARE(all.size(), 1);
+    QQuickItem* fish = all.first();
+    QCOMPARE(fish->property("look").toString(), look);
+
+    const auto at = [&](double time) {
+        QPointF place;
+        QMetaObject::invokeMethod(fish, "placeAt", Q_RETURN_ARG(QPointF, place), Q_ARG(qreal, time));
+        return place;
+    };
+    for (int second = 0; second < 120; ++second) {
+        const QPointF place = at(second);
+        QVERIFY2(place.x() > 0 && place.x() < fish->width() && place.y() > 0 && place.y() < fish->height() * 0.78,
+                 qPrintable(QStringLiteral("%1, %2 at %3").arg(place.x()).arg(place.y()).arg(second)));
+    }
+    const QImage first = jumpTo(4500);
+    QVERIFY(!alike(jumpTo(5500), first));
+    QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
+}
+
+// It bursts out with the song, is held back within three seconds and flows on slowly until
+// shortly before the end, and by then it has all gone back in.
+void TestScreenView::blowsForAsLongAsTheSongLasts() {
+    show(QStringLiteral("smoke"));
+    if (!drawnAs(QStringLiteral("smoke"))) {
+        QSKIP("No graphics card to draw it with.");
+    }
+    m_view->rootObject()->setProperty("running", false);
+    QObject* smoke = screenItem();
+    const auto front = [&] { return smoke->property("front").toDouble(); };
+    const auto flow = [&] { return smoke->property("flow").toDouble(); };
+    for (const char* name : {"since", "front", "flow", "home", "calm"}) {
+        QVERIFY(smoke->setProperty(name, 0.0));
+    }
+
+    // Never more of a step than it takes at its fastest.
+    QVERIFY(blow(0, 1) < 0.03);
+    QVERIFY2(front() > 0.9 && front() < 1.1, qPrintable(QString::number(front())));
+    QCOMPARE(flow(), 0.0);
+    QVERIFY(blow(1, 4) < 0.03);
+    const double held = front();
+    QVERIFY2(held > 2.7 && held < 2.8, qPrintable(QString::number(held)));
+
+    // From here on it is the same smoke at the same size, going by.
+    double last = flow();
+    QVERIFY(last > 0);
+    for (int second = 4; second < 32; ++second) {
+        QVERIFY(blow(second, second + 1) < 0.001);
+        QVERIFY2(flow() > last + 0.02 && flow() < last + 0.04, qPrintable(QStringLiteral("%1 at %2").arg(flow() - last).arg(second)));
+        last = flow();
+    }
+
+    // The song is forty seconds long. In the last ones it turns and is drawn in.
+    QVERIFY(blow(32, 36) < 0.001);
+    QVERIFY2(flow() < last + 0.03, qPrintable(QString::number(flow() - last)));
+    QVERIFY(blow(36, 38) < 0.06);
+    QVERIFY2(front() < held - 0.4 && front() > 0.5, qPrintable(QString::number(front())));
+    QVERIFY(blow(38, 40) < 0.06);
+    QVERIFY2(front() < 0.02, qPrintable(QString::number(front())));
+    QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
+}
+
+void TestScreenView::blowsOnWhereNobodyKnowsHowLongTheSongIs() {
+    lw::core::TrackInfo track;
+    track.title = QStringLiteral("Placeholder of no length");
+    m_publisher->beginTrack(track);
+    m_publisher->setLyrics(placeholderSong());
+    holdStill(QStringLiteral("smoke"));
+    if (!drawnAs(QStringLiteral("smoke"))) {
+        QSKIP("No graphics card to draw it with.");
+    }
+    static_cast<void>(blow(10, 45));
+    const double flow = screenItem()->property("flow").toDouble();
+    QVERIFY(blow(600, 610) < 0.001);
+    QVERIFY(screenItem()->property("front").toDouble() > 2.7);
+    QVERIFY(screenItem()->property("flow").toDouble() > flow + 0.2);
+}
+
+// A song that was left in the middle takes its smoke with it, quickly, and the next one
+// brings its own.
+void TestScreenView::drawsTheSmokeInBeforeTheNextSong() {
+    holdStill(QStringLiteral("smoke"));
+    if (!drawnAs(QStringLiteral("smoke"))) {
+        QSKIP("No graphics card to draw it with.");
+    }
+    // Opened while the song is paused, it is there.
+    const auto front = [&] { return screenItem()->property("front").toDouble(); };
+    QVERIFY(front() > 2.7);
+
+    lw::core::TrackInfo track;
+    track.title = QStringLiteral("Another Placeholder");
+    track.artist = QStringLiteral("Placeholder Artist");
+    track.durationMs = 60000;
+    m_publisher->beginTrack(track);
+    m_publisher->setLyrics(placeholderSong());
+    QVERIFY(front() > 2.7);
+    QVERIFY(blow(0, 0.5) < 0.12);
+    QVERIFY2(front() > 0.3 && front() < 2.2, qPrintable(QString::number(front())));
+    static_cast<void>(blow(0.5, 0.9));
+    QVERIFY2(front() < 0.1, qPrintable(QString::number(front())));
+
+    // It takes as long to come as any, although the song has begun.
+    QVERIFY(blow(0.9, 1.9) < 0.03);
+    QVERIFY2(front() > 0.8 && front() < 1.2, qPrintable(QString::number(front())));
+    static_cast<void>(blow(1.9, 6));
+    QVERIFY(front() > 2.7);
+
+    // With no song at all it goes as well, and the time is there to be read.
+    m_view->rootObject()->setProperty("running", true);
+    m_publisher->beginTrack({});
+    QTRY_VERIFY2(front() < 0.05, qPrintable(QString::number(front())));
+    QVERIFY(song()->property("restText").toString().contains(QLatin1Char(':')));
+    for (QQuickItem* turn : itemsNamed(m_view->rootObject(), QStringLiteral("smokeTurn"))) {
+        if (turn->property("n").toInt() == song()->property("k").toInt()) {
+            QTRY_COMPARE(turn->opacity(), 1.0);
+        }
+    }
+    QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
+}
+
+void TestScreenView::blowsOnceForOneSong() {
+    holdStill(QStringLiteral("smoke"));
+    if (!drawnAs(QStringLiteral("smoke"))) {
+        QSKIP("No graphics card to draw it with.");
+    }
+    lw::core::TrackInfo track;
+    track.title = QStringLiteral("Placeholder Song");
+    track.artist = QStringLiteral("Placeholder Artist");
+    track.durationMs = 40000;
+
+    // Told once more what is playing, nothing begins again.
+    m_publisher->beginTrack(track);
+    m_publisher->setLyrics(placeholderSong());
+    QVERIFY(blow(6, 7) < 0.001);
+}
+
+// Going to the last seconds of the song and back again, it is drawn in and comes out at
+// the speed it has: nothing is there in one picture and gone in the next.
+void TestScreenView::takesNoLeapWhereTheSongDoes() {
+    holdStill(QStringLiteral("smoke"));
+    if (!drawnAs(QStringLiteral("smoke"))) {
+        QSKIP("No graphics card to draw it with.");
+    }
+    static_cast<void>(blow(10, 14));
+    QVERIFY(blow(39, 39.5) < 0.06);
+    QVERIFY(blow(39.5, 39.9) < 0.06);
+    const double drawnIn = screenItem()->property("front").toDouble();
+    QVERIFY2(drawnIn < 1.0, qPrintable(QString::number(drawnIn)));
+    QVERIFY(blow(12, 15) < 0.03);
+    QVERIFY(screenItem()->property("front").toDouble() > 2.7);
+}
+
+// Words that would be lost in the smoke are in another colour where it is behind them,
+// and otherwise they are all one.
+void TestScreenView::keepsTheWordsApartFromTheSmoke() {
+    show(QStringLiteral("smoke"));
+    if (!drawnAs(QStringLiteral("smoke"))) {
+        QSKIP("No graphics card to draw it with.");
+    }
+    const auto made = [&](const QString& lyrics, const QString& smoke, const QString& background) {
+        m_view->rootObject()->setProperty(
+            "options", QVariantMap{{QStringLiteral("smoke"), QVariantMap{{QStringLiteral("lyrics"), lyrics},
+                                                                          {QStringLiteral("smoke"), smoke},
+                                                                          {QStringLiteral("background"), background}}}});
+        return song()->property("options").toMap().value(QStringLiteral("over")).value<QColor>();
+    };
+    QCOMPARE(made(QStringLiteral("#ffffff"), QStringLiteral("#ff5a14"), QStringLiteral("#060607")), QColor(Qt::white));
+    for (const auto& [lyrics, smoke, background] :
+         {std::tuple{"#fff6ec", "#f6efe6", "#a3121a"}, std::tuple{"#1d1a2e", "#1d1a2e", "#e8b52a"},
+          std::tuple{"#ffffff", "#fafafa", "#f0f0f0"}, std::tuple{"#000000", "#101010", "#050505"}}) {
+        const QColor over = made(QLatin1String(lyrics), QLatin1String(smoke), QLatin1String(background));
+        QVERIFY2(apart(over, QColor(QLatin1String(smoke))) > 2.95, qPrintable(over.name() + QLatin1String(" on ") + QLatin1String(smoke)));
+    }
 }
 
 QTEST_MAIN(TestScreenView)

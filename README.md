@@ -240,10 +240,10 @@ or a line beside the time, for a computer left playing across the room. Press
 go through the others and Esc closes it. The key is changed in the window,
 under **Screens**, and it can be none.
 
-There are twenty-nine. Seventeen are only the line: **Belt**, **Gatefold**,
-**Shadow**, **Kaleidoscope**, **Titles**, **Inside**, **Crowd**, **Cue**,
-**Bars**, **Arcs**, **Stripes**, **Eclipse**, **Pool**, **Reed**, **Sky**,
-**Pull** and **Label**.
+There are thirty-one. Nineteen are only the line: **Belt**, **Gatefold**,
+**Shadow**, **Kaleidoscope**, **Fish**, **Smoke**, **Titles**, **Inside**,
+**Crowd**, **Cue**, **Bars**, **Arcs**, **Stripes**, **Eclipse**, **Pool**,
+**Reed**, **Sky**, **Pull** and **Label**.
 Four are loud, red and white and from edge to edge: **Blocks**, **Copy**,
 **Spray** and **Chant**. Eight have the time too: **Side**, **Halves**,
 **Flap**, **Desk**, **Cover**, **Ink**, **Night** and **Horizon**. They change
@@ -262,6 +262,18 @@ melts away there before the next one comes, and with each the tube is given a
 turn. Between the mirrors is one of four things, chosen beside the gallery:
 **Petals**, **Glass**, the **Cover** of the album through a cut stone, or
 **Marbling**, paint on water.
+
+In **Fish** one swims about above the line, slowly, in and out of the light of four
+lamps that wander, and the words are carried in and give way to it as things on water
+do. It is cut from one of three things: **Leaves**, **Paper** or **Threads**. It is
+also a theme, and then swims over the wallpaper and is lit by the part of it that it
+is over.
+
+**Smoke** bursts out of the lower left corner when a song begins, in one colour over
+another, and is held back at once: from there on it flows by slowly behind the words
+for as long as the song lasts. In the last seconds of the song it is drawn in again. A
+song that is left in the middle takes its smoke with it before the next one brings
+its own.
 
 **Belt** and **Gatefold** have the album art on them, in one of four looks chosen
 beside the gallery: **Cover**, the picture whole and no larger than it stays sharp,

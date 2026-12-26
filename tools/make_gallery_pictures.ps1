@@ -46,10 +46,12 @@ Write-Host "themes"
 # frames sooner or later each time. Draw one again if it came out between two.
 $onTheBeat = "cover_lens", "silk", "block_heart", "sound_sea", "orb"
 # And these where they are at their fullest.
-$fullest = @{ "filaments" = 168; "spectrum_device" = 156; "pixel_heart" = 156 }
+$fullest = @{ "filaments" = 168; "spectrum_device" = 156; "pixel_heart" = 156; "fish" = 150 }
+# The fish swims all over the screen: this has it in the middle just then.
+$there = @{ "fish" = @("--set", "fish.x=0.325", "--set", "fish.y=0.64") }
 Get-ChildItem (Join-Path $root "themes") -Filter *.json | ForEach-Object {
     $at = if ($_.BaseName -in $onTheBeat) { 184 } else { [int]$fullest[$_.BaseName] }
-    Draw $_.BaseName ("themes\" + $_.BaseName + ".jpg") @("--no-words", "--set", "lyrics.showTrackLine=false") $(if ($at -gt 180) { 4 } else { 3 }) $at
+    Draw $_.BaseName ("themes\" + $_.BaseName + ".jpg") (@("--no-words", "--set", "lyrics.showTrackLine=false") + $there[$_.BaseName]) $(if ($at -gt 180) { 4 } else { 3 }) $at
 }
 }
 # Lyric styles have no pictures here: they show the user's own look in each
@@ -110,6 +112,15 @@ foreach ($look in @("capsule", "cardCapsuleLook", "classic", "0.9", "0,220,1920,
                                                     "--artwork", (Join-Path $out "sample-cover.jpg"),
                                                     "--still-box", $box) $seconds
 }
+
+# And what the fish is cut from.
+New-Item -ItemType Directory -Force (Join-Path $out "fish-looks") | Out-Null
+foreach ($look in "leaves", "paper", "threads") {
+    Draw "fish" ("fish-looks\" + $look + ".jpg") @("--no-words", "--set", "lyrics.showTrackLine=false",
+                                                   "--set", "fish.x=0.325", "--set", "fish.y=0.64",
+                                                   "--set", "fish.look=$look",
+                                                   "--still-box", "315,326,1290,430") 3 150
+}
 }
 
 # The full-screen screens: a line of the song settled on each, with the time and
@@ -120,7 +131,7 @@ New-Item -ItemType Directory -Force (Join-Path $out "screens") | Out-Null
 foreach ($screen in "belt", "gatefold", "shadow", "cue", "bars", "arcs", "side", "halves",
                     "flap", "desk", "cover", "ink", "night", "horizon", "stripes", "eclipse",
                     "pool", "reed", "sky", "pull", "label", "blocks", "copy", "spray", "chant",
-                    "kaleidoscope") {
+                    "kaleidoscope", "fish", "smoke") {
     Draw "default" ("screens\" + $screen + ".jpg") @("--screen", $screen, "--clock", "18:42",
                                                      "--artwork", (Join-Path $out "sample-cover.jpg"))
 }
@@ -129,7 +140,8 @@ foreach ($screen in "belt", "gatefold", "shadow", "cue", "bars", "arcs", "side",
 Write-Host "screen looks"
 $looksOf = @{ "belt" = "cover", "record", "dots", "colours"
               "gatefold" = "cover", "record", "dots", "colours"
-              "kaleidoscope" = "petals", "glass", "cover", "marbling" }
+              "kaleidoscope" = "petals", "glass", "cover", "marbling"
+              "fish" = "leaves", "paper", "threads" }
 foreach ($screen in $looksOf.Keys) {
     New-Item -ItemType Directory -Force (Join-Path $out "screen-looks\$screen") | Out-Null
     foreach ($look in $looksOf[$screen]) {

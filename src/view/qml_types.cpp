@@ -1,5 +1,7 @@
 #include "view/qml_types.h"
 
+#include "view/dust_item.h"
+#include "view/fish_item.h"
 #include "view/ink_item.h"
 #include "view/pixel_heart_item.h"
 #include "view/pixel_ratio.h"
@@ -49,6 +51,8 @@ void registerQmlTypes() {
     qmlRegisterType<QuietInkItem>(kModule, 1, 0, "QuietInk");
     qmlRegisterType<PixelHeartItem>(kModule, 1, 0, "PixelHeart");
     qmlRegisterType<ShadertoyItem>(kModule, 1, 0, "ShadertoyView");
+    qmlRegisterType<DustItem>(kModule, 1, 0, "BlownDust");
+    qmlRegisterType<FishItem>(kModule, 1, 0, "SwimmingFish");
     qmlRegisterType<WordDustItem>(kModule, 1, 0, "WordDust");
 
     qmlRegisterUncreatableType<PixelRatio>(

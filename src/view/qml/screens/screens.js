@@ -57,6 +57,24 @@ var all = [
             return o.kept.first || o.kept.second ? between(o.made.first, o.made.second, 0.5) : o.made.look === "glass" ? "#8a3fe0" : "#3b63b8";
         } },
         { id: "background", name: "Background", own: inGlass("#0c0a12", "#10264a"), album: "deep", looks: ["glass", "marbling"] }] },
+    { id: "fish", name: "Fish", kind: "line", shaded: true,
+      looks: [{ id: "leaves" }, { id: "paper" }, { id: "threads" }], colours: [
+        { id: "lyrics", name: "Lyrics", own: "#ffffff", album: "pale", on: "#2a1210" },
+        { id: "body", name: "Fish", own: "#2a5cf0", album: "mid" },
+        { id: "fins", name: "Fins", own: "#e8541c", album: "hot" },
+        { id: "tips", name: "Fin tips", own: "#ffb52e", album: "light" },
+        // The lamps it swims between.
+        { id: "light", name: "Light", own: "#d8200a", album: "hot" },
+        { id: "second", name: "Second light", own: "#ff7a18", album: "soft" }] },
+    { id: "smoke", name: "Smoke", kind: "line", shaded: true, colours: [
+        { id: "lyrics", name: "Lyrics", own: "#ffffff", album: "pale", on: "background" },
+        { id: "smoke", name: "Smoke", own: "#ff5a14", album: "hot" },
+        { id: "background", name: "Background", own: "#060607", album: "deep" },
+        // Where the smoke is behind them, words that would be lost in it are in the colour
+        // of the background.
+        { id: "over", own: function (o) {
+            return apart(Qt.color(o.made.lyrics), Qt.color(o.made.smoke)) >= 2.4 ? o.made.lyrics : readable(o.made.background, o.made.smoke, 3);
+        } }] },
     { id: "titles", name: "Titles", kind: "line" },
     { id: "inside", name: "Inside", kind: "line" },
     { id: "crowd", name: "Crowd", kind: "line", shaded: true, colours: [

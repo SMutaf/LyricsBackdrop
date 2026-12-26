@@ -116,7 +116,7 @@ void TestThemeModel::initTestCase() {
 void TestThemeModel::offersACardForEveryTheme() {
     const Isolated world;
 
-    // A theme is what moves to the music, so the themes of words alone are
+    // A theme is what is in the scene, so the themes of words alone are
     // not among them; the words are chosen apart. Nor is having none, which
     // is a button of its own.
     int withScene = 0;
@@ -131,7 +131,8 @@ void TestThemeModel::offersACardForEveryTheme() {
 
     // In the order set for them, with every one of them placed.
     QCOMPARE(roleOf(world.model, 0, ThemeModel::NameRole).toString(), QStringLiteral("Silk"));
-    QCOMPARE(rowCalled(world.model, QStringLiteral("Orb")), 1);
+    QCOMPARE(rowCalled(world.model, QStringLiteral("Fish")), 1);
+    QCOMPARE(rowCalled(world.model, QStringLiteral("Orb")), 2);
     QCOMPARE(ThemeModel::themeOrder().size(), withScene);
 
     // The ones drawn anew stand beside the ones they came from.

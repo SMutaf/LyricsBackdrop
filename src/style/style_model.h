@@ -144,6 +144,7 @@ private:
     void advanceHearts(const core::RhythmFrame& frame, bool active, int elapsedMs);
     [[nodiscard]] bool areHeartsAtRest() const;
     void advanceShadertoys(const core::RhythmFrame& frame, bool active, int elapsedMs);
+    void advanceFish(int elapsedMs);
     [[nodiscard]] bool areShadertoysAtRest() const;
 
     void advanceInk(const core::RhythmFrame& frame, bool active, int elapsedMs);
@@ -177,6 +178,10 @@ private:
     // is still on its way home.
     QHash<QString, PixelHeart> m_hearts;
     QHash<QString, ShadertoyClock> m_shadertoys;
+
+    // How long each fish has been swimming, in seconds of its own: one that is
+    // made faster goes on from where it is.
+    QHash<QString, qreal> m_swum;
 
     bool m_resting = false;
 

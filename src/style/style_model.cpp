@@ -221,6 +221,10 @@ QVariantList StyleModel::places() const {
         } else if (is(kPixelHeartType)) {
             down = number("size");
             acrossOfHeight = down * 1.1;
+        } else if (is(kFishType)) {
+            // Its body and its tail, where it is in the middle of its way.
+            down = number("size") * 1.1;
+            acrossOfHeight = number("size") * 2.0;
         } else if (is(kShadertoyType)) {
             const QStringList features =
                 values.value(QStringLiteral("features")).toString().remove(QLatin1Char(' ')).split(QLatin1Char(','));
@@ -333,6 +337,7 @@ void StyleModel::step(int elapsedMs) {
     advanceInk(frame, listening, taken);
     advanceHearts(frame, listening, taken);
     advanceShadertoys(frame, listening, taken);
+    advanceFish(taken);
 
     // The scene's own clock, which is what turns the colours. It stands
     // still when the scene does.
@@ -537,6 +542,28 @@ void StyleModel::advanceShadertoys(const core::RhythmFrame& frame, bool active, 
     for (const QString& id : m_shadertoys.keys()) {
         if (!wanted.contains(id)) {
             m_shadertoys.remove(id);
+        }
+    }
+}
+
+void StyleModel::advanceFish(int elapsedMs) {
+    QStringList wanted;
+
+    for (const StyleLayer& layer : m_document.layers()) {
+        if (layer.type != QString::fromUtf8(kFishType)) {
+            continue;
+        }
+
+        wanted.append(layer.id);
+        if (layer.enabled) {
+            const qreal speed = m_engine.resolved(layer.id).value(QStringLiteral("speed")).toReal();
+            m_swum[layer.id] += elapsedMs / 1000.0 * std::max(0.0, speed);
+        }
+    }
+
+    for (const QString& id : m_swum.keys()) {
+        if (!wanted.contains(id)) {
+            m_swum.remove(id);
         }
     }
 }
@@ -756,6 +783,10 @@ void StyleModel::rebuild() {
             element.insert(QStringLiteral("flash"), heart.flash());
             element.insert(QStringLiteral("across"), heart.across());
             element.insert(QStringLiteral("down"), heart.down());
+        }
+
+        if (layer.type == QString::fromUtf8(kFishType)) {
+            element.insert(QStringLiteral("time"), m_swum.value(layer.id));
         }
 
         if (layer.type == QString::fromUtf8(kShadertoyType)) {

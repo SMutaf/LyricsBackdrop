@@ -29,6 +29,14 @@ lw_add_module(view
         spectrum_light_item.cpp
         word_dust_item.h
         word_dust_item.cpp
+        flat_shapes.h
+        flat_shapes.cpp
+        fish_item.h
+        fish_item.cpp
+        dust_item.h
+        dust_item.cpp
+        wallpaper_picture.h
+        wallpaper_picture.cpp
         qml_types.h
         qml_types.cpp
     PUBLIC_LIBS
@@ -88,6 +96,10 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/screens/Bars.qml
         qml/screens/Arcs.qml
         qml/screens/Stripes.qml
+        qml/screens/Smoke.qml
+        qml/screens/SongClock.qml
+        qml/screens/smoke.js
+        qml/screens/Fish.qml
         qml/screens/Kaleidoscope.qml
         qml/screens/Titles.qml
         qml/screens/Inside.qml
@@ -318,6 +330,7 @@ qt_add_resources(lw_view "lw_view_themes"
         "${PROJECT_SOURCE_DIR}/themes/filaments.json"
         "${PROJECT_SOURCE_DIR}/themes/pixel_heart.json"
         "${PROJECT_SOURCE_DIR}/themes/orb.json"
+        "${PROJECT_SOURCE_DIR}/themes/fish.json"
         "${PROJECT_SOURCE_DIR}/themes/particle_field.json"
         "${PROJECT_SOURCE_DIR}/themes/cover_lens.json"
         "${PROJECT_SOURCE_DIR}/themes/silk.json"
@@ -428,6 +441,10 @@ if(TARGET Qt6::ShaderTools)
             shaders/screen_marbling.frag
             shaders/screen_mirrors.frag
             shaders/screen_adrift.frag
+            shaders/screen_lamps.frag
+            shaders/screen_swim.frag
+            shaders/screen_smoke_paint.frag
+            shaders/screen_blown.frag
             shaders/shadertoy.vert
     )
     # The particles' points read which point they are and fetch it from a
@@ -448,6 +465,8 @@ if(TARGET Qt6::ShaderTools)
             shaders/shadertoy_dots.frag
             shaders/shadertoy_strands.vert
             shaders/shadertoy_strands.frag
+            shaders/screen_billow.frag
+            shaders/screen_smoke.frag
     )
 
     # A Shadertoy shader is the user's own file, so it is compiled when the

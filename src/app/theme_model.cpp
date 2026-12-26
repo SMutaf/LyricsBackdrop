@@ -113,7 +113,7 @@ QHash<int, QByteArray> ThemeModel::roleNames() const {
 }
 
 QStringList ThemeModel::themeOrder() {
-    return {QStringLiteral("silk"), QStringLiteral("orb"),
+    return {QStringLiteral("silk"), QStringLiteral("fish"), QStringLiteral("orb"),
             QStringLiteral("spectrum"), QStringLiteral("particle_field"),
             QStringLiteral("cover_lens"), QStringLiteral("sound_sea"),
             QStringLiteral("block_heart"), QStringLiteral("filaments"),
@@ -123,9 +123,9 @@ QStringList ThemeModel::themeOrder() {
 void ThemeModel::refresh() {
     beginResetModel();
 
-    // Only themes with something that moves to the music: a theme of words
-    // alone would be no different from no theme now that the words are
-    // chosen apart. The user's own are kept whatever is in them.
+    // Only themes with something in the scene: a theme of words alone would
+    // be no different from no theme now that the words are chosen apart. The
+    // user's own are kept whatever is in them.
     m_themes.clear();
     m_plain = style::StyleDocument::defaults();
 

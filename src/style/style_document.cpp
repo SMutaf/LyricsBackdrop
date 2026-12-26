@@ -342,9 +342,9 @@ bool StyleDocument::followsTheMusic() const {
 }
 
 bool StyleDocument::movesOnItsOwn() const {
-    const QString shadertoy = QString::fromUtf8(kShadertoyType);
-    return std::any_of(m_layers.cbegin(), m_layers.cend(), [&shadertoy](const StyleLayer& layer) {
-        return layer.enabled && layer.type == shadertoy;
+    const QStringList movers = {QString::fromUtf8(kShadertoyType), QString::fromUtf8(kFishType)};
+    return std::any_of(m_layers.cbegin(), m_layers.cend(), [&movers](const StyleLayer& layer) {
+        return layer.enabled && movers.contains(layer.type);
     });
 }
 

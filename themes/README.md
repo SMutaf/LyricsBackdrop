@@ -62,6 +62,7 @@ cannot be added twice; the rest are there because somebody added them.
 | `spectrumDevice` | The same music on a small device with a screen of lamps. |
 | `ink` | Filaments carried about by a curling flow. |
 | `pixelHeart` | A heart of pixels that fills with the music. |
+| `fish` | A fish that swims over the wallpaper, lit by the part of it that it is over. It answers no music. |
 | `shadertoy` | A shader written the way Shadertoy has them: one of the application's own, as `builtin:silk`, or a file of yours beside the theme. |
 
 They have the same named properties where they make sense: `x`, `y`,
@@ -221,6 +222,13 @@ one Buffer A, `stage_sim.glsl`. Beside what Shadertoy gives, a shader
 here is told what is round it in `lw_scene`: how far through the song it is,
 how far down the screen the taskbar starts, and how light the wallpaper is,
 each from nought to one.
+
+`fish.json` is written for this application, under its own licence, and is
+drawn by the application itself (`src/view/fish_item.cpp`). One line, its
+back, is bent along the way it has just swum and by the beat of its tail,
+and flat shapes hang on it, cut in one of three looks its `look` setting
+chooses: `leaves` (the default), `paper` and `threads`. `roam` is how far
+about the screen it swims and `speed` how fast.
 
 `spectrum.json` and `pixel_heart.json` are written for this application,
 under its own licence, and are drawn by the application itself rather than

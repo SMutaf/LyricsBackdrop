@@ -1442,6 +1442,45 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
     return layer;
 }
 
+// The ways the fish is cut: a few thin leaves, two sheets of paper, or one
+// bundle of threads.
+[[nodiscard]] QStringList fishLooks() {
+    return {QStringLiteral("leaves"), QStringLiteral("paper"), QStringLiteral("threads")};
+}
+
+// A fish swimming over the wallpaper. Its colours are its own; the light on
+// them is that of the part of the wallpaper it is over.
+[[nodiscard]] LayerSchema fishLayer() {
+    LayerSchema layer;
+    layer.type = QString::fromUtf8(kFishType);
+    layer.label = QStringLiteral("Fish");
+    layer.properties = {
+        shownAs(choice("look", "Look", kGroupShape, "leaves", fishLooks()), "pictures:fish-looks"),
+
+        // How long its body is, of the screen's height; its tail is as long
+        // again.
+        real("size", "Size", kGroupShape, 0.25, 0.08, 0.5, 0.005),
+
+        // How far about the screen it swims, and how fast.
+        real("roam", "How far it swims", kGroupAnimation, 1.0, 0.3, 1.3, 0.05),
+        real("speed", "Speed", kGroupAnimation, 1.0, 0.2, 2.5, 0.05),
+
+        color("fins", "Fins", kGroupColors, "#e8541c"),
+        color("tips", "Fin tips", kGroupColors, "#ffb52e"),
+    };
+
+    appendCommon(layer);
+    withoutCommon(layer, {"rotation", "hueShift", "glow"});
+
+    // The middle of its way: a little above the middle of the screen, since the
+    // words are more often under it.
+    startsAt(layer, "color", QStringLiteral("#2a5cf0"));
+    startsAt(layer, "opacity", 1.0);
+    startsAt(layer, "y", 0.4);
+
+    return layer;
+}
+
 // Gathers what says where a thing in the scene is and how big and solid it
 // is into one tab, Place: whether it fills the screen, across, down, its
 // size, its turn and how solid it is -- each only where it means anything,
@@ -1532,6 +1571,7 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
     schema.addLayer(placed(spectrumDeviceLayer(), {"size"}, true));
     schema.addLayer(placed(inkLayer(), {"width", "height"}));
     schema.addLayer(placed(pixelHeartLayer(), {"size"}, true));
+    schema.addLayer(placed(fishLayer(), {"size"}, true));
     schema.addLayer(placed(shadertoyLayer(), {"size"}, true));
 
     return schema;

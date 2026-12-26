@@ -1,0 +1,56 @@
+{
+    "schemaVersion": 1,
+    "name": "Fish",
+    "credits": {
+        "drawing": "src/view/fish_item.cpp, which works out how it swims and cuts it in one of three looks: leaves, paper and threads",
+        "written": "For this application; GPL-3.0, as the rest of it."
+    },
+    "layers": [
+        {
+            "id": "background",
+            "type": "background",
+            "enabled": true,
+            "properties": {
+                "dimColor": "#000000",
+                "dimOpacity": 0.0,
+                "dimPadPx": 48,
+                "dimFeather": 0.35
+            }
+        },
+        {
+            "id": "fish",
+            "type": "fish",
+            "enabled": true,
+            "name": "Fish",
+            "properties": {
+                "look": "leaves",
+                "size": 0.25,
+                "x": 0.5,
+                "y": 0.4,
+                "roam": 1.0,
+                "speed": 1.0,
+                "color": "#2a5cf0",
+                "fins": "#e8541c",
+                "tips": "#ffb52e",
+                "opacity": 1.0
+            }
+        },
+        {
+            "id": "lyrics",
+            "type": "lyrics",
+            "enabled": true,
+            "properties": {
+                "anchor": "bottom",
+                "offsetY": -0.06,
+                "fontSizePx": 42,
+                "linesAbove": 1,
+                "linesBelow": 1,
+                "widthFraction": 0.56,
+                "textAlignment": "center",
+                "textEffect": "shadow",
+                "lyricStyle": "fade",
+                "showTrackLine": true
+            }
+        }
+    ]
+}

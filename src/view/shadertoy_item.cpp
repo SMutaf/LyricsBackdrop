@@ -1,15 +1,14 @@
 #include "view/shadertoy_item.h"
 
 #include "view/shadertoy_source.h"
+#include "view/wallpaper_picture.h"
 
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QFile>
 #include <QFileInfo>
-#include <QImageReader>
 #include <QLoggingCategory>
 #include <QMetaObject>
-#include <QPainter>
 #include <QPointer>
 #include <QQuickWindow>
 #include <QThreadPool>
@@ -1344,57 +1343,6 @@ QImage ShadertoyItem::wallpaperImage() const {
 int ShadertoyItem::wallpaperVersion() const {
     return m_wallpaperVersion;
 }
-
-namespace {
-
-// The wallpaper as it lies on a screen of that shape: scaled until it covers
-// it and cut evenly at both sides, as the wallpaper itself is drawn. No more
-// of it than a full HD screen has, which is as much as is seen of it through
-// anything drawn here. Turned over, since a shader has a picture's bottom row
-// at v = 0.
-[[nodiscard]] QImage wallpaperAsItLies(const QString& path, const QColor& ground, const QSize& screen) {
-    const qreal shrink = std::min(1.0, 1920.0 / std::max(1, screen.width()));
-    const QSize size(std::max(2, qRound(screen.width() * shrink)),
-                     std::max(2, qRound(screen.height() * shrink)));
-
-    QImage picture;
-    if (!path.isEmpty()) {
-        QImageReader reader(path);
-        reader.setAutoTransform(true);
-        // Turned a quarter by what its camera wrote, its sides change places
-        // after it is read.
-        const bool onItsSide = reader.transformation() & QImageIOHandler::TransformationRotate90;
-        const QSize as = onItsSide ? size.transposed() : size;
-        const QSize whole = reader.size();
-        if (whole.isValid()) {
-            reader.setScaledSize(whole.scaled(as, Qt::KeepAspectRatioByExpanding));
-        }
-        picture = reader.read();
-    }
-
-    // One colour needs no more than a few pixels of it, in the screen's shape
-    // still, which is how a shader knows it.
-    if (picture.isNull()) {
-        QImage plain(size.scaled(64, 64, Qt::KeepAspectRatio).expandedTo(QSize(2, 2)),
-                     QImage::Format_RGBA8888);
-        plain.fill(ground.alpha() > 0 ? QColor(ground.rgb()) : QColor(18, 20, 28));
-        return plain;
-    }
-
-    QImage laid(size, QImage::Format_RGBA8888_Premultiplied);
-    laid.fill(ground.alpha() > 0 ? QColor(ground.rgb()) : QColor(Qt::black));
-    QPainter painter(&laid);
-    painter.setRenderHint(QPainter::SmoothPixmapTransform);
-    const QSizeF covering = QSizeF(picture.size()).scaled(QSizeF(size), Qt::KeepAspectRatioByExpanding);
-    painter.drawImage(QRectF(QPointF((size.width() - covering.width()) / 2.0,
-                                     (size.height() - covering.height()) / 2.0),
-                             covering),
-                      picture);
-    painter.end();
-    return laid.mirrored(false, true);
-}
-
-}  // namespace
 
 void ShadertoyItem::loadWallpaper() {
     // Whatever is still being read is for what it was before.

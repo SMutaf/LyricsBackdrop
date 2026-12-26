@@ -41,6 +41,13 @@ lw_add_test(tst_singing
     LIBS Qt6::Qml lw::view
 )
 
+# The fish: that it swims without a jump and is lit by what it is over. And the
+# dust that comes with the smoke.
+lw_add_test(tst_fish
+    SOURCES tst_fish.cpp
+    LIBS Qt6::Quick lw::view
+)
+
 # The motes that gather into words: how many each line gets.
 lw_add_test(tst_word_dust
     SOURCES tst_word_dust.cpp

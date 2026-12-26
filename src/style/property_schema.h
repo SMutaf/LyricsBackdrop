@@ -211,6 +211,10 @@ inline constexpr const char* kSpectrumDeviceType = "spectrumDevice";
 inline constexpr const char* kInkType = "ink";
 inline constexpr const char* kPixelHeartType = "pixelHeart";
 
+// A fish that swims about over the wallpaper, lit by the part of it that it is
+// over. It answers no music, so it is no listener.
+inline constexpr const char* kFishType = "fish";
+
 // A shader written for Shadertoy, run over the whole screen with the sound
 // handed to it the way Shadertoy hands it.
 inline constexpr const char* kShadertoyType = "shadertoy";

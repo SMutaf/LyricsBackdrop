@@ -68,6 +68,7 @@ void TestSceneElements::offersEveryKindOfElement_data() {
     QTest::newRow("spectrum device") << QString::fromUtf8(lw::style::kSpectrumDeviceType);
     QTest::newRow("ink") << QString::fromUtf8(lw::style::kInkType);
     QTest::newRow("pixel heart") << QString::fromUtf8(lw::style::kPixelHeartType);
+    QTest::newRow("fish") << QString::fromUtf8(lw::style::kFishType);
     QTest::newRow("shadertoy") << QString::fromUtf8(lw::style::kShadertoyType);
     QTest::newRow("lyrics") << QString::fromUtf8(lw::style::kLyricsLayerId);
     QTest::newRow("background") << QString::fromUtf8(lw::style::kBackgroundLayerId);
@@ -96,6 +97,7 @@ void TestSceneElements::givesEveryDrawnElementTheSameCommonProperties() {
         QString::fromUtf8(lw::style::kSpectrumDeviceType),
         QString::fromUtf8(lw::style::kInkType),
         QString::fromUtf8(lw::style::kPixelHeartType),
+        QString::fromUtf8(lw::style::kFishType),
         QString::fromUtf8(lw::style::kShadertoyType),
     };
 
