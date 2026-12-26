@@ -1575,8 +1575,8 @@ void TestScreenView::turnsEachPatternBetweenTheMirrors() {
     QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
 }
 
-// A line comes from the left or from the right as chance has it, stands in the middle low
-// down on the display, and is gone there before the next one comes.
+// A line comes from the left or from the right as chance has it, stands in the middle of
+// the display, and is gone there before the next one comes.
 void TestScreenView::slidesItsLinesInFromEitherSide() {
     QList<lw::core::LyricsLine> lines;
     for (int i = 0; i < 24; ++i) {
@@ -1619,7 +1619,8 @@ void TestScreenView::slidesItsLinesInFromEitherSide() {
         const qint64 from = 3000 + 4000 * line;
         const QRectF there = wordsAt(from + 2000);
         QVERIFY(there.left() > 0 && there.right() < room.width() && there.bottom() < room.height());
-        QVERIFY(there.top() > room.height() / 2);
+        QVERIFY2(std::abs(there.center().y() - room.height() / 2) < room.height() * 0.03,
+                 qPrintable(QString::number(there.center().y())));
         QVERIFY2(std::abs(there.center().x() - room.width() / 2) < room.width() * 0.02,
                  qPrintable(QString::number(there.center().x())));
 

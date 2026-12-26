@@ -256,12 +256,11 @@ line in whole where they do not. **Titles** sets every line another way, as larg
 as the display lets it be; **Inside** has the next line waiting in a letter of this
 one and falls into it; and in **Crowd** a full stand holds the words up on cards.
 
-**Kaleidoscope** looks down a tube of three mirrors. A line slides in along the
-bottom, from the left or the right as chance has it, stands in the middle and
-melts away there before the next one comes, and with each the tube is given a
-turn. Between the mirrors is one of four things, chosen beside the gallery:
-**Petals**, **Glass**, the **Cover** of the album through a cut stone, or
-**Marbling**, paint on water.
+**Kaleidoscope** looks down a tube of three mirrors. A line slides in across the
+middle, from the left or the right as chance has it, stands there and melts away
+before the next one comes, and with each the tube is given a turn. Between the
+mirrors is one of four things, chosen beside the gallery: **Petals**, **Glass**, the
+**Cover** of the album through a cut stone, or **Marbling**, paint on water.
 
 In **Fish** one swims about above the line, slowly, in and out of the light of four
 lamps that wander, and the words are carried in and give way to it as things on water

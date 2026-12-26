@@ -17,8 +17,7 @@ layout(std140, binding = 0) uniform buf {
     float frame;
     // How soft the picture has to be taken for one pixel of it to be one here.
     float soft;
-    // Where the words are, up from the middle, and how far they reach.
-    float words;
+    // How far the words in the middle reach up and down.
     float reach;
     // Something else with every frame, for the grain.
     float stir;
@@ -67,7 +66,7 @@ void main() {
     vec2 at = mat2(c, z, -z, c) * s / side;
 
     // Behind the words it is darker and out of focus, as it is towards the rim.
-    float up = (s.y - words) / reach;
+    float up = s.y / reach;
     float band = exp(-up * up) * smoothstep(1.0, 0.2, abs(s.x) / (0.5 * wide));
     float lod = soft + 4.6 * smoothstep(0.30, 0.66, r) + 2.6 * band;
 
@@ -84,7 +83,7 @@ void main() {
     colour *= pow(vec3(0.945, 0.957, 0.952), vec3(met(at + kMiddle)));
     colour *= mix(0.80, 1.0, smoothstep(0.0, 0.0115, min(p.x, min(p.y, p.z))));
 
-    colour *= smoothstep(0.70, 0.30, r) * (1.0 - 0.62 * band);
+    colour *= smoothstep(0.70, 0.30, r) * (1.0 - 0.70 * band);
     // The brighter it is there the more it gives way, or white words would be lost on it.
     colour /= 1.0 + 3.0 * band * dot(colour, vec3(0.3, 0.6, 0.1));
     colour = pow(colour * (1.0 + 0.18 * colour) / (1.0 + 0.42 * colour), vec3(1.0 / 2.2));

@@ -10,6 +10,8 @@ Item {
     // for.
     property bool primary: false
 
+    property int textSize: 12
+
     signal clicked()
 
     implicitWidth: text.implicitWidth + 28
@@ -37,7 +39,7 @@ Item {
 
         text: root.label
         color: root.primary ? ui.inkOnAccent : ui.text
-        font.pixelSize: 12
+        font.pixelSize: root.textSize
         font.weight: root.primary ? Font.DemiBold : Font.Normal
     }
 

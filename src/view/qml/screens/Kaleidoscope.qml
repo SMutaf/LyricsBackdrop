@@ -3,9 +3,9 @@ import QtQuick
 import "screens.js" as Screens
 
 // Down the tube of a kaleidoscope: three mirrors, and one of four things turning
-// between them. A line slides in along the bottom, from the left or from the right as
-// chance has it, stands in the middle and melts away there just before the next one
-// comes, and with each the tube is given a turn.
+// between them. A line slides in across the middle, from the left or from the right as
+// chance has it, stands there and melts away just before the next one comes, and with each
+// the tube is given a turn.
 Item {
     id: root
 
@@ -142,12 +142,11 @@ Item {
 
     // --- the mirrors ----------------------------------------------------------------------
 
-    // Where the words are: low down, and as far up from the edge as they are high.
+    // The words are in the middle, and need as much room as they are high.
     readonly property var front: root.s.k % 2 === 0 ? slots.itemAt(0) : slots.itemAt(1)
     readonly property real tall: root.front !== null ? root.front.block.h : 0
     property real room: root.tall
     Behavior on room { NumberAnimation { duration: 600; easing.type: Easing.InOutQuad } }
-    function middleOf(high) { return Math.min(root.height * 0.8, root.height - high / 2 - root.height * 0.07); }
 
     ShaderEffect {
         anchors.fill: parent
@@ -158,7 +157,6 @@ Item {
         property real side: root.side / root.height
         property real frame: 0.21 + 0.05 * Math.sin(root.s.t * 0.07)
         property real soft: Math.max(0, Math.log2(root.fine * 0.95 / Math.max(1, root.side * root.s.pixel)))
-        property real words: 0.5 - root.middleOf(root.room) / root.height
         property real reach: Math.max(0.125, 0.62 * root.room / root.height)
         property real stir: root.s.t % 1
         property vector2d pixels: Qt.vector2d(root.width * root.s.pixel, root.height * root.s.pixel)
@@ -236,7 +234,7 @@ Item {
                 id: strip
 
                 readonly property real pad: turn.block.size * 0.75
-                readonly property real up: root.middleOf(turn.block.h) - height / 2
+                readonly property real up: (root.height - strip.height) / 2
 
                 y: Math.round(strip.up * root.s.pixel) / root.s.pixel
                 width: root.width

@@ -131,17 +131,21 @@ Item {
         anchors.bottom: parent.bottom
         anchors.leftMargin: 24
         anchors.rightMargin: 24
-        anchors.bottomMargin: 16
-        height: 40
+        anchors.bottomMargin: 14
+        height: 58
 
+        // To be read at a glance from the picture above it, and not only looked up.
         Row {
             anchors.centerIn: parent
-            spacing: 12
+            spacing: 18
             visible: shared.hasSong && shared.hasLines
 
             EditorButton {
                 objectName: "lineBefore"
                 anchors.verticalCenter: parent.verticalCenter
+                width: 44
+                height: 44
+                textSize: 24
                 label: "‹"
                 enabled: shared.canGoBack
                 onClicked: shared.stepLine(-1)
@@ -150,16 +154,23 @@ Item {
             Text {
                 objectName: "sharedLine"
                 anchors.verticalCenter: parent.verticalCenter
-                width: Math.min(implicitWidth, lineRow.width - 120)
+                width: Math.min(implicitWidth, lineRow.width - 130)
                 text: shared.line
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                maximumLineCount: 2
                 elide: Text.ElideRight
                 color: ui.text
-                font.pixelSize: ui.fontSize
+                font.pixelSize: 21
+                font.weight: Font.DemiBold
             }
 
             EditorButton {
                 objectName: "lineAfter"
                 anchors.verticalCenter: parent.verticalCenter
+                width: 44
+                height: 44
+                textSize: 24
                 label: "›"
                 enabled: shared.canGoOn
                 onClicked: shared.stepLine(1)
@@ -171,7 +182,7 @@ Item {
             visible: shared.hasSong && !shared.hasLines && shared.subject !== "theme"
             text: qsTr("This song has no lyrics to choose from")
             color: ui.textDim
-            font.pixelSize: ui.fontSize
+            font.pixelSize: 16
         }
     }
 
