@@ -271,7 +271,9 @@ start. A colour you leave alone keeps away from the ones you choose, so that
 the words can still be read. **Eclipse** is black or white, with a light of
 any colour, and in Blocks, Chant and Halves the two colours change places with
 every line unless you turn that off. Shadow, Titles, Inside, Arcs, Stripes,
-Pool, Desk, Cover and Horizon are as they are.
+Pool, Desk, Cover and Horizon are as they are. The digits of Cover are filled
+with the colours of the album cover, melted, so that a small one does as well as
+a large one.
 
 The window is made when it is asked for and thrown away when it is closed, the
 wallpaper behind it stops being drawn, and the display is kept on while a song

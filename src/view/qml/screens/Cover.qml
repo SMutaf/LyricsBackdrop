@@ -2,10 +2,12 @@ import QtQuick
 
 import "screens.js" as Screens
 
-// The digits are windows onto the record's cover, and every colour is the
-// cover's own.
+// The digits are windows onto the colours of the record's cover, melted and moving
+// through one another, and every other colour is the cover's own too.
 Item {
     id: root
+
+    objectName: "coverScreen"
 
     required property var s
 
@@ -18,8 +20,8 @@ Item {
         Behavior on color { ColorAnimation { duration: 500 } }
     }
 
-    // At its own size, with its smaller sizes made on the card, so that what is
-    // seen through the digits is as sharp as the picture.
+    // Made soft: digits this large would show how small a picture most covers are.
+    // Something of its drawing is left, more than on the Aura card.
     Image {
         id: art
 
@@ -31,6 +33,22 @@ Item {
         cache: false
         mipmap: true
         retainWhileLoading: true
+        onStatusChanged: {
+            if (art.status === Image.Ready) {
+                soft.renew();
+            }
+        }
+    }
+
+    Soft {
+        id: soft
+
+        width: art.width
+        height: art.height
+        source: art
+        by: 11
+        pixel: root.s.pixel
+        onRoomChanged: soft.renew()
     }
 
     Item {
@@ -83,14 +101,15 @@ Item {
             anchors.fill: parent
             visible: root.covered
 
-            property var seen: art
+            property var seen: soft.picture
             property var cut: holes
-            property vector2d step: Qt.vector2d(1 / width, 1 / height)
-            // The cover goes by behind them slowly, as long as the song does.
-            readonly property real side: 1130
-            property vector2d size: Qt.vector2d(width / side, height / side)
-            property vector2d from: Qt.vector2d(0.5 - size.x / 2 - 60 * Math.sin(root.s.t * 0.21) / side,
-                                                0.5 - size.y / 2 - 46 * Math.cos(root.s.t * 0.17) / side)
+            property vector2d room: Qt.vector2d(width, height)
+            property real pixel: root.s.pixel
+            property color sheet: root.tones.light
+            // Once round takes each of them about as long as it does on the card.
+            property vector2d turns: Qt.vector2d(root.s.t * 2 * Math.PI / 62, -root.s.t * 2 * Math.PI / 81)
+            property vector2d sides: Qt.vector2d(1400, 1750)
+            property vector2d gone: Qt.vector2d(60 * Math.sin(root.s.t * 0.21), 46 * Math.cos(root.s.t * 0.17))
 
             fragmentShader: "qrc:/lw/view/screen_window.frag.qsb"
         }

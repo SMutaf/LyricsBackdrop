@@ -11,6 +11,7 @@
 #include <QList>
 #include <QMetaObject>
 #include <QObject>
+#include <QPair>
 #include <QQuickItem>
 #include <QQuickView>
 #include <QPointF>
@@ -174,6 +175,7 @@ private slots:
     void keepsMovingWhileALineStands_data();
     void keepsMovingWhileALineStands();
     void fallsIntoALetterOfTheLine();
+    void hidesHowSmallACoverIsBehindTheTime();
 
 private:
     void show(const QString& look);
@@ -1286,6 +1288,69 @@ void TestScreenView::fallsIntoALetterOfTheLine() {
         }
     }
     QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
+}
+
+// Digits as large as the screen would show every pixel of a small cover, and what it
+// says in half its letters.
+void TestScreenView::hidesHowSmallACoverIsBehindTheTime() {
+    QTemporaryDir folder;
+    const auto cover = [&](const char* name, const auto& colourAt) {
+        QImage picture(150, 150, QImage::Format_RGB32);
+        for (int y = 0; y < picture.height(); ++y) {
+            for (int x = 0; x < picture.width(); ++x) {
+                picture.setPixelColor(x, y, colourAt(x, y));
+            }
+        }
+        const QString path = folder.filePath(QString::fromLatin1(name));
+        return picture.save(path) ? path : QString{};
+    };
+
+    holdStill(QStringLiteral("cover"));
+    if (!drawnAs(QStringLiteral("cover"))) {
+        QSKIP("No graphics card to draw it with.");
+    }
+
+    // Until the picture is there the digits are in one colour, which proves nothing.
+    const auto wear = [&](const QString& path) {
+        const QList<QQuickItem*> screens = itemsNamed(m_view->rootObject(), QStringLiteral("coverScreen"));
+        QVERIFY(screens.size() == 1 && !path.isEmpty());
+        m_publisher->setArtworkPath(path);
+        QTRY_VERIFY(screens.first()->property("covered").toBool());
+        for (int frame = 0; frame < 5; ++frame) {
+            QVERIFY(!m_view->grabWindow().isNull());
+            QTest::qWait(20);
+        }
+    };
+
+    // How light it is in the stem of the first digit, a one: the least and the most.
+    const auto inTheOne = [&] {
+        const QImage picture = m_view->grabWindow();
+        const qreal ratio = picture.width() / 960.0;
+        QPair<int, int> found(255, 0);
+        for (int y = 100; y < 210; ++y) {
+            for (int x = 148; x < 172; ++x) {
+                const int light = qGray(picture.pixel(int(x * ratio), int(y * ratio)));
+                found = {qMin(found.first, light), qMax(found.second, light)};
+            }
+        }
+        return found;
+    };
+    // Black and white by turns, as the finest drawing on so small a cover is.
+    const QString fine = cover("fine.png", [](int x, int y) { return (x / 2 + y / 2) % 2 ? Qt::white : Qt::black; });
+    wear(fine);
+    QPair<int, int> light = inTheOne();
+    QVERIFY2(light.first > 40 && light.second - light.first < 40,
+             qPrintable(QStringLiteral("%1 to %2").arg(light.first).arg(light.second)));
+
+    // And a white cover is not taken for the page.
+    const QString white = cover("white.png", [](int, int) { return QColor(Qt::white); });
+    wear(white);
+    light = inTheOne();
+    const int ground = qGray(m_view->grabWindow().pixel(4, 4));
+    QVERIFY2(light.first > 110 && light.second < ground - 50,
+             qPrintable(QStringLiteral("%1 on %2").arg(light.second).arg(ground)));
+
+    m_view.reset();
 }
 
 QTEST_MAIN(TestScreenView)
