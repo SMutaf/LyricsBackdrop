@@ -36,7 +36,9 @@ void LyricsStatePublisher::setActiveLineIndex(int index) {
 }
 
 void LyricsStatePublisher::setPositionMs(qint64 positionMs) {
-    if (m_state.positionMs == positionMs) {
+    // The same number again says something new while the song plays: that it is
+    // there now, and not since it was last said.
+    if (m_state.positionMs == positionMs && m_state.playbackState != core::PlaybackState::Playing) {
         return;
     }
 

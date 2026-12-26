@@ -1,4 +1,5 @@
 #include "core/enums.h"
+#include "core/fake_clock.h"
 #include "core/lyrics_document.h"
 #include "core/track_info.h"
 #include "state/in_process_state_source.h"
@@ -142,6 +143,8 @@ private slots:
     void makesTheNextLineReadyOnceTheLastHasSettled();
     void keepsToTheLineThroughASmallCorrection();
     void showsLinesLaterWhenAskedTo();
+    void isWhereTheSongIsHoweverItGotThere();
+    void keepsTheLineWhereTheSongIsMovedWithinIt();
 
     void standsStillHoweverLoudItIs_data();
     void standsStillHoweverLoudItIs();
@@ -433,6 +436,92 @@ void TestScreenView::showsLinesLaterWhenAskedTo() {
     QCOMPARE(song()->property("k").toInt(), 0);
     goTo(5500);
     QCOMPARE(song()->property("k").toInt(), 1);
+}
+
+// Moved about while it plays, on and back, far and near, stopped and gone on with: a moment
+// later the screen is on the line that is sung, and that line has come in.
+void TestScreenView::isWhereTheSongIsHoweverItGotThere() {
+    lw::core::FakeClock clock(1'000'000);
+    m_model->setClock(&clock);
+    m_publisher->setLyrics(songOfWords(true));
+    holdStill(QStringLiteral("gatefold"));
+    m_publisher->setPositionMs(500);
+    m_publisher->setPlaybackState(lw::core::PlaybackState::Playing);
+
+    const auto play = [&](double seconds) {
+        for (int frame = 0; frame < qRound(seconds * 30); ++frame) {
+            clock.advanceMs(frame % 3 == 0 ? 34 : 33);
+            QMetaObject::invokeMethod(song(), "advance", Q_ARG(QVariant, QVariant(1 / 30.0)));
+        }
+    };
+
+    // The seven lines begin at three seconds and every four after that.
+    quint32 lot = 7;
+    const auto draw = [&lot](int below) {
+        lot = lot * 1103515245u + 12345u;
+        return static_cast<int>((lot >> 16) % static_cast<quint32>(below));
+    };
+    for (int turn = 0; turn < 400; ++turn) {
+        const qint64 before = m_model->positionNowMs();
+        qint64 to = before;
+        switch (draw(4)) {
+        case 0:
+            to = draw(29000);
+            break;
+        case 1:
+            to = std::max<qint64>(0, before - draw(4000));
+            break;
+        case 2:
+            to = before + draw(4000);
+            break;
+        default:
+            m_publisher->setPositionMs(before);
+            m_publisher->setPlaybackState(lw::core::PlaybackState::Paused);
+            play(draw(20) / 10.0);
+            m_publisher->setPlaybackState(lw::core::PlaybackState::Playing);
+            break;
+        }
+        m_publisher->setPositionMs(to > 29000 ? to - 25000 : to);
+        play(0.7 + draw(20) / 10.0);
+
+        const double at = m_model->positionNowMs() / 1000.0;
+        const double heard = at + song()->property("lead").toDouble();
+        const int line = heard < 3.0 ? 0 : std::min(7, static_cast<int>((heard - 3.0) / 4.0) + 1);
+        const double began = line == 0 ? -1e6 : 4.0 * line - 1.0;
+        const QString where = QStringLiteral("turn %1: %2 s, from %3 s").arg(turn).arg(at).arg(before / 1000.0);
+
+        QVERIFY2(std::abs(song()->property("t").toDouble() - at) < 0.06, qPrintable(where));
+        // The last line steps aside after a while, and a silence comes after it.
+        if (heard < 31.0) {
+            QVERIFY2(song()->property("k").toInt() == line, qPrintable(where));
+            QVERIFY2(song()->property("age").toDouble() > std::min(0.6, heard - began - 0.05), qPrintable(where));
+        }
+    }
+}
+
+// The line stays there where the song is taken back a little way within it: it had come in
+// and is still sung.
+void TestScreenView::keepsTheLineWhereTheSongIsMovedWithinIt() {
+    lw::core::FakeClock clock(1'000'000);
+    m_model->setClock(&clock);
+    holdStill(QStringLiteral("gatefold"));
+    m_publisher->setPositionMs(1000);
+    m_publisher->setPlaybackState(lw::core::PlaybackState::Playing);
+    const auto step = [&](double seconds) {
+        clock.advanceMs(qRound64(seconds * 1000));
+        QMetaObject::invokeMethod(song(), "advance", Q_ARG(QVariant, QVariant(seconds)));
+    };
+
+    // Into the middle of the third line, which begins at nine seconds, and back in it.
+    step(0.02);
+    m_publisher->setPositionMs(10700);
+    for (int frame = 0; frame < 20; ++frame) {
+        step(0.05);
+    }
+    QVERIFY(song()->property("age").toDouble() > 0.9);
+    m_publisher->setPositionMs(10000);
+    QCOMPARE(song()->property("k").toInt(), 3);
+    QVERIFY2(song()->property("age").toDouble() > 0.9, qPrintable(song()->property("age").toString()));
 }
 
 // So that two pictures of it can differ by the sound alone.

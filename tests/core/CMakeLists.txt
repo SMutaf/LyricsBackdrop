@@ -18,6 +18,13 @@ lw_add_test(tst_track_debouncer
     LIBS lw::core
 )
 
+# Which length and which place are the new song's, in whatever order a player
+# says them.
+lw_add_test(tst_heard_song
+    SOURCES tst_heard_song.cpp
+    LIBS lw::core
+)
+
 lw_add_test(tst_lrc_parser
     SOURCES tst_lrc_parser.cpp
     LIBS lw::core

@@ -111,7 +111,9 @@ Item {
     property real age: 9
     property real lineAge: 9
     // The same for the turn however long it goes on, for the words in it; and how
-    // long it has been since the song was moved or its words were found.
+    // long the turn has been seen for, where the song did not simply run into it but was
+    // moved to it, or its words were just found. That is not the song's time: moved about
+    // within a line, the line stays.
     property real into: 9
     property real newly: 9
 
@@ -148,9 +150,6 @@ Item {
     property real rest: 1
     property real restOff: 0
 
-    // Since when what is on has been on, where the song did not simply run into
-    // it: moved to it, or its words just found.
-    property real freshAt: -1e6
     // How long it has stood paused, so that a line caught halfway in still
     // comes in.
     property real held: 0
@@ -164,7 +163,7 @@ Item {
     }
 
     function fresh() {
-        root.freshAt = root.playing ? root.t : -1e6;
+        root.newly = root.playing ? 0 : 9;
     }
 
     function restNow() {
@@ -176,6 +175,7 @@ Item {
         root.off = Math.abs(root.off) < 0.0005 ? 0 : root.off * Math.exp(-seconds / 0.2);
         root.t = root.placeNow() + root.off;
         root.held = root.playing ? root.held : Math.min(1.5, root.held + seconds);
+        root.newly = Math.min(9, root.newly + seconds);
 
         // A little back is the player putting itself right, not the line before.
         const at = root.t + root.lead;
@@ -196,11 +196,9 @@ Item {
             root.l = l;
         }
 
-        const since = root.t + root.held - root.freshAt;
         root.into = at - root.now.t;
-        root.newly = since;
-        root.age = Math.max(0, Math.min(9, at + root.held - root.now.t, since));
-        root.lineAge = l >= 0 && l < root.lines.length ? Math.max(0, Math.min(9, at + root.held - root.lines[l].t, since)) : 9;
+        root.age = Math.max(0, Math.min(9, at + root.held - root.now.t, root.newly));
+        root.lineAge = l >= 0 && l < root.lines.length ? Math.max(0, Math.min(9, at + root.held - root.lines[l].t, root.newly)) : 9;
 
         root.deal();
 

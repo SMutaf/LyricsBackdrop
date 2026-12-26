@@ -1,6 +1,7 @@
 #include "platform/windows/windows_media_source.h"
 
 #include "core/enums.h"
+#include "core/heard_song.h"
 #include "core/i_clock.h"
 #include "core/track_debouncer.h"
 #include "core/track_info.h"
@@ -57,6 +58,10 @@ constexpr qint64 kMaxSampleAgeMs = 60000;
 
 // How long a player has to have said nothing to be asked from outside.
 constexpr int kQuietMs = 400;
+
+// A length that differs by less than this is the same one said more exactly, and
+// no reason to look the song up again.
+constexpr qint64 kSameLengthMs = 1000;
 
 // Album art is a cover, not a photograph. Anything past this is not one, and
 // reading it into memory on the strength of a number a player reported is not
@@ -253,10 +258,17 @@ public:
                 // player says where it is only now and then -- a browser not
                 // until it is paused or moved. So what it said while this
                 // track was settling is said again.
-                if (!track.isEmpty() && m_heardAtMs >= 0 && m_heardAtMs >= m_songSinceMs) {
-                    emit m_owner.positionUpdated(m_heardPositionMs, m_heardSampledAtMs);
+                const auto place = heard().song.place();
+                if (!track.isEmpty() && place) {
+                    emit m_owner.positionUpdated(place->positionMs, place->sampledAtMs);
                 }
             });
+
+        // A length said anew without a new name to it: the song's own put
+        // right, or the next song's before its name has come.
+        m_lengthWait.setSingleShot(true);
+        m_lengthWait.setInterval(static_cast<int>(core::HeardSong::kTogetherMs));
+        QObject::connect(&m_lengthWait, &QTimer::timeout, &m_owner, [this] { submitTrack(); });
     }
 
     ~Impl() {
@@ -339,6 +351,8 @@ public:
 
         m_state = core::PlaybackState::Stopped;
         m_partialTrack = core::TrackInfo{};
+        m_heard.clear();
+        m_lengthWait.stop();
         m_debouncer.reset();
     }
 
@@ -652,6 +666,8 @@ private:
     // leaving stale lyrics on screen.
     void publishNobody() {
         m_partialTrack = core::TrackInfo{};
+        m_heardFrom.clear();
+        m_lengthWait.stop();
         m_debouncer.submit(m_partialTrack);
         m_state = core::PlaybackState::Stopped;
         emit m_owner.playbackStateChanged(m_state);
@@ -659,9 +675,9 @@ private:
 
     void publishFollowed(const Player& player) {
         // Nothing this player says is about the song of the one before it.
-        m_sessionNamed = false;
-        m_heardAtMs = -1;
-        m_songSinceMs = m_clock.nowMs();
+        m_heardFrom = player.id;
+        heard().song.comeBack();
+        m_lengthWait.stop();
 
         readMediaProperties();
         if (player.playback) {
@@ -827,28 +843,40 @@ private:
     }
 
     void applyTimeline(const Timeline& timeline) {
-        const qint64 durationMs = timeline.durationMs;
         // The number has been on its way here for a moment as well.
         const qint64 ageMs =
             timeline.ageMs + std::max<qint64>(0, toMs(std::chrono::steady_clock::now() - timeline.readAt));
+
+        const qint64 nowMs = m_clock.nowMs();
+        const qint64 sampledAtMs = nowMs - ageMs;
+        core::HeardSong& song = heard().song;
+        song.hearTimeline(timeline.positionMs, sampledAtMs, timeline.durationMs, nowMs);
 
         // The duration belongs to the track, but Windows reports it on the
         // timeline, so it is merged in here and settled by the debouncer
         // together with the metadata. It is kept even before this player has
         // named its song: the name takes longer to read, and a browser says
         // the length once and not again.
-        if (durationMs != m_partialTrack.durationMs) {
-            m_partialTrack.durationMs = durationMs;
-            if (m_sessionNamed && !m_partialTrack.isEmpty()) {
-                m_debouncer.submit(m_partialTrack);
+        const qint64 knownMs = m_partialTrack.durationMs;
+        const qint64 changeMs = qAbs(song.durationMs() - knownMs);
+        if (song.isNamed() && changeMs > 0) {
+            if (knownMs == 0) {
+                submitTrack();
+            } else if (changeMs >= kSameLengthMs && !m_lengthWait.isActive()) {
+                m_lengthWait.start();
             }
         }
 
-        m_heardAtMs = m_clock.nowMs();
-        m_heardPositionMs = timeline.positionMs;
-        m_heardSampledAtMs = m_heardAtMs - ageMs;
+        emit m_owner.positionUpdated(timeline.positionMs, sampledAtMs);
+    }
 
-        emit m_owner.positionUpdated(m_heardPositionMs, m_heardSampledAtMs);
+    // The song as it is known by now, for the debouncer to settle.
+    void submitTrack() {
+        m_lengthWait.stop();
+        m_partialTrack.durationMs = heard().song.durationMs();
+        if (heard().song.isNamed() && !m_partialTrack.isEmpty()) {
+            m_debouncer.submit(m_partialTrack);
+        }
     }
 
     // Hands a picture back to the application, unless a later read has
@@ -866,23 +894,28 @@ private:
         // say nothing more when the picture comes: Spotify hands over the
         // last song's cover for a moment. So on a new song the properties
         // are read twice more, a little later, to pick the right one up.
-        if (metadata.title != m_partialTrack.title || metadata.artist != m_partialTrack.artist) {
+        Heard& from = heard();
+        const bool another = metadata.title != from.title || metadata.artist != from.artist;
+        from.title = metadata.title;
+        from.artist = metadata.artist;
+        if (another) {
             for (const int laterMs : {1500, 4000}) {
                 QTimer::singleShot(laterMs, &m_owner, [this] { readMediaProperties(); });
             }
-
-            // From here on a position is this song's. The first name a player
-            // gives is of the song it was already telling the position of.
-            if (m_sessionNamed) {
-                m_songSinceMs = m_clock.nowMs();
-            }
         }
-        m_sessionNamed = true;
+        const bool first = !from.song.isNamed();
+        from.song.hearName(another, m_clock.nowMs());
 
         m_partialTrack.title = metadata.title;
         m_partialTrack.artist = metadata.artist;
         m_partialTrack.album = metadata.album;
         m_partialTrack.sourceApp = metadata.sourceApp;
+
+        // Said again of the same song, the name says nothing of its length.
+        if (another || first) {
+            m_lengthWait.stop();
+            m_partialTrack.durationMs = from.song.durationMs();
+        }
         m_debouncer.submit(m_partialTrack);
     }
 
@@ -916,15 +949,20 @@ private:
     // so the track is assembled here and published once it settles.
     core::TrackInfo m_partialTrack;
 
-    // Whether this player has named a song yet, and since when it is on the
-    // one it is on.
-    bool m_sessionNamed = false;
-    qint64 m_songSinceMs = 0;
-
-    // The last position it told, and when; -1 for none yet.
-    qint64 m_heardAtMs = -1;
-    qint64 m_heardPositionMs = 0;
-    qint64 m_heardSampledAtMs = 0;
+    // What each application has said of the song it is on and what it called it,
+    // which of them is the one followed, and the wait before a length said
+    // without a name is taken for that song's.
+    struct Heard {
+        core::HeardSong song;
+        QString title;
+        QString artist;
+    };
+    [[nodiscard]] Heard& heard() {
+        return m_heard[m_heardFrom];
+    }
+    QHash<QString, Heard> m_heard;
+    QString m_heardFrom;
+    QTimer m_lengthWait;
 
     GlobalSystemMediaTransportControlsSessionManager m_manager{nullptr};
     winrt::event_token m_currentSessionToken{};

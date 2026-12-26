@@ -24,6 +24,8 @@ lw_add_module(core
         fake_clock.cpp
         track_debouncer.h
         track_debouncer.cpp
+        heard_song.h
+        heard_song.cpp
         lrc_parser.h
         lrc_parser.cpp
         lyric_timing.h

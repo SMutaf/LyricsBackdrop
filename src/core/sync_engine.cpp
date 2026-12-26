@@ -24,7 +24,7 @@ SyncEngine::SyncEngine(PlaybackClock& playbackClock, QObject* parent)
     // one behind.
     connect(&m_timer, &QTimer::timeout, this, &SyncEngine::reschedule);
 
-    connect(&m_playbackClock, &PlaybackClock::changed, this, &SyncEngine::reschedule);
+    connect(&m_playbackClock, &PlaybackClock::changed, this, [this] { follow(true); });
 }
 
 void SyncEngine::setOffsetProvider(IOffsetProvider* provider) {
@@ -131,6 +131,10 @@ qint64 SyncEngine::msUntilNextLine() const {
 }
 
 void SyncEngine::reschedule() {
+    follow(false);
+}
+
+void SyncEngine::follow(bool keepLine) {
     m_timer.stop();
 
     if (const qint64 ahead = aheadMs(); ahead != m_toldAheadMs) {
@@ -148,7 +152,14 @@ void SyncEngine::reschedule() {
     }
 
     const qint64 positionMs = effectivePositionMs();
-    setActiveLineIndex(lineIndexAt(positionMs));
+    const int index = lineIndexAt(positionMs);
+
+    // A little back is the player putting itself right, not the line before.
+    const bool putRight = keepLine && index == m_activeLineIndex - 1 && m_activeLineIndex < lines.size() &&
+                          lines.at(m_activeLineIndex).timeMs - positionMs <= kPutRightMs;
+    if (!putRight) {
+        setActiveLineIndex(index);
+    }
 
     // While paused the position stands still, so the active line cannot change
     // on its own and no wake-up is needed.

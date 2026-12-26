@@ -70,6 +70,7 @@ private slots:
     void saysHowFarAheadTheWordsAre();
     void reschedulesWhenTheOffsetChanges();
     void reportsEachLineOnlyOnce();
+    void keepsTheLineWhereThePlayerPutsItselfRight();
     void doesNotScheduleForPlainLyrics();
     void doesNotScheduleWithoutLyrics();
     void aNewTrackDropsTheLyricsWithoutReportingFailure();
@@ -308,6 +309,24 @@ void TestSyncEngine::reportsEachLineOnlyOnce() {
     QCOMPARE(lineSpy.at(1).at(0).toInt(), 1);
     QCOMPARE(lineSpy.at(2).at(0).toInt(), 2);
     QCOMPARE(lineSpy.at(3).at(0).toInt(), 3);
+}
+
+void TestSyncEngine::keepsTheLineWhereThePlayerPutsItselfRight() {
+    m_playback->setPlaybackState(PlaybackState::Playing);
+    m_engine->setLyrics(syncedLyrics());
+    playTo(20100);
+    QCOMPARE(m_engine->activeLineIndex(), 1);
+
+    // The second line, which begins at twenty seconds, came a little early.
+    QSignalSpy lineSpy(m_engine.get(), &SyncEngine::activeLineChanged);
+    m_playback->applySample(19700, m_clock->nowMs());
+    QCOMPARE(m_playback->positionMs(), 19700);
+    QCOMPARE(m_engine->activeLineIndex(), 1);
+    QCOMPARE(lineSpy.count(), 0);
+
+    // Taken back further than that, the song is on the line before.
+    m_playback->applySample(18900, m_clock->nowMs());
+    QCOMPARE(m_engine->activeLineIndex(), 0);
 }
 
 void TestSyncEngine::doesNotScheduleForPlainLyrics() {

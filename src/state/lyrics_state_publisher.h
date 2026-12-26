@@ -19,7 +19,8 @@ namespace lw::state {
 // process, another writes it to a socket. Adding a third changes nothing here.
 //
 // Every setter ignores a value that is already current, so a transport never
-// carries a message that says nothing.
+// carries a message that says nothing. Where a playing song is goes stale by
+// itself and is always passed on.
 class LyricsStatePublisher : public QObject {
     Q_OBJECT
 

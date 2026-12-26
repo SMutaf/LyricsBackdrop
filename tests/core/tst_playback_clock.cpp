@@ -24,6 +24,10 @@ private slots:
     void resumesFromWhereItWasPaused();
     void takesAPausedSongsPositionAsItIs();
     void takesTheFirstPositionAfterGoingOnAsItIs();
+    void isRightAgainWithOneWordFromThePlayer_data();
+    void isRightAgainWithOneWordFromThePlayer();
+    void knowsWhereASongIsThatWentOnBeforeItWasSaid();
+    void doesNotCountTheTimeASongStoodStill();
     void correctsSmallDriftGradually();
     void convergesOnRepeatedDrift();
     void treatsALargeJumpAsASeek();
@@ -135,8 +139,56 @@ void TestPlaybackClock::takesTheFirstPositionAfterGoingOnAsItIs() {
     QCOMPARE(m_playback->positionMs(), 11000);
 
     // The ones after it are drift again, and taken out a little at a time.
-    m_playback->applySample(11400, m_clock->nowMs());
-    QCOMPARE(m_playback->positionMs(), 11100);
+    m_playback->applySample(11080, m_clock->nowMs());
+    QCOMPARE(m_playback->positionMs(), 11020);
+}
+
+void TestPlaybackClock::isRightAgainWithOneWordFromThePlayer_data() {
+    QTest::addColumn<qint64>("aheadMs");
+
+    QTest::newRow("behind, most of a second") << qint64(900);
+    QTest::newRow("behind, half a second") << qint64(500);
+    QTest::newRow("a little behind") << qint64(200);
+    QTest::newRow("ahead, half a second") << qint64(-500);
+    QTest::newRow("ahead, most of a second") << qint64(-900);
+}
+
+// A song starts a moment after it is moved or begun, and Spotify says where it is every
+// four and a half seconds. What it says then holds: worn away a part at a time, the words
+// stood beside the singing for a quarter of a minute.
+void TestPlaybackClock::isRightAgainWithOneWordFromThePlayer() {
+    QFETCH(qint64, aheadMs);
+
+    m_playback->setPlaybackState(PlaybackState::Playing);
+    m_playback->applySample(60000, m_clock->nowMs());
+
+    m_clock->advanceMs(4500);
+    m_playback->applySample(64500 + aheadMs, m_clock->nowMs());
+    QCOMPARE(m_playback->positionMs(), 64500 + aheadMs);
+}
+
+// As it was told on 26 December: Spotify says that a song goes on most of a second after
+// it did, where it is with it, and the two arrive in either order.
+void TestPlaybackClock::knowsWhereASongIsThatWentOnBeforeItWasSaid() {
+    m_playback->applySample(42163, m_clock->nowMs());
+
+    m_clock->advanceMs(3322);
+    m_playback->setPlaybackState(PlaybackState::Playing);
+    m_playback->applySample(43054, m_clock->nowMs() - 74);
+    QCOMPARE(m_playback->positionMs(), 43128);
+}
+
+// A browser says where a song is once, as it is stopped. Said again after the song has gone
+// on, that is not half a minute of playing.
+void TestPlaybackClock::doesNotCountTheTimeASongStoodStill() {
+    const qint64 stoppedAtMs = m_clock->nowMs();
+    m_playback->applySample(40000, stoppedAtMs);
+
+    m_clock->advanceMs(30000);
+    m_playback->setPlaybackState(PlaybackState::Playing);
+    m_clock->advanceMs(200);
+    m_playback->applySample(40000, stoppedAtMs);
+    QCOMPARE(m_playback->positionMs(), 40200);
 }
 
 void TestPlaybackClock::correctsSmallDriftGradually() {
@@ -146,25 +198,25 @@ void TestPlaybackClock::correctsSmallDriftGradually() {
     m_clock->advanceMs(1000);
     QCOMPARE(m_playback->positionMs(), 11000);
 
-    // The player says it is 400 ms ahead of the estimate. A quarter of that is
+    // The player says it is 80 ms ahead of the estimate. A quarter of that is
     // taken out now, so the estimate moves but does not snap.
-    m_playback->applySample(11400, m_clock->nowMs());
-    QCOMPARE(m_playback->positionMs(), 11100);
+    m_playback->applySample(11080, m_clock->nowMs());
+    QCOMPARE(m_playback->positionMs(), 11020);
 }
 
 void TestPlaybackClock::convergesOnRepeatedDrift() {
     m_playback->setPlaybackState(PlaybackState::Playing);
     m_playback->applySample(10000, m_clock->nowMs());
 
-    // A player that is persistently 300 ms ahead is caught up with over a
+    // A player that is persistently 90 ms ahead is caught up with over a
     // handful of samples rather than in one jump.
     for (int sample = 0; sample < 12; ++sample) {
         m_clock->advanceMs(1000);
-        const qint64 truthMs = 10000 + (sample + 1) * 1000 + 300;
+        const qint64 truthMs = 10000 + (sample + 1) * 1000 + 90;
         m_playback->applySample(truthMs, m_clock->nowMs());
     }
 
-    QVERIFY(qAbs(m_playback->positionMs() - (10000 + 12000 + 300)) < 50);
+    QVERIFY(qAbs(m_playback->positionMs() - (10000 + 12000 + 90)) < 15);
 }
 
 void TestPlaybackClock::treatsALargeJumpAsASeek() {

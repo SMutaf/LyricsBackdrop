@@ -7,6 +7,13 @@
 #include <algorithm>
 
 namespace lw::core {
+namespace {
+
+// A player says that a song goes on and where it is in one breath. What was
+// said longer than this before it went on is of the song as it stood.
+constexpr qint64 kOneBreathMs = 1000;
+
+}  // namespace
 
 PlaybackClock::PlaybackClock(const IClock& clock, QObject* parent)
     : QObject(parent), m_clock(clock) {}
@@ -16,15 +23,19 @@ void PlaybackClock::applySample(qint64 samplePositionMs, qint64 sampledAtMs) {
 
     // A sample stamped in the future, or absurdly far in the past, says more
     // about the player than about the song. It is taken as current instead.
-    const qint64 takenAtMs = std::clamp(sampledAtMs, nowMs - kSeekThresholdMs * 60, nowMs);
+    qint64 takenAtMs = std::clamp(sampledAtMs, nowMs - kSeekThresholdMs * 60, nowMs);
     const qint64 sanePositionMs = std::max<qint64>(0, samplePositionMs);
 
     if (!m_hasPosition) {
         anchor(sanePositionMs, takenAtMs);
         m_hasPosition = true;
-        m_stateIsNew = false;
         emit changed();
         return;
+    }
+
+    // The time a song stood still is not time it played for.
+    if (m_state == PlaybackState::Playing && takenAtMs < m_resumedAtMs - kOneBreathMs) {
+        takenAtMs = m_resumedAtMs;
     }
 
     // Both numbers are brought to the same moment before being compared, so
@@ -33,18 +44,14 @@ void PlaybackClock::applySample(qint64 samplePositionMs, qint64 sampledAtMs) {
     const qint64 errorMs = sanePositionMs - estimatedMs;
 
     if (qAbs(errorMs) > kSeekThresholdMs) {
-        m_stateIsNew = false;
         anchor(sanePositionMs, takenAtMs);
         emit seeked(positionMs());
         emit changed();
         return;
     }
 
-    // Of a song that stands still, or just after it stopped or went on, the
-    // player's word is better than the estimate: see the class.
-    const bool justChanged = m_stateIsNew && takenAtMs >= m_stateSinceMs;
-    if (m_state != PlaybackState::Playing || justChanged) {
-        m_stateIsNew = false;
+    // The player's word is better than the estimate: see the class.
+    if (m_state != PlaybackState::Playing || qAbs(errorMs) > kDriftMs) {
         anchor(sanePositionMs, takenAtMs);
         emit changed();
         return;
@@ -67,8 +74,7 @@ void PlaybackClock::setPlaybackState(PlaybackState state) {
     anchor(estimateAtMs(nowMs), nowMs);
 
     m_state = state;
-    m_stateSinceMs = nowMs;
-    m_stateIsNew = true;
+    m_resumedAtMs = state == PlaybackState::Playing && m_hasPosition ? nowMs : -1;
     emit changed();
 }
 
@@ -88,6 +94,7 @@ void PlaybackClock::reset() {
     m_anchorPositionMs = 0;
     m_anchorAtMs = 0;
     m_hasPosition = false;
+    m_resumedAtMs = -1;
     emit changed();
 }
 

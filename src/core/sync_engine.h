@@ -36,6 +36,11 @@ public:
     // before the first timestamp of a song.
     static constexpr int kNoLine = -1;
 
+    // How far before the current line the song may be put without the line
+    // before it coming back: a player putting itself right, which would make
+    // the words go back and forth.
+    static constexpr qint64 kPutRightMs = 500;
+
     // The playback clock must outlive this object.
     explicit SyncEngine(PlaybackClock& playbackClock, QObject* parent = nullptr);
 
@@ -82,6 +87,10 @@ signals:
 
 private:
     void reschedule();
+
+    // The same, and where only the player's word has moved the song, a little
+    // back does not change the line.
+    void follow(bool keepLine);
     void setActiveLineIndex(int index);
     [[nodiscard]] qint64 effectivePositionMs() const;
     [[nodiscard]] int lineIndexAt(qint64 effectivePositionMs) const;
