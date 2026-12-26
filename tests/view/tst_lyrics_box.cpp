@@ -2,6 +2,7 @@
 #include "core/lyrics_document.h"
 #include "state/in_process_state_source.h"
 #include "state/lyrics_state_publisher.h"
+#include "style/property_schema.h"
 #include "style/style_document.h"
 #include "view/lyrics_view_model.h"
 
@@ -12,6 +13,8 @@
 #include <QImage>
 #include <QList>
 #include <QObject>
+#include <QQmlComponent>
+#include <QQmlEngine>
 #include <QQuickItem>
 #include <QQuickView>
 #include <QQuickWindow>
@@ -97,6 +100,9 @@ private slots:
     void keepsACardsBarEvenWhenTheSongIsToldOfAgain();
 
     void blendsACardWithADesktopOfAnyColour();
+    void keepsEveryCardWholeInAPictureOfAnyShape();
+    void keepsAThemeWholeInAnUprightPicture();
+    void drawsOnADisplayAsFinelyAsTheDisplayDoes();
 
     void borrowsTheColourFromTheAlbumArtWhenAsked();
     void keepsItsOwnColourWhenThereIsNothingToBorrow();
@@ -648,6 +654,121 @@ void TestLyricsBox::blendsACardWithADesktopOfAnyColour() {
 
     // It may still have one of the pictures open, and the folder goes first.
     m_view.reset();
+}
+
+// In a picture to be shared a card is in the middle, all of it inside and as
+// large as it goes, wherever on the desktop it was and however small.
+void TestLyricsBox::keepsEveryCardWholeInAPictureOfAnyShape() {
+    m_publisher->setLyrics(syncedSong(4));
+    m_publisher->setActiveLineIndex(1);
+    show(StyleDocument::defaults());
+    root()->setProperty("posed", true);
+
+    // Where a card goes is known before it is there, and thirty of them take
+    // their time to be made.
+    m_publisher->setLyricsVisible(false);
+    QTRY_COMPARE(root()->property("presence").toReal(), 0.0);
+
+    const auto* layer = lw::style::styleSchema().layer(kLyrics);
+    QVERIFY(layer != nullptr);
+    const QStringList looks = layer->property(QStringLiteral("cardStyle"))->options;
+    int seen = 0;
+    for (const QString& look : looks) {
+        if (look == QLatin1String("none")) {
+            continue;
+        }
+        StyleDocument document = StyleDocument::defaults();
+        QVERIFY(document.setValue(kLyrics, QStringLiteral("cardStyle"), look));
+        QVERIFY(document.setValue(kLyrics, QStringLiteral("cardSize"), 0.2));
+        QVERIFY(document.setValue(kLyrics, QStringLiteral("anchor"), QStringLiteral("bottomRight")));
+        m_publisher->setStyle(document.toJson());
+
+        for (const QSizeF& shape : {QSizeF(1080, 1080), QSizeF(1080, 1920), QSizeF(1920, 1080)}) {
+            root()->setSize(shape);
+            const QRectF card(root()->property("outerX").toReal(),
+                              root()->property("outerY").toReal(),
+                              root()->property("outerWidth").toReal(),
+                              root()->property("outerHeight").toReal());
+            const QString where = QStringLiteral("%1 in %2 x %3: %4, %5, %6 x %7")
+                                      .arg(look)
+                                      .arg(shape.width())
+                                      .arg(shape.height())
+                                      .arg(card.x())
+                                      .arg(card.y())
+                                      .arg(card.width())
+                                      .arg(card.height());
+            const QRectF picture(QPointF(0, 0), shape);
+            QVERIFY2(picture.contains(card), qPrintable(where));
+            QVERIFY2((card.center() - picture.center()).manhattanLength() < 2.0, qPrintable(where));
+            QVERIFY2(card.width() > shape.width() * 0.85 || card.height() > shape.height() * 0.7,
+                     qPrintable(where));
+
+            // A story has other things over its two ends, about a seventh of it each.
+            if (shape.height() > shape.width()) {
+                QVERIFY2(card.top() >= shape.height() * 0.139 && card.bottom() <= shape.height() * 0.861,
+                         qPrintable(where));
+            }
+        }
+        ++seen;
+    }
+    QVERIFY(seen > 25);
+}
+
+void TestLyricsBox::keepsAThemeWholeInAnUprightPicture() {
+    // The words nearly as wide as the picture, which on a screen would be
+    // half of it.
+    m_publisher->setLyrics(syncedSong(4));
+    m_publisher->setActiveLineIndex(1);
+    show(StyleDocument::defaults());
+    root()->setSize({1080, 1920});
+    const qreal before = box()->width();
+    QVERIFY(before < 1080 * 0.7);
+    root()->setProperty("posed", true);
+    QVERIFY(box()->width() > 1080 * 0.8);
+    QVERIFY(box()->width() < 1080 * 0.95);
+
+    // And a thing standing at the side of the screen inside it.
+    StyleDocument document = StyleDocument::defaults();
+    const QString device = document.addElement(QStringLiteral("spectrumDevice"));
+    QVERIFY(!device.isEmpty());
+    QVERIFY(document.setValue(device, QStringLiteral("x"), 0.8));
+    QVERIFY(document.setValue(device, QStringLiteral("size"), 0.25));
+    m_publisher->setStyle(document.toJson());
+
+    // Made by a list, whose rows are children of the view only as items.
+    QQuickItem* shown = nullptr;
+    QList<QQuickItem*> left{root()};
+    while (!left.isEmpty() && shown == nullptr) {
+        QQuickItem* one = left.takeLast();
+        shown = one->objectName() == QLatin1String("spectrumDevice") && one->width() > 0 ? one : nullptr;
+        left.append(one->childItems());
+    }
+    QVERIFY(shown != nullptr);
+    QVERIFY(shown->x() > 0 && shown->x() + shown->width() < 1080);
+
+    // Which on the screen is the user's business.
+    root()->setProperty("posed", false);
+    QVERIFY(shown->x() + shown->width() > 1080);
+}
+
+// What a card asks of a picture is what it has always asked of a display, and
+// in a window the two are the same number.
+void TestLyricsBox::drawsOnADisplayAsFinelyAsTheDisplayDoes() {
+    m_publisher->setLyrics(syncedSong(4));
+    show(StyleDocument::defaults());
+
+    QQmlComponent component(m_view->engine());
+    component.setData("import QtQuick\nimport lw.view\n"
+                      "Item { property real asked: Pixels.ratio\n"
+                      "       property real told: Screen.devicePixelRatio }",
+                      QUrl());
+    const std::unique_ptr<QObject> made(component.create());
+    auto* item = qobject_cast<QQuickItem*>(made.get());
+    QVERIFY2(item != nullptr, qPrintable(component.errorString()));
+    item->setParentItem(root());
+
+    QCOMPARE(item->property("asked").toReal(), m_view->effectiveDevicePixelRatio());
+    QCOMPARE(item->property("asked").toReal(), item->property("told").toReal());
 }
 
 void TestLyricsBox::borrowsTheColourFromTheAlbumArtWhenAsked() {

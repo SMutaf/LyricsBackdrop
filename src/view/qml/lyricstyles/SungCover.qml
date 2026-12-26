@@ -1,5 +1,7 @@
 import QtQuick
 
+import lw.view
+
 // The album cover, small and with round corners, on something of one colour:
 // its corners are covered with that colour rather than cut, which costs a
 // rectangle instead of a pass over the picture.
@@ -55,7 +57,7 @@ Item {
         asynchronous: true
         mipmap: true
 
-        readonly property int finely: Math.max(16, Math.ceil(root.width * root.unit * Screen.devicePixelRatio * 1.5))
+        readonly property int finely: Math.max(16, Math.ceil(root.width * root.unit * Pixels.ratio * 1.5))
         sourceSize: Qt.size(finely, finely)
     }
 

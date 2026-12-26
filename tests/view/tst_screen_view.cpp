@@ -17,6 +17,7 @@
 #include <QPointF>
 #include <QRect>
 #include <QRectF>
+#include <QSet>
 #include <QSize>
 #include <QSizeF>
 #include <QString>
@@ -175,6 +176,10 @@ private slots:
     void keepsMovingWhileALineStands_data();
     void keepsMovingWhileALineStands();
     void fallsIntoALetterOfTheLine();
+    void showsAllOfALineInAPicture_data();
+    void showsAllOfALineInAPicture();
+    void holdsNoWordUpUnderTheRoof_data();
+    void holdsNoWordUpUnderTheRoof();
     void hidesHowSmallACoverIsBehindTheTime();
 
 private:
@@ -1288,6 +1293,108 @@ void TestScreenView::fallsIntoALetterOfTheLine() {
         }
     }
     QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
+}
+
+void TestScreenView::showsAllOfALineInAPicture_data() {
+    QTest::addColumn<bool>("known");
+    QTest::addColumn<QSize>("shape");
+    for (const bool known : {true, false}) {
+        const QByteArray by = known ? "words" : "lines";
+        QTest::newRow((by + ", square").constData()) << known << QSize(720, 720);
+        QTest::newRow((by + ", upright").constData()) << known << QSize(540, 960);
+        QTest::newRow((by + ", wide").constData()) << known << QSize(960, 540);
+    }
+}
+
+// Some settings of a line have it go by, or come a word at a time. A picture is one
+// moment of the song and would have a part of the line in it.
+void TestScreenView::showsAllOfALineInAPicture() {
+    QFETCH(bool, known);
+    QFETCH(QSize, shape);
+
+    m_publisher->setLyrics(songOfWords(known));
+    holdStill(QStringLiteral("titles"));
+    m_view->rootObject()->setProperty("posed", true);
+    m_view->rootObject()->setSize(shape);
+
+    QSet<QString> kinds;
+    for (int line = 0; line < 7; ++line) {
+        QVERIFY(!jumpTo(3000 + 4000 * line + 2600).isNull());
+        for (QQuickItem* turn : itemsNamed(m_view->rootObject(), QStringLiteral("titlesTurn"))) {
+            if (turn->property("n").toInt() != song()->property("k").toInt()) {
+                continue;
+            }
+            const QVariantMap plan = turn->property("plan").toMap();
+            const QString kind = plan.value(QStringLiteral("kind")).toString();
+            kinds.insert(kind);
+            QVERIFY2(kind != QLatin1String("pan") && kind != QLatin1String("full"), qPrintable(kind));
+            QVERIFY(!plan.value(QStringLiteral("timed")).toBool());
+
+            // Said over and over it is there whole once, in the middle. In the others
+            // every word is, but for the ones cut to their own block or turned in it.
+            if (kind != QLatin1String("glide") && kind != QLatin1String("slide") &&
+                kind != QLatin1String("rows") && kind != QLatin1String("stairs")) {
+                continue;
+            }
+            int seen = 0;
+            QList<QQuickItem*> left{turn};
+            while (!left.isEmpty()) {
+                QQuickItem* one = left.takeLast();
+                left.append(one->childItems());
+                if (!one->inherits("QQuickText") || !one->isVisible() || one->width() <= 0) {
+                    continue;
+                }
+                const QRectF at = one->mapRectToItem(m_view->rootObject(), one->boundingRect());
+                QVERIFY2(at.left() > -1 && at.right() < shape.width() + 1,
+                         qPrintable(QStringLiteral("%1: \"%2\" from %3 to %4")
+                                        .arg(kind, one->property("text").toString())
+                                        .arg(at.left())
+                                        .arg(at.right())));
+                ++seen;
+            }
+            QVERIFY2(seen > 0, qPrintable(kind));
+        }
+    }
+    QVERIFY(kinds.size() >= 5);
+    QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
+}
+
+void TestScreenView::holdsNoWordUpUnderTheRoof_data() {
+    QTest::addColumn<QSize>("shape");
+    QTest::newRow("wide") << QSize(960, 540);
+    QTest::newRow("wider") << QSize(1260, 540);
+    QTest::newRow("square") << QSize(720, 720);
+    QTest::newRow("upright") << QSize(540, 960);
+}
+
+// The roof is as much of the height whatever the shape, and the words began a number of
+// rows down: on an upright display half of the first row was behind the lamps.
+void TestScreenView::holdsNoWordUpUnderTheRoof() {
+    QFETCH(QSize, shape);
+
+    m_publisher->setLyrics(lw::core::LyricsDocument::synced({
+        {3000, QStringLiteral("Placeholder words that go on for long enough to fill it all")},
+        {12000, QString{}},
+    }));
+    holdStill(QStringLiteral("crowd"));
+    if (!drawnAs(QStringLiteral("crowd"))) {
+        QSKIP("No graphics card to draw it with.");
+    }
+    m_view->rootObject()->setSize(shape);
+    QVERIFY(!jumpTo(6000).isNull());
+
+    const QList<QQuickItem*> sheets = itemsNamed(m_view->rootObject(), QStringLiteral("crowdSheet"));
+    QCOMPARE(sheets.size(), 2);
+    for (const QQuickItem* sheet : sheets) {
+        const QQuickItem* stand = sheet->parentItem();
+        // As the shader has it: how far down the roof goes, and how much of either end
+        // of the lowest row is out of sight.
+        QVERIFY(sheet->y() > stand->height() * 0.072);
+        QVERIFY(sheet->y() + sheet->height() < stand->height() * 0.96);
+        QVERIFY(sheet->x() > stand->width() * 0.04);
+        QVERIFY(sheet->x() + sheet->width() < stand->width() * 0.96);
+        QVERIFY(sheet->height() > stand->height() * 0.8);
+    }
 }
 
 // Digits as large as the screen would show every pixel of a small cover, and what it

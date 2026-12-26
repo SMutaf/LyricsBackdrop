@@ -5,6 +5,7 @@
 #include "app/screen_window.h"
 #include "app/settings.h"
 #include "app/settings_page.h"
+#include "app/share_window.h"
 #include "app/style_editor.h"
 #include "app/style_preview.h"
 #include "app/theme_model.h"
@@ -48,10 +49,11 @@ MainWindow::MainWindow(StyleEditor& editor,
                        SettingsPage& page,
                        DesktopIconModel& icons,
                        ScreenWindow& screens,
+                       ShareWindow& share,
                        QObject* parent)
     : QObject(parent), m_editor(editor), m_preview(preview), m_themes(themes),
       m_lyricStyles(lyricStyles), m_cardStyles(cardStyles), m_settings(settings), m_page(page), m_icons(icons),
-      m_screens(screens) {}
+      m_screens(screens), m_share(share) {}
 
 MainWindow::~MainWindow() = default;
 
@@ -89,6 +91,7 @@ void MainWindow::show(const QString& section) {
         m_window->rootContext()->setContextProperty(QStringLiteral("machine"), &m_page);
         m_window->rootContext()->setContextProperty(QStringLiteral("desktopIcons"), &m_icons);
         m_window->rootContext()->setContextProperty(QStringLiteral("screenShow"), &m_screens);
+        m_window->rootContext()->setContextProperty(QStringLiteral("share"), &m_share);
         m_window->setSource(QUrl(QStringLiteral("qrc:/lw/app/MainWindow.qml")));
 
         if (m_window->status() == QQuickView::Error) {

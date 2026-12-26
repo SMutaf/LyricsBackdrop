@@ -25,6 +25,9 @@ Item {
     // come out the same twice: { h, m, s }.
     property var pinnedTime: null
 
+    // Whether it is for a picture, where only what is there at one moment is seen.
+    property bool posed: false
+
     // The stage: 1080 units high or more, and 1920 wide or more, whatever the
     // screen. And how many of the screen's pixels one of them is.
     property real wide: 1920

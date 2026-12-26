@@ -7,6 +7,7 @@
 #include "app/main_window.h"
 #include "app/screen_window.h"
 #include "app/settings_page.h"
+#include "app/share_window.h"
 #include "app/style_editor.h"
 #include "app/style_preview.h"
 #include "app/theme_library.h"
@@ -299,6 +300,26 @@ void Application::buildView() {
     nameTheKey();
     connect(m_tray.get(), &TrayIcon::screenRequested, m_screens.get(), &ScreenWindow::show);
 
+    // The window a picture of the song is made in, and its key. What is behind
+    // the lyrics on the desktop is behind them in the picture as well.
+    m_share = std::make_unique<ShareWindow>(
+        m_publisher, m_settings, platform::createGlobalHotkey(), this);
+    connect(m_share.get(), &ShareWindow::openChanged, this, &Application::considerEnlarging);
+    connect(m_screens.get(), &ScreenWindow::openChanged, this, [this] {
+        m_share->setFullScreen(m_screens->isOpen());
+    });
+    const auto nameTheShareKey = [this] {
+        m_tray->setShareKey(m_share->keyWorks() ? m_settings.shareKey() : QString{});
+    };
+    connect(m_share.get(), &ShareWindow::keyWorksChanged, this, nameTheShareKey);
+    nameTheShareKey();
+    connect(m_tray.get(), &TrayIcon::shareRequested, m_share.get(), &ShareWindow::show);
+    const auto tellTheGround = [this] {
+        m_share->setGround(m_viewModel->wallpaperUrl(), m_viewModel->desktopColor());
+    };
+    connect(m_viewModel.get(), &view::LyricsViewModel::wallpaperUrlChanged, this, tellTheGround);
+    connect(m_viewModel.get(), &view::LyricsViewModel::desktopColorChanged, this, tellTheGround);
+
     connect(m_tray.get(), &TrayIcon::settingsRequested, this, &Application::showSettings);
     connect(m_tray.get(), &TrayIcon::styleEditorRequested, this, &Application::showStyleEditor);
     connect(
@@ -425,6 +446,9 @@ void Application::applySettings() {
         m_desktopView->setScreen(chosen);
         if (m_screens) {
             m_screens->setScreen(chosen);
+        }
+        if (m_share) {
+            m_share->setScreen(chosen);
         }
     }
 
@@ -630,7 +654,8 @@ void Application::considerEnlarging() {
     const bool desktop = m_wallpaperHost == nullptr || m_wallpaperHost->isDesktopVisible();
     const bool windowOpen = m_window != nullptr && m_window->isOpen();
     const bool fullScreen = m_screens != nullptr && m_screens->isOpen();
-    if (desktop || windowOpen || fullScreen) {
+    const bool sharing = m_share != nullptr && m_share->isOpen();
+    if (desktop || windowOpen || fullScreen || sharing) {
         m_enlarger.enlarge(m_playerCover);
     } else {
         m_enlarger.stop();
@@ -781,6 +806,7 @@ void Application::showWindow(const QString& section) {
                                                 *m_settingsPage,
                                                 *m_iconModel,
                                                 *m_screens,
+                                                *m_share,
                                                 this);
 
         // The wallpaper rests while the form is open: the preview shows the

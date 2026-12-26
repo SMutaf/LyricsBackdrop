@@ -244,8 +244,8 @@ Item {
         layer.enabled: root.folds
         layer.smooth: true
         layer.mipmap: true
-        layer.textureSize: Qt.size(Math.max(1, Math.ceil(table.width * Screen.devicePixelRatio * 2)),
-                                   Math.max(1, Math.ceil(table.height * Screen.devicePixelRatio * 2)))
+        layer.textureSize: Qt.size(Math.max(1, Math.ceil(table.width * Pixels.ratio * 2)),
+                                   Math.max(1, Math.ceil(table.height * Pixels.ratio * 2)))
 
     Item {
         id: sheet
@@ -396,8 +396,8 @@ Item {
         property int row: 0
 
         // Sharp at the size the sheet is drawn, not the size it is laid out.
-        readonly property size sharp: Qt.size(Math.ceil(panel.width * root.fit * Screen.devicePixelRatio * 2),
-                                              Math.ceil(panel.height * root.fit * Screen.devicePixelRatio * 2))
+        readonly property size sharp: Qt.size(Math.ceil(panel.width * root.fit * Pixels.ratio * 2),
+                                              Math.ceil(panel.height * root.fit * Pixels.ratio * 2))
 
         visible: root.folds
 
@@ -465,8 +465,8 @@ Item {
         anchors.fill: parent
         layer.enabled: Renderer.allowed
         layer.smooth: true
-        layer.textureSize: Qt.size(Math.max(1, Math.ceil(printed.width * root.fit * Screen.devicePixelRatio * 2)),
-                                   Math.max(1, Math.ceil(printed.height * root.fit * Screen.devicePixelRatio * 2)))
+        layer.textureSize: Qt.size(Math.max(1, Math.ceil(printed.width * root.fit * Pixels.ratio * 2)),
+                                   Math.max(1, Math.ceil(printed.height * root.fit * Pixels.ratio * 2)))
         layer.effect: ShaderEffect {
             property var source
             readonly property size size: Qt.size(width, height)

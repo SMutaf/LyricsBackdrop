@@ -344,6 +344,49 @@ Item {
 
             SettingsHeading {
                 width: parent.width
+                title: qsTr("Pictures to share")
+            }
+
+            SettingsNote {
+                width: parent.width
+                text: qsTr("Makes a large, sharp picture of the card, the wallpaper or the full "
+                           + "screen with one line of the song, to copy or save. It is sent nowhere.")
+            }
+
+            EditorKeyField {
+                id: shareKey
+
+                objectName: "shareKey"
+                width: parent.width
+                visible: share.hasKeys
+                value: settings.shareKey
+                onChoosingChanged: {
+                    share.choosingKey = choosing;
+                    screenShow.choosingKey = choosing;
+                }
+                onChosen: function(value) { settings.shareKey = value; }
+            }
+
+            SettingsNote {
+                objectName: "shareKeyNote"
+                width: parent.width
+                visible: share.hasKeys
+                color: shareKey.refused || (settings.shareKey !== "" && !share.keyWorks && !shareKey.choosing)
+                       ? ui.ledRed : ui.textDim
+                text: shareKey.refused ? qsTr("Pick a function key, or hold Ctrl or Alt with another one.")
+                    : settings.shareKey !== "" && !share.keyWorks && !shareKey.choosing
+                      ? qsTr("Another application already uses this key. Choose a different one.")
+                      : qsTr("Opens the picture of what is on from any window.")
+            }
+
+            EditorButton {
+                objectName: "makePicture"
+                label: qsTr("Make a picture now")
+                onClicked: share.show()
+            }
+
+            SettingsHeading {
+                width: parent.width
                 title: qsTr("Housekeeping")
             }
 

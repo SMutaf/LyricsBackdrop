@@ -243,7 +243,7 @@ var styles = {
                 layout: "lead" },
     // A clear cassette: the words on its paper label.
     tapeclear: { aspect: 1.576, share: 0.68, family: "Segoe UI", weight: 600, align: "left",
-                 ink: "#222222", quiet: "#8b867c", around: 1, effect: "none", fade: 1.4,
+                 ink: "#222222", quiet: "#8b867c", around: 0, effect: "none", fade: 0.4, spacing: 1.3,
                  layout: "list" },
     // A pocket player: the words on its green screen.
     tapepocket: { aspect: 1.576, share: 0.68, family: "Space Mono", weight: 400, align: "left",
@@ -480,7 +480,9 @@ function wordsArea(look, w, h) {
         return Qt.rect(0, 0, w, h);
     // On each plate, in its units: see CardTape and CardPlayer.
     case "tapeclear":
-        return Qt.rect(w * 88 / 1040, h * 126 / 660, w * 750 / 1040, h * 150 / 660);
+        // Under the name written on it, two rows and no more: over the reels
+        // there is no room for another line.
+        return Qt.rect(w * 88 / 1040, h * 192 / 660, w * 750 / 1040, h * 92 / 660);
     case "tapepocket":
         return Qt.rect(w * 696 / 1040, h * 200 / 660, w * 272 / 1040, h * 214 / 660);
     case "player":

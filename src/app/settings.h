@@ -66,6 +66,12 @@ class Settings : public QObject {
     // as the screen itself has it.
     Q_PROPERTY(QVariantMap screenOptions READ screenOptions NOTIFY changed)
 
+    // The pictures made to be shared: the key that opens the window they are
+    // made in, and the shape and the ground the last one had.
+    Q_PROPERTY(QString shareKey READ shareKey WRITE setShareKey NOTIFY changed)
+    Q_PROPERTY(QString shareShape READ shareShape WRITE setShareShape NOTIFY changed)
+    Q_PROPERTY(QString shareBackdrop READ shareBackdrop WRITE setShareBackdrop NOTIFY changed)
+
     // General.
     Q_PROPERTY(bool startOnLogin READ startOnLogin WRITE setStartOnLogin NOTIFY changed)
     Q_PROPERTY(bool lyricsVisible READ lyricsVisible WRITE setLyricsVisible NOTIFY changed)
@@ -161,6 +167,15 @@ public:
     Q_INVOKABLE void unsetScreenOption(const QString& look, const QString& name);
     Q_INVOKABLE void resetScreenColours(const QString& look);
 
+    [[nodiscard]] QString shareKey() const;
+    void setShareKey(const QString& key);
+
+    [[nodiscard]] QString shareShape() const;
+    void setShareShape(const QString& shape);
+
+    [[nodiscard]] QString shareBackdrop() const;
+    void setShareBackdrop(const QString& backdrop);
+
     [[nodiscard]] bool startOnLogin() const;
     void setStartOnLogin(bool enabled);
 
@@ -209,6 +224,10 @@ private:
     QString m_screenLook = QStringLiteral("belt");
     QString m_screenKey = QStringLiteral("F9");
     QVariantMap m_screenOptions;
+
+    QString m_shareKey = QStringLiteral("Ctrl+F9");
+    QString m_shareShape = QStringLiteral("square");
+    QString m_shareBackdrop = QStringLiteral("album");
 
     bool m_startOnLogin = false;
     bool m_lyricsVisible = true;

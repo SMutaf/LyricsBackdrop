@@ -53,8 +53,11 @@ function written(face, rule, text) { return { face: face, text: text, px: 0, py:
 
 //   faces   the rules of the two faces: tall is the narrow one, wide the broad one
 //   words   the words as Said has them, and caps the same in capitals
-function planOf(line, faces, words, caps, timed, W, H, lasts) {
+//   posed   for a picture: all of the line is there at once, and none of it goes by
+function planOf(line, faces, words, caps, timed, W, H, lasts, posed) {
     var kind = kinds[line % kinds.length];
+    timed = timed && !posed;
+    if (posed && kind === "repeat" && saidOf(faces, Screens.joined(caps, 0, caps.length), H).own > W - 104) { kind = "rows"; }
     // Too many words for a setting that gives each a place of its own.
     if (words.length > 9 && (kind === "columns" || kind === "stairs")) { kind = "rows"; }
     if (words.length > 14 && kind === "mosaic") { kind = "full"; }
@@ -65,9 +68,18 @@ function planOf(line, faces, words, caps, timed, W, H, lasts) {
     // A line that is read from the right goes the other way across.
     var way = Singing.way(words.map(function (word) { return word.text; }).join(" ")) || 1;
 
-    var plan = { kind: kind, timed: timed, words: words, W: W, H: H, lasts: lasts, way: way, cells: [] };
+    var plan = { kind: kind, timed: timed, posed: posed === true, words: words, W: W, H: H, lasts: lasts, way: way, cells: [] };
     makers[kind](plan, faces, caps);
     return plan;
+}
+
+// How something is said over and over in one of the five rows of a screen: how large, how
+// wide it is on its own and with the room after it, and how far down its base line is.
+function saidOf(faces, text, H) {
+    var ink = faces.tall.tightBoundingRect(text), high = H / 5;
+    var k = Math.min(1.12 * high / 200, 0.9 * high / Math.max(1, ink.height));
+    return { k: k, own: faces.tall.advanceWidth(text) * k, wide: faces.tall.advanceWidth(text + "   ") * k,
+             foot: (-ink.y - ink.height / 2) * k };
 }
 
 // The name of the song and who plays it, for where nobody sings.
@@ -169,13 +181,11 @@ var makers = {
         var said = plan.timed ? caps.map(function (word) { return word.text; }) : [Screens.joined(caps, 0, caps.length)];
         plan.cells.push({ face: "tall", text: "", px: 0, py: 0 });
         plan.said = said.map(function (text) {
-            var ink = faces.tall.tightBoundingRect(text), high = plan.H / 5;
-            var k = Math.min(1.12 * high / 200, 0.9 * high / Math.max(1, ink.height)), wide = faces.tall.advanceWidth(text + "   ");
-            var times = Math.min(40, Math.ceil(plan.W / Math.max(1, wide * k)) + 1);
+            var row = saidOf(faces, text, plan.H), times = Math.min(40, Math.ceil(plan.W / Math.max(1, row.wide)) + 1);
             for (var r = 0; r < 5; ++r) {
                 plan.cells.push({ face: "tall", text: new Array(times + 1).join(text + "   "), px: 0, py: 0 });
             }
-            return { k: k, wide: wide * k, foot: (-ink.y - ink.height / 2) * k };
+            return row;
         });
     }
 };
@@ -290,7 +300,7 @@ var drawers = {
         var u = Screens.clamp(ago[0] / Math.max(2, Math.min(12, plan.lasts)));
         return plan.cells.map(function (cell, i) {
             // A word on its own is read at a glance and not along the way.
-            var size = filling(cell.ink, plan.W * (/\s/.test(cell.text) ? 1.45 : 0.9), high, 5), wide = cell.ink.width * size.sx, over = wide + 120 - plan.W, side = i % 2 ? -plan.way : plan.way;
+            var size = filling(cell.ink, plan.W * (!plan.posed && /\s/.test(cell.text) ? 1.45 : 0.9), high, 5), wide = cell.ink.width * size.sx, over = wide + 120 - plan.W, side = i % 2 ? -plan.way : plan.way;
             var x = over > 0 ? plan.W / 2 + side * over * (0.5 - u) : plan.W / 2 + 40 * side * Math.sin(t * 0.8);
             return ago[0] <= 0 ? off : cellOf({ w: plan.W, h: plan.H, cx: x + side * (1 - k) * plan.W * 1.3, cy: 56 + high / 2 + i * (high + 28),
                                                sx: size.sx, sy: size.sy, ink: palette[i % 2 ? 2 : 1] });
@@ -342,7 +352,10 @@ var drawers = {
                 var late = Math.abs(r - 2) * 0.035, z = Screens.out((ago[i] - late) / 0.24, 5);
                 var next = plan.timed && i + 1 < plan.said.length ? Screens.out((ago[i + 1] - late) / 0.24, 5) : 0;
                 if (z <= 0 || next >= 1) { frame.push(off); continue; }
-                var run = (r % 2 ? -1 : 1) * t * (plan.timed ? 140 : 230) + r * 0.4 * said.wide, x = (run % said.wide + said.wide) % said.wide - said.wide;
+                var run = (r % 2 ? -1 : 1) * t * (plan.timed ? 140 : 230) + r * 0.4 * said.wide;
+                // The bright one has it whole and in the middle where nothing moves.
+                if (plan.posed && r === 2) { run = (plan.W - said.own) / 2; }
+                var x = (run % said.wide + said.wide) % said.wide - said.wide;
                 frame.push(cellOf({ y: r * high, w: plan.W, h: high, clip: true, cx: x, cy: high / 2 + said.foot + (1 - z) * high - next * high,
                                     sx: said.k, sy: said.k, ink: palette[r === 2 ? 0 : 1], seen: r === 2 ? 1 : 0.28 + 0.14 * (r % 2) }));
             }

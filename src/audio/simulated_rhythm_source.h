@@ -36,6 +36,10 @@ public:
     [[nodiscard]] bool isRunning() const;
     void setRunning(bool running);
 
+    // Stays at the moment it has got to: what was last heard goes on being
+    // heard, for a picture of it.
+    void hold();
+
     void setMusicStateSettings(const MusicStateSettings& settings);
 
     // Moves the pretence on by that much. The timer calls this; a test calls

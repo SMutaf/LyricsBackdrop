@@ -293,6 +293,20 @@ Item {
                 height: 1
             }
 
+            // A picture of what is really playing, in the look in use.
+            EditorButton {
+                objectName: "shareButton"
+                visible: root.looking
+                anchors.verticalCenter: parent.verticalCenter
+                label: qsTr("Share a picture")
+                onClicked: root.onScreens ? share.showScreen() : share.show()
+            }
+
+            Item {
+                width: 6
+                height: 1
+            }
+
             // Only the look has a history. A setting takes effect as it is
             // made and is its own undo.
             EditorHistoryButton {

@@ -4,11 +4,14 @@
 #include "app/screen_window.h"
 #include "app/settings.h"
 #include "app/settings_page.h"
+#include "app/share_picture.h"
+#include "app/share_window.h"
 #include "app/style_editor.h"
 #include "app/style_preview.h"
 #include "app/theme_library.h"
 #include "app/theme_model.h"
 #include "platform/i_global_hotkey.h"
+#include "state/lyrics_state_publisher.h"
 #include "style/property_schema.h"
 #include "style/style_document.h"
 #include "view/lyrics_view_model.h"
@@ -47,6 +50,7 @@ using lw::app::LyricStyleModel;
 using lw::app::ScreenWindow;
 using lw::app::Settings;
 using lw::app::SettingsPage;
+using lw::app::ShareWindow;
 using lw::app::StyleEditor;
 using lw::app::StylePreview;
 using lw::app::ThemeLibrary;
@@ -144,6 +148,7 @@ private slots:
     void offersTheScreensAndShowsTheOneChosen();
     void offersColoursForTheScreensThatHaveThem();
     void takesOnlyAKeyThatCanBeSpared();
+    void makesAPictureOfWhatIsInFront();
 
     void isNeverLargerThanTheDisplay();
     void showsABarWhereverThereIsMoreThanFits();
@@ -181,6 +186,8 @@ private:
     std::unique_ptr<SettingsPage> m_page;
     std::unique_ptr<DesktopIconModel> m_icons;
     std::unique_ptr<ScreenWindow> m_screens;
+    lw::state::LyricsStatePublisher m_live;
+    std::unique_ptr<ShareWindow> m_share;
     std::unique_ptr<QQuickView> m_view;
 };
 
@@ -228,10 +235,12 @@ void TestMainWindow::init() {
 
     // With no key: one pressed while the tests run is nobody's business here.
     m_screens = std::make_unique<ScreenWindow>(*m_preview->lyrics(), *m_settings, nullptr);
+    m_share = std::make_unique<ShareWindow>(m_live, *m_settings, nullptr);
 }
 
 void TestMainWindow::cleanup() {
     m_view.reset();
+    m_share.reset();
     m_screens.reset();
     m_icons.reset();
     m_page.reset();
@@ -258,6 +267,7 @@ void TestMainWindow::show() {
     m_view->rootContext()->setContextProperty(QStringLiteral("machine"), m_page.get());
     m_view->rootContext()->setContextProperty(QStringLiteral("desktopIcons"), m_icons.get());
     m_view->rootContext()->setContextProperty(QStringLiteral("screenShow"), m_screens.get());
+    m_view->rootContext()->setContextProperty(QStringLiteral("share"), m_share.get());
 
     m_view->setResizeMode(QQuickView::SizeRootObjectToView);
     m_view->resize(kWindowWidth, kWindowHeight);
@@ -971,6 +981,40 @@ void TestMainWindow::offersColoursForTheScreensThatHaveThem() {
     QVERIFY(!light->isVisible() && whiteLight->isVisible());
     QCOMPARE(whiteLight->property("value").value<QColor>(), QColor(Qt::black));
     QCOMPARE(kept("eclipse"), QVariantMap({{QStringLiteral("white"), true}}));
+
+    draw();
+    QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
+}
+
+void TestMainWindow::makesAPictureOfWhatIsInFront() {
+    show();
+
+    // From the sections about the look it is the look, and from the one about
+    // the screens the screen. There is none to be seen in the settings.
+    openSection(QStringLiteral("cards"));
+    QQuickItem* button = itemNamed(root(), QStringLiteral("shareButton"));
+    QVERIFY(button != nullptr && button->isVisible());
+    QVERIFY(QMetaObject::invokeMethod(button, "clicked"));
+    QVERIFY(m_share->isOpen());
+    QVERIFY(m_share->picture()->subject() != QStringLiteral("screen"));
+
+    openSection(QStringLiteral("screens"));
+    QVERIFY(button->isVisible());
+    QVERIFY(QMetaObject::invokeMethod(button, "clicked"));
+    QCOMPARE(m_share->picture()->subject(), QStringLiteral("screen"));
+    m_share->close();
+
+    openSection(QStringLiteral("general"));
+    QVERIFY(!button->isVisible());
+
+    // Where no key can be heard there is none to choose, and still a way in.
+    QQuickItem* key = itemNamed(root(), QStringLiteral("shareKey"));
+    QVERIFY(key != nullptr && !key->isVisible());
+    QQuickItem* now = itemNamed(root(), QStringLiteral("makePicture"));
+    QVERIFY(now != nullptr && now->isVisible());
+    QVERIFY(QMetaObject::invokeMethod(now, "clicked"));
+    QVERIFY(m_share->isOpen());
+    m_share->close();
 
     draw();
     QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));

@@ -49,6 +49,12 @@ Item {
     property var samplePalette: []
     readonly property bool sampled: root.lyrics.artworkUrl.toString() === "" && root.sampleArt.toString() !== ""
 
+    // For a picture of it to be shared: a card stands in the middle, as large
+    // as goes well with the picture's shape, wherever on the desktop it is,
+    // and words without one are given nearly the width they have on a screen,
+    // which is wider than most pictures are.
+    property bool posed: false
+
     // How finely the scene's shaders and ink are worked out: one on the
     // desktop, less in the editor's small preview. The words are not
     // affected.
@@ -214,6 +220,8 @@ Item {
     readonly property int visibleLines: Math.max(1, shownWords.linesAbove + 1 + shownWords.linesBelow)
 
     readonly property real boxWidth: carded ? cardWords.width
+                                            : posed ? Math.min(width * Math.max(0.88, words.widthFraction),
+                                                               Math.max(width, height * 16 / 9) * words.widthFraction)
                                             : Math.min(width, width * words.widthFraction)
     readonly property real boxHeight: carded ? cardWords.height : Math.min(
         height, Math.max(lineHeight, visibleLines * rowHeight - words.lineSpacingPx))
@@ -260,10 +268,14 @@ Item {
     // is made, so placing it and the words never waits on it.
     readonly property var cardStyle: CardSpecs.style(cardLook)
 
-    readonly property real cardHeight: carded
-                                       ? Math.round(height * clamped(words.cardSize, 0.15, 0.98)
+    // In a picture a card is as large as fits. An upright one is for stories, where the
+    // name of whoever posts it and the box for an answer lie over the two ends.
+    readonly property real posedShare: height > width * 1.5 ? 0.72 : 0.8
+
+    readonly property real cardHeight: !carded ? 0
+                                       : posed ? Math.round(Math.min(height * posedShare, width * 0.9 / cardStyle.aspect))
+                                       : Math.round(height * clamped(words.cardSize, 0.15, 0.98)
                                                     * cardStyle.share)
-                                       : 0
     readonly property real cardWidth: carded ? Math.round(cardHeight * cardStyle.aspect) : 0
     readonly property rect cardWords: CardSpecs.wordsArea(cardLook, cardWidth, cardHeight)
     readonly property int cardFontPx: CardSpecs.fontPx(cardLook, cardWidth, cardHeight)
@@ -379,11 +391,13 @@ Item {
     //
     // The words are the words' own: whatever the theme draws, and wherever
     // it is dragged, they stay where the anchor and the nudge put them.
-    readonly property real outerX: clamped(areaX + (areaWidth - outerWidth) * anchorX
+    readonly property real outerX: posed && carded ? (width - outerWidth) / 2
+                                 : clamped(areaX + (areaWidth - outerWidth) * anchorX
                                            + words.offsetX * areaWidth,
                                            0, Math.max(0, width - outerWidth))
 
-    readonly property real outerY: clamped(areaY + (areaHeight - outerHeight) * anchorY
+    readonly property real outerY: posed && carded ? (height - outerHeight) / 2
+                                 : clamped(areaY + (areaHeight - outerHeight) * anchorY
                                            + words.offsetY * areaHeight,
                                            0, Math.max(0, height - outerHeight))
 
@@ -500,8 +514,8 @@ Item {
 
         // Scaled down once, to the size it is drawn at, rather than kept at
         // whatever size the file happens to be.
-        sourceSize.width: width
-        sourceSize.height: height
+        sourceSize.width: Math.round(width * Pixels.ratio)
+        sourceSize.height: Math.round(height * Pixels.ratio)
     }
     }
 
@@ -601,6 +615,7 @@ Item {
             ground: ground
             floorY: root.floorY
             songPlayed: root.playedNow
+            keptInside: root.posed
             wallLight: root.lyrics.backdropLightness
             wallpaperUrl: root.lyrics.wallpaperUrl
             desktopColor: root.lyrics.desktopColor
@@ -861,6 +876,7 @@ Item {
             ground: ground
             floorY: root.floorY
             songPlayed: root.playedNow
+            keptInside: root.posed
             wallLight: root.lyrics.backdropLightness
             wallpaperUrl: root.lyrics.wallpaperUrl
             desktopColor: root.lyrics.desktopColor

@@ -31,7 +31,7 @@ Item {
 
     // How many of the screen's own dots one of those units is, for a picture
     // of part of the stage to be drawn as finely as the rest of it.
-    readonly property real finely: root.unit * Screen.devicePixelRatio
+    readonly property real finely: root.unit * Pixels.ratio
 
     // The type: the one chosen, or the style's own.
     property string ownFamily: ""

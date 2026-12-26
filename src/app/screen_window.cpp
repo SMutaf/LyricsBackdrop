@@ -8,7 +8,6 @@
 #include <QColor>
 #include <QElapsedTimer>
 #include <QGuiApplication>
-#include <QKeyCombination>
 #include <QLoggingCategory>
 #include <QQmlContext>
 #include <QQuickItem>
@@ -28,11 +27,11 @@ ScreenWindow::ScreenWindow(view::LyricsViewModel& model,
                            std::unique_ptr<platform::IGlobalHotkey> key,
                            QObject* parent)
     : QObject(parent), m_model(model), m_settings(settings), m_key(std::move(key)) {
-    if (m_key) {
-        connect(m_key.get(), &platform::IGlobalHotkey::pressed, this, &ScreenWindow::toggle);
-    }
-    connect(&m_settings, &Settings::changed, this, &ScreenWindow::followSettings);
-    listen();
+    connect(&m_key, &ChosenKey::pressed, this, &ScreenWindow::toggle);
+    connect(&m_key, &ChosenKey::worksChanged, this, &ScreenWindow::keyWorksChanged);
+    connect(&m_key, &ChosenKey::choosingChanged, this, &ScreenWindow::choosingKeyChanged);
+    connect(&m_settings, &Settings::changed, this, [this] { m_key.follow(m_settings.screenKey()); });
+    m_key.follow(m_settings.screenKey());
 }
 
 ScreenWindow::~ScreenWindow() {
@@ -46,25 +45,19 @@ bool ScreenWindow::isOpen() const {
 }
 
 bool ScreenWindow::keyWorks() const {
-    return m_keyWorks;
+    return m_key.works();
 }
 
 bool ScreenWindow::hasKeys() const {
-    return m_key != nullptr;
+    return m_key.canBeHeard();
 }
 
 bool ScreenWindow::isChoosingKey() const {
-    return m_choosingKey;
+    return m_key.isChoosing();
 }
 
 void ScreenWindow::setChoosingKey(bool choosing) {
-    if (m_choosingKey == choosing) {
-        return;
-    }
-
-    m_choosingKey = choosing;
-    listen();
-    emit choosingKeyChanged();
+    m_key.setChoosing(choosing);
 }
 
 void ScreenWindow::setScreen(QScreen* screen) {
@@ -172,61 +165,7 @@ void ScreenWindow::toggle() {
 }
 
 QString ScreenWindow::keyFor(int key, int modifiers) {
-    const auto pressed = static_cast<Qt::Key>(key);
-    switch (pressed) {
-    case Qt::Key_unknown:
-    case Qt::Key_Control:
-    case Qt::Key_Shift:
-    case Qt::Key_Alt:
-    case Qt::Key_AltGr:
-    case Qt::Key_Meta:
-    case Qt::Key_CapsLock:
-    case Qt::Key_NumLock:
-    case Qt::Key_Escape:
-    case Qt::Key_Tab:
-    case Qt::Key_Backtab:
-    case Qt::Key_Return:
-    case Qt::Key_Enter:
-    case Qt::Key_Backspace:
-        return {};
-    default:
-        break;
-    }
-
-    const Qt::KeyboardModifiers with =
-        Qt::KeyboardModifiers(modifiers) & (Qt::ControlModifier | Qt::AltModifier
-                                            | Qt::ShiftModifier | Qt::MetaModifier);
-    const bool alone = (pressed >= Qt::Key_F1 && pressed <= Qt::Key_F24)
-                       || pressed == Qt::Key_Pause || pressed == Qt::Key_ScrollLock;
-    if (!alone && !(with & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier))) {
-        return {};
-    }
-
-    return QKeySequence(QKeyCombination(with, pressed)).toString(QKeySequence::PortableText);
-}
-
-void ScreenWindow::followSettings() {
-    if (m_settings.screenKey() != m_listeningFor) {
-        listen();
-    }
-}
-
-void ScreenWindow::listen() {
-    const bool another = m_settings.screenKey() != m_listeningFor;
-    m_listeningFor = m_settings.screenKey();
-
-    bool works = false;
-    if (m_key) {
-        const QKeySequence wanted =
-            m_choosingKey ? QKeySequence{}
-                          : QKeySequence::fromString(m_listeningFor, QKeySequence::PortableText);
-        works = m_key->setKey(wanted) && !wanted.isEmpty();
-    }
-
-    if (works != m_keyWorks || another) {
-        m_keyWorks = works;
-        emit keyWorksChanged();
-    }
+    return ChosenKey::nameOf(key, modifiers);
 }
 
 void ScreenWindow::considerDisplay() {

@@ -385,8 +385,8 @@ Item {
     // One with nothing round it has room for the shadows of what lies on it.
     readonly property real bleed: card.look === "float" || card.look === "seven" ? Math.ceil(card.width * (card.look === "seven" ? 0.054 : 0.045))
                                   : card.rotation !== 0 || card.turned ? 4 : 0
-    readonly property size sharpSize: Qt.size(Math.max(1, Math.ceil((card.width + card.bleed * 2) * Screen.devicePixelRatio * card.sharpScale)),
-                                              Math.max(1, Math.ceil((card.height + card.bleed * 2) * Screen.devicePixelRatio * card.sharpScale)))
+    readonly property size sharpSize: Qt.size(Math.max(1, Math.ceil((card.width + card.bleed * 2) * Pixels.ratio * card.sharpScale)),
+                                              Math.max(1, Math.ceil((card.height + card.bleed * 2) * Pixels.ratio * card.sharpScale)))
 
     // What the glass is tinted with: the wallpaper's own colour, deep, with as
     // much of the cover's in it as asked; or the colour chosen, as deep. White

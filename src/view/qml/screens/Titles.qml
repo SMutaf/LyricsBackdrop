@@ -44,7 +44,7 @@ Item {
                                                root.s.title !== "" ? root.s.capitals(root.s.artist) : "", root.width, root.height)
                 : Titles.planOf(turn.it.l, { tall: tall, wide: wide }, turn.words.list,
                                 turn.words.list.map(word => ({ text: root.s.capitals(word.text), space: word.space })),
-                                turn.timed, root.width, root.height, turn.it.end - turn.it.t)
+                                turn.timed, root.width, root.height, turn.it.end - turn.it.t, root.s.posed)
             readonly property var frame: Titles.frameOf(turn.plan, turn.palette, turn.coming ? null : turn.since,
                                                         turn.coming ? 0 : root.s.t)
 

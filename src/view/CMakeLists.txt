@@ -7,6 +7,8 @@ lw_add_module(view
         lyrics_view_model.cpp
         renderer_support.h
         renderer_support.cpp
+        pixel_ratio.h
+        pixel_ratio.cpp
         scene_materials.h
         scene_materials.cpp
         ink_item.h

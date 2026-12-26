@@ -24,6 +24,9 @@ TrayIcon::TrayIcon(QObject* parent)
     m_screenAction = m_menu->addAction(QStringLiteral("Full screen"));
     connect(m_screenAction, &QAction::triggered, this, &TrayIcon::screenRequested);
 
+    m_shareAction = m_menu->addAction(QStringLiteral("Share a picture…"));
+    connect(m_shareAction, &QAction::triggered, this, &TrayIcon::shareRequested);
+
     m_toggleAction = m_menu->addAction(QStringLiteral("Hide lyrics"));
     connect(m_toggleAction, &QAction::triggered, this, &TrayIcon::toggleLyricsRequested);
 
@@ -82,6 +85,11 @@ void TrayIcon::setScreenKey(const QString& key) {
     // the action: the key is listened for elsewhere.
     m_screenAction->setText(key.isEmpty() ? QStringLiteral("Full screen")
                                           : QStringLiteral("Full screen\t%1").arg(key));
+}
+
+void TrayIcon::setShareKey(const QString& key) {
+    m_shareAction->setText(key.isEmpty() ? QStringLiteral("Share a picture…")
+                                         : QStringLiteral("Share a picture…\t%1").arg(key));
 }
 
 void TrayIcon::showNotice(const QString& title, const QString& body) {

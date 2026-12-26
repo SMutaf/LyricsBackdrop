@@ -1,5 +1,7 @@
 import QtQuick
 
+import lw.view
+
 // Cyberpunk: a plate of near-black glass with two of its corners cut away and
 // a neon edge running from cyan to magenta. The cover is in a six-sided frame
 // that fills as the song goes, the song's name stands split in the two colours
@@ -52,8 +54,8 @@ CardPlate {
             hideSource: false
             live: true
             smooth: true
-            textureSize: Qt.size(Math.max(1, Math.ceil(picture.width * Screen.devicePixelRatio)),
-                                 Math.max(1, Math.ceil(picture.height * Screen.devicePixelRatio)))
+            textureSize: Qt.size(Math.max(1, Math.ceil(picture.width * Pixels.ratio)),
+                                 Math.max(1, Math.ceil(picture.height * Pixels.ratio)))
         }
         readonly property size size: Qt.size(width, height)
         property real unit: look.u

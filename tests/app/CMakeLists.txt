@@ -52,6 +52,13 @@ lw_add_test(tst_theme_model
     LIBS lw::app lw::style lw::view
 )
 
+# The picture made to be shared: the line in it, its shape, and the file it
+# goes into.
+lw_add_test(tst_share_picture
+    SOURCES tst_share_picture.cpp
+    LIBS Qt6::Quick lw::app lw::platform lw::state lw::style
+)
+
 # The application's mark, and the icon file made of it.
 lw_add_test(tst_app_icon
     SOURCES tst_app_icon.cpp
@@ -73,7 +80,7 @@ lw_add_test(tst_desktop_icon_model
 # that exists, and this is the one window the application has.
 lw_add_test(tst_main_window
     SOURCES tst_main_window.cpp
-    LIBS Qt6::Quick lw::app lw::style lw::view
+    LIBS Qt6::Quick lw::app lw::platform lw::state lw::style lw::view
 )
 
 # The preview's loop and what it is made to draw.

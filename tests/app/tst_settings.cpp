@@ -65,6 +65,7 @@ private slots:
     void reportsNothingWhenSettingWhatIsAlreadySet();
 
     void keepsTheScreenAndItsKey();
+    void keepsHowPicturesAreShared();
     void keepsWhatIsChosenAboutAScreen();
     void clampsTheOffsetToACorrection();
     void keepsMutedArtistsTidy();
@@ -215,6 +216,36 @@ void TestSettings::keepsTheScreenAndItsKey() {
     again.fromJson(old);
     QCOMPARE(again.screenLook(), QStringLiteral("belt"));
     QCOMPARE(again.screenKey(), QStringLiteral("F9"));
+}
+
+void TestSettings::keepsHowPicturesAreShared() {
+    Settings settings;
+    QCOMPARE(settings.shareKey(), QStringLiteral("Ctrl+F9"));
+    QCOMPARE(settings.shareShape(), QStringLiteral("square"));
+    QCOMPARE(settings.shareBackdrop(), QStringLiteral("album"));
+
+    settings.setShareKey(QString{});
+    settings.setShareShape(QStringLiteral("story"));
+    settings.setShareBackdrop(QStringLiteral("wallpaper"));
+
+    Settings again;
+    again.fromJson(settings.toJson());
+    QCOMPARE(again.shareKey(), QString{});
+    QCOMPARE(again.shareShape(), QStringLiteral("story"));
+    QCOMPARE(again.shareBackdrop(), QStringLiteral("wallpaper"));
+
+    // A file from before there were any, and one with a shape there is not.
+    QJsonObject other = settings.toJson();
+    other.remove(QStringLiteral("sharing"));
+    again.fromJson(other);
+    QCOMPARE(again.shareKey(), QStringLiteral("Ctrl+F9"));
+    QCOMPARE(again.shareShape(), QStringLiteral("square"));
+    other.insert(QStringLiteral("sharing"),
+                 QJsonObject{{QStringLiteral("shape"), QStringLiteral("round")},
+                             {QStringLiteral("backdrop"), QStringLiteral("fire")}});
+    again.fromJson(other);
+    QCOMPARE(again.shareShape(), QStringLiteral("square"));
+    QCOMPARE(again.shareBackdrop(), QStringLiteral("album"));
 }
 
 void TestSettings::keepsWhatIsChosenAboutAScreen() {

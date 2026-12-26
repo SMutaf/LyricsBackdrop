@@ -12,6 +12,7 @@ namespace lw::app {
 
 class DesktopIconModel;
 class ScreenWindow;
+class ShareWindow;
 class Settings;
 class SettingsPage;
 class StyleEditor;
@@ -48,6 +49,7 @@ public:
                SettingsPage& page,
                DesktopIconModel& icons,
                ScreenWindow& screens,
+               ShareWindow& share,
                QObject* parent = nullptr);
     ~MainWindow() override;
 
@@ -78,6 +80,7 @@ private:
     SettingsPage& m_page;
     DesktopIconModel& m_icons;
     ScreenWindow& m_screens;
+    ShareWindow& m_share;
     std::unique_ptr<QQuickView> m_window;
 };
 

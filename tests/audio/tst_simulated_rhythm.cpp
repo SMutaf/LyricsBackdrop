@@ -24,6 +24,7 @@ private slots:
     void offersAsManyBandsAsAsked();
     void keepsTheTempoWithinReason();
     void goesBackToNothingWhenStopped();
+    void keepsWhatItSaidWhileItIsHeld();
 };
 
 void TestSimulatedRhythm::saysNothingUntilItIsStarted() {
@@ -130,6 +131,23 @@ void TestSimulatedRhythm::goesBackToNothingWhenStopped() {
     QCOMPARE(source.beatStrength(), 0.0);
     QCOMPARE(source.tempoBpm(), 0.0);
     QVERIFY(source.bins().isEmpty());
+}
+
+void TestSimulatedRhythm::keepsWhatItSaidWhileItIsHeld() {
+    SimulatedRhythmSource source;
+    source.setRunning(true);
+    source.advance(520);
+    source.hold();
+
+    // Nobody moves it on but whoever holds it, and it has not stopped.
+    const qreal beat = source.beatStrength();
+    QVERIFY(beat > 0.0);
+    QTest::qWait(80);
+    QVERIFY(source.isActive());
+    QCOMPARE(source.beatStrength(), beat);
+
+    source.advance(100);
+    QVERIFY(source.beatStrength() < beat);
 }
 
 QTEST_MAIN(TestSimulatedRhythm)

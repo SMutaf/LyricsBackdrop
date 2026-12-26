@@ -298,7 +298,10 @@ Item {
                 width: parent.width
                 visible: screenShow.hasKeys
                 value: settings.screenKey
-                onChoosingChanged: screenShow.choosingKey = choosing
+                onChoosingChanged: {
+                    screenShow.choosingKey = choosing;
+                    share.choosingKey = choosing;
+                }
                 onChosen: function(value) { settings.screenKey = value; }
             }
 

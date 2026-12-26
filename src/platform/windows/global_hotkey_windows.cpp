@@ -14,7 +14,9 @@ namespace {
 
 Q_LOGGING_CATEGORY(logHotkey, "lw.platform.hotkey")
 
-constexpr int kHotkeyId = 0x4c57;
+// The number the first of them goes by. Each listener has its own, by which
+// one key is told from another.
+constexpr int kFirstHotkeyId = 0x4c57;
 
 // Windows' own number for a key, or nothing for one it has no single key for.
 [[nodiscard]] UINT virtualKeyOf(Qt::Key key) {
@@ -67,6 +69,8 @@ constexpr int kHotkeyId = 0x4c57;
 class WindowsGlobalHotkey final : public IGlobalHotkey, public QAbstractNativeEventFilter {
 public:
     WindowsGlobalHotkey() {
+        static int next = kFirstHotkeyId;
+        m_id = next++;
         QCoreApplication::instance()->installNativeEventFilter(this);
     }
 
@@ -97,7 +101,7 @@ public:
         with |= held.testFlag(Qt::ShiftModifier) ? MOD_SHIFT : 0U;
         with |= held.testFlag(Qt::MetaModifier) ? MOD_WIN : 0U;
 
-        m_held = RegisterHotKey(nullptr, kHotkeyId, with, code) != FALSE;
+        m_held = RegisterHotKey(nullptr, m_id, with, code) != FALSE;
         if (!m_held) {
             qCInfo(logHotkey) << "another application has" << key.toString();
         }
@@ -112,7 +116,7 @@ public:
         }
 
         const auto* heard = static_cast<const MSG*>(message);
-        if (heard->message != WM_HOTKEY || heard->wParam != static_cast<WPARAM>(kHotkeyId)) {
+        if (heard->message != WM_HOTKEY || heard->wParam != static_cast<WPARAM>(m_id)) {
             return false;
         }
 
@@ -123,11 +127,12 @@ public:
 private:
     void letGo() {
         if (m_held) {
-            UnregisterHotKey(nullptr, kHotkeyId);
+            UnregisterHotKey(nullptr, m_id);
             m_held = false;
         }
     }
 
+    int m_id = 0;
     bool m_held = false;
 };
 

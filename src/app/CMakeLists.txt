@@ -38,8 +38,18 @@ lw_add_module(app
         tray_icon.cpp
         tray_notification_sink.h
         tray_notification_sink.cpp
+        chosen_key.h
+        chosen_key.cpp
         screen_window.h
         screen_window.cpp
+        share_moment.h
+        share_moment.cpp
+        picture_maker.h
+        picture_maker.cpp
+        share_picture.h
+        share_picture.cpp
+        share_window.h
+        share_window.cpp
         desktop_view.h
         desktop_view.cpp
         application.h
@@ -60,6 +70,10 @@ lw_add_module(app
         lw::style
         lw::view
 )
+
+# A picture to be shared is drawn out of sight and read back off the graphics
+# device, whose header is in Qt's private include path. See src/view.
+target_link_libraries(lw_app PRIVATE Qt6::GuiPrivate)
 
 target_compile_definitions(lw_app PRIVATE
     LW_VERSION="${PROJECT_VERSION}"
@@ -112,6 +126,8 @@ qt_add_resources(lw_app "lw_app_qml"
         qml/EditorScreenMixer.qml
         qml/EditorScreenPreview.qml
         qml/ScreenShow.qml
+        qml/ShareWindow.qml
+        qml/ShareShape.qml
         qml/screen_sample.js
         qml/PreviewIcons.qml
         qml/PreviewBoxHandles.qml

@@ -205,6 +205,11 @@ QJsonObject Settings::toJson() const {
     screens.insert(QStringLiteral("key"), m_screenKey);
     screens.insert(QStringLiteral("options"), QJsonObject::fromVariantMap(m_screenOptions));
 
+    QJsonObject sharing;
+    sharing.insert(QStringLiteral("key"), m_shareKey);
+    sharing.insert(QStringLiteral("shape"), m_shareShape);
+    sharing.insert(QStringLiteral("backdrop"), m_shareBackdrop);
+
     QJsonObject general;
     general.insert(QStringLiteral("startOnLogin"), m_startOnLogin);
     general.insert(QStringLiteral("lyricsVisible"), m_lyricsVisible);
@@ -225,6 +230,7 @@ QJsonObject Settings::toJson() const {
     object.insert(QStringLiteral("notifications"), notifications);
     object.insert(QStringLiteral("monitors"), monitors);
     object.insert(QStringLiteral("screens"), screens);
+    object.insert(QStringLiteral("sharing"), sharing);
     object.insert(QStringLiteral("general"), general);
     return object;
 }
@@ -294,6 +300,17 @@ void Settings::fromJson(const QJsonObject& object) {
     const QJsonObject screens = object.value(QStringLiteral("screens")).toObject();
     m_screenLook = screens.value(QStringLiteral("look")).toString(QStringLiteral("belt"));
     m_screenKey = screens.value(QStringLiteral("key")).toString(QStringLiteral("F9"));
+
+    // One of those there are, whatever the file says.
+    const QJsonObject sharing = object.value(QStringLiteral("sharing")).toObject();
+    m_shareKey = sharing.value(QStringLiteral("key")).toString(QStringLiteral("Ctrl+F9"));
+    m_shareShape = sharing.value(QStringLiteral("shape")).toString();
+    if (m_shareShape != QStringLiteral("wide") && m_shareShape != QStringLiteral("story")) {
+        m_shareShape = QStringLiteral("square");
+    }
+    m_shareBackdrop = sharing.value(QStringLiteral("backdrop")).toString() == QStringLiteral("wallpaper")
+                          ? QStringLiteral("wallpaper")
+                          : QStringLiteral("album");
 
     m_screenOptions.clear();
     const QVariantMap looks = screens.value(QStringLiteral("options")).toObject().toVariantMap();
@@ -498,6 +515,30 @@ void Settings::resetScreenColours(const QString& look) {
         options.insert(look, QVariantMap{{which, kept}});
     }
     assign(m_screenOptions, options);
+}
+
+QString Settings::shareKey() const {
+    return m_shareKey;
+}
+
+void Settings::setShareKey(const QString& key) {
+    assign(m_shareKey, key);
+}
+
+QString Settings::shareShape() const {
+    return m_shareShape;
+}
+
+void Settings::setShareShape(const QString& shape) {
+    assign(m_shareShape, shape);
+}
+
+QString Settings::shareBackdrop() const {
+    return m_shareBackdrop;
+}
+
+void Settings::setShareBackdrop(const QString& backdrop) {
+    assign(m_shareBackdrop, backdrop);
 }
 
 bool Settings::startOnLogin() const {

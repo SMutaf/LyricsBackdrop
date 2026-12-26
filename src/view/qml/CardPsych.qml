@@ -1,5 +1,7 @@
 import QtQuick
 
+import lw.view
+
 // Psychedelic poster: the late sixties' ballroom handbills. Rings of five
 // hot colours poured like ink round the cover, further out of shape the
 // further out, and two pools of the darkest that carry the words: the band's
@@ -53,7 +55,7 @@ Item {
     ShaderEffect {
         anchors.fill: parent
 
-        property size size: Qt.size(width * Screen.devicePixelRatio, height * Screen.devicePixelRatio)
+        property size size: Qt.size(width * Pixels.ratio, height * Pixels.ratio)
         property color c0: look.inks[0]
         property color c1: look.inks[1]
         property color c2: look.inks[2]

@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Effects
 
+import lw.view
+
 // The album art on a card: the picture, cropped to fill, or a stand-in in
 // the cover's colour when there is no picture yet. Square-cornered, rounded
 // or round.
@@ -36,8 +38,8 @@ Item {
         visible: cover.radius <= 0
         layer.enabled: cover.radius > 0
         layer.smooth: true
-        layer.textureSize: Qt.size(Math.max(1, Math.ceil(cover.width * Screen.devicePixelRatio * cover.detail)),
-                                   Math.max(1, Math.ceil(cover.height * Screen.devicePixelRatio * cover.detail)))
+        layer.textureSize: Qt.size(Math.max(1, Math.ceil(cover.width * Pixels.ratio * cover.detail)),
+                                   Math.max(1, Math.ceil(cover.height * Pixels.ratio * cover.detail)))
 
         Rectangle {
             anchors.fill: parent
@@ -69,8 +71,8 @@ Item {
             // pixel of the picture to one of the screen. Any larger and it
             // has to be shrunk again as it is drawn, which softens it; the
             // album art in a card is small, and every pixel of it shows.
-            sourceSize.width: Math.max(1, Math.round(cover.width * Screen.devicePixelRatio * cover.detail))
-            sourceSize.height: Math.max(1, Math.round(cover.height * Screen.devicePixelRatio * cover.detail))
+            sourceSize.width: Math.max(1, Math.round(cover.width * Pixels.ratio * cover.detail))
+            sourceSize.height: Math.max(1, Math.round(cover.height * Pixels.ratio * cover.detail))
         }
     }
 
@@ -82,8 +84,8 @@ Item {
         visible: false
         layer.enabled: true
         layer.smooth: true
-        layer.textureSize: Qt.size(Math.max(1, Math.ceil(cover.width * Screen.devicePixelRatio * cover.detail)),
-                                   Math.max(1, Math.ceil(cover.height * Screen.devicePixelRatio * cover.detail)))
+        layer.textureSize: Qt.size(Math.max(1, Math.ceil(cover.width * Pixels.ratio * cover.detail)),
+                                   Math.max(1, Math.ceil(cover.height * Pixels.ratio * cover.detail)))
     }
 
     MultiEffect {

@@ -15,6 +15,16 @@ Item {
     readonly property int deep: Math.max(8, Math.round(root.height / 22.5))
     readonly property real row: root.height / root.deep
 
+    // The rows the roof hides, which is as much of the height whatever the display's
+    // shape, and so more of them the higher it is; and the rows the words are held up in,
+    // clear of it and of the foot.
+    readonly property real roof: 0.071 * root.deep
+    readonly property int first: Math.ceil(root.roof + 1.5)
+    readonly property int rows: root.deep - root.first - Math.round(root.deep / 16)
+    // The nearer people are larger, and the ones at either end of the foot are out of
+    // sight: no word is held up there.
+    readonly property real side: 0.047 * root.width
+
     FontMetrics {
         id: rule
         font.family: "Oswald"
@@ -65,10 +75,11 @@ Item {
             Item {
                 id: sheet
 
-                x: 60
-                y: 5 * root.row
-                width: root.width - 120
-                height: root.row * Math.round(root.deep * 0.83)
+                objectName: "crowdSheet"
+                x: root.side
+                y: root.first * root.row
+                width: root.width - 2 * root.side
+                height: root.row * root.rows
 
                 Repeater {
                     model: held.pieces.length

@@ -1,5 +1,7 @@
 import QtQuick
 
+import lw.view
+
 import "card_specs.js" as Specs
 
 // Cinema, the wide one: the cover as a frame of film across the whole card,
@@ -38,8 +40,8 @@ Item {
         hideSource: false
         live: true
         smooth: true
-        textureSize: Qt.size(Math.max(1, Math.round(look.width * Screen.devicePixelRatio)),
-                             Math.max(1, Math.round(look.height * Screen.devicePixelRatio)))
+        textureSize: Qt.size(Math.max(1, Math.round(look.width * Pixels.ratio)),
+                             Math.max(1, Math.round(look.height * Pixels.ratio)))
     }
     Item {
         id: film

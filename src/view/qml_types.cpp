@@ -2,6 +2,7 @@
 
 #include "view/ink_item.h"
 #include "view/pixel_heart_item.h"
+#include "view/pixel_ratio.h"
 #include "view/shadertoy_item.h"
 #include "view/quiet_ink_item.h"
 #include "view/renderer_support.h"
@@ -49,6 +50,9 @@ void registerQmlTypes() {
     qmlRegisterType<PixelHeartItem>(kModule, 1, 0, "PixelHeart");
     qmlRegisterType<ShadertoyItem>(kModule, 1, 0, "ShadertoyView");
     qmlRegisterType<WordDustItem>(kModule, 1, 0, "WordDust");
+
+    qmlRegisterUncreatableType<PixelRatio>(
+        kModule, 1, 0, "Pixels", QStringLiteral("Pixels is only read, as Pixels.ratio"));
 
     // Not a thing to draw: the one answer QML cannot work out for itself
     // about whether there are shaders of ours to run.

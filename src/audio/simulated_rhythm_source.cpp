@@ -68,6 +68,11 @@ void SimulatedRhythmSource::setRunning(bool running) {
     m_music.reset();
 }
 
+void SimulatedRhythmSource::hold() {
+    m_timer.stop();
+    setActive(true);
+}
+
 void SimulatedRhythmSource::setMusicStateSettings(const MusicStateSettings& settings) {
     m_music.configure(settings);
 }

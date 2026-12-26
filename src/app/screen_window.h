@@ -1,6 +1,7 @@
 #pragma once
 
-#include <QKeySequence>
+#include "app/chosen_key.h"
+
 #include <QObject>
 #include <QPointer>
 #include <QScreen>
@@ -64,7 +65,6 @@ public:
     // Whether a song is playing, which is when the display is kept on.
     void setPlaying(bool playing);
 
-
     // The name of a key as the settings keep it, for a key just pressed, or
     // nothing for one that cannot be used: a letter alone would be taken from
     // everything the user types.
@@ -81,19 +81,14 @@ signals:
     void choosingKeyChanged();
 
 private:
-    void followSettings();
-    void listen();
     void considerDisplay();
 
     view::LyricsViewModel& m_model;
     Settings& m_settings;
-    std::unique_ptr<platform::IGlobalHotkey> m_key;
+    ChosenKey m_key;
     std::unique_ptr<QQuickView> m_window;
     QPointer<QScreen> m_screen;
 
-    QString m_listeningFor;
-    bool m_keyWorks = false;
-    bool m_choosingKey = false;
     bool m_playing = false;
     bool m_awake = false;
     // The keys that work in it are shown the first time it is opened.

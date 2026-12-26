@@ -1,4 +1,6 @@
 import QtQuick
+
+import lw.view
 import "linestyle.js" as LineStyle
 
 // The line as a ransom note: every word cut from a different page, on its
@@ -138,8 +140,8 @@ Item {
 
                     layer.enabled: true
                     layer.smooth: true
-                    layer.textureSize: Qt.size(Math.max(1, Math.ceil(sheet.width * Screen.devicePixelRatio * 2)),
-                                               Math.max(1, Math.ceil(sheet.height * Screen.devicePixelRatio * 2)))
+                    layer.textureSize: Qt.size(Math.max(1, Math.ceil(sheet.width * Pixels.ratio * 2)),
+                                               Math.max(1, Math.ceil(sheet.height * Pixels.ratio * 2)))
 
                     // Its shadow, a little soft at the edge.
                     Rectangle {

@@ -37,12 +37,16 @@ public:
     // The key that opens the full screen, shown beside it, or none.
     void setScreenKey(const QString& key);
 
+    // The same for the one that opens the window a picture is made in.
+    void setShareKey(const QString& key);
+
     // Shows a desktop notification. The one status worth interrupting a user
     // over is that a song they are playing has no lyrics.
     void showNotice(const QString& title, const QString& body);
 
 signals:
     void screenRequested();
+    void shareRequested();
     void settingsRequested();
     void styleEditorRequested();
     void toggleLyricsRequested();
@@ -53,6 +57,7 @@ private:
     std::unique_ptr<QMenu> m_menu;
     QAction* m_toggleAction = nullptr;
     QAction* m_screenAction = nullptr;
+    QAction* m_shareAction = nullptr;
 };
 
 }  // namespace lw::app

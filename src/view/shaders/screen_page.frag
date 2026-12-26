@@ -49,7 +49,8 @@ void main() {
     // Two slips, a long one and a short one.
     float y0 = 0.18 + 0.5 * hash(vec2(seed, 1.0)), h0 = 0.10 + 0.08 * hash(vec2(seed, 2.0));
     float k0 = clamp((v - y0) / h0, 0.0, 1.0), way = hash(vec2(seed, 3.0)) > 0.5 ? 1.0 : -1.0;
-    float x = way * 105.0 * k0 * k0 * step(v, y0 + h0);
+    // Never as far as the words are from the edge of the paper.
+    float x = way * 74.0 * k0 * k0 * step(v, y0 + h0);
     float y1 = fract(y0 + 0.42), k1 = clamp((v - y1) / 0.035, 0.0, 1.0);
     x -= way * 44.0 * k1 * step(v, y1 + 0.035);
     x += (noise(vec2(p.y / 2.2, seed)) - 0.5) * 5.0;

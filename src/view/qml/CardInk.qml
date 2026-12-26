@@ -1,5 +1,7 @@
 import QtQuick
 
+import lw.view
+
 // What is put in here is printed: its edges a little uneven and a speck
 // missing here and there. See card_ink.frag.
 Item {
@@ -28,8 +30,8 @@ Item {
             hideSource: false
             live: true
             smooth: true
-            textureSize: Qt.size(Math.max(1, Math.ceil(ink.width * Screen.devicePixelRatio * ink.fine)),
-                                 Math.max(1, Math.ceil(ink.height * Screen.devicePixelRatio * ink.fine)))
+            textureSize: Qt.size(Math.max(1, Math.ceil(ink.width * Pixels.ratio * ink.fine)),
+                                 Math.max(1, Math.ceil(ink.height * Pixels.ratio * ink.fine)))
         }
         readonly property size size: Qt.size(width, height)
         property real unit: ink.unit

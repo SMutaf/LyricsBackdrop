@@ -27,6 +27,10 @@ Item {
     property real offsetMs: 0
     property var pinnedTime: null
 
+    // Drawn for a picture that stands still: what goes by, or comes a word at a time, is
+    // set as a whole.
+    property bool posed: false
+
     // How many pixels of the display one of this item's is, for a preview that
     // is drawn at the size of the screen and shown smaller.
     property real sharpness: 1
@@ -59,6 +63,7 @@ Item {
         running: root.running
         offsetMs: root.offsetMs
         pinnedTime: root.pinnedTime
+        posed: root.posed
         sampleArt: root.sampleArt
         samplePalette: root.samplePalette
         options: Screens.optionsOf(root.drawn, root.options, state.tones, state.night, root.plain)

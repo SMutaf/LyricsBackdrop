@@ -1,5 +1,7 @@
 import QtQuick
 
+import lw.view
+
 // Vinyl: a turntable from straight above. A plain plinth, light on a light
 // wallpaper and dark on a dark one; the platter and its ring of dots; the
 // record, its grooves catching the lamp, with the cover for its label; and
@@ -18,7 +20,7 @@ Item {
     readonly property bool playing: look.card !== null && look.card.spinning
     readonly property real progress: look.card !== null ? Math.max(0, Math.min(1, look.card.progress)) : 0
     // Drawn at the screen's own pixels, however large those are.
-    readonly property real dots: Screen.devicePixelRatio
+    readonly property real dots: Pixels.ratio
 
     // None of it moves, so it is drawn once and the picture kept. Not as a
     // layer of its own: what a layer draws is hidden with what it is in, and a

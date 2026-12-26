@@ -52,6 +52,11 @@ Item {
     // The wallpaper itself and the colour behind it, for what is seen
     // through or mirrors it.
     property url wallpaperUrl: ""
+
+    // In a picture of another shape than the screen, a thing that stands
+    // near a side is kept whole and inside it.
+    property bool keptInside: false
+
     property color desktopColor: "transparent"
 
     // How finely the heavy things -- the shaders and the ink -- are worked
@@ -177,12 +182,19 @@ Item {
             // row of bars, standing by its middle where it is put, as tall
             // as its size asks.
             SpectrumDevice {
+                objectName: "spectrumDevice"
+
                 readonly property bool here: piece.it.type === "spectrumDevice"
 
                 visible: here
-                height: here ? piece.it.size * root.height : 0
+                readonly property real atX: here ? piece.it.x * root.width - width / 2 : 0
+                readonly property real edge: root.width * 0.04
+
+                height: !here ? 0
+                        : root.keptInside ? Math.min(piece.it.size * root.height, (root.width - edge * 2) / 2.8)
+                        : piece.it.size * root.height
                 width: implicitWidth
-                x: here ? piece.it.x * root.width - width / 2 : 0
+                x: root.keptInside ? Math.max(edge, Math.min(root.width - edge - width, atX)) : atX
                 y: here ? piece.it.y * root.height - height / 2 : 0
                 rotation: here ? piece.it.rotation || 0 : 0
 
@@ -630,7 +642,7 @@ Item {
                 wallpaper: root.wallpaperUrl
                 wallpaperGround: root.desktopColor
                 screenSize: Qt.size(Math.round(root.width * toy.pixels), Math.round(root.height * toy.pixels))
-                readonly property real pixels: Screen.devicePixelRatio > 0 ? Screen.devicePixelRatio : 1
+                readonly property real pixels: Pixels.ratio > 0 ? Pixels.ratio : 1
 
                 // One with colours of its own is not shown the cover unless
                 // it is to take the cover's.

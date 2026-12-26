@@ -1,5 +1,7 @@
 import QtQuick
 
+import lw.view
+
 // The cover printed in one ink: as a photograph with only its light and dark
 // left, in dots or in cut lines. See card_print.frag.
 Item {
@@ -58,8 +60,8 @@ Item {
             hideSource: false
             live: true
             smooth: true
-            textureSize: Qt.size(Math.max(1, Math.ceil(printed.width * Screen.devicePixelRatio * printed.fine)),
-                                 Math.max(1, Math.ceil(printed.height * Screen.devicePixelRatio * printed.fine)))
+            textureSize: Qt.size(Math.max(1, Math.ceil(printed.width * Pixels.ratio * printed.fine)),
+                                 Math.max(1, Math.ceil(printed.height * Pixels.ratio * printed.fine)))
         }
         readonly property size size: Qt.size(width, height)
         property real unit: printed.unit

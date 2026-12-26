@@ -131,14 +131,14 @@ build\debugin\lyrics-wallpaper.exe
 ```
 
 It puts an icon in the tray and nothing else. Play something and the lyrics
-appear on the desktop. The tray menu opens the full screen, hides and shows
-the lyrics, opens the window, and quits.
+appear on the desktop. The tray menu opens the full screen, makes a picture to
+share, hides and shows the lyrics, opens the window, and quits.
 
 There is one window, and everything a person can change is in it. Down the
 left is what there is to change, in two groups: **Look**, which is the themes
 and the categories of the style document, and **Settings**, which is the sync
-offset, the players, the notifications, the display, the general
-housekeeping, and what the application is and is made of. The tray's two
+offset, the players, the notifications, the display, the pictures to share and
+the general housekeeping, and what the application is and is made of. The tray's two
 entries are two doors into the same room: **Change how the lyrics look** opens
 it at the themes and **Settings** opens it at the settings.
 
@@ -278,6 +278,26 @@ a large one.
 The window is made when it is asked for and thrown away when it is closed, the
 wallpaper behind it stops being drawn, and the display is kept on while a song
 plays.
+
+**Share a picture**, at the top of the window and in the tray menu, makes a
+picture of what is on, to post or to send. Press **Ctrl+F9** in any window for
+the same; the key is changed under **General**, and it can be none. It is of
+the screen if one is open, of the card if one is up, and otherwise of the
+wallpaper with its theme and its words.
+
+It is not a photograph of the display, where a card is a few hundred pixels
+wide. The look is drawn again for the picture, as large as the picture is: a
+square of 2160 by 2160 pixels, an upright one of 1440 by 2560 for stories, or
+a wide one of 2560 by 1440. The song stands still in it, and two arrows go to
+the line before and the one after. What is in the picture is that line, with
+the few around it where the look shows them.
+
+Behind a card are the colours of the album, or your own wallpaper if you ask
+for it, since what is on somebody's desktop is not always meant for others.
+**Copy** puts the picture on the clipboard and **Save** into a folder of the
+application's own among your pictures. It is sent nowhere: where it goes is
+yours to choose. A cover that came small, as from a browser, is still the
+softest thing in the picture, and the window says so.
 
 **Spectrum** is a row of bars along the bottom of the screen, following what
 is playing. It stands on the room the desktop leaves free, so it sits above
@@ -446,9 +466,12 @@ This application holds none of them and gives none away:
   what is playing go to LRCLIB, and its answer is shown.
 - **What is fetched stays on your computer, and not for long.** It is kept in
   the lyrics cache so that a song you are listening to is not asked for again
-  and again, and nothing in the application uploads, shares or exports it. A
-  song not played for a week is deleted from it, words and all, and emptying
-  the cache deletes everything at once.
+  and again, and nothing in the application uploads it or writes it out as
+  text. A song not played for a week is deleted from it, words and all, and
+  emptying the cache deletes everything at once.
+- **A picture to share has the line you choose in it.** It is made when you ask
+  for one, and only you send it anywhere. What a line of a song may be used for
+  is for the law where you are to say, and not for this project.
 - **LRCLIB is not this project's.** What it holds, and the right to hold it,
   is its own affair; this project has no licence from any publisher.
 

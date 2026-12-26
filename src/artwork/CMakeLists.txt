@@ -12,6 +12,8 @@ lw_add_module(artwork
         enlarged_cover.cpp
         cover_enlarger.h
         cover_enlarger.cpp
+        cover_backdrop.h
+        cover_backdrop.cpp
     PUBLIC_LIBS
         Qt6::Core
         Qt6::Gui

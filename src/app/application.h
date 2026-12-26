@@ -67,6 +67,7 @@ class DesktopView;
 class MainWindow;
 class ScreenWindow;
 class SettingsPage;
+class ShareWindow;
 class StyleEditor;
 class StylePreview;
 class ThemeLibrary;
@@ -191,6 +192,7 @@ private:
 
     std::unique_ptr<TrayIcon> m_tray;
     std::unique_ptr<ScreenWindow> m_screens;
+    std::unique_ptr<ShareWindow> m_share;
 
     // Built the first time the window is asked for. A window nobody opens
     // costs nothing until they do.
