@@ -47,6 +47,7 @@ public:
 signals:
     void screenRequested();
     void shareRequested();
+    void windowRequested();
     void settingsRequested();
     void styleEditorRequested();
     void toggleLyricsRequested();

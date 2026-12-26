@@ -132,7 +132,12 @@ QVariant LyricStyleModel::data(const QModelIndex& index, int role) const {
     case ShowsBehindRole:
         return showsBehind(id);
     case FollowsWordsRole:
-        return m_key == kLyricStyleKey && style::lyricStyleFollowsWords(id);
+        // Not one that has been told to go by the line.
+        return m_key == kLyricStyleKey && style::lyricStyleFollowsWords(id) &&
+               m_looks.at(index.row())
+                   ->document()
+                   .value(QString::fromUtf8(style::kLyricsLayerId), QStringLiteral("wordByWord"))
+                   .toBool();
     default:
         return {};
     }

@@ -138,9 +138,10 @@ There is one window, and everything a person can change is in it. Down the
 left is what there is to change, in two groups: **Look**, which is the themes
 and the categories of the style document, and **Settings**, which is the sync
 offset, the players, the notifications, the display, the pictures to share and
-the general housekeeping, and what the application is and is made of. The tray's two
-entries are two doors into the same room: **Change how the lyrics look** opens
-it at the themes and **Settings** opens it at the settings.
+the general housekeeping, and what the application is and is made of. A click on
+the tray icon, or starting the application again, opens it at the screens. Two entries
+of the tray's menu are other doors into the same room: **Change how the lyrics look**
+opens it at the themes and **Settings** opens it at the settings.
 
 A look section puts a live preview of your own wallpaper in the middle with
 the controls for that category beside it. Your real desktop icons are drawn
@@ -211,7 +212,8 @@ A mark in the corner of the card tells these from the rest. Few songs have the
 time of every word, so each of them has a second way of moving, for a line of
 which only the beginning is known: the line comes in whole and goes on moving
 while it stands. Which of the two it is, is decided line by line, and a word's
-time is never guessed.
+time is never guessed. Each has a **Word by word** switch among its own settings,
+under **Basics**: with it off that style is shown line by line and has no mark.
 
 Each is a card showing your own look in that style, over the placeholder
 song, so what a card shows is what choosing it does. Whatever the chosen style

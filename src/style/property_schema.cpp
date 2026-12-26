@@ -702,6 +702,14 @@ const QStringList& easings() {
         // any look can be drawn in any of these.
         under(shownAs(choice("lyricStyle", "Style", kGroupLyricStyle, "list", lyricStyles()), "cards"), "Size"),
 
+        // Whether a style that can follow the words does. Like every setting
+        // here it is kept for each style by itself.
+        under(shownAs(alsoFor(onlyFor(boolean("wordByWord", "Word by word", kGroupLyricStyle, true),
+                                      "lyricStyle", wordStyles()),
+                              "cardStyle", withoutCard()),
+                      "wordSwitch"),
+              "Timing"),
+
         // What is changed most, first and together: how big the words are
         // and what colour. The box is as wide as a share of the screen and
         // as tall as so many rows of text, which is what the handles on the

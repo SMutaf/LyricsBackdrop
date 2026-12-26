@@ -480,6 +480,7 @@ void TestStyleEditor::onlyAsksForControlsTheEditorCanBuild() {
         QStringLiteral("alignment"),
         QStringLiteral("fontFamily"),
         QStringLiteral("rows"),
+        QStringLiteral("wordSwitch"),
 
         // Shown as nothing at all: the points of a path are dragged on the
         // preview rather than typed into a panel, and the lyric style is

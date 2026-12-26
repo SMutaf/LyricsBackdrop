@@ -47,14 +47,14 @@ TrayIcon::TrayIcon(QObject* parent)
     m_icon->setContextMenu(m_menu.get());
     m_icon->setToolTip(QStringLiteral("LyricsBackdrop"));
 
-    // Clicking the icon opens the settings, because an icon that does nothing
+    // Clicking the icon opens the window, because an icon that does nothing
     // when clicked is one users click repeatedly.
     connect(m_icon.get(),
             &QSystemTrayIcon::activated,
             this,
             [this](QSystemTrayIcon::ActivationReason reason) {
                 if (reason == QSystemTrayIcon::Trigger || reason == QSystemTrayIcon::DoubleClick) {
-                    emit settingsRequested();
+                    emit windowRequested();
                 }
             });
 }

@@ -178,6 +178,7 @@ Item {
             case "alignment": return alignment;
             case "fontFamily": return fontFamily;
             case "rows": return rowSlider;
+            case "wordSwitch": return wordSwitch;
             }
 
             // A choice shown as pictures of itself, from the folder named
@@ -267,6 +268,33 @@ Item {
             says: root.label
             checked: root.value === true
             onToggled: function(state) { editor.setValue(root.layerId, root.key, state); }
+        }
+    }
+
+    // Going by the word, with what it takes for that to do anything: a song that says when
+    // each is sung, and its not having been turned off for all of them.
+    Component {
+        id: wordSwitch
+
+        Column {
+            spacing: 4
+            enabled: settings.wordByWord
+            opacity: enabled ? 1.0 : 0.4
+
+            EditorToggle {
+                objectName: "styleWords"
+                says: root.label
+                checked: settings.wordByWord && root.value === true
+                onToggled: function(state) { editor.setValue(root.layerId, root.key, state); }
+            }
+
+            SettingsNote {
+                width: controlLoader.width
+                text: settings.wordByWord
+                      ? qsTr("For songs that say when each word is sung. The others, and every song with this off, are shown line by line.")
+                      : qsTr("Turned off for everything in the settings, under Sync.")
+                font.pixelSize: ui.smallFontSize
+            }
         }
     }
 

@@ -77,7 +77,7 @@ bool Application::start() {
         qCInfo(logApp) << "another copy is already running";
         return false;
     }
-    connect(&m_instance, &SingleInstance::secondInstanceStarted, this, &Application::showSettings);
+    connect(&m_instance, &SingleInstance::secondInstanceStarted, this, &Application::openWindow);
 
     m_settings.load(Settings::defaultPath());
     connect(&m_settings, &Settings::changed, this, &Application::applySettings);
@@ -320,6 +320,7 @@ void Application::buildView() {
     connect(m_viewModel.get(), &view::LyricsViewModel::wallpaperUrlChanged, this, tellTheGround);
     connect(m_viewModel.get(), &view::LyricsViewModel::desktopColorChanged, this, tellTheGround);
 
+    connect(m_tray.get(), &TrayIcon::windowRequested, this, &Application::openWindow);
     connect(m_tray.get(), &TrayIcon::settingsRequested, this, &Application::showSettings);
     connect(m_tray.get(), &TrayIcon::styleEditorRequested, this, &Application::showStyleEditor);
     connect(
@@ -696,6 +697,11 @@ void Application::onSystemResumed() {
     // was is meaningless now, and the player will say where it really is.
     qCInfo(logApp) << "resumed from sleep; starting the position again";
     m_playbackClock->reset();
+}
+
+void Application::openWindow() {
+    const bool open = m_window != nullptr && m_window->isVisible();
+    showWindow(open ? QString{} : QString::fromUtf8(MainWindow::kScreens));
 }
 
 void Application::showSettings() {

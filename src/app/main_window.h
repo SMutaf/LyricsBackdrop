@@ -34,8 +34,10 @@ class MainWindow : public QObject {
     Q_OBJECT
 
 public:
-    // The sections it can be opened at. The look is where the editor starts;
-    // the settings are where the tray's own entry goes.
+    // The sections it can be opened at. The screens are where it opens when
+    // nothing in particular was asked for; the look and the settings are where
+    // the tray's own entries for them go.
+    static constexpr const char* kScreens = "screens";
     static constexpr const char* kThemes = "themes";
     static constexpr const char* kSettings = "sync";
 

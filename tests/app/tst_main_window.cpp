@@ -150,6 +150,7 @@ private slots:
     void offersColoursForTheScreensThatHaveThem();
     void offersSetsOfColoursForTheNewerScreens();
     void letsEveryScreenGoByTheLine();
+    void letsALyricStyleGoByTheLine();
     void takesOnlyAKeyThatCanBeSpared();
     void makesAPictureOfWhatIsInFront();
 
@@ -1029,6 +1030,55 @@ void TestMainWindow::letsEveryScreenGoByTheLine() {
     // And there is nothing to choose while no song goes by the word.
     m_settings->setWordByWord(false);
     QVERIFY(!words->isEnabled() && !words->property("checked").toBool());
+    draw();
+    QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
+}
+
+// The same for the lyric styles that can, each of which keeps its own answer.
+void TestMainWindow::letsALyricStyleGoByTheLine() {
+    const QString lyrics = QString::fromUtf8(lw::style::kLyricsLayerId);
+    const QString style = QStringLiteral("lyricStyle");
+    m_lyricStyles->setChooser(
+        [this](const QString& key, const QString& id) { return m_editor->documentWith(key, id); });
+    connect(m_editor.get(), &StyleEditor::documentChanged, m_lyricStyles.get(),
+            [this] { m_lyricStyles->setCurrentDocument(m_editor->document()); });
+    show();
+    openSection(style);
+
+    const auto words = [this] { return itemNamed(root(), QStringLiteral("styleWords")); };
+    const auto isMarked = [this](const QString& name) {
+        for (QQuickItem* card : itemsNamed(root(), QStringLiteral("lyricStyleCard"))) {
+            if (card->property("name").toString() == name) {
+                return itemNamed(card, QStringLiteral("wordByWordMark"))->isVisible();
+            }
+        }
+        return false;
+    };
+
+    // Nothing to choose about one that never does.
+    m_editor->setValue(lyrics, style, QStringLiteral("slab"));
+    draw();
+    QVERIFY(words() == nullptr);
+
+    m_editor->setValue(lyrics, style, QStringLiteral("swell"));
+    QTRY_VERIFY(words() != nullptr);
+    QVERIFY(words()->isEnabled() && words()->property("checked").toBool());
+    QVERIFY(isMarked(QStringLiteral("Swell")) && isMarked(QStringLiteral("Hinge")));
+
+    QVERIFY(QMetaObject::invokeMethod(words(), "toggled", Q_ARG(bool, false)));
+    QTRY_VERIFY(!words()->property("checked").toBool());
+    QVERIFY(!isMarked(QStringLiteral("Swell")) && isMarked(QStringLiteral("Hinge")));
+
+    m_editor->setValue(lyrics, style, QStringLiteral("hinge"));
+    QTRY_VERIFY(words() != nullptr && words()->property("checked").toBool());
+    QVERIFY(!isMarked(QStringLiteral("Swell")));
+    m_editor->setValue(lyrics, style, QStringLiteral("swell"));
+    QTRY_VERIFY(words() != nullptr && !words()->property("checked").toBool());
+
+    QVERIFY(QMetaObject::invokeMethod(words(), "toggled", Q_ARG(bool, true)));
+    QTRY_VERIFY(words()->property("checked").toBool());
+    m_settings->setWordByWord(false);
+    QVERIFY(!words()->isEnabled() && !words()->property("checked").toBool());
     draw();
     QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
 }

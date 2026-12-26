@@ -43,6 +43,7 @@ private slots:
     void everyPropertyBelongsToAGroupTheSchemaDeclares();
     void offersAShaderOnlyTheSettingsItAnswers();
     void offersNoSettingAnotherChoiceLeavesIdle();
+    void letsOnlyAStyleThatFollowsTheWordsBeTold();
     void offersACardWhatItsOwnLayoutReads();
     void offersTheCinemaCardItsTwoLooks();
     void offersTheCapsuleCardItsTwoLooks();
@@ -137,6 +138,24 @@ void TestPropertySchema::offersNoSettingAnotherChoiceLeavesIdle() {
     dim.insert(QStringLiteral("dimOpacity"), 0.4);
     for (const char* key : {"dimColor", "dimPadPx", "dimFeather"}) {
         QVERIFY2(ground->property(QString::fromLatin1(key))->appliesTo(dim), key);
+    }
+}
+
+void TestPropertySchema::letsOnlyAStyleThatFollowsTheWordsBeTold() {
+    const LayerSchema* lyrics = styleSchema().layer(QString::fromUtf8(kLyricsLayerId));
+    QVERIFY(lyrics != nullptr);
+    const PropertySpec* byWord = lyrics->property(QStringLiteral("wordByWord"));
+    QVERIFY(byWord != nullptr);
+    QCOMPARE(byWord->defaultValue, QVariant(true));
+
+    for (const QString& style : lyrics->property(QStringLiteral("lyricStyle"))->options) {
+        QVariantMap values = lyrics->defaults();
+        values.insert(QStringLiteral("lyricStyle"), style);
+        QVERIFY2(byWord->appliesTo(values) == lw::style::lyricStyleFollowsWords(style), qPrintable(style));
+
+        // A card has its own way of showing the words.
+        values.insert(QStringLiteral("cardStyle"), QStringLiteral("vinyl"));
+        QVERIFY2(!byWord->appliesTo(values), qPrintable(style));
     }
 }
 

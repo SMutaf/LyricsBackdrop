@@ -11,7 +11,8 @@ import "singing.js" as Singing
 // A style built on this has no size of its own to think of.
 //
 // A line whose words are timed is shown word by word and any other as a line,
-// each line by itself: a song may have some of either.
+// each line by itself: a song may have some of either. Every one is shown as a
+// line where the style has been told to go by those.
 Item {
     id: root
 
@@ -43,8 +44,10 @@ Item {
     readonly property color accent: root.host ? root.host.accentColor : "white"
 
     // The song.
+    readonly property bool byLine: root.words !== null && root.words.wordByWord === false
     readonly property var lines: root.lyrics && root.lyrics.hasSyncedLyrics
-                                 ? Singing.linesOf(root.lyrics.lines, root.lyrics.lineTimes, root.lyrics.lineWords)
+                                 ? Singing.linesOf(root.lyrics.lines, root.lyrics.lineTimes,
+                                                   root.byLine ? [] : root.lyrics.lineWords)
                                  : []
     readonly property int current: root.lyrics ? Singing.currentOf(root.lines, root.lyrics.activeLineIndex) : -1
     readonly property var line: root.current >= 0 && root.current < root.lines.length

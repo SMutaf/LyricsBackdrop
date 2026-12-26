@@ -147,6 +147,9 @@ private slots:
 
     void drawsNoWordsForNoLyrics();
 
+    void goesByTheLineWhereToldTo_data();
+    void goesByTheLineWhereToldTo();
+
     void keepsACardAsItIsWithNoWordsChosen_data();
     void keepsACardAsItIsWithNoWordsChosen();
 
@@ -314,6 +317,46 @@ void TestLyricStyles::everyStyleTheSchemaOffersDrawsTheWords() {
                             (timed && all.contains(QStringLiteral("beforeit"), Qt::CaseInsensitive));
 
     QVERIFY2(sawTheLine, qPrintable(style + QLatin1String(": ") + drawn.join(QLatin1Char('|'))));
+}
+
+void TestLyricStyles::goesByTheLineWhereToldTo_data() {
+    QTest::addColumn<QString>("style");
+    for (const QString& style : everyStyle()) {
+        if (lw::style::lyricStyleFollowsWords(style)) {
+            QTest::newRow(qPrintable(style)) << style;
+        }
+    }
+}
+
+// As if nobody knew when its words are sung, and back again without the style being
+// chosen anew.
+void TestLyricStyles::goesByTheLineWhereToldTo() {
+    QFETCH(QString, style);
+    const QString byWord = QStringLiteral("wordByWord");
+    show(style, true, {{byWord, false}}, songFor(style, placeholderSong(), true));
+
+    const auto timed = [this]() {
+        QList<bool> found;
+        QList<QQuickItem*> left{m_view->rootObject()};
+        while (!left.isEmpty()) {
+            const QQuickItem* item = left.takeLast();
+            if (item->property("byLine").isValid()) {
+                for (const QVariant& line : item->property("lines").toList()) {
+                    found.append(line.toMap().value(QStringLiteral("timed")).toBool());
+                }
+            }
+            left.append(item->childItems());
+        }
+        return found;
+    };
+    QVERIFY(!timed().isEmpty());
+    QVERIFY(!timed().contains(true));
+    QVERIFY(!drawnText().isEmpty());
+
+    StyleDocument document = StyleDocument::defaults();
+    QVERIFY(document.setValue(kLyrics, kStyleKey, style));
+    m_publisher->setStyle(document.toJson());
+    QTRY_VERIFY(!timed().isEmpty() && !timed().contains(false));
 }
 
 void TestLyricStyles::drawsNoWordsForNoLyrics() {

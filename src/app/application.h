@@ -100,6 +100,8 @@ public:
     [[nodiscard]] Settings& settings();
 
 public slots:
+    // The window at the screens, or as it is where it is open already.
+    void openWindow();
     void showSettings();
     void showStyleEditor();
 

@@ -53,6 +53,7 @@ private slots:
     void saysWhichStyleARowIs();
     void drawsOverAPictureOnlyWhatShowsWhatIsBehindIt();
     void marksTheStylesThatFollowTheWords();
+    void marksNoStyleThatGoesByTheLine();
 };
 
 void TestLyricStyleModel::offersACardForEveryStyleTheSchemaHas() {
@@ -157,6 +158,36 @@ void TestLyricStyleModel::marksTheStylesThatFollowTheWords() {
     const LyricStyleModel cards(QStringLiteral("cardStyle"));
     for (int row = 0; row < cards.rowCount(); ++row) {
         QVERIFY(!cards.index(row, 0).data(LyricStyleModel::FollowsWordsRole).toBool());
+    }
+}
+
+// Nor is one that has been told to go by the line, for as long as it is.
+void TestLyricStyleModel::marksNoStyleThatGoesByTheLine() {
+    const QString told = QStringLiteral("swell");
+    bool byWord = false;
+    LyricStyleModel model;
+    model.setChooser([&](const QString& key, const QString& id) {
+        lw::style::StyleDocument document = lw::style::StyleDocument::defaults();
+        document.setValue(QString::fromUtf8(lw::style::kLyricsLayerId), key, id);
+        document.setValue(QString::fromUtf8(lw::style::kLyricsLayerId), QStringLiteral("wordByWord"),
+                          byWord || id != told);
+        return document;
+    });
+    const auto follows = [&](int row) {
+        return model.index(row, 0).data(LyricStyleModel::FollowsWordsRole).toBool();
+    };
+    for (int row = 0; row < model.rowCount(); ++row) {
+        const QString id = roleOf(model, row, LyricStyleModel::IdRole);
+        QVERIFY2(follows(row) == (id != told && lw::style::lyricStyleFollowsWords(id)), qPrintable(id));
+    }
+
+    byWord = true;
+    lw::style::StyleDocument changed = lw::style::StyleDocument::defaults();
+    changed.setValue(QString::fromUtf8(lw::style::kLyricsLayerId), QStringLiteral("lyricStyle"), told);
+    model.setCurrentDocument(changed);
+    for (int row = 0; row < model.rowCount(); ++row) {
+        const QString id = roleOf(model, row, LyricStyleModel::IdRole);
+        QVERIFY2(follows(row) == lw::style::lyricStyleFollowsWords(id), qPrintable(id));
     }
 }
 
