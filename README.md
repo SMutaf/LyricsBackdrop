@@ -281,7 +281,12 @@ song and has the cover for its label; **Dots**, the cover printed large in two o
 its own colours; and **Colours**, a ground made of its colours with the cover small
 on it. See [Album covers](#album-covers) for where the picture comes from.
 
-Most of them can be drawn in other colours, each in its own: beside the gallery
+Kaleidoscope, Fish and Smoke come in sets of colours that go together: beside
+the gallery is a box for each, five and the colours of the **Album**, and one press
+changes them all. Smoke has **Ember**, **Night**, **Milk**, **Honey** and **Rose**, for
+one. A kaleidoscope with the cover in it has the colours of the cover.
+
+Most of the others can be drawn in other colours, each in its own: beside the gallery
 are the colours of the one you chose, such as the lyrics, the clock, the
 background, the lamps of Night or the tape of Label. The first swatch of each,
 the small record, takes the colour from the album art and changes with the

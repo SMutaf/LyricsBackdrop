@@ -102,6 +102,7 @@ qt_add_resources(lw_app "lw_app_qml"
         qml/EditorAlignment.qml
         qml/EditorFontField.qml
         qml/EditorColorField.qml
+        qml/EditorColourSets.qml
         qml/EditorTextField.qml
         qml/EditorPropertyRow.qml
         qml/EditorPropertyPanel.qml

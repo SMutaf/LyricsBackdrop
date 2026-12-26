@@ -51,7 +51,8 @@ void migrate(const QJsonObject& object, int fromVersion) {
 // which of its looks. Nothing for anything else, and no colour is kept half seen
 // through, since there is nothing behind a screen to see.
 QVariant screenOption(const QString& name, const QVariant& value) {
-    if (name == QStringLiteral("look")) {
+    // Which of its looks, and which of its sets of colours.
+    if (name == QStringLiteral("look") || name == QStringLiteral("colours")) {
         static const QRegularExpression word(QStringLiteral("^[a-z]{1,20}$"));
         return value.typeId() == QMetaType::QString && word.match(value.toString()).hasMatch() ? value : QVariant{};
     }

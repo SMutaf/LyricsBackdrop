@@ -22,11 +22,21 @@
 //
 // Swap is whether the two change places with every line, where they can. And looks are
 // the ways it can be drawn, the one it comes with first.
+//
+// Where a screen is made of more colours than anybody wants to match, they are chosen all
+// at once: it has sets of them, the one it comes with first, which says nothing about them.
+// Strips are the ones a set is told by before it is chosen.
 
 // How a screen with the cover on it shows it. A cover may be a small picture, and in
 // none of these does it have to fill the screen.
 var coverLooks = [{ id: "cover" }, { id: "record", shaded: true }, { id: "dots", shaded: true },
                   { id: "colours", shaded: true }];
+
+// A set for the kaleidoscope, from the darkest up: petals as much as pieces of glass or paints.
+function sixOf(ground, first, second, third, fourth, fifth) {
+    return { throat: ground, fold: first, petals: second, rim: third, pollen: fourth, behind: fifth,
+             background: ground, first: first, second: second, third: third, fourth: fourth, fifth: fifth };
+}
 
 var all = [
     { id: "belt", name: "Belt", kind: "line", looks: coverLooks, colours: [
@@ -39,26 +49,41 @@ var all = [
         { id: "shade", own: function (o) { return own(o, "background") ? shadowOn(o.made.background) : o.tones.deep; } }] },
     { id: "shadow", name: "Shadow", kind: "line", shaded: true },
     { id: "kaleidoscope", name: "Kaleidoscope", kind: "line", shaded: true,
-      looks: [{ id: "petals" }, { id: "glass" }, { id: "cover" }, { id: "marbling" }], colours: [
+      looks: [{ id: "petals" }, { id: "glass" }, { id: "cover" }, { id: "marbling" }],
+      strips: { petals: ["fold", "petals", "rim", "pollen", "behind"], glass: ["background", "first", "second", "third", "fourth"],
+                marbling: ["background", "first", "second", "third", "fourth"] }, sets: [
+        { id: "garden", name: "Garden" },
+        { id: "plum", name: "Plum", colours: sixOf("#180a24", "#7a1f6e", "#f2557f", "#ffd9c7", "#38c6d9", "#4a2bb0") },
+        { id: "autumn", name: "Autumn", colours: sixOf("#1d0f08", "#8c2f12", "#e9782a", "#ffe7bd", "#2f8f7f", "#c4a23a") },
+        { id: "lagoon", name: "Lagoon", colours: sixOf("#04141f", "#0b4f78", "#19a7b8", "#dcf7ee", "#ff7a5c", "#1f6f5c") },
+        { id: "silver", name: "Silver", colours: sixOf("#0e0f12", "#565b66", "#b9bfca", "#ffffff", "#e3262e", "#7d8594") }],
+      colours: [
         { id: "lyrics", name: "Lyrics", own: "#ffffff", album: "pale", on: "#303030" },
-        { id: "petals", name: "Flowers", own: "#5f86ff", album: "hot", looks: ["petals"] },
-        { id: "pollen", name: "Pollen", own: "#ffae2b", album: "light", looks: ["petals"] },
-        { id: "behind", name: "Flowers behind", own: "#8d1f55", album: "mid", looks: ["petals"] },
+        { id: "petals", name: "Flowers", own: "#5f86ff", album: "hot" },
+        { id: "pollen", name: "Pollen", own: "#ffae2b", album: "light" },
+        { id: "behind", name: "Flowers behind", own: "#8d1f55", album: "mid" },
         // From the rim of a petal down into the flower.
         { id: "rim", own: function (o) { return o.kept.petals ? petalAt(o.made.petals, 0, 0.945) : "#e4ecff"; } },
         { id: "fold", own: function (o) { return o.kept.petals ? petalAt(o.made.petals, 0.058, 0.4) : "#3527a8"; } },
         { id: "throat", own: function (o) { return o.kept.petals ? petalAt(o.made.petals, 0.085, 0.13) : "#16093a"; } },
-        // Pieces of glass, or paints. Each of the two has its own until one is chosen.
-        { id: "first", name: "First colour", own: inGlass("#e0203c", "#c8322b"), album: "hot", looks: ["glass", "marbling"] },
-        { id: "second", name: "Second colour", own: inGlass("#1273e6", "#1f7f8c"), album: "mid", looks: ["glass", "marbling"] },
-        { id: "third", name: "Third colour", own: inGlass("#ffc02e", "#f6ead2"), album: "light", looks: ["glass", "marbling"] },
-        { id: "fourth", name: "Fourth colour", own: inGlass("#0fae86", "#e6a72e"), album: "soft", looks: ["glass", "marbling"] },
+        // Pieces of glass, or paints.
+        { id: "first", name: "First colour", own: inGlass("#e0203c", "#c8322b"), album: "hot" },
+        { id: "second", name: "Second colour", own: inGlass("#1273e6", "#1f7f8c"), album: "mid" },
+        { id: "third", name: "Third colour", own: inGlass("#ffc02e", "#f6ead2"), album: "light" },
+        { id: "fourth", name: "Fourth colour", own: inGlass("#0fae86", "#e6a72e"), album: "soft" },
         { id: "fifth", own: function (o) {
             return o.kept.first || o.kept.second ? between(o.made.first, o.made.second, 0.5) : o.made.look === "glass" ? "#8a3fe0" : "#3b63b8";
         } },
-        { id: "background", name: "Background", own: inGlass("#0c0a12", "#10264a"), album: "deep", looks: ["glass", "marbling"] }] },
+        { id: "background", name: "Background", own: inGlass("#0c0a12", "#10264a"), album: "deep" }] },
     { id: "fish", name: "Fish", kind: "line", shaded: true,
-      looks: [{ id: "leaves" }, { id: "paper" }, { id: "threads" }], colours: [
+      looks: [{ id: "leaves" }, { id: "paper" }, { id: "threads" }],
+      strips: ["light", "second", "body", "fins", "tips"], sets: [
+        { id: "ember", name: "Ember" },
+        { id: "dusk", name: "Dusk", colours: { body: "#5b46e8", fins: "#c8327a", tips: "#ffb0c8", light: "#1238d8", second: "#7a18e0" } },
+        { id: "koi", name: "Koi", colours: { body: "#f0ece4", fins: "#e23a22", tips: "#ffe9dc", light: "#0c8a5a", second: "#12a8c8" } },
+        { id: "gold", name: "Gold", colours: { body: "#1d2230", fins: "#b3121c", tips: "#e8b04a", light: "#c98a10", second: "#8a1c10" } },
+        { id: "reef", name: "Reef", colours: { body: "#12b8b0", fins: "#ff6a5c", tips: "#ffe08a", light: "#0a5a9a", second: "#e0287a" } }],
+      colours: [
         { id: "lyrics", name: "Lyrics", own: "#ffffff", album: "pale", on: "#2a1210" },
         { id: "body", name: "Fish", own: "#2a5cf0", album: "mid" },
         { id: "fins", name: "Fins", own: "#e8541c", album: "hot" },
@@ -66,7 +91,14 @@ var all = [
         // The lamps it swims between.
         { id: "light", name: "Light", own: "#d8200a", album: "hot" },
         { id: "second", name: "Second light", own: "#ff7a18", album: "soft" }] },
-    { id: "smoke", name: "Smoke", kind: "line", shaded: true, colours: [
+    { id: "smoke", name: "Smoke", kind: "line", shaded: true,
+      strips: ["background", "smoke", "lyrics"], sets: [
+        { id: "ember", name: "Ember" },
+        { id: "night", name: "Night", colours: { background: "#04060f", smoke: "#2f7bff", lyrics: "#ffffff" } },
+        { id: "milk", name: "Milk", colours: { background: "#a3121a", smoke: "#f6efe6", lyrics: "#fff6ec", over: "#8a0c14" } },
+        { id: "honey", name: "Honey", colours: { background: "#e8b52a", smoke: "#1d1a2e", lyrics: "#1d1a2e", over: "#ffd257" } },
+        { id: "rose", name: "Rose", colours: { background: "#12302c", smoke: "#ff7fa8", lyrics: "#fffaf5" } }],
+      colours: [
         { id: "lyrics", name: "Lyrics", own: "#ffffff", album: "pale", on: "background" },
         { id: "smoke", name: "Smoke", own: "#ff5a14", album: "hot" },
         { id: "background", name: "Background", own: "#060607", album: "deep" },
@@ -242,16 +274,39 @@ function isOffered(part, made) {
         && (part.looks === undefined || part.looks.indexOf(made.look) >= 0);
 }
 
+// The colours of the set that was chosen, as if each had been picked by itself, or each of
+// them the album's.
+function keptFor(look, kept) {
+    if (look.sets === undefined) { return kept; }
+    var made = kept.look === undefined ? {} : { look: kept.look };
+    if (kept.colours === "album") {
+        look.colours.forEach(function (part) { if (part.name !== undefined) { made[part.id] = "album"; } });
+    } else {
+        look.sets.forEach(function (set) { if (set.id === kept.colours) { Object.assign(made, set.colours); } });
+    }
+    return made;
+}
+// Which set that is, and which of its colours it is told by. In a look that has none of
+// them there are no sets to choose from.
+function setOf(look, kept) {
+    if (look.sets === undefined) { return ""; }
+    return kept.colours === "album" || look.sets.some(function (set) { return set.id === kept.colours; }) ? kept.colours : look.sets[0].id;
+}
+function stripsOf(look, made) {
+    return look.sets === undefined ? [] : Array.isArray(look.strips) ? look.strips : look.strips[made.look] || [];
+}
+
 // Whether the user has picked a colour for it, and not the album's.
 function own(o, id) { return o.kept[id] !== undefined && o.kept[id] !== "album"; }
 
 // What a screen is drawn in, with what the user has chosen about it, which is kept
 // by the name of the screen: for each of its colours one of their own, the word
-// album for the one the cover has for it, or nothing. Grounds come first and what is
+// album for the one the cover has for it, or nothing, and where it has sets of them the
+// name of one or the word album. Grounds come first and what is
 // read on them after, so that a colour nobody picked keeps out of the way of one that
 // somebody did. And which of its looks: without a graphics card, one that needs none.
 function optionsOf(look, chosen, tones, night, plain) {
-    var o = { kept: chosen && chosen[look.id] ? chosen[look.id] : {}, tones: tones, night: night === true, made: {} };
+    var o = { kept: keptFor(look, chosen && chosen[look.id] ? chosen[look.id] : {}), tones: tones, night: night === true, made: {} };
     var parts = look.colours || [], name;
     for (name in askedFor) { o.made[name] = askedFor[name]; }
     ["swap", "white"].forEach(function (flag) {

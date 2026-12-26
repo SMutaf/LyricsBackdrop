@@ -32,6 +32,7 @@
 #include <QtMath>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <memory>
@@ -151,6 +152,8 @@ private slots:
     void isAsItWasUntilAColourIsChosen();
     void drawsWithEachOfItsColours_data();
     void drawsWithEachOfItsColours();
+    void drawsInEachOfItsSets_data();
+    void drawsInEachOfItsSets();
     void canBeReadInTheColoursOfAnyAlbum();
     void keepsItsWordsOffAChosenGround();
     void isWhiteAtDayAndBlackAtNight();
@@ -192,7 +195,6 @@ private slots:
     void drawsTheSmokeInBeforeTheNextSong();
     void blowsOnceForOneSong();
     void takesNoLeapWhereTheSongDoes();
-    void keepsTheWordsApartFromTheSmoke();
 
 private:
     void show(const QString& look);
@@ -603,19 +605,6 @@ constexpr Part kParts[] = {
     {"crowd", "lyrics", "#fff3da", "cards"},
     {"crowd", "cards", "#14606b", ""},
     {"crowd", "wave", "#ff8a4c", ""},
-    {"kaleidoscope", "lyrics", "#ffffff", ""},
-    {"kaleidoscope", "petals", "#5f86ff", ""},
-    {"kaleidoscope", "pollen", "#ffae2b", ""},
-    {"kaleidoscope", "behind", "#8d1f55", ""},
-    {"fish", "lyrics", "#ffffff", ""},
-    {"fish", "body", "#2a5cf0", ""},
-    {"fish", "fins", "#e8541c", ""},
-    {"fish", "tips", "#ffb52e", ""},
-    {"fish", "light", "#d8200a", ""},
-    {"fish", "second", "#ff7a18", ""},
-    {"smoke", "lyrics", "#ffffff", "background"},
-    {"smoke", "smoke", "#ff5a14", ""},
-    {"smoke", "background", "#060607", ""},
     {"cue", "lyrics", "#171615", "cards"},
     {"cue", "cards", "#fbfcfa", ""},
     {"cue", "background", "#8db3a4", ""},
@@ -664,6 +653,37 @@ constexpr Part kParts[] = {
     const double a = brightness(one);
     const double b = brightness(other);
     return (std::max(a, b) + 0.05) / (std::min(a, b) + 0.05);
+}
+
+// The screens that come in sets of colours, the one each comes with first.
+struct Sets {
+    const char* screen;
+    const char* look;
+    std::array<const char*, 5> names;
+};
+
+constexpr Sets kSets[] = {
+    {"kaleidoscope", "petals", {"garden", "plum", "autumn", "lagoon", "silver"}},
+    {"kaleidoscope", "glass", {"garden", "plum", "autumn", "lagoon", "silver"}},
+    {"kaleidoscope", "marbling", {"garden", "plum", "autumn", "lagoon", "silver"}},
+    {"fish", "leaves", {"ember", "dusk", "koi", "gold", "reef"}},
+    {"smoke", "", {"ember", "night", "milk", "honey", "rose"}},
+};
+
+// Words are read on what is behind them, and where the smoke is it is that.
+[[nodiscard]] QString unread(const QString& screen, const QVariantMap& made) {
+    const auto of = [&](const char* part) { return made.value(QLatin1String(part)).value<QColor>(); };
+    if (screen != QStringLiteral("smoke")) {
+        return {};
+    }
+    const QColor ground = of("background");
+    const QColor thing = of(qPrintable(screen));
+    // Light words throw a shadow on the smoke, and need less.
+    if (apart(of("lyrics"), ground) > 2.95 && apart(of("over"), thing) > 2.35) {
+        return {};
+    }
+    return QStringLiteral("%1: %2 on %3 and %4 on %5")
+        .arg(screen, of("lyrics").name(), ground.name(), of("over").name(), thing.name());
 }
 
 const QVariantMap kDay{{QStringLiteral("h"), 14}, {QStringLiteral("m"), 5}, {QStringLiteral("s"), 0}};
@@ -755,9 +775,76 @@ void TestScreenView::drawsWithEachOfItsColours() {
     static_cast<void>(share());
     const double after = share();
     const double most = look == QStringLiteral("crowd") ? 1.3 : 0.1;
-    // The fish is a small thing on a large display, and its parts are smaller.
-    const double least = look == QStringLiteral("fish") ? 0.1 : 0.5;
-    QVERIFY2(before < most && after > before + least, qPrintable(QStringLiteral("%1 and then %2").arg(before).arg(after)));
+    QVERIFY2(before < most && after > before + 0.5, qPrintable(QStringLiteral("%1 and then %2").arg(before).arg(after)));
+    QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
+}
+
+void TestScreenView::drawsInEachOfItsSets_data() {
+    QTest::addColumn<QString>("screen");
+    QTest::addColumn<QString>("look");
+    QTest::addColumn<QStringList>("names");
+    for (const Sets& sets : kSets) {
+        QStringList names;
+        for (const char* name : sets.names) {
+            names.append(QString::fromLatin1(name));
+        }
+        QTest::addRow("%s %s", sets.screen, sets.look)
+            << QString::fromLatin1(sets.screen) << QString::fromLatin1(sets.look) << names;
+    }
+}
+
+// No two sets of a screen look alike, and its words can be read in all of them.
+void TestScreenView::drawsInEachOfItsSets() {
+    QFETCH(QString, screen);
+    QFETCH(QString, look);
+    QFETCH(QStringList, names);
+
+    holdStill(screen);
+    if (!drawnAs(screen)) {
+        QSKIP("No graphics card to draw it with.");
+    }
+    const auto choose = [&](QVariantMap chosen) {
+        if (!look.isEmpty()) {
+            chosen.insert(QStringLiteral("look"), look);
+        }
+        m_view->rootObject()->setProperty("options", QVariantMap{{screen, chosen}});
+        return song()->property("options").toMap();
+    };
+    const QString colours = QStringLiteral("colours");
+    const QVariantMap own = choose({});
+
+    // How much of each colour there is on the whole display.
+    QList<std::array<double, 3>> seen;
+    for (const QString& name : names) {
+        const QVariantMap made = choose({{colours, name}});
+        QCOMPARE(made == own, name == names.first());
+        QVERIFY2(unread(screen, made).isEmpty(), qPrintable(name + QLatin1Char(' ') + unread(screen, made)));
+
+        const QImage drawn = jumpTo(5000);
+        std::array<double, 3> is{};
+        int all = 0;
+        for (int y = 0; y < drawn.height(); y += 4) {
+            for (int x = 0; x < drawn.width(); x += 4) {
+                const QRgb at = drawn.pixel(x, y);
+                is[0] += qRed(at);
+                is[1] += qGreen(at);
+                is[2] += qBlue(at);
+                ++all;
+            }
+        }
+        for (double& one : is) {
+            one /= all;
+        }
+        for (int i = 0; i < seen.size(); ++i) {
+            const double off = std::abs(is[0] - seen[i][0]) + std::abs(is[1] - seen[i][1]) + std::abs(is[2] - seen[i][2]);
+            QVERIFY2(off > 6, qPrintable(QStringLiteral("%1 like %2: %3").arg(name, names[i]).arg(off)));
+        }
+        seen.append(is);
+    }
+
+    // One there is no more, and a colour kept from when they were chosen one by one.
+    QCOMPARE(choose({{colours, QStringLiteral("nosuchset")}}), own);
+    QCOMPARE(choose({{QStringLiteral("lyrics"), QStringLiteral("#12dcc0")}}), own);
     QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
 }
 
@@ -795,6 +882,16 @@ void TestScreenView::canBeReadInTheColoursOfAnyAlbum() {
             const QColor ground = made.value(QString::fromLatin1(part.ground)).value<QColor>();
             QVERIFY2(apart(words, ground) > 2.95,
                      qPrintable(QStringLiteral("%1 %2: %3 on %4").arg(look, QLatin1String(part.name), words.name(), ground.name())));
+        }
+        for (const Sets& sets : kSets) {
+            const QString screen = QString::fromLatin1(sets.screen);
+            m_view->rootObject()->setProperty(
+                "options", QVariantMap{{screen, QVariantMap{{QStringLiteral("colours"), QStringLiteral("album")}}}});
+            m_view->rootObject()->setProperty("look", screen);
+            if (drawnAs(screen)) {
+                const QString said = unread(screen, song()->property("options").toMap());
+                QVERIFY2(said.isEmpty(), qPrintable(said));
+            }
         }
     }
 }
@@ -1515,34 +1612,21 @@ void TestScreenView::hidesHowSmallACoverIsBehindTheTime() {
 
 void TestScreenView::turnsEachPatternBetweenTheMirrors_data() {
     QTest::addColumn<QString>("look");
-    QTest::addColumn<QStringList>("colours");
-    const QStringList five{QStringLiteral("first"), QStringLiteral("second"), QStringLiteral("third"),
-                           QStringLiteral("fourth"), QStringLiteral("background")};
-    QTest::newRow("petals") << QStringLiteral("petals")
-                            << QStringList{QStringLiteral("petals"), QStringLiteral("pollen"), QStringLiteral("behind")};
-    QTest::newRow("glass") << QStringLiteral("glass") << five;
-    QTest::newRow("cover") << QStringLiteral("cover") << QStringList{};
-    QTest::newRow("marbling") << QStringLiteral("marbling") << five;
+    for (const char* look : {"petals", "glass", "cover", "marbling"}) {
+        QTest::newRow(look) << QString::fromLatin1(look);
+    }
 }
 
-// Each of the four fills the display, goes on turning while a line stands, and is drawn
-// in the colours that are offered for it.
+// Each of the four fills the display and goes on turning while a line stands.
 void TestScreenView::turnsEachPatternBetweenTheMirrors() {
     QFETCH(QString, look);
-    QFETCH(QStringList, colours);
 
     holdStill(QStringLiteral("kaleidoscope"));
     if (!drawnAs(QStringLiteral("kaleidoscope"))) {
         QSKIP("No graphics card to draw it with.");
     }
-    const auto choose = [&](const QString& part, const QString& colour) {
-        QVariantMap chosen{{QStringLiteral("look"), look}};
-        if (!part.isEmpty()) {
-            chosen.insert(part, colour);
-        }
-        m_view->rootObject()->setProperty("options", QVariantMap{{QStringLiteral("kaleidoscope"), chosen}});
-    };
-    choose({}, {});
+    m_view->rootObject()->setProperty(
+        "options", QVariantMap{{QStringLiteral("kaleidoscope"), QVariantMap{{QStringLiteral("look"), look}}}});
 
     const QImage first = jumpTo(5000);
     int lit = 0;
@@ -1554,24 +1638,6 @@ void TestScreenView::turnsEachPatternBetweenTheMirrors() {
     const double share = 1600.0 * lit / (first.width() * first.height());
     QVERIFY2(share > 50, qPrintable(QString::number(share)));
     QVERIFY(!alike(jumpTo(5300), first));
-
-    const auto pink = [this] {
-        const QImage drawn = jumpTo(5000);
-        int found = 0;
-        for (int y = 0; y < drawn.height(); y += 2) {
-            for (int x = 0; x < drawn.width(); x += 2) {
-                const QColor at = drawn.pixelColor(x, y);
-                found += std::abs(at.hsvHue() - 313) <= 9 && at.hsvSaturation() > 90 && at.value() > 40 ? 1 : 0;
-            }
-        }
-        return 400.0 * found / (drawn.width() * drawn.height());
-    };
-    const double before = pink();
-    for (const QString& part : colours) {
-        choose(part, QStringLiteral("#ff2fd0"));
-        const double after = pink();
-        QVERIFY2(after > before + 0.4, qPrintable(QStringLiteral("%1: %2 and then %3").arg(part).arg(before).arg(after)));
-    }
     QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
 }
 
@@ -1872,29 +1938,6 @@ void TestScreenView::takesNoLeapWhereTheSongDoes() {
     QVERIFY2(drawnIn < 1.0, qPrintable(QString::number(drawnIn)));
     QVERIFY(blow(12, 15) < 0.03);
     QVERIFY(screenItem()->property("front").toDouble() > 2.7);
-}
-
-// Words that would be lost in the smoke are in another colour where it is behind them,
-// and otherwise they are all one.
-void TestScreenView::keepsTheWordsApartFromTheSmoke() {
-    show(QStringLiteral("smoke"));
-    if (!drawnAs(QStringLiteral("smoke"))) {
-        QSKIP("No graphics card to draw it with.");
-    }
-    const auto made = [&](const QString& lyrics, const QString& smoke, const QString& background) {
-        m_view->rootObject()->setProperty(
-            "options", QVariantMap{{QStringLiteral("smoke"), QVariantMap{{QStringLiteral("lyrics"), lyrics},
-                                                                          {QStringLiteral("smoke"), smoke},
-                                                                          {QStringLiteral("background"), background}}}});
-        return song()->property("options").toMap().value(QStringLiteral("over")).value<QColor>();
-    };
-    QCOMPARE(made(QStringLiteral("#ffffff"), QStringLiteral("#ff5a14"), QStringLiteral("#060607")), QColor(Qt::white));
-    for (const auto& [lyrics, smoke, background] :
-         {std::tuple{"#fff6ec", "#f6efe6", "#a3121a"}, std::tuple{"#1d1a2e", "#1d1a2e", "#e8b52a"},
-          std::tuple{"#ffffff", "#fafafa", "#f0f0f0"}, std::tuple{"#000000", "#101010", "#050505"}}) {
-        const QColor over = made(QLatin1String(lyrics), QLatin1String(smoke), QLatin1String(background));
-        QVERIFY2(apart(over, QColor(QLatin1String(smoke))) > 2.95, qPrintable(over.name() + QLatin1String(" on ") + QLatin1String(smoke)));
-    }
 }
 
 QTEST_MAIN(TestScreenView)

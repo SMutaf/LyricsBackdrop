@@ -5,7 +5,8 @@ import QtQuick
 // row of the spectrum is drawn.
 //
 // The pictures are made ahead of time, like the gallery's, and kept beside
-// it under previews/<folder>/<option>.jpg.
+// it under previews/<folder>/<option>.jpg. An option may be in a folder of its own there,
+// and is called by what comes after it.
 Item {
     id: root
 
@@ -70,7 +71,9 @@ Item {
                     anchors.topMargin: 3
                     anchors.horizontalCenter: parent.horizontalCenter
 
-                    text: tile.modelData.charAt(0).toUpperCase() + tile.modelData.slice(1)
+                    readonly property string name: tile.modelData.split("/").pop()
+
+                    text: caption.name.charAt(0).toUpperCase() + caption.name.slice(1)
                     color: tile.current ? ui.accent : ui.textDim
                     font.pixelSize: ui.smallFontSize
                     font.weight: tile.current ? Font.DemiBold : Font.Normal

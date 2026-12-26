@@ -61,7 +61,7 @@ class Settings : public QObject {
     Q_PROPERTY(QString screenKey READ screenKey WRITE setScreenKey NOTIFY changed)
 
     // What has been chosen about the screens that can be changed: for each of
-    // them, by its name, its colours, whether two of them change places and
+    // them, by its name, its colours or the set of them, whether two change places and
     // which of its looks it has. Only what was chosen is here; the rest is
     // as the screen itself has it.
     Q_PROPERTY(QVariantMap screenOptions READ screenOptions NOTIFY changed)

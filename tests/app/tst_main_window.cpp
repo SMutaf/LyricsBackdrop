@@ -31,6 +31,7 @@
 #include <QQuickView>
 #include <QQuickWindow>
 #include <QSGRendererInterface>
+#include <QSet>
 #include <QSignalSpy>
 #include <QSize>
 #include <QString>
@@ -147,6 +148,7 @@ private slots:
 
     void offersTheScreensAndShowsTheOneChosen();
     void offersColoursForTheScreensThatHaveThem();
+    void offersSetsOfColoursForTheNewerScreens();
     void takesOnlyAKeyThatCanBeSpared();
     void makesAPictureOfWhatIsInFront();
 
@@ -192,6 +194,8 @@ private:
 };
 
 void TestMainWindow::init() {
+    // Here and not before the tests are started, which puts a handler of their own there.
+    qInstallMessageHandler(collect);
     g_complaints.clear();
 
     // The gallery keeps its pictures between runs; a test starts with none,
@@ -958,15 +962,15 @@ void TestMainWindow::offersColoursForTheScreensThatHaveThem() {
     m_settings->setScreenLook(QStringLiteral("belt"));
     background = itemNamed(root(), QStringLiteral("screenColour-background"));
     QVERIFY(background->isVisible());
-    QVERIFY(QMetaObject::invokeMethod(looks, "chosen", Q_ARG(QString, QStringLiteral("colours"))));
+    QVERIFY(QMetaObject::invokeMethod(looks, "chosen", Q_ARG(QString, QStringLiteral("belt/colours"))));
     QCOMPARE(kept("belt").value(QStringLiteral("look")).toString(), QStringLiteral("colours"));
-    QCOMPARE(looks->property("value").toString(), QStringLiteral("colours"));
+    QCOMPARE(looks->property("value").toString(), QStringLiteral("belt/colours"));
     QVERIFY(!background->isVisible());
     reset = itemNamed(root(), QStringLiteral("resetScreenColours"));
     QVERIFY(QMetaObject::invokeMethod(reset, "clicked"));
     QCOMPARE(kept("belt"), QVariantMap({{QStringLiteral("look"), QStringLiteral("colours")}}));
     QVERIFY(!reset->isEnabled());
-    QVERIFY(QMetaObject::invokeMethod(looks, "chosen", Q_ARG(QString, QStringLiteral("cover"))));
+    QVERIFY(QMetaObject::invokeMethod(looks, "chosen", Q_ARG(QString, QStringLiteral("belt/cover"))));
     QVERIFY(m_settings->screenOptions().value(QStringLiteral("belt")).toMap().isEmpty());
 
     // Eclipse is black or white, and has a light of its own in each.
@@ -981,6 +985,76 @@ void TestMainWindow::offersColoursForTheScreensThatHaveThem() {
     QVERIFY(!light->isVisible() && whiteLight->isVisible());
     QCOMPARE(whiteLight->property("value").value<QColor>(), QColor(Qt::black));
     QCOMPARE(kept("eclipse"), QVariantMap({{QStringLiteral("white"), true}}));
+
+    draw();
+    QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
+}
+
+// Some come in sets of colours, and a set is chosen as one.
+void TestMainWindow::offersSetsOfColoursForTheNewerScreens() {
+    show();
+    m_settings->setScreenLook(QStringLiteral("blocks"));
+    openSection(QStringLiteral("screens"));
+    QQuickItem* sets = itemNamed(root(), QStringLiteral("screenSets"));
+    QVERIFY(sets != nullptr && !sets->isVisible());
+
+    const auto kept = [&](const QString& screen) { return m_settings->screenOptions().value(screen).toMap(); };
+    const auto choose = [&](const QString& name) {
+        return QMetaObject::invokeMethod(sets, "chosen", Q_ARG(QString, name));
+    };
+    const QString id = QStringLiteral("id");
+    const QString colours = QStringLiteral("colours");
+    for (const QString& screen : {QStringLiteral("kaleidoscope"), QStringLiteral("fish"), QStringLiteral("smoke")}) {
+        m_settings->setScreenLook(screen);
+        QVERIFY(sets->isVisible());
+        QVERIFY(itemNamed(root(), QStringLiteral("screenColours")) == nullptr);
+
+        // The album's are the last, and each is told from the others by its colours.
+        const QVariantList offered = sets->property("sets").toList();
+        QCOMPARE(offered.size(), 6);
+        QSet<QStringList> shown;
+        for (const QVariant& set : offered) {
+            const QStringList strips = set.toMap().value(colours).toStringList();
+            QVERIFY(strips.size() >= 2);
+            QVERIFY(!set.toMap().value(QStringLiteral("name")).toString().isEmpty());
+            shown.insert(strips);
+        }
+        QCOMPARE(shown.size(), offered.size());
+        const QString first = offered.first().toMap().value(id).toString();
+        const QString second = offered.at(1).toMap().value(id).toString();
+        QCOMPARE(offered.last().toMap().value(id).toString(), QStringLiteral("album"));
+        QCOMPARE(sets->property("value").toString(), first);
+
+        // The one it comes with is no choice, and a colour kept by itself goes.
+        m_settings->setScreenOption(screen, QStringLiteral("lyrics"), QStringLiteral("#12dcc0"));
+        for (const QString& name : {second, QStringLiteral("album")}) {
+            QVERIFY(choose(name));
+            QCOMPARE(kept(screen), QVariantMap({{colours, name}}));
+            QCOMPARE(sets->property("value").toString(), name);
+        }
+        QVERIFY(choose(first));
+        QVERIFY(m_settings->screenOptions().isEmpty());
+    }
+
+    // By its box, and the look stays as it was.
+    const QString fish = QStringLiteral("fish");
+    const QString look = QStringLiteral("look");
+    m_settings->setScreenLook(fish);
+    m_settings->setScreenOption(fish, look, QStringLiteral("paper"));
+    draw();
+    QQuickItem* koi = itemNamed(root(), QStringLiteral("colourSet-koi"));
+    QVERIFY(koi != nullptr && koi->width() > 40);
+    QTest::mouseClick(m_view.get(), Qt::LeftButton, Qt::NoModifier,
+                      koi->mapToScene(QPointF(koi->width() / 2, koi->height() / 2)).toPoint());
+    QCOMPARE(kept(fish), QVariantMap({{colours, QStringLiteral("koi")}, {look, QStringLiteral("paper")}}));
+
+    // With the cover in it a kaleidoscope is drawn in the colours the cover has.
+    const QString kaleidoscope = QStringLiteral("kaleidoscope");
+    m_settings->setScreenLook(kaleidoscope);
+    m_settings->setScreenOption(kaleidoscope, look, QStringLiteral("cover"));
+    QVERIFY(!sets->isVisible());
+    m_settings->setScreenOption(kaleidoscope, look, QStringLiteral("glass"));
+    QVERIFY(sets->isVisible());
 
     draw();
     QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
@@ -1279,13 +1353,8 @@ int main(int argc, char* argv[]) {
     QGuiApplication app(argc, argv);
     QGuiApplication::setAttribute(Qt::AA_Use96Dpi, true);
 
-    qInstallMessageHandler(collect);
-
     TestMainWindow test;
-    const int result = QTest::qExec(&test, argc, argv);
-
-    qInstallMessageHandler(nullptr);
-    return result;
+    return QTest::qExec(&test, argc, argv);
 }
 
 #include "tst_main_window.moc"

@@ -316,6 +316,19 @@ void TestSettings::keepsWhatIsChosenAboutAScreen() {
     QCOMPARE(settings.screenOptions().value(belt).toMap(), QVariantMap({{look, QStringLiteral("record")}}));
     again.fromJson(settings.toJson());
     QCOMPARE(again.screenOptions(), settings.screenOptions());
+
+    // So is the set of colours of one that comes in sets, which goes with its colours.
+    const QString fish = QStringLiteral("fish");
+    const QString colours = QStringLiteral("colours");
+    settings.setScreenOption(fish, colours, QStringLiteral("koi"));
+    settings.setScreenOption(fish, colours, QStringLiteral("#ffd21f"));
+    settings.setScreenOption(fish, look, QStringLiteral("paper"));
+    QCOMPARE(settings.screenOptions().value(fish).toMap(),
+             QVariantMap({{colours, QStringLiteral("koi")}, {look, QStringLiteral("paper")}}));
+    again.fromJson(settings.toJson());
+    QCOMPARE(again.screenOptions(), settings.screenOptions());
+    settings.resetScreenColours(fish);
+    QCOMPARE(settings.screenOptions().value(fish).toMap(), QVariantMap({{look, QStringLiteral("paper")}}));
 }
 
 void TestSettings::clampsTheOffsetToACorrection() {

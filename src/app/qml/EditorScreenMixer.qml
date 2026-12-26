@@ -16,7 +16,7 @@ Item {
     function reveal(group) {}
 
     readonly property var look: Screens.all[Screens.indexOf(settings.screenLook)]
-    // The one whose colours can be chosen, or none.
+    // The one with colours to choose, or none.
     readonly property string coloured: root.look.colours !== undefined ? root.look.id : ""
     // What has been chosen about it, and what it comes to: with the album's colours of
     // the song that is playing, or of the sample where there is none.
@@ -26,7 +26,10 @@ Item {
                                               : Screens.tonesOf(preview.lyrics.artworkPalette, preview.lyrics.accentColor)
     readonly property bool night: Screens.isNight(new Date().getHours())
     readonly property var options: root.drawnWith(root.kept)
-    readonly property var parts: root.look.colours === undefined ? []
+    // Some are drawn in one set of colours or another, and not in one's own of each.
+    readonly property bool inSets: root.look.sets !== undefined
+    readonly property var strips: Screens.stripsOf(root.look, root.options)
+    readonly property var parts: root.look.colours === undefined || root.inSets ? []
         : root.look.colours.filter(part => Screens.isOffered(part, root.options))
 
     function drawnWith(kept) {
@@ -48,6 +51,16 @@ Item {
     function alike(one, other) {
         const a = Qt.color(one), b = Qt.color(other);
         return Math.max(Math.abs(a.r - b.r), Math.abs(a.g - b.g), Math.abs(a.b - b.b)) < 0.1;
+    }
+
+    // A set by what the screen comes to in it, each colour that is told by it once.
+    function shownIn(set) {
+        const made = root.drawnWith({ look: root.kept.look, colours: set.id }), seen = [];
+        for (const part of Screens.stripsOf(root.look, made)) {
+            const colour = Qt.color(made[part]).toString();
+            if (!seen.some(c => root.alike(c, colour))) { seen.push(colour); }
+        }
+        return { id: set.id, name: set.name, colours: seen };
     }
 
     EditorPalette { id: ui }
@@ -191,11 +204,13 @@ Item {
                 says: qsTr("Look")
                 width: parent.width
                 visible: root.look.looks !== undefined
-                options: visible ? root.look.looks.map(one => one.id) : []
-                folder: "screen-looks/" + root.look.id
+                // With the screen in the name, so that no look is ever sought among another's.
+                options: visible ? root.look.looks.map(one => root.look.id + "/" + one.id) : []
+                folder: "screen-looks"
                 shape: 9 / 16
-                value: root.options.look
-                onChosen: function(name) {
+                value: root.look.id + "/" + root.options.look
+                onChosen: function(path) {
+                    const name = path.split("/").pop();
                     // The one it comes with is not a choice.
                     if (name === root.look.looks[0].id) {
                         settings.unsetScreenOption(root.look.id, "look");
@@ -210,13 +225,33 @@ Item {
             SettingsHeading {
                 width: parent.width
                 title: qsTr("Colour")
-                visible: root.coloured !== ""
+                visible: root.inSets ? sets.visible : root.coloured !== ""
             }
+
+            EditorColourSets {
+                id: sets
+
+                objectName: "screenSets"
+                says: qsTr("Colour")
+                width: parent.width
+                visible: root.strips.length > 0
+                sets: (root.look.sets || []).concat([{ id: "album", name: qsTr("Album") }]).map(root.shownIn)
+                value: Screens.setOf(root.look, root.kept)
+                onChosen: function(name) {
+                    // Along with any that were kept one by one. The set it comes with is not a choice.
+                    settings.resetScreenColours(root.look.id);
+                    if (name !== root.look.sets[0].id) {
+                        settings.setScreenOption(root.look.id, "colours", name);
+                    }
+                }
+            }
+
+            Item { width: 1; height: 1; visible: sets.visible }
 
             // Made anew for each screen, so that a colour of one's own is open to
             // be seen on the one it was chosen for.
             Repeater {
-                model: root.coloured !== "" ? [root.coloured] : []
+                model: root.coloured !== "" && !root.inSets ? [root.coloured] : []
 
                 delegate: Column {
                     objectName: "screenColours"
