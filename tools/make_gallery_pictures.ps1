@@ -149,6 +149,21 @@ foreach ($screen in $looksOf.Keys) {
                                                                    "--artwork", (Join-Path $out "sample-cover.jpg"))
     }
 }
+
+# The statue is turned by every line that comes, so a few of them go by first: she has
+# swayed to one side, is seen from her side, and from the front.
+New-Item -ItemType Directory -Force (Join-Path $out "screen-looks\statue") | Out-Null
+$words = Join-Path ([System.IO.Path]::GetTempPath()) "lw-gallery-words-$PID.txt"
+foreach ($pose in @("screens\statue.jpg", "sway", 3), @("screen-looks\statue\sway.jpg", "sway", 3),
+                  @("screen-looks\statue\turn.jpg", "turn", 6), @("screen-looks\statue\still.jpg", "still", 1)) {
+    $lines = @("A line before it") * ($pose[2] - 1) + "First line of the placeholder song"
+    # In quotes, for a full stop in them whatever language Windows is in.
+    $times = ($pose[2] - 1)..0 | ForEach-Object { "$(4 - 0.5 * $_)" }
+    [System.IO.File]::WriteAllLines($words, [string[]]$lines)
+    Draw "default" $pose[0] @("--screen", "statue", "--screen-set", ("look=" + $pose[1]),
+                              "--words", $words, "--times", ($times -join ",")) 8 470
+}
+Remove-Item $words -ErrorAction SilentlyContinue
 }
 
 Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue

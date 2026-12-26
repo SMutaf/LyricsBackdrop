@@ -845,7 +845,7 @@ void TestMainWindow::offersTheScreensAndShowsTheOneChosen() {
 
     // Each with a picture of its own to be known by.
     const QList<QQuickItem*> offered = itemsNamed(root(), QStringLiteral("screenCard"));
-    QCOMPARE(offered.size(), 31);
+    QCOMPARE(offered.size(), 32);
     for (QQuickItem* card : offered) {
         const QString look = card->property("look").toString();
         QVERIFY2(QFile::exists(QStringLiteral(":/lw/app/previews/screens/%1.jpg").arg(look)),
@@ -948,10 +948,10 @@ void TestMainWindow::offersColoursForTheScreensThatHaveThem() {
     // the colours come and go with them.
     QQuickItem* looks = itemNamed(root(), QStringLiteral("screenLooks"));
     QVERIFY(looks != nullptr && looks->isVisible());
-    for (const char* screen : {"belt", "gatefold", "kaleidoscope", "fish"}) {
+    for (const char* screen : {"belt", "gatefold", "kaleidoscope", "fish", "statue"}) {
         m_settings->setScreenLook(QLatin1String(screen));
         const QStringList names = looks->property("options").toStringList();
-        QCOMPARE(names.size(), qstrcmp(screen, "fish") == 0 ? 3 : 4);
+        QCOMPARE(names.size(), qstrcmp(screen, "fish") == 0 || qstrcmp(screen, "statue") == 0 ? 3 : 4);
         QCOMPARE(looks->property("value").toString(), names.first());
         for (const QString& name : names) {
             const QString picture =
@@ -1004,7 +1004,8 @@ void TestMainWindow::offersSetsOfColoursForTheNewerScreens() {
     };
     const QString id = QStringLiteral("id");
     const QString colours = QStringLiteral("colours");
-    for (const QString& screen : {QStringLiteral("kaleidoscope"), QStringLiteral("fish"), QStringLiteral("smoke")}) {
+    for (const QString& screen : {QStringLiteral("statue"), QStringLiteral("kaleidoscope"), QStringLiteral("fish"),
+                                  QStringLiteral("smoke")}) {
         m_settings->setScreenLook(screen);
         QVERIFY(sets->isVisible());
         QVERIFY(itemNamed(root(), QStringLiteral("screenColours")) == nullptr);
@@ -1037,16 +1038,16 @@ void TestMainWindow::offersSetsOfColoursForTheNewerScreens() {
     }
 
     // By its box, and the look stays as it was.
-    const QString fish = QStringLiteral("fish");
+    const QString statue = QStringLiteral("statue");
     const QString look = QStringLiteral("look");
-    m_settings->setScreenLook(fish);
-    m_settings->setScreenOption(fish, look, QStringLiteral("paper"));
+    m_settings->setScreenLook(statue);
+    m_settings->setScreenOption(statue, look, QStringLiteral("turn"));
     draw();
-    QQuickItem* koi = itemNamed(root(), QStringLiteral("colourSet-koi"));
-    QVERIFY(koi != nullptr && koi->width() > 40);
+    QQuickItem* vase = itemNamed(root(), QStringLiteral("colourSet-vase"));
+    QVERIFY(vase != nullptr && vase->width() > 40);
     QTest::mouseClick(m_view.get(), Qt::LeftButton, Qt::NoModifier,
-                      koi->mapToScene(QPointF(koi->width() / 2, koi->height() / 2)).toPoint());
-    QCOMPARE(kept(fish), QVariantMap({{colours, QStringLiteral("koi")}, {look, QStringLiteral("paper")}}));
+                      vase->mapToScene(QPointF(vase->width() / 2, vase->height() / 2)).toPoint());
+    QCOMPARE(kept(statue), QVariantMap({{colours, QStringLiteral("vase")}, {look, QStringLiteral("turn")}}));
 
     // With the cover in it a kaleidoscope is drawn in the colours the cover has.
     const QString kaleidoscope = QStringLiteral("kaleidoscope");

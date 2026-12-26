@@ -48,6 +48,20 @@ var all = [
         { id: "title", own: function (o) { return own(o, "lyrics") ? o.made.lyrics : o.tones.mid; }, on: "band" },
         { id: "shade", own: function (o) { return own(o, "background") ? shadowOn(o.made.background) : o.tones.deep; } }] },
     { id: "shadow", name: "Shadow", kind: "line", shaded: true },
+    { id: "statue", name: "Statue", kind: "line", shaded: true,
+      looks: [{ id: "sway" }, { id: "turn" }, { id: "still" }],
+      strips: ["background", "statue", "lyrics"], sets: [
+        { id: "ink", name: "Ink" },
+        { id: "night", name: "Night", colours: { background: "#0b0b0e", statue: "#e6e2da", lyrics: "#f6f2ea", over: "#101014" } },
+        // As they were painted on vases.
+        { id: "vase", name: "Vase", colours: { background: "#d8703a", statue: "#17100d", lyrics: "#17100d", over: "#ffe6cf" } },
+        { id: "aegean", name: "Aegean", colours: { background: "#1f55b0", statue: "#f2efe6", lyrics: "#ffffff", over: "#123a80" } },
+        { id: "bronze", name: "Bronze", colours: { background: "#efe6d2", statue: "#17493f", lyrics: "#17493f", over: "#fbf3df" } }],
+      colours: [
+        { id: "lyrics", name: "Lyrics", own: "#0b0b0b", album: "deep", on: "background" },
+        { id: "over", name: "Lyrics on the statue", own: "#ffffff", album: "pale", on: "statue" },
+        { id: "statue", name: "Statue", own: "#000000", album: "mid" },
+        { id: "background", name: "Background", own: "#ffffff", album: "light" }] },
     { id: "kaleidoscope", name: "Kaleidoscope", kind: "line", shaded: true,
       looks: [{ id: "petals" }, { id: "glass" }, { id: "cover" }, { id: "marbling" }],
       strips: { petals: ["fold", "petals", "rim", "pollen", "behind"], glass: ["background", "first", "second", "third", "fourth"],

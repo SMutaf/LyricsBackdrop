@@ -240,10 +240,10 @@ or a line beside the time, for a computer left playing across the room. Press
 go through the others and Esc closes it. The key is changed in the window,
 under **Screens**, and it can be none.
 
-There are thirty-one. Nineteen are only the line: **Belt**, **Gatefold**,
-**Shadow**, **Kaleidoscope**, **Fish**, **Smoke**, **Titles**, **Inside**,
-**Crowd**, **Cue**, **Bars**, **Arcs**, **Stripes**, **Eclipse**, **Pool**,
-**Reed**, **Sky**, **Pull** and **Label**.
+There are thirty-two. Twenty are only the line: **Belt**, **Gatefold**,
+**Shadow**, **Statue**, **Kaleidoscope**, **Fish**, **Smoke**, **Titles**,
+**Inside**, **Crowd**, **Cue**, **Bars**, **Arcs**, **Stripes**, **Eclipse**,
+**Pool**, **Reed**, **Sky**, **Pull** and **Label**.
 Four are loud, red and white and from edge to edge: **Blocks**, **Copy**,
 **Spray** and **Chant**. Eight have the time too: **Side**, **Halves**,
 **Flap**, **Desk**, **Cover**, **Ink**, **Night** and **Horizon**. They change
@@ -274,6 +274,13 @@ for as long as the song lasts. In the last seconds of the song it is drawn in ag
 song that is left in the middle takes its smoke with it before the next one brings
 its own.
 
+**Statue** has a figure from antiquity in the middle of an empty room, without a head
+and made of nothing but leaves. The words come out from behind her, go round to the
+front in an oval, stand there while they are sung, and go on round the other side and
+behind her again; where one is in front of her it is in another colour. With every line
+she turns a little: from side to side, which is **Sway**, all the way round, which is
+**Turn**, or not at all, which is **Still**.
+
 **Belt** and **Gatefold** have the album art on them, in one of four looks chosen
 beside the gallery: **Cover**, the picture whole and no larger than it stays sharp,
 a square one or the wide one of a video; **Record**, a record that turns with the
@@ -281,7 +288,7 @@ song and has the cover for its label; **Dots**, the cover printed large in two o
 its own colours; and **Colours**, a ground made of its colours with the cover small
 on it. See [Album covers](#album-covers) for where the picture comes from.
 
-Kaleidoscope, Fish and Smoke come in sets of colours that go together: beside
+Statue, Kaleidoscope, Fish and Smoke come in sets of colours that go together: beside
 the gallery is a box for each, five and the colours of the **Album**, and one press
 changes them all. Smoke has **Ember**, **Night**, **Milk**, **Honey** and **Rose**, for
 one. A kaleidoscope with the cover in it has the colours of the cover.

@@ -48,6 +48,12 @@ lw_add_test(tst_fish
     LIBS Qt6::Quick lw::view
 )
 
+# The statue made of leaves: that no part of her comes or goes at once as she turns.
+lw_add_test(tst_statue
+    SOURCES tst_statue.cpp
+    LIBS Qt6::Quick lw::view
+)
+
 # The motes that gather into words: how many each line gets.
 lw_add_test(tst_word_dust
     SOURCES tst_word_dust.cpp

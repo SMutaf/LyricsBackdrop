@@ -7,6 +7,7 @@
 #include "view/qml_types.h"
 
 #include <QColor>
+#include <QHash>
 #include <QImage>
 #include <QList>
 #include <QMetaObject>
@@ -29,6 +30,7 @@
 #include <QVariantList>
 #include <QVariantMap>
 #include <QVector2D>
+#include <QVector4D>
 #include <QtMath>
 
 #include <algorithm>
@@ -195,6 +197,10 @@ private slots:
     void drawsTheSmokeInBeforeTheNextSong();
     void blowsOnceForOneSong();
     void takesNoLeapWhereTheSongDoes();
+    void bringsEveryLineFromBehindTheStatue_data();
+    void bringsEveryLineFromBehindTheStatue();
+    void turnsTheStatueWithTheLines_data();
+    void turnsTheStatueWithTheLines();
 
 private:
     void show(const QString& look);
@@ -206,6 +212,8 @@ private:
     // everything at its loudest.
     [[nodiscard]] QImage drawn(bool loud);
     void holdStill(const QString& look);
+    // On in the song by a little, as it goes there while it plays.
+    void goOnTo(double seconds);
     // The colour of the ground in the upper left corner, that far into the song.
     [[nodiscard]] QColor corner(qint64 positionMs);
     [[nodiscard]] QObject* song() const;
@@ -317,7 +325,8 @@ void TestScreenView::drawsTheWholeSong_data() {
     for (const char* look : {"belt", "gatefold", "shadow", "cue", "bars", "arcs", "side", "halves",
                              "flap", "desk", "cover", "ink", "night", "horizon", "stripes",
                              "eclipse", "pool", "reed", "sky", "pull", "label", "blocks", "copy",
-                             "spray", "chant", "titles", "inside", "crowd", "kaleidoscope", "fish", "smoke"}) {
+                             "spray", "chant", "titles", "inside", "crowd", "kaleidoscope", "fish", "smoke",
+                             "statue"}) {
         QTest::newRow(look) << QString::fromLatin1(look);
     }
 }
@@ -452,7 +461,7 @@ void TestScreenView::standsStillHoweverLoudItIs_data() {
 
     for (const char* look : {"belt", "gatefold", "cue", "side", "desk", "cover", "ink", "stripes",
                              "eclipse", "pool", "reed", "sky", "pull", "label", "blocks", "copy",
-                             "spray", "titles", "inside", "crowd", "kaleidoscope", "fish", "smoke"}) {
+                             "spray", "titles", "inside", "crowd", "kaleidoscope", "fish", "smoke", "statue"}) {
         QTest::newRow(look) << QString::fromLatin1(look);
     }
 }
@@ -663,6 +672,7 @@ struct Sets {
 };
 
 constexpr Sets kSets[] = {
+    {"statue", "sway", {"ink", "night", "vase", "aegean", "bronze"}},
     {"kaleidoscope", "petals", {"garden", "plum", "autumn", "lagoon", "silver"}},
     {"kaleidoscope", "glass", {"garden", "plum", "autumn", "lagoon", "silver"}},
     {"kaleidoscope", "marbling", {"garden", "plum", "autumn", "lagoon", "silver"}},
@@ -670,16 +680,17 @@ constexpr Sets kSets[] = {
     {"smoke", "", {"ember", "night", "milk", "honey", "rose"}},
 };
 
-// Words are read on what is behind them, and where the smoke is it is that.
+// Words are read on what is behind them, and where the statue or the smoke is it is that.
 [[nodiscard]] QString unread(const QString& screen, const QVariantMap& made) {
     const auto of = [&](const char* part) { return made.value(QLatin1String(part)).value<QColor>(); };
-    if (screen != QStringLiteral("smoke")) {
+    if (screen != QStringLiteral("statue") && screen != QStringLiteral("smoke")) {
         return {};
     }
     const QColor ground = of("background");
     const QColor thing = of(qPrintable(screen));
     // Light words throw a shadow on the smoke, and need less.
-    if (apart(of("lyrics"), ground) > 2.95 && apart(of("over"), thing) > 2.35) {
+    const double least = screen == QStringLiteral("smoke") ? 2.35 : 2.95;
+    if (apart(of("lyrics"), ground) > 2.95 && apart(of("over"), thing) > least) {
         return {};
     }
     return QStringLiteral("%1: %2 on %3 and %4 on %5")
@@ -1938,6 +1949,148 @@ void TestScreenView::takesNoLeapWhereTheSongDoes() {
     QVERIFY2(drawnIn < 1.0, qPrintable(QString::number(drawnIn)));
     QVERIFY(blow(12, 15) < 0.03);
     QVERIFY(screenItem()->property("front").toDouble() > 2.7);
+}
+
+void TestScreenView::goOnTo(double seconds) {
+    m_publisher->setPositionMs(qRound64(seconds * 1000));
+    song()->setProperty("off", 0.0);
+    QMetaObject::invokeMethod(song(), "step", Q_ARG(QVariant, QVariant(0.0)));
+}
+
+void TestScreenView::bringsEveryLineFromBehindTheStatue_data() {
+    QTest::addColumn<QStringList>("lines");
+    QTest::addColumn<QSize>("shape");
+    // Invented, and read from the left and from the right.
+    const QStringList left{QStringLiteral("One line of a made up song"), QStringLiteral("Alone"),
+                           QStringLiteral("and another that is a good deal longer than the one before it was"),
+                           QStringLiteral("the last")};
+    const QStringList right{QStringLiteral("هذا سطر للتجربة فقط"), QStringLiteral("وحيد"),
+                            QStringLiteral("وهذا سطر آخر أطول قليلا من السطر الأول"), QStringLiteral("انتهى")};
+    QTest::newRow("from the left, wide") << left << QSize(960, 540);
+    QTest::newRow("from the left, upright") << left << QSize(540, 960);
+    QTest::newRow("from the right, wide") << right << QSize(960, 540);
+}
+
+// Every word comes out from behind her, goes round to the front, stands there while its
+// line is sung and goes on behind her again, and is neither there nor gone at once anywhere
+// else. Lines one on the heels of another too.
+void TestScreenView::bringsEveryLineFromBehindTheStatue() {
+    QFETCH(QStringList, lines);
+    QFETCH(QSize, shape);
+
+    const QList<double> times{4.0, 8.0, 9.2, 13.0, 17.0};
+    QList<lw::core::LyricsLine> song_;
+    for (int i = 0; i < lines.size(); ++i) {
+        song_.append({qRound64(times[i] * 1000), lines[i]});
+    }
+    song_.append({qRound64(times.last() * 1000), QString{}});
+    m_publisher->setLyrics(lw::core::LyricsDocument::synced(song_));
+
+    holdStill(QStringLiteral("statue"));
+    if (!drawnAs(QStringLiteral("statue"))) {
+        QSKIP("No graphics card to draw it with.");
+    }
+    m_view->resize(shape);
+    QVERIFY(!jumpTo(2000).isNull());
+
+    struct Word {
+        double angle = 0.0;
+        bool there = false;
+    };
+    QHash<QQuickItem*, Word> before;
+    // Seen, and not only made ready.
+    const auto there = [](const QQuickItem* word) { return word->isVisible() && word->opacity() > 0.5; };
+    const auto angleOf = [](const QQuickItem* word) { return word->property("bent").value<QVector4D>().x(); };
+
+    double furthest = 0.0;
+    int came = 0;
+    int went = 0;
+    for (int frame = 0; frame <= 14 * 60; ++frame) {
+        const double at = 2.0 + frame / 60.0;
+        goOnTo(at);
+        const QList<QQuickItem*> all = itemsNamed(m_view->rootObject(), QStringLiteral("statueWord"));
+        QHash<QQuickItem*, Word> now;
+        for (QQuickItem* word : all) {
+            now.insert(word, {angleOf(word), there(word)});
+        }
+        for (auto word = now.cbegin(); word != now.cend(); ++word) {
+            const bool was = before.contains(word.key()) && before[word.key()].there;
+            if (was && word->there) {
+                furthest = std::max(furthest, std::abs(word->angle - before[word.key()].angle));
+            } else if (was != word->there && frame > 0) {
+                const double angle = std::abs(was ? before[word.key()].angle : word->angle);
+                QVERIFY2(angle > 2.3, qPrintable(QStringLiteral("%1 round at %2").arg(angle).arg(at)));
+                ++(was ? went : came);
+            }
+        }
+        for (auto word = before.cbegin(); word != before.cend(); ++word) {
+            if (!now.contains(word.key()) && word->there) {
+                QVERIFY2(std::abs(word->angle) > 2.3, qPrintable(QStringLiteral("taken away at %1").arg(at)));
+                ++went;
+            }
+        }
+        before = now;
+
+        // Standing, the line is in front, as many words of it as it has.
+        for (int i = 0; i < lines.size(); ++i) {
+            const double end = times[i + 1];
+            if (end - times[i] > 3 && at > times[i] + 1.4 && at < end - 1.0) {
+                int words = 0;
+                for (const Word& word : std::as_const(now)) {
+                    words += word.there ? 1 : 0;
+                    QVERIFY2(!word.there || std::abs(word.angle) < 1.45, qPrintable(QStringLiteral("%1 at %2").arg(word.angle).arg(at)));
+                }
+                QCOMPARE(words, lines[i].split(QLatin1Char(' ')).size());
+            }
+        }
+    }
+    QVERIFY2(furthest < 0.35, qPrintable(QString::number(furthest)));
+    QVERIFY2(came > 12 && went > 12, qPrintable(QStringLiteral("%1 came and %2 went").arg(came).arg(went)));
+    QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
+}
+
+void TestScreenView::turnsTheStatueWithTheLines_data() {
+    QTest::addColumn<QString>("look");
+    QTest::addColumn<double>("least");
+    QTest::addColumn<double>("most");
+    QTest::newRow("sway") << QStringLiteral("sway") << 0.15 << 1.25;
+    QTest::newRow("turn") << QStringLiteral("turn") << 1.0 << 9.0;
+    QTest::newRow("still") << QStringLiteral("still") << 0.0 << 0.001;
+}
+
+// A little with every line and never at once, also where the song is moved.
+void TestScreenView::turnsTheStatueWithTheLines() {
+    QFETCH(QString, look);
+    QFETCH(double, least);
+    QFETCH(double, most);
+
+    holdStill(QStringLiteral("statue"));
+    if (!drawnAs(QStringLiteral("statue"))) {
+        QSKIP("No graphics card to draw it with.");
+    }
+    m_view->rootObject()->setProperty(
+        "options", QVariantMap{{QStringLiteral("statue"), QVariantMap{{QStringLiteral("look"), look}}}});
+    m_publisher->setPlaybackState(lw::core::PlaybackState::Playing);
+    const QList<QQuickItem*> all = itemsNamed(m_view->rootObject(), QStringLiteral("statue"));
+    QCOMPARE(all.size(), 1);
+    const auto turned = [&] { return all.first()->property("turned").toDouble(); };
+
+    goOnTo(1.0);
+    double last = turned();
+    double low = last;
+    double high = last;
+    double quickest = 0.0;
+    for (int frame = 1; frame < 20 * 60; ++frame) {
+        // Ten seconds in the song is moved on by as much again.
+        goOnTo(1.0 + frame / 60.0 + (frame > 600 ? 10.0 : 0.0));
+        const double now = turned();
+        quickest = std::max(quickest, std::abs(now - last));
+        low = std::min(low, now);
+        high = std::max(high, now);
+        last = now;
+    }
+    QVERIFY2(quickest < 0.035, qPrintable(QString::number(quickest)));
+    QVERIFY2(high - low >= least && high - low <= most, qPrintable(QStringLiteral("%1 to %2").arg(low).arg(high)));
 }
 
 QTEST_MAIN(TestScreenView)

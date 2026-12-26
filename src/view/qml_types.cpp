@@ -11,6 +11,7 @@
 #include "view/spectrum_glass_item.h"
 #include "view/spectrum_item.h"
 #include "view/spectrum_light_item.h"
+#include "view/statue_item.h"
 #include "view/word_dust_item.h"
 
 #include <QFontDatabase>
@@ -53,6 +54,7 @@ void registerQmlTypes() {
     qmlRegisterType<ShadertoyItem>(kModule, 1, 0, "ShadertoyView");
     qmlRegisterType<DustItem>(kModule, 1, 0, "BlownDust");
     qmlRegisterType<FishItem>(kModule, 1, 0, "SwimmingFish");
+    qmlRegisterType<StatueItem>(kModule, 1, 0, "LeafStatue");
     qmlRegisterType<WordDustItem>(kModule, 1, 0, "WordDust");
 
     qmlRegisterUncreatableType<PixelRatio>(

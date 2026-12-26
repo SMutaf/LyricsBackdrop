@@ -35,6 +35,10 @@ lw_add_module(view
         fish_item.cpp
         dust_item.h
         dust_item.cpp
+        statue.h
+        statue.cpp
+        statue_item.h
+        statue_item.cpp
         wallpaper_picture.h
         wallpaper_picture.cpp
         qml_types.h
@@ -100,6 +104,8 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/screens/SongClock.qml
         qml/screens/smoke.js
         qml/screens/Fish.qml
+        qml/screens/Statue.qml
+        qml/screens/statue.js
         qml/screens/Kaleidoscope.qml
         qml/screens/Titles.qml
         qml/screens/Inside.qml
@@ -354,6 +360,7 @@ if(TARGET Qt6::ShaderTools)
         FILES
             shaders/bar.vert
             shaders/glass_bar.vert
+            shaders/screen_round.vert
     )
 
     # The ink's vertex shaders are not a material's, so they are baked
@@ -369,6 +376,8 @@ if(TARGET Qt6::ShaderTools)
             shaders/shadow.frag
             shaders/ink_quad.vert
             shaders/ink_line.vert
+            shaders/statue.vert
+            shaders/statue.frag
             shaders/ink_sim.frag
             shaders/ink_history.frag
             shaders/ink_line.frag
@@ -445,6 +454,8 @@ if(TARGET Qt6::ShaderTools)
             shaders/screen_swim.frag
             shaders/screen_smoke_paint.frag
             shaders/screen_blown.frag
+            shaders/screen_statue_room.frag
+            shaders/screen_statue.frag
             shaders/shadertoy.vert
     )
     # The particles' points read which point they are and fetch it from a
@@ -467,6 +478,8 @@ if(TARGET Qt6::ShaderTools)
             shaders/shadertoy_strands.frag
             shaders/screen_billow.frag
             shaders/screen_smoke.frag
+            shaders/screen_round.frag
+            shaders/screen_round_shade.frag
     )
 
     # A Shadertoy shader is the user's own file, so it is compiled when the
