@@ -45,7 +45,7 @@ TrayIcon::TrayIcon(QObject* parent)
 
     m_icon->setIcon(appIcon());
     m_icon->setContextMenu(m_menu.get());
-    m_icon->setToolTip(QStringLiteral("DreamBackdrop"));
+    m_icon->setToolTip(QStringLiteral("LyricsBackdrop"));
 
     // Clicking the icon opens the settings, because an icon that does nothing
     // when clicked is one users click repeatedly.

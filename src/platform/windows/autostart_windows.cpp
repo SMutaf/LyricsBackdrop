@@ -19,7 +19,7 @@ Q_LOGGING_CATEGORY(logAutostart, "lw.platform.autostart")
 const QString kRunKey =
     QStringLiteral(R"(HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run)");
 
-const QString kEntryName = QStringLiteral("DreamBackdrop");
+const QString kEntryName = QStringLiteral("LyricsBackdrop");
 
 [[nodiscard]] QString quotedExecutablePath() {
     // Quoted because Program Files has a space in it, and an unquoted path

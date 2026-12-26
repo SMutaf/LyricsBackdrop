@@ -38,7 +38,7 @@ SingleInstance::SingleInstance(QObject* parent)
 SingleInstance::~SingleInstance() = default;
 
 QString SingleInstance::defaultName() {
-    return QStringLiteral("dreambackdrop-instance");
+    return QStringLiteral("lyricsbackdrop-instance");
 }
 
 QString SingleInstance::name() const {

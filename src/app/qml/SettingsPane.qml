@@ -518,7 +518,7 @@ Item {
             }
 
             Text {
-                text: "DreamBackdrop " + Qt.application.version
+                text: "LyricsBackdrop " + Qt.application.version
                 color: ui.text
                 font.pixelSize: ui.fontSize
                 font.weight: Font.DemiBold

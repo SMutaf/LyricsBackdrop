@@ -1,14 +1,14 @@
-# DreamBackdrop
+# LyricsBackdrop
 
 Time-synced song lyrics rendered on your own desktop wallpaper, behind the
 desktop icons.
 
-When a track starts playing in any media player, DreamBackdrop detects it,
+When a track starts playing in any media player, LyricsBackdrop detects it,
 fetches time-synced lyrics and scrolls them across the desktop background in
 time with the music. The application runs quietly in the system tray and is
 designed to do almost nothing while no lyric line is changing.
 
-> Status: usable on Windows. Run `dreambackdrop`, play a song, and the
+> Status: usable on Windows. Run `lyricsbackdrop`, play a song, and the
 > lyrics appear on your wallpaper behind the desktop icons, with a tray icon
 > and one window for everything there is to change. There is no installer yet,
 > and the KDE plugin has been written but never run.
@@ -127,7 +127,7 @@ platform backend per build.
 ## Running it
 
 ```
-build\debug\bin\dreambackdrop.exe
+build\debug\bin\lyricsbackdrop.exe
 ```
 
 It puts an icon in the tray and nothing else. Play something and the lyrics
@@ -697,7 +697,7 @@ directory automatically.
 
 ## License
 
-DreamBackdrop is released under the GNU GPL, version 3; see [LICENSE](LICENSE).
+LyricsBackdrop is released under the GNU GPL, version 3; see [LICENSE](LICENSE).
 
 A few pieces of other people's work are used, all credited with their
 licence text in [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md). All of them

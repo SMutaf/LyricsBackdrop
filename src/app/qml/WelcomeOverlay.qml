@@ -77,7 +77,7 @@ Rectangle {
             SettingsSwitch {
                 width: parent.width
 
-                label: qsTr("Start DreamBackdrop when I log in")
+                label: qsTr("Start LyricsBackdrop when I log in")
                 note: qsTr("Off unless you say so. You can change it later under Settings.")
                 checked: settings.startOnLogin
                 onToggled: function(state) { settings.startOnLogin = state; }

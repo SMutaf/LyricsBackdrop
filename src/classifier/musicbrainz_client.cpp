@@ -71,7 +71,7 @@ MusicBrainzClient::~MusicBrainzClient() {
 QString MusicBrainzClient::userAgent() {
     // MusicBrainz requires an application name, a version and a way to get in
     // touch; a request without one may be refused.
-    return QStringLiteral("DreamBackdrop/%1 (https://github.com/SMutaf/DreamBackdrop)")
+    return QStringLiteral("LyricsBackdrop/%1 (https://github.com/SMutaf/LyricsBackdrop)")
         .arg(QStringLiteral(LW_VERSION));
 }
 

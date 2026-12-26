@@ -244,7 +244,7 @@ Item {
                 spacing: 3
 
                 Text {
-                    text: "DreamBackdrop"
+                    text: "LyricsBackdrop"
                     color: ui.text
                     font.family: ui.monoFont
                     font.pixelSize: 14

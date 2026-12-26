@@ -102,7 +102,7 @@ ColumnLayout {
 
             Kirigami.FormData.label: i18n("Connect to:")
             Layout.fillWidth: true
-            placeholderText: "dreambackdrop-state"
+            placeholderText: "lyricsbackdrop-state"
         }
 
         Controls.Label {

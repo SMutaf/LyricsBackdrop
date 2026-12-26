@@ -1,5 +1,5 @@
 import QtQuick
-import com.github.smutaf.dreambackdrop
+import com.github.smutaf.lyricsbackdrop
 
 // The wallpaper plugin: what the Plasma shell loads and draws as the desktop.
 //
@@ -67,7 +67,7 @@ Item {
         visible: wallpaper.configuration.ShowWaitingMessage && !stream.connected
         opacity: 0.45
 
-        text: i18n("Waiting for DreamBackdrop to start")
+        text: i18n("Waiting for LyricsBackdrop to start")
         color: "#ffffff"
         font.pixelSize: Math.max(14, Math.round(parent.height * 0.02))
         horizontalAlignment: Text.AlignHCenter

@@ -15,7 +15,7 @@ Q_LOGGING_CATEGORY(logStateServer, "lw.state.server")
 }  // namespace
 
 QString LocalSocketStateServer::defaultSocketName() {
-    return QStringLiteral("dreambackdrop-state");
+    return QStringLiteral("lyricsbackdrop-state");
 }
 
 LocalSocketStateServer::LocalSocketStateServer(const LyricsStatePublisher& publisher,

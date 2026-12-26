@@ -17,7 +17,7 @@ int main(int argc, char* argv[]) {
     // For the colour picker, the one window here that is Qt's own: it looks
     // like Windows 11's. Whether it is light or dark goes with the settings.
     QQuickStyle::setStyle(QStringLiteral("FluentWinUI3"));
-    QCoreApplication::setApplicationName(QStringLiteral("DreamBackdrop"));
+    QCoreApplication::setApplicationName(QStringLiteral("LyricsBackdrop"));
     QCoreApplication::setApplicationVersion(QStringLiteral(LW_VERSION));
 
     // The tray is the whole interface, so closing the settings window is not

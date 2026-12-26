@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=DreamBackdrop
+Name=LyricsBackdrop
 GenericName=Lyrics on the wallpaper
 Comment=Time-synced lyrics for whatever is playing, on your desktop wallpaper
-Exec=dreambackdrop
-Icon=dreambackdrop
+Exec=lyricsbackdrop
+Icon=lyricsbackdrop
 Terminal=false
 Categories=AudioVideo;Audio;Utility;
 Keywords=lyrics;music;wallpaper;desktop;

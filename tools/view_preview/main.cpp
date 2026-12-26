@@ -69,7 +69,7 @@ const lw::core::LyricsDocument& demoDocument() {
 
 int main(int argc, char* argv[]) {
     QGuiApplication app(argc, argv);
-    QCoreApplication::setApplicationName(QStringLiteral("DreamBackdrop"));
+    QCoreApplication::setApplicationName(QStringLiteral("LyricsBackdrop"));
     QCoreApplication::setApplicationVersion(QStringLiteral(LW_VERSION));
 
     QCommandLineParser parser;
@@ -206,7 +206,7 @@ int main(int argc, char* argv[]) {
     const bool onDesktop = parser.isSet(desktopOption);
 
     QQuickView window;
-    window.setTitle(QStringLiteral("DreamBackdrop view preview"));
+    window.setTitle(QStringLiteral("LyricsBackdrop view preview"));
     window.setResizeMode(QQuickView::SizeRootObjectToView);
     window.setColor(onDesktop ? QColor(Qt::black) : QColor(0x20, 0x22, 0x28));
     window.resize(1280, 720);

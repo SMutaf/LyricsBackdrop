@@ -52,7 +52,7 @@ void describeScreens() {
 
 int main(int argc, char* argv[]) {
     QGuiApplication app(argc, argv);
-    QCoreApplication::setApplicationName(QStringLiteral("DreamBackdrop"));
+    QCoreApplication::setApplicationName(QStringLiteral("LyricsBackdrop"));
     QCoreApplication::setApplicationVersion(QStringLiteral(LW_VERSION));
 
     QCommandLineParser parser;
