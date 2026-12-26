@@ -158,7 +158,14 @@ to land on the same overloaded moment that refused the first.
 
 A reply the service produced itself is not retried. 404 is an answer — it
 means this track is not in the database — and asking the same question twice
-gets the same answer more slowly.
+gets the same answer more slowly. Being told to wait (429) is not an answer,
+and is never remembered as a song without lyrics.
+
+An exact match without times is not the end of a lookup either. The same song
+is often there several times over, from different people, and only some of them
+wrote the times down; the exact match may be one of the others. So the search
+is asked as well, and the untimed words are what is shown if it has nothing
+better.
 
 The two requests a lookup makes each get the whole timeout. Sharing one
 budget between them sounds tidier until the exact match is slow: the search

@@ -61,7 +61,10 @@ public:
     // 4: no version is chosen by hand any more, so none is kept for good.
     // 5: the time of each word is kept where it is known. What was found
     // before that is asked about once more.
-    static constexpr int kSchemaVersion = 5;
+    // 6: a timed version is searched for where the exact match has no times,
+    // and names are read better. What was kept without times is asked about
+    // once more, and what was not found is forgotten.
+    static constexpr int kSchemaVersion = 6;
 
     // What a lookup found.
     struct Entry {

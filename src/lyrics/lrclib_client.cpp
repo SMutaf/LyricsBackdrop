@@ -26,10 +26,10 @@ const QString kSearchPath = QStringLiteral("/api/search");
 // A reply the service produced itself, rejecting or not recognising the
 // query. It means this lookup found nothing, not that the service is down,
 // and the difference matters: an outage must never be recorded as "this song
-// has no lyrics".
+// has no lyrics". Being told to wait (408, 429) is no answer either.
 [[nodiscard]] bool isAnsweredByService(QNetworkReply* reply) {
     const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    return status >= 400 && status < 500;
+    return status >= 400 && status < 500 && status != 408 && status != 429;
 }
 
 // Over HTTP/2 there are no reason phrases, so Qt's own message ends in
@@ -57,6 +57,10 @@ struct LrclibClient::Pending {
     QNetworkReply* reply = nullptr;
     QTimer timeout;
     bool searched = false;
+
+    // An exact match that has the words but not when they are sung. It is the
+    // answer if the search finds nothing better.
+    LrclibCandidate untimed;
 
     // One retry per lookup, not per request: two steps each retrying
     // would put a quarter of a minute between a song starting and its
@@ -209,8 +213,11 @@ void LrclibClient::sendExactLookup(quint64 requestId) {
         if (reply->error() == QNetworkReply::NoError) {
             const LrclibCandidate candidate = parseLrclibCandidate(reply->readAll());
             if (candidate.hasLyrics() && !candidate.instrumental) {
-                finishWithCandidates(requestId, {candidate});
-                return;
+                if (!candidate.syncedLyrics.isEmpty()) {
+                    finishWithCandidates(requestId, {candidate});
+                    return;
+                }
+                entry->second->untimed = candidate;
             }
         } else if (!isAnsweredByService(reply)) {
             const QString detail = describeFailure(reply);
@@ -224,7 +231,8 @@ void LrclibClient::sendExactLookup(quint64 requestId) {
         }
 
         // Either LRCLIB has no exact match, or the one it has carries nothing
-        // to show. Searching is the second chance.
+        // to show or no times. A song is often there several times over, and
+        // only some of them timed, so searching is the second chance.
         sendSearch(requestId);
     });
 }
@@ -281,7 +289,11 @@ void LrclibClient::sendSearch(quint64 requestId) {
             return;
         }
 
-        finishWithCandidates(requestId, parseLrclibCandidates(reply->readAll()));
+        QList<LrclibCandidate> candidates = parseLrclibCandidates(reply->readAll());
+        if (entry->second->untimed.hasLyrics()) {
+            candidates.prepend(entry->second->untimed);
+        }
+        finishWithCandidates(requestId, candidates);
     });
 }
 
@@ -330,7 +342,10 @@ void LrclibClient::finishWithCandidates(quint64 requestId,
     const qint64 durationMs = pending->second->normalized.durationMs;
     pending->second->timeout.stop();
 
-    const int chosen = chooseLrclibCandidate(candidates, durationMs);
+    // Where the player does not say how long the song is, the exact match
+    // does, and keeps the times of another recording away from it.
+    const int chosen = chooseLrclibCandidate(
+        candidates, durationMs > 0 ? durationMs : pending->second->untimed.durationMs);
     if (chosen < 0) {
         emit resultReady(requestId, core::LyricsResult::notFound(id()));
         forget(requestId);
@@ -345,6 +360,13 @@ void LrclibClient::finishWithCandidates(quint64 requestId,
 void LrclibClient::failRequest(quint64 requestId, const QString& detail) {
     const auto pending = m_pending.find(requestId);
     if (pending == m_pending.end()) {
+        return;
+    }
+
+    if (pending->second->untimed.hasLyrics()) {
+        // Only the search for something better failed.
+        qCDebug(logLrclib) << "no search for a timed version:" << detail;
+        finishWithCandidates(requestId, {pending->second->untimed});
         return;
     }
 

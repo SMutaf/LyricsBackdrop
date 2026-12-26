@@ -231,6 +231,26 @@ bool LyricsCache::bringUpToDate() {
         }
     }
 
+    // Asked for before a timed version was searched for and before names were
+    // read as they are now.
+    if (version < 6) {
+        query.prepare(QStringLiteral("UPDATE lyrics SET stored_at_ms = 0 WHERE kind = ?"));
+        query.addBindValue(static_cast<int>(core::LyricsKind::Plain));
+        if (!query.exec()) {
+            qCWarning(logCache) << "could not mark the untimed songs to ask about again:"
+                                << query.lastError().text();
+            return false;
+        }
+
+        query.prepare(QStringLiteral("DELETE FROM lyrics WHERE kind = ?"));
+        query.addBindValue(static_cast<int>(core::LyricsKind::None));
+        if (!query.exec()) {
+            qCWarning(logCache) << "could not forget what was not found:"
+                                << query.lastError().text();
+            return false;
+        }
+    }
+
     return true;
 }
 
@@ -293,6 +313,12 @@ std::optional<LyricsCache::Entry> LyricsCache::lookup(const NormalizedTrack& tra
         const bool comparable = durationMs > 0 && track.durationMs > 0;
         const qint64 distanceMs = comparable ? qAbs(durationMs - track.durationMs) : 0;
         if (comparable && distanceMs > kDurationToleranceMs) {
+            continue;
+        }
+
+        // Words that did not fit the length they were asked for with are of
+        // another recording, or that length was not this song's.
+        if (!comparable && query.value(4).toBool()) {
             continue;
         }
 

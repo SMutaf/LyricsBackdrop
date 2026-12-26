@@ -81,12 +81,14 @@ private slots:
     void matchesADurationWithinTolerance();
     void treatsADifferentDurationAsADifferentRecording();
     void matchesWhenTheDurationIsUnknown();
+    void doesNotAnswerAnUnknownDurationWithWordsThatDidNotFit();
 
     void ignoresCaseAndSpacingInKeys();
     void replacesAnEntryForTheSameTrack();
     void clearEmptiesEverything();
     void doesNothingWithoutATitle();
     void bringsAnOlderFileUpToDate();
+    void asksOnceMoreAboutWhatWasKeptWithoutTimes();
 
 private:
     std::unique_ptr<LyricsCache> m_cache;
@@ -315,6 +317,17 @@ void TestLyricsCache::treatsADifferentDurationAsADifferentRecording() {
     QVERIFY(!m_cache->lookup(makeTrack(QStringLiteral("First Song"), 360000), kNow).has_value());
 }
 
+// Kept for a length that was not this song's: Spotify gives the last song's now and then.
+void TestLyricsCache::doesNotAnswerAnUnknownDurationWithWordsThatDidNotFit() {
+    core::LyricsResult result = syncedResult();
+    result.durationMismatch = true;
+    NormalizedTrack track = makeTrack();
+    m_cache->store(track, result, kNow);
+
+    track.durationMs = 0;
+    QVERIFY(!m_cache->lookup(track, kNow).has_value());
+}
+
 void TestLyricsCache::matchesWhenTheDurationIsUnknown() {
     m_cache->store(makeTrack(QStringLiteral("First Song"), 180000), syncedResult(), kNow);
 
@@ -418,6 +431,53 @@ void TestLyricsCache::bringsAnOlderFileUpToDate() {
     QCOMPARE(cache.entryCount(), 0);
     cache.store(kept, syncedResult(), lastPlay);
     QCOMPARE(cache.entryCount(), 1);
+}
+
+void TestLyricsCache::asksOnceMoreAboutWhatWasKeptWithoutTimes() {
+    const QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QString path = directory.filePath(QStringLiteral("cache.sqlite"));
+
+    const NormalizedTrack timed = makeTrack(QStringLiteral("First Song"));
+    const NormalizedTrack untimed = makeTrack(QStringLiteral("Second Song"));
+    const NormalizedTrack notFound = makeTrack(QStringLiteral("Third Song"));
+
+    {
+        LyricsCache cache;
+        QVERIFY(cache.open(path));
+        cache.store(timed, syncedResult(), kNow);
+        cache.store(untimed, plainResult(), kNow);
+        cache.store(notFound, core::LyricsResult::notFound(QStringLiteral("lrclib")), kNow);
+        QVERIFY(cache.lookup(notFound, kNow).has_value());
+    }
+
+    // As the version before a timed one was searched for left it.
+    {
+        QSqlDatabase database =
+            QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), QStringLiteral("older"));
+        database.setDatabaseName(path);
+        QVERIFY(database.open());
+        QSqlQuery query(database);
+        QVERIFY2(query.exec(QStringLiteral("PRAGMA user_version = 5")),
+                 qPrintable(query.lastError().text()));
+        query.finish();
+        database.close();
+    }
+    QSqlDatabase::removeDatabase(QStringLiteral("older"));
+
+    LyricsCache cache;
+    QVERIFY(cache.open(path));
+    QVERIFY(!cache.lookup(notFound, kNow).has_value());
+
+    // The words are still there to fall back on.
+    const auto kept = cache.lookup(untimed, kNow);
+    QVERIFY(kept.has_value());
+    QVERIFY(kept->result.found());
+    QVERIFY(kept->worthRechecking);
+
+    const auto good = cache.lookup(timed, kNow);
+    QVERIFY(good.has_value());
+    QVERIFY(!good->worthRechecking);
 }
 
 QTEST_GUILESS_MAIN(TestLyricsCache)

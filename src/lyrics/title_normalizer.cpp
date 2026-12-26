@@ -1,50 +1,38 @@
 #include "lyrics/title_normalizer.h"
 
 #include <QRegularExpression>
+#include <QSet>
 #include <QStringList>
 
 namespace lw::lyrics {
 namespace {
 
-// Bracketed notes that describe the upload rather than the song. Anything not
-// on this list stays, because brackets are also part of real song names.
-const QStringList& junkBracketWords() {
-    static const QStringList words = {
-        QStringLiteral("official video"),
-        QStringLiteral("official music video"),
-        QStringLiteral("official audio"),
-        QStringLiteral("official lyric video"),
-        QStringLiteral("official lyrics video"),
-        QStringLiteral("official visualizer"),
-        QStringLiteral("official video clip"),
-        QStringLiteral("official"),
-        QStringLiteral("music video"),
-        QStringLiteral("lyric video"),
-        QStringLiteral("lyrics video"),
-        QStringLiteral("lyric"),
-        QStringLiteral("lyrics"),
-        QStringLiteral("with lyrics"),
-        QStringLiteral("audio"),
-        QStringLiteral("visualizer"),
-        QStringLiteral("visualiser"),
-        QStringLiteral("video"),
-        QStringLiteral("mv"),
-        QStringLiteral("m/v"),
-        QStringLiteral("hd"),
-        QStringLiteral("hq"),
-        QStringLiteral("4k"),
-        QStringLiteral("full hd"),
-        QStringLiteral("clip officiel"),
+// Whether a note beside a title describes the upload rather than the song:
+// "Official HD Video", "2011 Remaster", "Lyrics". Every word of it has to be
+// one that does, because brackets are also part of real song names, and one of
+// them has to be in `telling`: "Full Version" and a year on its own name
+// another recording.
+[[nodiscard]] bool describesTheUpload(const QString& note, const QSet<QString>& telling) {
+    static const QSet<QString> words = {
+        QStringLiteral("official"),   QStringLiteral("officiel"),   QStringLiteral("music"),
+        QStringLiteral("video"),      QStringLiteral("clip"),       QStringLiteral("mv"),
+        QStringLiteral("m/v"),        QStringLiteral("audio"),      QStringLiteral("lyric"),
+        QStringLiteral("lyrics"),     QStringLiteral("with"),       QStringLiteral("visualizer"),
+        QStringLiteral("visualiser"), QStringLiteral("full"),       QStringLiteral("hd"),
+        QStringLiteral("hq"),         QStringLiteral("4k"),         QStringLiteral("in"),
+        QStringLiteral("remaster"),   QStringLiteral("remastered"), QStringLiteral("version"),
     };
-    return words;
-}
+    static const QRegularExpression year(QStringLiteral(R"(^(19|20)\d{2}$)"));
 
-// Trailing notes introduced by a dash: "- Remastered 2011", "- 2011 Remaster".
-const QRegularExpression& trailingRemasterPattern() {
-    static const QRegularExpression pattern(
-        QStringLiteral(R"([\s]*[-–—][\s]*(\d{4}\s+)?remaster(ed)?(\s+\d{4})?\s*$)"),
-        QRegularExpression::CaseInsensitiveOption);
-    return pattern;
+    bool tells = false;
+    const QStringList parts = note.simplified().toLower().split(u' ', Qt::SkipEmptyParts);
+    for (const QString& part : parts) {
+        if (!words.contains(part) && !year.match(part).hasMatch()) {
+            return false;
+        }
+        tells = tells || telling.contains(part);
+    }
+    return tells;
 }
 
 // "feat. X", "ft X", "featuring X", either bracketed or running to the end.
@@ -89,8 +77,24 @@ const QRegularExpression& trailingFeaturePattern() {
             break;
         }
 
-        const QString inner = title.sliced(cursor + 1, end - cursor - 1).simplified().toLower();
-        if (!junkBracketWords().contains(inner)) {
+        static const QSet<QString> telling = {
+            QStringLiteral("official"),
+            QStringLiteral("video"),
+            QStringLiteral("clip"),
+            QStringLiteral("mv"),
+            QStringLiteral("m/v"),
+            QStringLiteral("audio"),
+            QStringLiteral("lyric"),
+            QStringLiteral("lyrics"),
+            QStringLiteral("visualizer"),
+            QStringLiteral("visualiser"),
+            QStringLiteral("hd"),
+            QStringLiteral("hq"),
+            QStringLiteral("4k"),
+            QStringLiteral("remaster"),
+            QStringLiteral("remastered"),
+        };
+        if (!describesTheUpload(title.sliced(cursor + 1, end - cursor - 1), telling)) {
             result.append(QStringView{title}.sliced(cursor, end - cursor + 1));
         }
 
@@ -100,8 +104,24 @@ const QRegularExpression& trailingFeaturePattern() {
     return result;
 }
 
-// Splits on the first dash that has whitespace on both sides, which is how
-// video titles separate the artist from the song.
+// Removes such a note where a dash introduces it: "- Remastered 2011",
+// "- Official Video". Fewer words tell it here, because what follows a dash may
+// be the song: there are songs called "Video" and "Audio".
+[[nodiscard]] QString removeJunkTail(const QString& title) {
+    static const QRegularExpression tail(QStringLiteral(R"(\s*[-–—]\s*([^-–—]+)$)"));
+    static const QSet<QString> telling = {
+        QStringLiteral("official"),
+        QStringLiteral("remaster"),
+        QStringLiteral("remastered"),
+    };
+
+    const QRegularExpressionMatch match = tail.match(title);
+    if (!match.hasMatch() || !describesTheUpload(match.captured(1), telling)) {
+        return title;
+    }
+    return title.left(match.capturedStart());
+}
+
 // A name with nothing between its letters: no case, no spaces, no
 // punctuation.
 //
@@ -123,6 +143,17 @@ const QRegularExpression& trailingFeaturePattern() {
     return folded;
 }
 
+// The same without what a channel puts round an artist's name: "Official First
+// Artist", "FirstArtistMusic". Only for comparing with a name read elsewhere,
+// since there are artists who are really called so.
+[[nodiscard]] QString foldChannelName(const QString& name) {
+    static const QRegularExpression around(
+        QStringLiteral("^(official|music|band)+|(official|music|band|channel)+$"));
+    return foldName(name).remove(around);
+}
+
+// Splits on the first dash that has whitespace on both sides, which is how
+// video titles separate the artist from the song.
 [[nodiscard]] bool splitOnDash(const QString& text, QString& left, QString& right) {
     static const QRegularExpression separator(QStringLiteral(R"(\s+[-–—]\s+)"));
 
@@ -147,7 +178,7 @@ QString normalizeTitle(const QString& title) {
     result = removeJunkBrackets(result);
     result.remove(bracketedFeaturePattern());
     result.remove(trailingFeaturePattern());
-    result.remove(trailingRemasterPattern());
+    result = removeJunkTail(result);
 
     // Decoration often leaves a dangling separator behind.
     static const QRegularExpression trailingSeparator(QStringLiteral(R"([\s\-–—|]+$)"));
@@ -225,6 +256,11 @@ NormalizedTrack normalize(const core::TrackInfo& track) {
             if (left.contains(QLatin1Char(' ')) && !normalized.artist.contains(QLatin1Char(' '))) {
                 normalized.artist = left;
             }
+        } else if (!foldName(left).isEmpty() &&
+                   foldName(left) == foldChannelName(normalized.artist)) {
+            // The artist's own channel, by the name the title gives them.
+            normalized.artist = left;
+            normalized.title = right;
         }
 
         // Anything else is left alone: a dash in a song name is ordinary, and

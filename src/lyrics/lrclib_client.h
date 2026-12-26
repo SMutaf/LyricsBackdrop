@@ -20,9 +20,10 @@ namespace lw::lyrics {
 // Looks lyrics up on LRCLIB.
 //
 // A lookup first asks for an exact match on artist, title, album and
-// duration. When that finds nothing it searches by artist and title and picks
-// the version whose duration fits best, which is the usual case for tracks
-// whose metadata the player reports slightly differently.
+// duration. When that finds nothing, or only words without their times, it
+// searches by artist and title and picks the version whose duration fits best,
+// which is the usual case for tracks whose metadata the player reports slightly
+// differently.
 //
 // Every request carries the caller's id, so a late answer for a track that is
 // no longer playing can be thrown away, and every request gives up after

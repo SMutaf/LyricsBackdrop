@@ -59,6 +59,14 @@ void TestTitleNormalizer::normalizesTitles_data() {
     QTest::newRow("remastered bare") << QStringLiteral("First Song - Remastered") << song;
     QTest::newRow("en dash remaster") << QStringLiteral("First Song – Remastered") << song;
 
+    QTest::newRow("remastered bracketed") << QStringLiteral("First Song (Remastered)") << song;
+    QTest::newRow("remaster and quality") << QStringLiteral("First Song [HD Remaster]") << song;
+    QTest::newRow("remastered version")
+        << QStringLiteral("First Song (2011 Remastered Version)") << song;
+    QTest::newRow("quality in the middle")
+        << QStringLiteral("First Song (Official 4K Video)") << song;
+    QTest::newRow("video after a dash") << QStringLiteral("First Song - Official Video") << song;
+
     QTest::newRow("feat bracketed") << QStringLiteral("First Song (feat. Second Artist)") << song;
     QTest::newRow("ft bracketed") << QStringLiteral("First Song [ft. Second Artist]") << song;
     QTest::newRow("featuring trailing")
@@ -71,6 +79,12 @@ void TestTitleNormalizer::normalizesTitles_data() {
     // Brackets that are part of the name stay.
     QTest::newRow("meaningful brackets kept")
         << QStringLiteral("First Song (Reprise)") << QStringLiteral("First Song (Reprise)");
+    QTest::newRow("full version kept") << QStringLiteral("First Song (Full Version)")
+                                       << QStringLiteral("First Song (Full Version)");
+    QTest::newRow("year kept") << QStringLiteral("First Song (2011)")
+                               << QStringLiteral("First Song (2011)");
+    QTest::newRow("a song called Video kept")
+        << QStringLiteral("First Artist - Video") << QStringLiteral("First Artist - Video");
     QTest::newRow("live kept") << QStringLiteral("First Song (Live)")
                                << QStringLiteral("First Song (Live)");
     QTest::newRow("remix kept") << QStringLiteral("First Song (Second Artist Remix)")
@@ -169,6 +183,16 @@ void TestTitleNormalizer::splitsArtistAndTitle_data() {
     QTest::newRow("run-together channel on a vevo account")
         << QStringLiteral("First Artist - First Song") << QStringLiteral("FirstArtistVEVO") << song
         << artist;
+
+    QTest::newRow("official in front of the name")
+        << QStringLiteral("First Artist - First Song") << QStringLiteral("Official First Artist")
+        << song << artist;
+    QTest::newRow("a run-together official channel")
+        << QStringLiteral("First Artist - First Song") << QStringLiteral("FirstArtistOfficial")
+        << song << artist;
+    QTest::newRow("an artist who is really called official")
+        << song << QStringLiteral("Official First Artist") << song
+        << QStringLiteral("Official First Artist");
 
     // Somebody else's name in the title is somebody else. Guessing here
     // would search for a song that does not exist.

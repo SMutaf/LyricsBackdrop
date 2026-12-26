@@ -1,3 +1,4 @@
+#include "core/enums.h"
 #include "core/i_lyrics_provider.h"
 #include "core/lyrics_result.h"
 #include "core/status_event.h"
@@ -114,6 +115,18 @@ const QByteArray kOneTrack =
 
 const QByteArray kSearchHit = QByteArrayLiteral("[") + kOneTrack + QByteArrayLiteral("]");
 
+// The same song written down by somebody who gave no times.
+const QByteArray kUntimedTrack =
+    QByteArrayLiteral(R"({"trackName":"First Song","artistName":"First Artist",)"
+                      R"("albumName":"First Album","duration":180,"instrumental":false,)"
+                      R"("plainLyrics":"First line\nSecond line","syncedLyrics":null})");
+
+// And a longer recording of it, which is timed.
+const QByteArray kLongerTrack =
+    QByteArrayLiteral(R"({"trackName":"First Song","artistName":"First Artist",)"
+                      R"("albumName":"Second Album","duration":240,"instrumental":false,)"
+                      R"("plainLyrics":"Third line","syncedLyrics":"[00:09.00]Third line"})");
+
 [[nodiscard]] lw::core::TrackInfo aTrack() {
     lw::core::TrackInfo track;
     track.title = QStringLiteral("First Song");
@@ -144,11 +157,15 @@ private slots:
 
     void findsLyricsFromAnExactMatch();
     void fallsBackToSearchWhenThereIsNoExactMatch();
+    void searchesOnWhereTheExactMatchHasNoTimes();
+    void keepsTheExactMatchWhereNothingBetterIsFound_data();
+    void keepsTheExactMatchWhereNothingBetterIsFound();
 
     void triesAgainWhenTheServiceIsUnavailable();
     void triesAgainWhenTheSearchIsUnavailable();
     void givesUpAfterOneRetry();
     void treatsARejectedQueryAsAnAnswerRatherThanAnOutage();
+    void doesNotTakeBeingToldToWaitForAnAnswer();
     void saysWhatWentWrongRatherThanJustThatItDid();
 
     void givesTheSearchItsOwnTimeRatherThanWhatIsLeft();
@@ -197,6 +214,56 @@ void TestLrclibClient::fallsBackToSearchWhenThereIsNoExactMatch() {
 
     QVERIFY(ready.at(0).at(1).value<lw::core::LyricsResult>().found());
     QCOMPARE(asked(m_service->targets(), QStringLiteral("/api/search")), 1);
+}
+
+void TestLrclibClient::searchesOnWhereTheExactMatchHasNoTimes() {
+    m_service->willAnswer({200, kUntimedTrack, 0});
+    m_service->willAnswer({200, "[" + kLongerTrack + "," + kOneTrack + "]", 0});
+
+    QSignalSpy ready(m_client.get(), &lw::core::ILyricsProvider::resultReady);
+    QVERIFY(ready.isValid());
+
+    // The length unknown, which must not let the longer recording in.
+    lw::core::TrackInfo track = aTrack();
+    track.durationMs = 0;
+    m_client->request(1, track);
+    QTRY_COMPARE(ready.count(), 1);
+
+    const auto result = ready.at(0).at(1).value<lw::core::LyricsResult>();
+    QCOMPARE(result.kind(), lw::core::LyricsKind::Synced);
+    QCOMPARE(result.document.lines().size(), 2);
+    QVERIFY(!result.durationMismatch);
+}
+
+void TestLrclibClient::keepsTheExactMatchWhereNothingBetterIsFound_data() {
+    QTest::addColumn<int>("status");
+    QTest::addColumn<QByteArray>("found");
+
+    QTest::newRow("nothing") << 200 << QByteArrayLiteral("[]");
+    QTest::newRow("not known") << 404 << QByteArrayLiteral("{}");
+    QTest::newRow("only another recording") << 200 << QByteArray("[" + kLongerTrack + "]");
+    QTest::newRow("out of order") << 503 << QByteArrayLiteral("busy");
+}
+
+void TestLrclibClient::keepsTheExactMatchWhereNothingBetterIsFound() {
+    QFETCH(int, status);
+    QFETCH(QByteArray, found);
+    m_service->willAnswer({200, kUntimedTrack, 0});
+    m_service->willAnswer({status, found, 0});
+    m_service->willAnswer({status, found, 0});
+
+    QSignalSpy ready(m_client.get(), &lw::core::ILyricsProvider::resultReady);
+    QSignalSpy failed(m_client.get(), &lw::core::ILyricsProvider::requestFailed);
+    QVERIFY(ready.isValid());
+    QVERIFY(failed.isValid());
+
+    m_client->request(1, aTrack());
+    QTRY_COMPARE(ready.count(), 1);
+
+    const auto result = ready.at(0).at(1).value<lw::core::LyricsResult>();
+    QCOMPARE(result.kind(), lw::core::LyricsKind::Plain);
+    QVERIFY(result.document.plainText().startsWith(QStringLiteral("First line")));
+    QCOMPARE(failed.count(), 0);
 }
 
 void TestLrclibClient::triesAgainWhenTheServiceIsUnavailable() {
@@ -267,6 +334,22 @@ void TestLrclibClient::treatsARejectedQueryAsAnAnswerRatherThanAnOutage() {
 
     QVERIFY(!ready.at(0).at(1).value<lw::core::LyricsResult>().found());
     QCOMPARE(m_service->targets().size(), 2);
+}
+
+void TestLrclibClient::doesNotTakeBeingToldToWaitForAnAnswer() {
+    // Taken for one, it would be remembered for a week that the song has no
+    // lyrics.
+    m_service->willAnswer({429, QByteArrayLiteral("too many"), 0});
+    m_service->willAnswer({429, QByteArrayLiteral("too many"), 0});
+
+    QSignalSpy ready(m_client.get(), &lw::core::ILyricsProvider::resultReady);
+    QSignalSpy failed(m_client.get(), &lw::core::ILyricsProvider::requestFailed);
+    QVERIFY(ready.isValid());
+    QVERIFY(failed.isValid());
+
+    m_client->request(1, aTrack());
+    QTRY_COMPARE(failed.count(), 1);
+    QCOMPARE(ready.count(), 0);
 }
 
 void TestLrclibClient::saysWhatWentWrongRatherThanJustThatItDid() {
