@@ -88,6 +88,7 @@ qt_add_resources(lw_view "lw_view_qml"
         qml/screens/Bars.qml
         qml/screens/Arcs.qml
         qml/screens/Stripes.qml
+        qml/screens/Kaleidoscope.qml
         qml/screens/Titles.qml
         qml/screens/Inside.qml
         qml/screens/Crowd.qml
@@ -421,6 +422,12 @@ if(TARGET Qt6::ShaderTools)
             shaders/screen_halftone.frag
             shaders/screen_colours.frag
             shaders/screen_crowd.frag
+            shaders/screen_petals.frag
+            shaders/screen_beads.frag
+            shaders/screen_facets.frag
+            shaders/screen_marbling.frag
+            shaders/screen_mirrors.frag
+            shaders/screen_adrift.frag
             shaders/shadertoy.vert
     )
     # The particles' points read which point they are and fetch it from a

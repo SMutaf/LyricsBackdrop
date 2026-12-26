@@ -240,9 +240,10 @@ or a line beside the time, for a computer left playing across the room. Press
 go through the others and Esc closes it. The key is changed in the window,
 under **Screens**, and it can be none.
 
-There are twenty-eight. Sixteen are only the line: **Belt**, **Gatefold**,
-**Shadow**, **Titles**, **Inside**, **Crowd**, **Cue**, **Bars**, **Arcs**,
-**Stripes**, **Eclipse**, **Pool**, **Reed**, **Sky**, **Pull** and **Label**.
+There are twenty-nine. Seventeen are only the line: **Belt**, **Gatefold**,
+**Shadow**, **Kaleidoscope**, **Titles**, **Inside**, **Crowd**, **Cue**,
+**Bars**, **Arcs**, **Stripes**, **Eclipse**, **Pool**, **Reed**, **Sky**,
+**Pull** and **Label**.
 Four are loud, red and white and from edge to edge: **Blocks**, **Copy**,
 **Spray** and **Chant**. Eight have the time too: **Side**, **Halves**,
 **Flap**, **Desk**, **Cover**, **Ink**, **Night** and **Horizon**. They change
@@ -254,6 +255,13 @@ Three of them go by the word where the lyrics say when each is sung, and bring t
 line in whole where they do not. **Titles** sets every line another way, as large
 as the display lets it be; **Inside** has the next line waiting in a letter of this
 one and falls into it; and in **Crowd** a full stand holds the words up on cards.
+
+**Kaleidoscope** looks down a tube of three mirrors. A line slides in along the
+bottom, from the left or the right as chance has it, stands in the middle and
+melts away there before the next one comes, and with each the tube is given a
+turn. Between the mirrors is one of four things, chosen beside the gallery:
+**Petals**, **Glass**, the **Cover** of the album through a cut stone, or
+**Marbling**, paint on water.
 
 **Belt** and **Gatefold** have the album art on them, in one of four looks chosen
 beside the gallery: **Cover**, the picture whole and no larger than it stays sharp,

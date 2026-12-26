@@ -119,16 +119,20 @@ Write-Host "screens"
 New-Item -ItemType Directory -Force (Join-Path $out "screens") | Out-Null
 foreach ($screen in "belt", "gatefold", "shadow", "cue", "bars", "arcs", "side", "halves",
                     "flap", "desk", "cover", "ink", "night", "horizon", "stripes", "eclipse",
-                    "pool", "reed", "sky", "pull", "label", "blocks", "copy", "spray", "chant") {
+                    "pool", "reed", "sky", "pull", "label", "blocks", "copy", "spray", "chant",
+                    "kaleidoscope") {
     Draw "default" ("screens\" + $screen + ".jpg") @("--screen", $screen, "--clock", "18:42",
                                                      "--artwork", (Join-Path $out "sample-cover.jpg"))
 }
 
-# The looks of the two with the cover on them.
+# The looks of the ones that have more than one.
 Write-Host "screen looks"
-foreach ($screen in "belt", "gatefold") {
+$looksOf = @{ "belt" = "cover", "record", "dots", "colours"
+              "gatefold" = "cover", "record", "dots", "colours"
+              "kaleidoscope" = "petals", "glass", "cover", "marbling" }
+foreach ($screen in $looksOf.Keys) {
     New-Item -ItemType Directory -Force (Join-Path $out "screen-looks\$screen") | Out-Null
-    foreach ($look in "cover", "record", "dots", "colours") {
+    foreach ($look in $looksOf[$screen]) {
         Draw "default" ("screen-looks\$screen\" + $look + ".jpg") @("--screen", $screen, "--screen-set", "look=$look",
                                                                    "--artwork", (Join-Path $out "sample-cover.jpg"))
     }

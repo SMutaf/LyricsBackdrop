@@ -841,7 +841,7 @@ void TestMainWindow::offersTheScreensAndShowsTheOneChosen() {
 
     // Each with a picture of its own to be known by.
     const QList<QQuickItem*> offered = itemsNamed(root(), QStringLiteral("screenCard"));
-    QCOMPARE(offered.size(), 28);
+    QCOMPARE(offered.size(), 29);
     for (QQuickItem* card : offered) {
         const QString look = card->property("look").toString();
         QVERIFY2(QFile::exists(QStringLiteral(":/lw/app/previews/screens/%1.jpg").arg(look)),
@@ -944,7 +944,7 @@ void TestMainWindow::offersColoursForTheScreensThatHaveThem() {
     // the colours come and go with them.
     QQuickItem* looks = itemNamed(root(), QStringLiteral("screenLooks"));
     QVERIFY(looks != nullptr && looks->isVisible());
-    for (const char* screen : {"belt", "gatefold"}) {
+    for (const char* screen : {"belt", "gatefold", "kaleidoscope"}) {
         m_settings->setScreenLook(QLatin1String(screen));
         const QStringList names = looks->property("options").toStringList();
         QCOMPARE(names.size(), 4);

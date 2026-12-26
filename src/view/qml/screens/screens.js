@@ -38,6 +38,25 @@ var all = [
         { id: "title", own: function (o) { return own(o, "lyrics") ? o.made.lyrics : o.tones.mid; }, on: "band" },
         { id: "shade", own: function (o) { return own(o, "background") ? shadowOn(o.made.background) : o.tones.deep; } }] },
     { id: "shadow", name: "Shadow", kind: "line", shaded: true },
+    { id: "kaleidoscope", name: "Kaleidoscope", kind: "line", shaded: true,
+      looks: [{ id: "petals" }, { id: "glass" }, { id: "cover" }, { id: "marbling" }], colours: [
+        { id: "lyrics", name: "Lyrics", own: "#ffffff", album: "pale", on: "#303030" },
+        { id: "petals", name: "Flowers", own: "#5f86ff", album: "hot", looks: ["petals"] },
+        { id: "pollen", name: "Pollen", own: "#ffae2b", album: "light", looks: ["petals"] },
+        { id: "behind", name: "Flowers behind", own: "#8d1f55", album: "mid", looks: ["petals"] },
+        // From the rim of a petal down into the flower.
+        { id: "rim", own: function (o) { return o.kept.petals ? petalAt(o.made.petals, 0, 0.945) : "#e4ecff"; } },
+        { id: "fold", own: function (o) { return o.kept.petals ? petalAt(o.made.petals, 0.058, 0.4) : "#3527a8"; } },
+        { id: "throat", own: function (o) { return o.kept.petals ? petalAt(o.made.petals, 0.085, 0.13) : "#16093a"; } },
+        // Pieces of glass, or paints. Each of the two has its own until one is chosen.
+        { id: "first", name: "First colour", own: inGlass("#e0203c", "#c8322b"), album: "hot", looks: ["glass", "marbling"] },
+        { id: "second", name: "Second colour", own: inGlass("#1273e6", "#1f7f8c"), album: "mid", looks: ["glass", "marbling"] },
+        { id: "third", name: "Third colour", own: inGlass("#ffc02e", "#f6ead2"), album: "light", looks: ["glass", "marbling"] },
+        { id: "fourth", name: "Fourth colour", own: inGlass("#0fae86", "#e6a72e"), album: "soft", looks: ["glass", "marbling"] },
+        { id: "fifth", own: function (o) {
+            return o.kept.first || o.kept.second ? between(o.made.first, o.made.second, 0.5) : o.made.look === "glass" ? "#8a3fe0" : "#3b63b8";
+        } },
+        { id: "background", name: "Background", own: inGlass("#0c0a12", "#10264a"), album: "deep", looks: ["glass", "marbling"] }] },
     { id: "titles", name: "Titles", kind: "line" },
     { id: "inside", name: "Inside", kind: "line" },
     { id: "crowd", name: "Crowd", kind: "line", shaded: true, colours: [
@@ -188,6 +207,16 @@ function skyLow(high) {
     var c = Qt.color(high), l = c.hslLightness, h = c.hslHue < 0 ? 0 : c.hslHue;
     return Qt.hsla(h > 0.5 && h < 0.72 ? h - 0.028 : h, c.hslSaturation, Math.min(0.97, l + 0.245 * clamp(0.4 + 1.26 * l)), 1);
 }
+
+// Another part of a petal of that colour: as light as asked, and as much round the
+// wheel towards violet, which is the way a flower goes as it gets darker.
+function petalAt(colour, round, light) {
+    var c = Qt.color(colour), h = Math.max(0, c.hslHue), to = 0.71 - h;
+    var way = Math.abs(to) > 0.5 ? -1 : 1;
+    return Qt.hsla((h + 1 + way * (to < 0 ? -1 : 1) * Math.min(round, Math.abs(to))) % 1, c.hslSaturation * (round > 0 ? 0.72 : 1), light, 1);
+}
+// What it is in the glass of the kaleidoscope, and what in its marbling.
+function inGlass(glass, marbling) { return function (o) { return o.made.look === "glass" ? glass : marbling; }; }
 
 // Whether a colour is one to choose in the screen as it is drawn now.
 function isOffered(part, made) {

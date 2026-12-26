@@ -181,6 +181,10 @@ private slots:
     void holdsNoWordUpUnderTheRoof_data();
     void holdsNoWordUpUnderTheRoof();
     void hidesHowSmallACoverIsBehindTheTime();
+    void turnsEachPatternBetweenTheMirrors_data();
+    void turnsEachPatternBetweenTheMirrors();
+    void slidesItsLinesInFromEitherSide();
+    void cutsTheCoverIntoAPattern();
 
 private:
     void show(const QString& look);
@@ -277,7 +281,7 @@ void TestScreenView::drawsTheWholeSong_data() {
     for (const char* look : {"belt", "gatefold", "shadow", "cue", "bars", "arcs", "side", "halves",
                              "flap", "desk", "cover", "ink", "night", "horizon", "stripes",
                              "eclipse", "pool", "reed", "sky", "pull", "label", "blocks", "copy",
-                             "spray", "chant", "titles", "inside", "crowd"}) {
+                             "spray", "chant", "titles", "inside", "crowd", "kaleidoscope"}) {
         QTest::newRow(look) << QString::fromLatin1(look);
     }
 }
@@ -412,7 +416,7 @@ void TestScreenView::standsStillHoweverLoudItIs_data() {
 
     for (const char* look : {"belt", "gatefold", "cue", "side", "desk", "cover", "ink", "stripes",
                              "eclipse", "pool", "reed", "sky", "pull", "label", "blocks", "copy",
-                             "spray", "titles", "inside", "crowd"}) {
+                             "spray", "titles", "inside", "crowd", "kaleidoscope"}) {
         QTest::newRow(look) << QString::fromLatin1(look);
     }
 }
@@ -565,6 +569,10 @@ constexpr Part kParts[] = {
     {"crowd", "lyrics", "#fff3da", "cards"},
     {"crowd", "cards", "#14606b", ""},
     {"crowd", "wave", "#ff8a4c", ""},
+    {"kaleidoscope", "lyrics", "#ffffff", ""},
+    {"kaleidoscope", "petals", "#5f86ff", ""},
+    {"kaleidoscope", "pollen", "#ffae2b", ""},
+    {"kaleidoscope", "behind", "#8d1f55", ""},
     {"cue", "lyrics", "#171615", "cards"},
     {"cue", "cards", "#fbfcfa", ""},
     {"cue", "background", "#8db3a4", ""},
@@ -1457,6 +1465,192 @@ void TestScreenView::hidesHowSmallACoverIsBehindTheTime() {
     QVERIFY2(light.first > 110 && light.second < ground - 50,
              qPrintable(QStringLiteral("%1 on %2").arg(light.second).arg(ground)));
 
+    m_view.reset();
+}
+
+void TestScreenView::turnsEachPatternBetweenTheMirrors_data() {
+    QTest::addColumn<QString>("look");
+    QTest::addColumn<QStringList>("colours");
+    const QStringList five{QStringLiteral("first"), QStringLiteral("second"), QStringLiteral("third"),
+                           QStringLiteral("fourth"), QStringLiteral("background")};
+    QTest::newRow("petals") << QStringLiteral("petals")
+                            << QStringList{QStringLiteral("petals"), QStringLiteral("pollen"), QStringLiteral("behind")};
+    QTest::newRow("glass") << QStringLiteral("glass") << five;
+    QTest::newRow("cover") << QStringLiteral("cover") << QStringList{};
+    QTest::newRow("marbling") << QStringLiteral("marbling") << five;
+}
+
+// Each of the four fills the display, goes on turning while a line stands, and is drawn
+// in the colours that are offered for it.
+void TestScreenView::turnsEachPatternBetweenTheMirrors() {
+    QFETCH(QString, look);
+    QFETCH(QStringList, colours);
+
+    holdStill(QStringLiteral("kaleidoscope"));
+    if (!drawnAs(QStringLiteral("kaleidoscope"))) {
+        QSKIP("No graphics card to draw it with.");
+    }
+    const auto choose = [&](const QString& part, const QString& colour) {
+        QVariantMap chosen{{QStringLiteral("look"), look}};
+        if (!part.isEmpty()) {
+            chosen.insert(part, colour);
+        }
+        m_view->rootObject()->setProperty("options", QVariantMap{{QStringLiteral("kaleidoscope"), chosen}});
+    };
+    choose({}, {});
+
+    const QImage first = jumpTo(5000);
+    int lit = 0;
+    for (int y = 0; y < first.height(); y += 4) {
+        for (int x = 0; x < first.width(); x += 4) {
+            lit += first.pixelColor(x, y).value() > 40 ? 1 : 0;
+        }
+    }
+    const double share = 1600.0 * lit / (first.width() * first.height());
+    QVERIFY2(share > 50, qPrintable(QString::number(share)));
+    QVERIFY(!alike(jumpTo(5300), first));
+
+    const auto pink = [this] {
+        const QImage drawn = jumpTo(5000);
+        int found = 0;
+        for (int y = 0; y < drawn.height(); y += 2) {
+            for (int x = 0; x < drawn.width(); x += 2) {
+                const QColor at = drawn.pixelColor(x, y);
+                found += std::abs(at.hsvHue() - 313) <= 9 && at.hsvSaturation() > 90 && at.value() > 40 ? 1 : 0;
+            }
+        }
+        return 400.0 * found / (drawn.width() * drawn.height());
+    };
+    const double before = pink();
+    for (const QString& part : colours) {
+        choose(part, QStringLiteral("#ff2fd0"));
+        const double after = pink();
+        QVERIFY2(after > before + 0.4, qPrintable(QStringLiteral("%1: %2 and then %3").arg(part).arg(before).arg(after)));
+    }
+    QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
+}
+
+// A line comes from the left or from the right as chance has it, stands in the middle low
+// down on the display, and is gone there before the next one comes.
+void TestScreenView::slidesItsLinesInFromEitherSide() {
+    QList<lw::core::LyricsLine> lines;
+    for (int i = 0; i < 24; ++i) {
+        lines.append({3000 + 4000 * i, QStringLiteral("Another placeholder")});
+    }
+    m_publisher->setLyrics(lw::core::LyricsDocument::synced(lines));
+    holdStill(QStringLiteral("kaleidoscope"));
+    if (!drawnAs(QStringLiteral("kaleidoscope"))) {
+        QSKIP("No graphics card to draw it with.");
+    }
+    const QSizeF room = m_view->rootObject()->size();
+
+    // The one that is on, and what room its words take up.
+    const auto turnOn = [this]() -> QQuickItem* {
+        for (QQuickItem* turn : itemsNamed(m_view->rootObject(), QStringLiteral("kaleidoscopeTurn"))) {
+            if (turn->property("n").toInt() == song()->property("k").toInt()) {
+                return turn;
+            }
+        }
+        return nullptr;
+    };
+    const auto wordsAt = [&](qint64 positionMs) {
+        QRectF all;
+        if (jumpTo(positionMs).isNull() || turnOn() == nullptr) {
+            return all;
+        }
+        QList<QQuickItem*> left{turnOn()};
+        while (!left.isEmpty()) {
+            QQuickItem* one = left.takeLast();
+            left.append(one->childItems());
+            if (one->inherits("QQuickText")) {
+                all |= one->mapRectToItem(m_view->rootObject(), one->boundingRect());
+            }
+        }
+        return all;
+    };
+
+    QString sides;
+    for (int line = 0; line < 24; ++line) {
+        const qint64 from = 3000 + 4000 * line;
+        const QRectF there = wordsAt(from + 2000);
+        QVERIFY(there.left() > 0 && there.right() < room.width() && there.bottom() < room.height());
+        QVERIFY(there.top() > room.height() / 2);
+        QVERIFY2(std::abs(there.center().x() - room.width() / 2) < room.width() * 0.02,
+                 qPrintable(QString::number(there.center().x())));
+
+        const double off = wordsAt(from + 150).center().x() - there.center().x();
+        QVERIFY2(std::abs(off) > room.width() * 0.05, qPrintable(QString::number(off)));
+        sides += off > 0 ? QLatin1Char('r') : QLatin1Char('l');
+    }
+    QVERIFY2(sides.count(QLatin1Char('r')) > 5 && sides.count(QLatin1Char('l')) > 5, qPrintable(sides));
+    QVERIFY2(!sides.contains(QLatin1String("rrr")) && !sides.contains(QLatin1String("lll")), qPrintable(sides));
+
+    // It stays for as long as the song is paused, and otherwise goes a little before the
+    // next one is there.
+    const auto melted = [&](qint64 positionMs) {
+        return jumpTo(positionMs).isNull() ? -1.0 : turnOn()->property("melted").toDouble();
+    };
+    QCOMPARE(melted(6500), 0.0);
+    auto* screen = m_view->rootObject()->findChild<QQuickItem*>(QStringLiteral("screen"))->property("item").value<QObject*>();
+    QVERIFY(screen->setProperty("going", 1.0));
+    QTRY_COMPARE(screen->property("going").toDouble(), 1.0);
+    QCOMPARE(melted(5000), 0.0);
+    QVERIFY(melted(6000) > 0.2 && melted(6000) < 0.9);
+    QVERIFY(melted(6600) > 0.95);
+    QVERIFY(std::abs(wordsAt(6500).center().x() - room.width() / 2) < room.width() * 0.02);
+
+    // In a picture it is there whole, whatever moment of the song it is of.
+    m_view->rootObject()->setProperty("posed", true);
+    QCOMPARE(melted(6500), 0.0);
+    QVERIFY(std::abs(wordsAt(2700).center().x() - room.width() / 2) < room.width() * 0.02);
+    QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
+}
+
+// One of the four is made of the cover: of the next one once that has come, and of a plain
+// sleeve where there is none.
+void TestScreenView::cutsTheCoverIntoAPattern() {
+    QTemporaryDir folder;
+    const auto cover = [&](const char* name, int width, const QColor& colour) {
+        QImage flat(width, 300, QImage::Format_RGB32);
+        flat.fill(colour);
+        const QString path = folder.filePath(QString::fromLatin1(name));
+        return flat.save(path) ? QUrl::fromLocalFile(path) : QUrl();
+    };
+    const QUrl square = cover("square.png", 300, QColor(18, 220, 192));
+    const QUrl wide = cover("wide.png", 534, QColor(226, 0, 15));
+
+    holdStill(QStringLiteral("kaleidoscope"));
+    if (!drawnAs(QStringLiteral("kaleidoscope"))) {
+        QSKIP("No graphics card to draw it with.");
+    }
+    m_view->rootObject()->setProperty(
+        "options", QVariantMap{{QStringLiteral("kaleidoscope"), QVariantMap{{QStringLiteral("look"), QStringLiteral("cover")}}}});
+    m_view->rootObject()->setProperty("samplePalette", QStringList{QStringLiteral("#909090"), QStringLiteral("#303030")});
+
+    // How much of the screen is about that hue, in hundredths.
+    const auto share = [this](int hue) {
+        const QImage drawn = m_view->grabWindow();
+        int found = 0;
+        for (int y = 0; y < drawn.height(); y += 3) {
+            for (int x = 0; x < drawn.width(); x += 3) {
+                const QColor at = drawn.pixelColor(x, y);
+                const int off = std::abs(at.hsvHue() - hue);
+                found += at.hsvSaturation() > 120 && at.value() > 40 && std::min(off, 360 - off) <= 14 ? 1 : 0;
+            }
+        }
+        return 900.0 * found / (drawn.width() * drawn.height());
+    };
+    const int teal = QColor(18, 220, 192).hsvHue();
+    const int red = QColor(226, 0, 15).hsvHue();
+    m_view->rootObject()->setProperty("sampleArt", square);
+    QTRY_VERIFY2(share(teal) > 30 && share(red) < 1, qPrintable(QString::number(share(teal))));
+    m_view->rootObject()->setProperty("sampleArt", wide);
+    QTRY_VERIFY2(share(red) > 30 && share(teal) < 1, qPrintable(QString::number(share(red))));
+    m_view->rootObject()->setProperty("sampleArt", QUrl{});
+    QTRY_VERIFY(share(red) < 1 && share(teal) < 1);
+    QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
+
+    // It may still have one of them open, and the folder goes first.
     m_view.reset();
 }
 
