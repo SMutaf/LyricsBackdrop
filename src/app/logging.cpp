@@ -91,7 +91,7 @@ QString Logging::defaultPath() {
         return {};
     }
 
-    return QDir(directory).filePath(QStringLiteral("lyrics-wallpaper.log"));
+    return QDir(directory).filePath(QStringLiteral("dreambackdrop.log"));
 }
 
 QString Logging::currentPath() {

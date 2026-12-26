@@ -15,7 +15,7 @@ notifications::NoticeChannel TrayNotificationSink::channel() const {
 
 void TrayNotificationSink::present(const notifications::Notice& notice) {
     const QString title =
-        notice.track.title.isEmpty() ? QStringLiteral("lyrics-wallpaper") : notice.track.title;
+        notice.track.title.isEmpty() ? QStringLiteral("DreamBackdrop") : notice.track.title;
 
     m_tray.showNotice(title, notice.text);
 }

@@ -27,7 +27,7 @@
         <!-- The socket the application serves its state on. Only worth
              changing when two copies are ever run side by side. -->
         <entry name="SocketName" type="String">
-            <default>lyrics-wallpaper-state</default>
+            <default>dreambackdrop-state</default>
         </entry>
 
         <!-- Shown while the application is not running, so an empty desktop

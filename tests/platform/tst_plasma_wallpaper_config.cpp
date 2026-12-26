@@ -33,10 +33,10 @@ Color=34,37,42
 )";
 
 const QByteArray kOurPlugin =
-    R"([Containments][1][Wallpaper][com.github.smutaf.lyricswallpaper][General]
+    R"([Containments][1][Wallpaper][com.github.smutaf.dreambackdrop][General]
 PreservedWallpaper=/home/placeholder/Pictures/first.png
 Color=#101014
-SocketName=lyrics-wallpaper-state
+SocketName=dreambackdrop-state
 )";
 
 // Two screens. The first desktop is the one that matters; a second screen's

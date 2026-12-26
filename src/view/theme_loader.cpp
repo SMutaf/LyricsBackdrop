@@ -45,7 +45,7 @@ ThemeLoader::ThemeLoader() {
     if (!applicationDirectory.isEmpty()) {
         paths.append(QDir(applicationDirectory).filePath(QStringLiteral("themes")));
         paths.append(QDir(applicationDirectory)
-                         .filePath(QStringLiteral("../share/lyrics-wallpaper/themes")));
+                         .filePath(QStringLiteral("../share/dreambackdrop/themes")));
     }
 
     m_searchPaths = paths;

@@ -54,7 +54,7 @@ QString describe(lw::core::PlaybackState state) {
 
 int main(int argc, char* argv[]) {
     QCoreApplication app(argc, argv);
-    QCoreApplication::setApplicationName(QStringLiteral("lyrics-wallpaper-media-monitor"));
+    QCoreApplication::setApplicationName(QStringLiteral("dreambackdrop-media-monitor"));
     QCoreApplication::setApplicationVersion(QStringLiteral(LW_VERSION));
 
     QCommandLineParser parser;

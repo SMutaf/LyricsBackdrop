@@ -65,7 +65,7 @@ lw_add_test(tst_app_icon
     LIBS Qt6::Gui lw::app
 )
 target_compile_definitions(tst_app_icon PRIVATE
-    LW_ICON_FILE="${PROJECT_SOURCE_DIR}/src/app/icon/lyrics-wallpaper.ico"
+    LW_ICON_FILE="${PROJECT_SOURCE_DIR}/src/app/icon/dreambackdrop.ico"
 )
 
 # The desktop's icons as the preview reads them. Where they are comes from

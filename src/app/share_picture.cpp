@@ -52,7 +52,7 @@ constexpr int kBackdropSide = 1080;
 SharePicture::SharePicture(Settings& settings, QObject* parent)
     : QObject(parent), m_settings(settings),
       m_folder(QStandardPaths::writableLocation(QStandardPaths::PicturesLocation) +
-               QStringLiteral("/lyrics-wallpaper")) {
+               QStringLiteral("/DreamBackdrop")) {
     connect(&m_maker, &PictureMaker::drawn, this, [this](const QImage& picture) {
         m_picture = picture;
         ++m_turn;

@@ -7,11 +7,11 @@
             }
         ],
         "Description": "Shows time-synced lyrics for whatever is playing, over your own wallpaper.",
-        "Id": "com.github.smutaf.lyricswallpaper",
+        "Id": "com.github.smutaf.dreambackdrop",
         "License": "GPL-3.0-only",
         "Name": "Lyrics",
         "Version": "0.1.0",
-        "Website": "https://github.com/SMutaf/lyrics-wallpaper"
+        "Website": "https://github.com/SMutaf/DreamBackdrop"
     },
     "X-Plasma-API": "declarativeappletscript",
     "X-Plasma-MainScript": "ui/main.qml"

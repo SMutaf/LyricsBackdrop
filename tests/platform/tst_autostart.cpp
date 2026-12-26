@@ -49,7 +49,7 @@ void TestAutostart::initTestCase() {
 #ifdef Q_OS_WIN
     // Under the application's own key rather than Run, so that nothing here
     // can be mistaken for something to launch.
-    m_location = QStringLiteral(R"(HKEY_CURRENT_USER\Software\lyrics-wallpaper\test-autostart)");
+    m_location = QStringLiteral(R"(HKEY_CURRENT_USER\Software\DreamBackdrop\test-autostart)");
 #else
     QVERIFY(m_directory.isValid());
     m_location = QDir(m_directory.path()).filePath(QStringLiteral("autostart"));

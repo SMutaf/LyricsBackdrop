@@ -92,7 +92,7 @@ QString LrclibClient::id() const {
 
 QString LrclibClient::userAgent() {
     // LRCLIB asks that applications say who they are and where to find them.
-    return QStringLiteral("lyrics-wallpaper/%1 (https://github.com/SMutaf/lyrics-wallpaper)")
+    return QStringLiteral("DreamBackdrop/%1 (https://github.com/SMutaf/DreamBackdrop)")
         .arg(QStringLiteral(LW_VERSION));
 }
 

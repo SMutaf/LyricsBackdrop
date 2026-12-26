@@ -10,7 +10,7 @@ build would change the licensing obligations, so the build refuses one.
 
 | | |
 | --- | --- |
-| `lyrics-wallpaper` | the application |
+| `dreambackdrop` | the application |
 | `themes/*.json` | themes the user can add to. The default is also compiled into the binary, so the application draws something even if these are missing |
 | Qt libraries and plugins | see each platform below |
 | the KDE plugin | Linux only, and installed separately; see [kde-plugin.md](kde-plugin.md) |
@@ -38,7 +38,7 @@ executable's resources and the scanner cannot see it there:
 
 ```bat
 cd build\release\bin
-windeployqt --release --qmldir ..\..\..\src lyrics-wallpaper.exe
+windeployqt --release --qmldir ..\..\..\src dreambackdrop.exe
 ```
 
 Check afterwards that these arrived, because a missing one fails at runtime
@@ -68,8 +68,8 @@ off in the settings would not turn it off.
 
 The application writes to three places, all per-user:
 
-- settings: `%LOCALAPPDATA%\lyrics-wallpaper\lyrics-wallpaper\settings.json`
-- cache and log: `%APPDATA%\lyrics-wallpaper\lyrics-wallpaper\`
+- settings: `%LOCALAPPDATA%\DreamBackdrop\settings.json`
+- cache and log: `%APPDATA%\DreamBackdrop\`
 - the login entry, if the user turned it on
 
 ## Linux
@@ -113,9 +113,9 @@ problem.
 
 Per-user state, left behind by any package manager:
 
-- settings: `~/.config/lyrics-wallpaper/lyrics-wallpaper/settings.json`
-- cache and log: `~/.local/share/lyrics-wallpaper/lyrics-wallpaper/`
-- the autostart entry: `~/.config/autostart/lyrics-wallpaper.desktop`
+- settings: `~/.config/DreamBackdrop/settings.json`
+- cache and log: `~/.local/share/DreamBackdrop/`
+- the autostart entry: `~/.config/autostart/dreambackdrop.desktop`
 - the plugin's own settings, inside Plasma's desktop configuration
 
 ## Things that will break a package

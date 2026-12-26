@@ -160,7 +160,7 @@ void TestStatusSinks::offersMutingOnlyWhereItHelps() {
 void TestStatusSinks::trayShowsTheApplicationNameWhenIdle() {
     const notifications::TrayStatusSink tray;
     QCOMPARE(tray.channel(), NoticeChannel::Tray);
-    QCOMPARE(tray.tooltip(), QStringLiteral("lyrics-wallpaper"));
+    QCOMPARE(tray.tooltip(), QStringLiteral("DreamBackdrop"));
 }
 
 void TestStatusSinks::trayShowsTheTrack() {

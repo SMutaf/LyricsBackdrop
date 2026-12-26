@@ -5,7 +5,7 @@
 namespace lw::notifications {
 namespace {
 
-const QString kApplicationName = QStringLiteral("lyrics-wallpaper");
+const QString kApplicationName = QStringLiteral("DreamBackdrop");
 
 }  // namespace
 

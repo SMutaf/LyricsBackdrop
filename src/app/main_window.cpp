@@ -64,7 +64,7 @@ QSize MainWindow::fitting(const QSize& wanted, const QSize& room) {
 void MainWindow::show(const QString& section) {
     if (!m_window) {
         m_window = std::make_unique<QQuickView>();
-        m_window->setTitle(QStringLiteral("lyrics-wallpaper"));
+        m_window->setTitle(QStringLiteral("DreamBackdrop"));
         m_window->setResizeMode(QQuickView::SizeRootObjectToView);
 
         // In the middle of the display, and never larger than what it has

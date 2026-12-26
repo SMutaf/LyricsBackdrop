@@ -89,7 +89,7 @@ void ScreenWindow::show() {
     }
 
     auto window = std::make_unique<QQuickView>();
-    window->setTitle(QStringLiteral("lyrics-wallpaper"));
+    window->setTitle(QStringLiteral("DreamBackdrop"));
     window->setResizeMode(QQuickView::SizeRootObjectToView);
     window->setColor(QColor(Qt::black));
     window->setFlags(Qt::Window | Qt::FramelessWindowHint);

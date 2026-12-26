@@ -156,26 +156,26 @@ qt_add_resources(lw_app "lw_app_notices"
 
 # WIN32 so that starting it does not flash a console window: everything it
 # has to say goes to the log file and the tray.
-qt_add_executable(lyrics-wallpaper WIN32
+qt_add_executable(dreambackdrop WIN32
     main.cpp
 )
 
 # The icon the program itself carries, which is what the taskbar, the Start
 # menu and the file manager show. Made by the icon-maker tool.
 if(WIN32)
-    target_sources(lyrics-wallpaper PRIVATE lyrics-wallpaper.rc)
+    target_sources(dreambackdrop PRIVATE dreambackdrop.rc)
     # Said here because the resource compiler does not say what it read: the
     # program would keep the old icon when a new one is written.
-    set_source_files_properties(lyrics-wallpaper.rc PROPERTIES
-        OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/icon/lyrics-wallpaper.ico"
+    set_source_files_properties(dreambackdrop.rc PROPERTIES
+        OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/icon/dreambackdrop.ico"
     )
 endif()
 
-target_compile_definitions(lyrics-wallpaper PRIVATE
+target_compile_definitions(dreambackdrop PRIVATE
     LW_VERSION="${PROJECT_VERSION}"
 )
 
-target_link_libraries(lyrics-wallpaper PRIVATE
+target_link_libraries(dreambackdrop PRIVATE
     Qt6::Widgets
     Qt6::QuickControls2
     lw::app
@@ -183,6 +183,6 @@ target_link_libraries(lyrics-wallpaper PRIVATE
     lw::sanitizers
 )
 
-set_target_properties(lyrics-wallpaper PROPERTIES
+set_target_properties(dreambackdrop PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
 )

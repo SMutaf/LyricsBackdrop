@@ -10,7 +10,7 @@ namespace {
 
 Q_LOGGING_CATEGORY(logShell, "lw.platform.shell")
 
-constexpr const wchar_t* kWindowClassName = L"LyricsWallpaperShellWatcher";
+constexpr const wchar_t* kWindowClassName = L"DreamBackdropShellWatcher";
 
 }  // namespace
 
@@ -34,7 +34,7 @@ public:
         // broadcasts, and a broadcast is exactly what an Explorer restart is.
         m_window = CreateWindowExW(0,
                                    kWindowClassName,
-                                   L"lyrics-wallpaper shell watcher",
+                                   L"DreamBackdrop shell watcher",
                                    WS_POPUP,
                                    0,
                                    0,

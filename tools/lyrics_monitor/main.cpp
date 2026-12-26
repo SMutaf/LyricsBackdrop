@@ -103,8 +103,7 @@ public:
 
 int main(int argc, char* argv[]) {
     QCoreApplication app(argc, argv);
-    QCoreApplication::setOrganizationName(QStringLiteral("lyrics-wallpaper"));
-    QCoreApplication::setApplicationName(QStringLiteral("lyrics-wallpaper"));
+    QCoreApplication::setApplicationName(QStringLiteral("DreamBackdrop"));
     QCoreApplication::setApplicationVersion(QStringLiteral(LW_VERSION));
 
     QCommandLineParser parser;

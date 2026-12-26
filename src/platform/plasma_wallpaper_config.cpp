@@ -81,7 +81,7 @@ const QString kColorPluginId = QStringLiteral("org.kde.color");
 }  // namespace
 
 bool PlasmaWallpaper::isOurs() const {
-    return pluginId == QString::fromUtf8(kLyricsWallpaperPluginId);
+    return pluginId == QString::fromUtf8(kPluginId);
 }
 
 QString plasmaConfigPath() {
@@ -152,7 +152,7 @@ PlasmaWallpaper readPlasmaWallpaper(const QString& configPath) {
 
         const QString plugin = group.at(3);
         if (plugin == kImagePluginId || plugin == kColorPluginId ||
-            plugin == QString::fromUtf8(kLyricsWallpaperPluginId)) {
+            plugin == QString::fromUtf8(kPluginId)) {
             wallpaper.pluginId = plugin;
         }
 

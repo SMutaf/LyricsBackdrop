@@ -17,7 +17,7 @@ namespace {
 
 Q_LOGGING_CATEGORY(logAutostart, "lw.platform.autostart")
 
-const QString kFileName = QStringLiteral("lyrics-wallpaper.desktop");
+const QString kFileName = QStringLiteral("dreambackdrop.desktop");
 
 // The freedesktop autostart directory, which every desktop environment reads.
 [[nodiscard]] QString autostartDirectory() {
@@ -64,7 +64,7 @@ public:
         const QString contents =
             QStringLiteral("[Desktop Entry]\n"
                            "Type=Application\n"
-                           "Name=lyrics-wallpaper\n"
+                           "Name=DreamBackdrop\n"
                            "Comment=Time-synced lyrics on your desktop wallpaper\n"
                            "Exec=%1\n"
                            "Terminal=false\n"

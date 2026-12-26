@@ -23,7 +23,7 @@ struct PlasmaWallpaper {
 };
 
 // The plugin identifier this project installs under.
-inline constexpr const char* kLyricsWallpaperPluginId = "com.github.smutaf.lyricswallpaper";
+inline constexpr const char* kPluginId = "com.github.smutaf.dreambackdrop";
 
 // Reads Plasma's desktop configuration.
 //

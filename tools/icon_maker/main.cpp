@@ -106,10 +106,10 @@ int main(int argc, char* argv[]) {
     QImageWriter jpeg(QStringLiteral("src/app/previews/sample-cover.jpg"));
     jpeg.setQuality(97);
 
-    const bool written = write(icons.filePath(QStringLiteral("lyrics-wallpaper.ico")), iconFile())
-                         && write(icons.filePath(QStringLiteral("lyrics-wallpaper.svg")), drawing())
+    const bool written = write(icons.filePath(QStringLiteral("dreambackdrop.ico")), iconFile())
+                         && write(icons.filePath(QStringLiteral("dreambackdrop.svg")), drawing())
                          && lw::app::drawnAppIcon(1024).save(
-                             icons.filePath(QStringLiteral("lyrics-wallpaper.png")))
+                             icons.filePath(QStringLiteral("dreambackdrop.png")))
                          && jpeg.write(cover);
     if (!written) {
         out << "could not write the files\n";

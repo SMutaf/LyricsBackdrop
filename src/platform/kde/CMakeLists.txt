@@ -9,19 +9,19 @@
 # on Windows uses, reached out of the resources this library carries, which is
 # what keeps the two from drifting apart.
 
-qt_add_library(lyricswallpaperqml SHARED)
+qt_add_library(dreambackdropqml SHARED)
 
-qt_add_qml_module(lyricswallpaperqml
-    URI com.github.smutaf.lyricswallpaper
+qt_add_qml_module(dreambackdropqml
+    URI com.github.smutaf.dreambackdrop
     VERSION 1.0
     SOURCES
         lyrics_stream.h
         lyrics_stream.cpp
 )
 
-target_include_directories(lyricswallpaperqml PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_include_directories(dreambackdropqml PRIVATE "${PROJECT_SOURCE_DIR}/src")
 
-target_link_libraries(lyricswallpaperqml
+target_link_libraries(dreambackdropqml
     PRIVATE
         Qt6::Core
         Qt6::Gui
@@ -40,14 +40,14 @@ set(LW_QML_INSTALL_DIR "lib/qt6/qml" CACHE STRING "Where QML modules are install
 set(LW_PLASMA_WALLPAPER_DIR "share/plasma/wallpapers"
     CACHE STRING "Where Plasma wallpaper packages are installed")
 
-install(TARGETS lyricswallpaperqml
-    LIBRARY DESTINATION "${LW_QML_INSTALL_DIR}/com/github/smutaf/lyricswallpaper")
+install(TARGETS dreambackdropqml
+    LIBRARY DESTINATION "${LW_QML_INSTALL_DIR}/com/github/smutaf/dreambackdrop")
 
 install(FILES
         "${CMAKE_CURRENT_BINARY_DIR}/qmldir"
-        "${CMAKE_CURRENT_BINARY_DIR}/lyricswallpaperqml.qmltypes"
-    DESTINATION "${LW_QML_INSTALL_DIR}/com/github/smutaf/lyricswallpaper"
+        "${CMAKE_CURRENT_BINARY_DIR}/dreambackdropqml.qmltypes"
+    DESTINATION "${LW_QML_INSTALL_DIR}/com/github/smutaf/dreambackdrop"
     OPTIONAL)
 
 install(DIRECTORY package/
-    DESTINATION "${LW_PLASMA_WALLPAPER_DIR}/com.github.smutaf.lyricswallpaper")
+    DESTINATION "${LW_PLASMA_WALLPAPER_DIR}/com.github.smutaf.dreambackdrop")

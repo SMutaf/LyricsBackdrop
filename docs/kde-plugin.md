@@ -20,8 +20,8 @@ Two things, in two places:
 
 | What | Where | Why |
 | --- | --- | --- |
-| `libyricswallpaperqml.so` and its `qmldir` | `<qml dir>/com/github/smutaf/lyricswallpaper/` | The shell loads this to reach the application over the socket. It also carries the shared lyrics view. |
-| The wallpaper package | `<data dir>/plasma/wallpapers/com.github.smutaf.lyricswallpaper/` | What Plasma lists in its wallpaper settings. |
+| `libdreambackdropqml.so` and its `qmldir` | `<qml dir>/com/github/smutaf/dreambackdrop/` | The shell loads this to reach the application over the socket. It also carries the shared lyrics view. |
+| The wallpaper package | `<data dir>/plasma/wallpapers/com.github.smutaf.dreambackdrop/` | What Plasma lists in its wallpaper settings. |
 
 Both are installed by `cmake --install`. The destinations can be moved:
 
@@ -48,12 +48,12 @@ because `~/.local/lib/qt6/qml` is not searched by default:
 export QML_IMPORT_PATH="$HOME/.local/lib/qt6/qml:$QML_IMPORT_PATH"
 ```
 
-Put that in `~/.config/plasma-workspace/env/lyrics-wallpaper.sh` so it applies
+Put that in `~/.config/plasma-workspace/env/dreambackdrop.sh` so it applies
 to the shell itself, then log out and back in.
 
 ## Choosing it
 
-1. Start `lyrics-wallpaper` and leave it running. Nothing appears yet.
+1. Start `dreambackdrop` and leave it running. Nothing appears yet.
 2. Right-click the desktop and choose **Configure Desktop and Wallpaper**.
 3. Set **Wallpaper type** to **Lyrics**.
 4. Apply.
@@ -84,13 +84,13 @@ lyrics, so an edit shows here without the plugin being touched.
 
 ## When nothing appears
 
-The plugin says *Waiting for lyrics-wallpaper to start* whenever it is not
+The plugin says *Waiting for DreamBackdrop to start* whenever it is not
 connected, so an empty desktop is explained rather than merely empty. If it
 keeps saying that:
 
 - Check the application is running.
 - Check they agree on the socket. The application serves on
-  `lyrics-wallpaper-state` unless told otherwise; the plugin's settings page
+  `dreambackdrop-state` unless told otherwise; the plugin's settings page
   has the same name in **Connect to**.
 - Look for a protocol complaint in the shell's log. The plugin is installed
   once and the application is updated separately, so the two can end up

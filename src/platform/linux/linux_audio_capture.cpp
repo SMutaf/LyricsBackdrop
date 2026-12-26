@@ -91,7 +91,7 @@ private slots:
 
         int error = 0;
         pa_simple* stream = pa_simple_new(nullptr,
-                                          "lyrics-wallpaper",
+                                          "DreamBackdrop",
                                           PA_STREAM_RECORD,
                                           kDefaultMonitor,
                                           "beat detection",

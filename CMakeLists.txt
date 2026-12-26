@@ -1,9 +1,9 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(lyrics-wallpaper
+project(dreambackdrop
     VERSION 0.1.0
     DESCRIPTION "Time-synced lyrics rendered on the desktop wallpaper"
-    HOMEPAGE_URL "https://github.com/SMutaf/lyrics-wallpaper"
+    HOMEPAGE_URL "https://github.com/SMutaf/DreamBackdrop"
     LANGUAGES CXX
 )
 
@@ -76,7 +76,7 @@ endif()
 # docs/packaging.md.
 include(GNUInstallDirs)
 
-install(TARGETS lyrics-wallpaper
+install(TARGETS dreambackdrop
     RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
     BUNDLE DESTINATION .)
 
@@ -84,17 +84,17 @@ install(TARGETS lyrics-wallpaper
 # beside the binary. The application also carries a copy of the default theme
 # inside it, so it draws something even when nothing is installed.
 install(DIRECTORY themes/
-    DESTINATION "${CMAKE_INSTALL_DATADIR}/lyrics-wallpaper/themes"
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/dreambackdrop/themes"
     FILES_MATCHING PATTERN "*.json")
 
 if(UNIX AND NOT APPLE)
     # So the application appears in the launcher rather than only in a
     # terminal.
-    install(FILES packaging/lyrics-wallpaper.desktop
+    install(FILES packaging/dreambackdrop.desktop
         DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
 endif()
 
-message(STATUS "lyrics-wallpaper ${PROJECT_VERSION}")
+message(STATUS "dreambackdrop ${PROJECT_VERSION}")
 message(STATUS "  Qt version:        ${Qt6_VERSION}")
 message(STATUS "  Build type:        ${CMAKE_BUILD_TYPE}")
 message(STATUS "  Warnings as errors: ${LW_WARNINGS_AS_ERRORS}")
