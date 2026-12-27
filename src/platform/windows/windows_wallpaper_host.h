@@ -3,6 +3,8 @@
 #include "platform/i_wallpaper_host.h"
 #include "platform/windows/desktop_hierarchy.h"
 
+#include <QAbstractNativeEventFilter>
+#include <QByteArray>
 #include <QColor>
 #include <QDateTime>
 #include <QFileSystemWatcher>
@@ -13,6 +15,7 @@
 #include <QTimer>
 #include <QUrl>
 
+#include <functional>
 #include <memory>
 
 class QScreen;
@@ -26,17 +29,26 @@ class WindowsShellWatcher;
 // Puts the view between the wallpaper and the desktop icons on Windows.
 //
 // The placing itself is one call; everything else here is keeping it placed.
-// Explorer can be restarted at any moment, by a crash or by hand, and takes
-// the window the view was living in with it, leaving the view parented to
-// nothing. The view has to find its way back in without the user doing
-// anything, which is what most of this class is for.
-class WindowsWallpaperHost final : public IWallpaperHost {
+// Explorer throws away the window the view lives in whenever the wallpaper
+// changes, and when it is restarted, by a crash or by hand. Windows destroys
+// what was inside along with it, so the view's own window is gone too, and a
+// new one has to find its way back in without the user doing anything. That
+// is what most of this class is for.
+class WindowsWallpaperHost final : public IWallpaperHost, private QAbstractNativeEventFilter {
     Q_OBJECT
 
 public:
     // Explorer needs a moment to rebuild its windows after a restart before
     // there is anything to attach to.
     static constexpr int kReattachDelayMs = 1200;
+
+    // After a change of wallpaper there is less to wait for. Explorer itself
+    // takes about a second to answer while it is showing the new picture.
+    static constexpr int kRenewDelayMs = 120;
+
+    // How many times to look again for a proper place behind the icons
+    // before making do with one that may be in front of them.
+    static constexpr int kPatience = 5;
 
     // How long the wallpaper's file has to have been left alone before it
     // is read: Windows writes a new picture over the old one in place.
@@ -48,7 +60,12 @@ public:
     // slideshow and the Settings app both do.
     static constexpr int kWallpaperCheckMs = 15000;
 
+    // What finds the window to live in. The tests hand in one of their own,
+    // so that they can take that window away.
+    using FindDesktop = std::function<DesktopHost()>;
+
     explicit WindowsWallpaperHost(QObject* parent = nullptr);
+    explicit WindowsWallpaperHost(FindDesktop findDesktop, QObject* parent = nullptr);
     ~WindowsWallpaperHost() override;
 
     [[nodiscard]] bool attach(QWindow* window) override;
@@ -75,7 +92,16 @@ private:
     void applyGeometry();
     void onExplorerRestarted();
     void reattach();
+
+    [[nodiscard]] bool place(const DesktopHost& desktop);
+    // Sees the view's window being destroyed, as it happens.
+    bool nativeEventFilter(const QByteArray& type, void* message, qintptr* result) override;
+    // Looks whether the view is still where it was put, in case it went
+    // without being seen to.
+    void checkPlace();
     void setAttached(bool attached);
+
+    FindDesktop m_findDesktop;
 
     QPointer<QWindow> m_window;
     QPointer<QScreen> m_screen;
@@ -83,7 +109,14 @@ private:
     std::unique_ptr<WindowsShellWatcher> m_shellWatcher;
     std::unique_ptr<FullscreenWatcher> m_fullscreenWatcher;
 
+    // The view's window and the one it was put in, as Windows knows them.
+    // Only ever compared: either may have been destroyed.
+    HWND m_handle = nullptr;
+    HWND m_parent = nullptr;
+
     QTimer m_reattachTimer;
+    int m_waits = 0;
+    bool m_showAgain = false;
 
     // The wallpaper's file, watched, and the picture shown, which is a copy
     // of it taken once it was whole, so that a picture half written over

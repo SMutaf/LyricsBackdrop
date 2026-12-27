@@ -33,4 +33,11 @@ if(WIN32)
         SOURCES tst_wallpaper_host.cpp
         LIBS lw::core lw::platform
     )
+
+    # The desktop being thrown away and made again, as it is each time the
+    # wallpaper changes, with a window of its own standing in for it.
+    lw_add_test(tst_desktop_rebuilt
+        SOURCES tst_desktop_rebuilt.cpp
+        LIBS lw::core lw::platform Qt6::Quick
+    )
 endif()

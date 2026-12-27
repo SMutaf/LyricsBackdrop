@@ -5,6 +5,7 @@
 #include "platform/windows/windows_wallpaper_reader.h"
 
 #include <QBuffer>
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -18,6 +19,8 @@
 #include <QWindow>
 
 #include <windows.h>
+
+#include <utility>
 
 namespace lw::platform {
 namespace {
@@ -37,10 +40,13 @@ Q_LOGGING_CATEGORY(logHost, "lw.platform.wallpaperhost")
 }  // namespace
 
 WindowsWallpaperHost::WindowsWallpaperHost(QObject* parent)
-    : IWallpaperHost(parent), m_shellWatcher(std::make_unique<WindowsShellWatcher>()),
+    : WindowsWallpaperHost(&findDesktopHost, parent) {}
+
+WindowsWallpaperHost::WindowsWallpaperHost(FindDesktop findDesktop, QObject* parent)
+    : IWallpaperHost(parent), m_findDesktop(std::move(findDesktop)),
+      m_shellWatcher(std::make_unique<WindowsShellWatcher>()),
       m_fullscreenWatcher(std::make_unique<FullscreenWatcher>()) {
     m_reattachTimer.setSingleShot(true);
-    m_reattachTimer.setInterval(kReattachDelayMs);
     connect(&m_reattachTimer, &QTimer::timeout, this, &WindowsWallpaperHost::reattach);
 
     // The wallpaper is read again once its file has been left alone for a
@@ -56,7 +62,10 @@ WindowsWallpaperHost::WindowsWallpaperHost(QObject* parent)
         m_wallpaperSettle.start();
     });
     m_wallpaperCheck.setInterval(kWallpaperCheckMs);
-    connect(&m_wallpaperCheck, &QTimer::timeout, this, &WindowsWallpaperHost::readWallpaper);
+    connect(&m_wallpaperCheck, &QTimer::timeout, this, [this] {
+        checkPlace();
+        readWallpaper();
+    });
     m_wallpaperCheck.start();
 
     connect(m_shellWatcher.get(),
@@ -80,10 +89,17 @@ WindowsWallpaperHost::WindowsWallpaperHost(QObject* parent)
             this,
             &IWallpaperHost::desktopVisibleChanged);
 
+    if (QCoreApplication* app = QCoreApplication::instance()) {
+        app->installNativeEventFilter(this);
+    }
+
     readWallpaper();
 }
 
 WindowsWallpaperHost::~WindowsWallpaperHost() {
+    if (QCoreApplication* app = QCoreApplication::instance()) {
+        app->removeNativeEventFilter(this);
+    }
     detach();
 }
 
@@ -93,16 +109,18 @@ bool WindowsWallpaperHost::attach(QWindow* window) {
     }
 
     m_window = window;
+    return place(m_findDesktop());
+}
 
-    HWND handle = handleOf(window);
+bool WindowsWallpaperHost::place(const DesktopHost& desktop) {
+    HWND handle = handleOf(m_window);
     if (handle == nullptr) {
         qCWarning(logHost) << "the window has no native handle yet";
         return false;
     }
 
-    const DesktopHost host = findDesktopHost();
-    m_layout = host.layout;
-    if (!host.isValid()) {
+    m_layout = desktop.layout;
+    if (!desktop.isValid()) {
         setAttached(false);
         return false;
     }
@@ -116,12 +134,14 @@ bool WindowsWallpaperHost::attach(QWindow* window) {
                       (extendedStyle | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW) &
                           ~static_cast<LONG_PTR>(WS_EX_APPWINDOW));
 
-    if (SetParent(handle, host.host) == nullptr) {
+    if (SetParent(handle, desktop.host) == nullptr) {
         qCWarning(logHost) << "could not move the view onto the desktop";
         setAttached(false);
         return false;
     }
 
+    m_handle = handle;
+    m_parent = desktop.host;
     applyGeometry();
 
     qCInfo(logHost) << "attached to the desktop:" << describeLayout(m_layout);
@@ -139,6 +159,8 @@ void WindowsWallpaperHost::detach() {
         SetParent(handle, nullptr);
     }
 
+    m_handle = nullptr;
+    m_parent = nullptr;
     setAttached(false);
 }
 
@@ -162,21 +184,87 @@ void WindowsWallpaperHost::onExplorerRestarted() {
 
     // Explorer needs a moment to rebuild its windows before there is anything
     // to attach to.
-    m_reattachTimer.start();
+    m_reattachTimer.start(kReattachDelayMs);
 }
 
-void WindowsWallpaperHost::reattach() {
-    if (m_window.isNull()) {
+bool WindowsWallpaperHost::nativeEventFilter(const QByteArray& type,
+                                             void* message,
+                                             qintptr* result) {
+    Q_UNUSED(type)
+    Q_UNUSED(result)
+
+    const auto* native = static_cast<const MSG*>(message);
+    if (native->message == WM_DESTROY && m_handle != nullptr && native->hwnd == m_handle) {
+        // Nothing can be done about it from in here, while it is still being
+        // taken down. Whether it was Windows or this application closing the
+        // view is looked at afterwards.
+        m_handle = nullptr;
+        m_parent = nullptr;
+        m_reattachTimer.start(kRenewDelayMs);
+    }
+    return false;
+}
+
+void WindowsWallpaperHost::checkPlace() {
+    if (!m_attached || m_reattachTimer.isActive() || m_window.isNull() ||
+        m_window->handle() == nullptr) {
         return;
     }
 
-    if (!attach(m_window)) {
+    HWND handle = handleOf(m_window);
+    if (IsWindow(handle) == FALSE || GetAncestor(handle, GA_PARENT) != m_parent) {
+        m_reattachTimer.start(kRenewDelayMs);
+    }
+}
+
+void WindowsWallpaperHost::reattach() {
+    // Closed by the application itself: there is nothing to put back.
+    if (m_window.isNull() || m_window->handle() == nullptr) {
+        setAttached(false);
+        return;
+    }
+
+    const bool gone = IsWindow(handleOf(m_window)) == FALSE;
+    if (gone) {
+        setAttached(false);
+    }
+
+    // Before a new window is made, so that it never turns up over everything
+    // else for want of a desktop to be put in.
+    const DesktopHost desktop = m_findDesktop();
+    const bool makeshift = desktop.layout == DesktopLayout::ProgmanFallback &&
+                           m_layout != DesktopLayout::ProgmanFallback && m_waits < kPatience;
+    if (!desktop.isValid() || makeshift) {
         // Explorer is still settling. Trying again costs a message, and
         // giving up would leave the user with nothing until they restarted
         // the application.
         qCInfo(logHost) << "the desktop is not ready yet; trying again";
-        m_reattachTimer.start();
+        ++m_waits;
+        m_reattachTimer.start(kReattachDelayMs);
         return;
+    }
+
+    if (gone) {
+        qCInfo(logHost) << "the desktop was rebuilt and took the view with it; making it again";
+        // Qt still believes in the window it had. Letting go of that one
+        // hides the view as well, so whether it was showing is remembered.
+        m_showAgain = m_showAgain || m_window->isVisible();
+        m_window->destroy();
+        m_window->create();
+    }
+
+    if (!place(desktop)) {
+        m_reattachTimer.start(kReattachDelayMs);
+        return;
+    }
+    m_waits = 0;
+
+    if (m_showAgain) {
+        m_showAgain = false;
+        // Without taking the keyboard from whatever is being typed in.
+        m_window->setProperty("_q_showWithoutActivating", true);
+        m_window->show();
+        applyGeometry();
     }
 
     readWallpaper();
