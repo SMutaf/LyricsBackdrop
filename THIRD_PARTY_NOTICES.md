@@ -1,10 +1,10 @@
 # Third-party notices
 
-This application is its own work, with the exceptions listed here. Most of
-them are distributed under the MIT License, whose full text is reproduced
-below each entry, together with the copyright line the work carries. One is
-not: the network that enlarges album covers, which is under the BSD 3-Clause
-License. Each is described in its own entry.
+This application is its own work, under the licence in `LICENSE`, with the
+exceptions listed here. Most of them are distributed under the MIT License,
+whose full text is reproduced below each entry, together with the copyright
+line the work carries. One is not: the network that enlarges album covers,
+which is under the BSD 3-Clause License. Each is described in its own entry.
 
 Qt itself is used under the LGPL and is linked dynamically; it is not
 redistributed as part of this source tree and is not listed here.

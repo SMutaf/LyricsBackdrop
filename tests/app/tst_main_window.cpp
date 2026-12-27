@@ -310,6 +310,19 @@ void TestMainWindow::openSection(const QString& section) {
 void TestMainWindow::press(const char* name) {
     QQuickItem* button = itemNamed(root(), QString::fromLatin1(name));
     QVERIFY2(button != nullptr && button->isVisible(), name);
+
+    // A settings page may be longer than the window. The button is gone to
+    // first, as somebody looking for it would.
+    for (QQuickItem* item = button->parentItem(); item != nullptr; item = item->parentItem()) {
+        if (item->inherits("QQuickFlickable")) {
+            const qreal below = button->mapToItem(item, QPointF(0, button->height())).y() - item->height();
+            if (below > 0) {
+                item->setProperty("contentY", item->property("contentY").toReal() + below);
+            }
+            break;
+        }
+    }
+
     QTest::mouseClick(m_view.get(), Qt::LeftButton, Qt::NoModifier,
                       button->mapToScene(QPointF(button->width() / 2, button->height() / 2)).toPoint());
     draw();
@@ -1365,6 +1378,15 @@ void TestMainWindow::showsWhoseWorkIsInHere() {
     show();
     openSection(QStringLiteral("about"));
     QVERIFY(itemNamed(root(), QStringLiteral("notices")) == nullptr);
+
+    // The author and the licence, without anything to press.
+    const QQuickItem* copyright = itemNamed(root(), QStringLiteral("copyright"));
+    QVERIFY(copyright != nullptr);
+    QVERIFY(copyright->property("text").toString().contains(QStringLiteral("Mutaf")));
+    QVERIFY(copyright->property("text").toString().contains(
+        QStringLiteral("GNU General Public License 3")));
+    QCOMPARE(itemNamed(root(), QStringLiteral("madeBy"))->property("text").toString(),
+             QStringLiteral("Made by Mutaf"));
 
     press("readNotices");
     const QQuickItem* notices = itemNamed(root(), QStringLiteral("notices"));

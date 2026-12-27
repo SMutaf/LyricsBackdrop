@@ -530,6 +530,23 @@ Item {
                            + "time with it.")
             }
 
+            // Named here so that whoever publishes a changed version has to go
+            // on naming the author in it, as the licence asks of what a
+            // program shows of itself.
+            SettingsNote {
+                objectName: "copyright"
+                width: parent.width
+                text: qsTr("LyricsBackdrop by Mutaf, copyright 2026. Free software "
+                           + "under the GNU General Public License 3, with no warranty. You may "
+                           + "share and change it under the same licence, which is in the "
+                           + "licenses folder beside the program.")
+            }
+
+            EditorButton {
+                label: qsTr("Open the source code")
+                onClicked: Qt.openUrlExternally("https://github.com/SMutaf/LyricsBackdrop")
+            }
+
             SettingsHeading {
                 width: parent.width
                 title: qsTr("Where the words come from")
@@ -579,6 +596,15 @@ Item {
                     color: ui.textDim
                     font.pixelSize: ui.fontSize
                 }
+            }
+
+            Text {
+                objectName: "madeBy"
+                topPadding: 18
+                text: "Made by Mutaf"
+                color: ui.text
+                font.pixelSize: ui.fontSize
+                font.weight: Font.DemiBold
             }
         }
     }
