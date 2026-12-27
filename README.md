@@ -10,9 +10,11 @@ LyricsBackdrop writes the song you are listening to on your desktop, behind your
 line by line as it is sung. Play it in any music app or in a browser tab.
 There is nothing to connect and nobody to sign up with.
 
-<a href="https://github.com/SMutaf/LyricsBackdrop/releases/latest/download/LyricsBackdrop-Setup.exe"><img src="docs/images/download.png" width="330" alt="Download for Windows"></a>
-
-Windows 10 and 11, 25 MB. Free and open source, with no account and no ads.
+<table><tr><td align="center">
+<h3>Download for Windows</h3>
+<h2><a href="https://github.com/SMutaf/LyricsBackdrop/releases/latest/download/LyricsBackdrop-Setup.exe">LyricsBackdrop-Setup.exe</a></h2>
+<p>25 MB, for Windows 10 and 11. Free and open source, with no account and no ads.</p>
+</td></tr></table>
 
 </div>
 
@@ -34,11 +36,11 @@ out of dust or get pegged out on a line, each one as it is sung.
 
 ## Cards
 
-Thirty-one things a song could have come on: a cassette, a concert ticket, a newspaper, a
-jukebox, a festival poster. Each takes its colours and its picture from the album that
-is playing, and stands wherever you put it.
+Thirty-one things a song could have come on: a concert ticket, a newspaper, a polaroid, a
+frame of film, a festival poster. Each takes its colours and its picture from the album
+that is playing, and stands wherever you put it.
 
-<img src="docs/images/cards.webp" alt="Eleven cards laid over one another: Gradient in the middle, and round it a festival poster, a cassette, a ticket, a palette print, a newspaper, a psychedelic poster, a polaroid, a jukebox, a terminal and a letterpress print.">
+<img src="docs/images/cards.webp" alt="Eleven cards laid over one another: Gradient in the middle, and round it a festival poster, a slab of glass, a ticket, a palette print, a newspaper, a psychedelic poster, a polaroid, a wide frame of film, a terminal and a letterpress print.">
 
 ## Themes
 
@@ -75,9 +77,15 @@ or an upright one for a story.
 
 </div>
 
-## Install it
+## Download and install
 
-1. Download [LyricsBackdrop-Setup.exe](https://github.com/SMutaf/LyricsBackdrop/releases/latest/download/LyricsBackdrop-Setup.exe) and open it. It installs for you alone and asks for no administrator.
+<table><tr><td>
+<h3><a href="https://github.com/SMutaf/LyricsBackdrop/releases/latest/download/LyricsBackdrop-Setup.exe">LyricsBackdrop-Setup.exe</a></h3>
+<p>25 MB, for Windows 10 and 11</p>
+</td></tr></table>
+
+1. Download the file above and open it. It installs for you alone and asks for no
+   administrator.
 2. Play a song.
 3. Look at your desktop. To change how it looks, click the icon beside the clock.
 
