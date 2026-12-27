@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
 
 project(lyricsbackdrop
-    VERSION 0.1.0
+    VERSION 1.0.0
     DESCRIPTION "Time-synced lyrics rendered on the desktop wallpaper"
     HOMEPAGE_URL "https://github.com/SMutaf/LyricsBackdrop"
     LANGUAGES CXX

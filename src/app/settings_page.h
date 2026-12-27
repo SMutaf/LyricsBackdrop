@@ -40,6 +40,9 @@ class SettingsPage : public QObject {
     Q_PROPERTY(bool firstRun READ isFirstRun NOTIFY firstRunChanged)
     Q_PROPERTY(bool plasmaPluginNeeded READ isPlasmaPluginNeeded CONSTANT)
 
+    // A version newer than this one, as in "1.2.0", or empty.
+    Q_PROPERTY(QString newVersion READ newVersion NOTIFY newVersionChanged)
+
     // The players there are to choose from, by id: the ones open now, the
     // ones that have been since the application started, and the ones turned
     // off. And of each its `name`, whether it is `open`, `playing` or `paused`,
@@ -64,6 +67,8 @@ public:
     [[nodiscard]] bool autostartSupported() const;
     [[nodiscard]] bool isFirstRun() const;
     [[nodiscard]] bool isPlasmaPluginNeeded() const;
+    [[nodiscard]] QString newVersion() const;
+    void setNewVersion(const QString& version);
     [[nodiscard]] QStringList playerIds() const;
     [[nodiscard]] QVariantMap players() const;
 
@@ -82,12 +87,17 @@ public:
     // belongs to the lyrics provider, which is wired up elsewhere.
     Q_INVOKABLE void requestClearCache();
 
+    // Nor does it know where the newer version is to be had.
+    Q_INVOKABLE void requestNewVersion();
+
 signals:
     void screensChanged();
     void firstRunChanged();
     void playerIdsChanged();
     void playersChanged();
     void clearCacheRequested();
+    void newVersionChanged();
+    void newVersionRequested();
 
 private:
     void listPlayers();
@@ -101,6 +111,7 @@ private:
     QMap<QString, QString> m_seen;
     QList<core::MediaPlayer> m_open;
     QString m_followed;
+    QString m_newVersion;
 
     QStringList m_playerIds;
     QVariantMap m_players;

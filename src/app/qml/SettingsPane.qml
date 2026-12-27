@@ -342,6 +342,17 @@ Item {
                 onToggled: function(state) { settings.startOnLogin = state; }
             }
 
+            SettingsSwitch {
+                objectName: "checkForUpdates"
+                width: parent.width
+
+                label: qsTr("Tell me when there is a new version")
+                note: qsTr("It asks GitHub once a day, and sends nothing about you or your music. "
+                           + "Nothing is installed by itself.")
+                checked: settings.checkForUpdates
+                onToggled: function(state) { settings.checkForUpdates = state; }
+            }
+
             SettingsHeading {
                 width: parent.width
                 title: qsTr("Pictures to share")
@@ -522,6 +533,14 @@ Item {
                 color: ui.text
                 font.pixelSize: ui.fontSize
                 font.weight: Font.DemiBold
+            }
+
+            EditorButton {
+                objectName: "getNewVersion"
+                visible: machine.newVersion !== ""
+                primary: true
+                label: qsTr("Get version %1").arg(machine.newVersion)
+                onClicked: machine.requestNewVersion()
             }
 
             SettingsNote {

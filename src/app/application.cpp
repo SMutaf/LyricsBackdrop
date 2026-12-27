@@ -14,6 +14,7 @@
 #include "app/theme_model.h"
 #include "app/tray_icon.h"
 #include "app/tray_notification_sink.h"
+#include "app/update_check.h"
 #include "audio/audio_rhythm_source.h"
 #include "classifier/content_classifier.h"
 #include "classifier/musicbrainz_client.h"
@@ -42,6 +43,7 @@
 #include "view/lyrics_view_model.h"
 
 #include <QCoreApplication>
+#include <QDesktopServices>
 #include <QDir>
 #include <QGuiApplication>
 #include <QJsonObject>
@@ -78,6 +80,7 @@ bool Application::start() {
         return false;
     }
     connect(&m_instance, &SingleInstance::secondInstanceStarted, this, &Application::openWindow);
+    connect(&m_instance, &SingleInstance::quitRequested, this, &Application::quit);
 
     m_settings.load(Settings::defaultPath());
     connect(&m_settings, &Settings::changed, this, &Application::applySettings);
@@ -88,6 +91,7 @@ bool Application::start() {
     buildLyrics();
     buildNotifications();
     buildView();
+    buildUpdates();
 
     // After the view, because the wallpaper host is what knows how much room
     // the desktop icons need.
@@ -377,6 +381,22 @@ void Application::buildView() {
     }
 }
 
+void Application::buildUpdates() {
+    m_updates = std::make_unique<UpdateCheck>();
+    connect(m_updates.get(), &UpdateCheck::newVersionFound, this, [this](const QString& version) {
+        m_tray->setNewVersion(version, m_settings.announcedVersion() != version);
+        m_settings.setAnnouncedVersion(version);
+        if (m_settingsPage) {
+            m_settingsPage->setNewVersion(version);
+        }
+    });
+    connect(m_tray.get(), &TrayIcon::newVersionRequested, this, &Application::openNewVersion);
+}
+
+void Application::openNewVersion() {
+    QDesktopServices::openUrl(m_updates->page());
+}
+
 void Application::listPlayers() {
     // Nobody to tell until the window has been opened once.
     if (m_settingsPage && m_mediaSource) {
@@ -415,6 +435,10 @@ void Application::applySettings() {
 
     if (m_mediaSource) {
         m_mediaSource->setIgnoredPlayers(m_settings.ignoredPlayers().keys());
+    }
+
+    if (m_updates) {
+        m_updates->setEnabled(m_settings.checkForUpdates());
     }
 
     m_notifications.setAlertsEnabled(m_settings.notificationsEnabled());
@@ -801,6 +825,11 @@ void Application::showWindow(const QString& section) {
                 &SettingsPage::clearCacheRequested,
                 this,
                 &Application::clearCache);
+        connect(m_settingsPage.get(),
+                &SettingsPage::newVersionRequested,
+                this,
+                &Application::openNewVersion);
+        m_settingsPage->setNewVersion(m_updates->newVersion());
         listPlayers();
 
         m_window = std::make_unique<MainWindow>(*m_styleEditor,

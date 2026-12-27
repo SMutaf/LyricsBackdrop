@@ -21,6 +21,10 @@ Q_LOGGING_CATEGORY(logTray, "lw.app.tray")
 TrayIcon::TrayIcon(QObject* parent)
     : QObject(parent), m_icon(std::make_unique<QSystemTrayIcon>()),
       m_menu(std::make_unique<QMenu>()) {
+    m_versionAction = m_menu->addAction(QString{});
+    m_versionAction->setVisible(false);
+    connect(m_versionAction, &QAction::triggered, this, &TrayIcon::newVersionRequested);
+
     m_screenAction = m_menu->addAction(QStringLiteral("Full screen"));
     connect(m_screenAction, &QAction::triggered, this, &TrayIcon::screenRequested);
 
@@ -57,6 +61,12 @@ TrayIcon::TrayIcon(QObject* parent)
                     emit windowRequested();
                 }
             });
+
+    connect(m_icon.get(), &QSystemTrayIcon::messageClicked, this, [this] {
+        if (m_noticeIsOfVersion) {
+            emit newVersionRequested();
+        }
+    });
 }
 
 TrayIcon::~TrayIcon() = default;
@@ -97,7 +107,19 @@ void TrayIcon::showNotice(const QString& title, const QString& body) {
         return;
     }
 
+    m_noticeIsOfVersion = false;
     m_icon->showMessage(title, body, appIcon(), 6000);
+}
+
+void TrayIcon::setNewVersion(const QString& version, bool announce) {
+    m_versionAction->setText(QStringLiteral("Get version %1…").arg(version));
+    m_versionAction->setVisible(true);
+
+    if (announce) {
+        showNotice(QStringLiteral("LyricsBackdrop %1 is out").arg(version),
+                   QStringLiteral("Click here to get it. Your settings stay as they are."));
+        m_noticeIsOfVersion = true;
+    }
 }
 
 }  // namespace lw::app

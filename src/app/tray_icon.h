@@ -44,6 +44,10 @@ public:
     // over is that a song they are playing has no lyrics.
     void showNotice(const QString& title, const QString& body);
 
+    // A newer version is to be had: an entry at the top of the menu from now
+    // on, and a notice of it when it is news.
+    void setNewVersion(const QString& version, bool announce);
+
 signals:
     void screenRequested();
     void shareRequested();
@@ -52,6 +56,7 @@ signals:
     void styleEditorRequested();
     void toggleLyricsRequested();
     void quitRequested();
+    void newVersionRequested();
 
 private:
     std::unique_ptr<QSystemTrayIcon> m_icon;
@@ -59,6 +64,11 @@ private:
     QAction* m_toggleAction = nullptr;
     QAction* m_screenAction = nullptr;
     QAction* m_shareAction = nullptr;
+    QAction* m_versionAction = nullptr;
+
+    // Whether the notice last shown was of a new version, which is the only
+    // one there is something to press for.
+    bool m_noticeIsOfVersion = false;
 };
 
 }  // namespace lw::app

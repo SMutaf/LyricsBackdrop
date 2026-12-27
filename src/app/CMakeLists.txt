@@ -30,6 +30,8 @@ lw_add_module(app
         artwork_file.cpp
         single_instance.h
         single_instance.cpp
+        update_check.h
+        update_check.cpp
         logging.h
         logging.cpp
         app_icon.h
@@ -164,11 +166,15 @@ qt_add_executable(lyricsbackdrop WIN32
 
 # The icon the program itself carries, which is what the taskbar, the Start
 # menu and the file manager show. Made by the icon-maker tool.
+# The version beside it is what the file's properties show, and what the
+# installer reads to know which version it is putting in place.
 if(WIN32)
-    target_sources(lyricsbackdrop PRIVATE lyricsbackdrop.rc)
+    set(lw_resources "${CMAKE_CURRENT_BINARY_DIR}/lyricsbackdrop.rc")
+    configure_file(lyricsbackdrop.rc.in "${lw_resources}" @ONLY)
+    target_sources(lyricsbackdrop PRIVATE "${lw_resources}")
     # Said here because the resource compiler does not say what it read: the
     # program would keep the old icon when a new one is written.
-    set_source_files_properties(lyricsbackdrop.rc PROPERTIES
+    set_source_files_properties("${lw_resources}" PROPERTIES
         OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/icon/lyricsbackdrop.ico"
     )
 endif()

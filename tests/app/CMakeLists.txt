@@ -59,6 +59,13 @@ lw_add_test(tst_share_picture
     LIBS Qt6::Quick lw::app lw::platform lw::state lw::style
 )
 
+# Whether a newer version is recognised as one, asked of a server of the
+# test's own.
+lw_add_test(tst_update_check
+    SOURCES tst_update_check.cpp
+    LIBS Qt6::Network lw::app
+)
+
 # The application's mark, and the icon file made of it.
 lw_add_test(tst_app_icon
     SOURCES tst_app_icon.cpp

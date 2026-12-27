@@ -6,8 +6,10 @@ whose full text is reproduced below each entry, together with the copyright
 line the work carries. One is not: the network that enlarges album covers,
 which is under the BSD 3-Clause License. Each is described in its own entry.
 
-Qt itself is used under the LGPL and is linked dynamically; it is not
-redistributed as part of this source tree and is not listed here.
+Qt itself is used under the LGPL and is linked dynamically. It is not part of
+this source tree. The Windows download does carry Qt's libraries, unchanged;
+the licences of Qt and of what is in it are in the `licenses` folder beside
+the program, and in `packaging/windows/licenses` here.
 
 ---
 

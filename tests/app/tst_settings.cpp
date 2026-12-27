@@ -115,6 +115,8 @@ void TestSettings::startsOnTheDefaults() {
     // uninvited is one the user has to go and find out how to remove.
     QVERIFY(!settings.startOnLogin());
     QVERIFY(!settings.firstRunComplete());
+    QVERIFY(settings.checkForUpdates());
+    QVERIFY(settings.announcedVersion().isEmpty());
 }
 
 void TestSettings::aMissingFileIsAFirstRunNotAFailure() {
@@ -142,6 +144,8 @@ void TestSettings::survivesARoundTrip() {
     original.setMutedArtists({QStringLiteral("First Artist")});
     original.setScreenName(QStringLiteral("DISPLAY2"));
     original.setStartOnLogin(true);
+    original.setCheckForUpdates(false);
+    original.setAnnouncedVersion(QStringLiteral("9.8.7"));
     original.setLyricsVisible(false);
     original.setFirstRunComplete(true);
     original.setEditorMode(QStringLiteral("light"));
@@ -162,6 +166,8 @@ void TestSettings::survivesARoundTrip() {
     QCOMPARE(restored.mutedArtists(), QStringList({QStringLiteral("First Artist")}));
     QCOMPARE(restored.screenName(), QStringLiteral("DISPLAY2"));
     QVERIFY(restored.startOnLogin());
+    QVERIFY(!restored.checkForUpdates());
+    QCOMPARE(restored.announcedVersion(), QStringLiteral("9.8.7"));
     QVERIFY(!restored.lyricsVisible());
     QVERIFY(restored.firstRunComplete());
     QCOMPARE(restored.editorMode(), QStringLiteral("light"));

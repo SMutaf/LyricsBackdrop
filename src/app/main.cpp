@@ -34,7 +34,16 @@ int main(int argc, char* argv[]) {
     const QCommandLineOption verboseOption(
         QStringLiteral("verbose"), QStringLiteral("Log everything, including each request made."));
     parser.addOption(verboseOption);
+
+    const QCommandLineOption quitOption(
+        QStringLiteral("quit"),
+        QStringLiteral("Ask the copy that is running to quit, and wait until it has."));
+    parser.addOption(quitOption);
     parser.process(app);
+
+    if (parser.isSet(quitOption)) {
+        return lw::app::SingleInstance::askToQuit(lw::app::SingleInstance::defaultName()) ? 0 : 1;
+    }
 
     // Started before anything else, so that whatever goes wrong during
     // startup is in the file rather than only on a console nobody saw.

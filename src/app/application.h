@@ -74,6 +74,7 @@ class ThemeLibrary;
 class LyricStyleModel;
 class ThemeModel;
 class TrayIcon;
+class UpdateCheck;
 
 // The composition root: the one place that creates every module and connects
 // them to each other.
@@ -112,6 +113,9 @@ public slots:
     void publishDesktopShown();
     void toggleLyricsVisible();
     void clearCache();
+
+    // The page a newer version is to be had from, in the browser.
+    void openNewVersion();
     void quit();
 
 private:
@@ -123,6 +127,7 @@ private:
     void showLyrics();
     void buildNotifications();
     void buildView();
+    void buildUpdates();
     void applySettings();
     void applyColorScheme();
 
@@ -193,6 +198,7 @@ private:
     std::unique_ptr<platform::IAutostart> m_autostart;
 
     std::unique_ptr<TrayIcon> m_tray;
+    std::unique_ptr<UpdateCheck> m_updates;
     std::unique_ptr<ScreenWindow> m_screens;
     std::unique_ptr<ShareWindow> m_share;
 

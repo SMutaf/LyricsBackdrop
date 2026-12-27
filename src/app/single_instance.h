@@ -5,7 +5,9 @@
 
 #include <memory>
 
+class QByteArray;
 class QLocalServer;
+class QLocalSocket;
 
 namespace lw::app {
 
@@ -33,6 +35,13 @@ public:
     // answered, which usually means a crash left the name behind.
     [[nodiscard]] static bool notifyRunningInstance(const QString& name, int timeoutMs = 1000);
 
+    // Asks the copy that is running to quit, and waits for it to be on its
+    // way out. True when none is left, one that never ran included.
+    //
+    // For the installer, which cannot replace files that are in use. Closing
+    // the window would not do: the application goes on without one.
+    [[nodiscard]] static bool askToQuit(const QString& name, int timeoutMs = 5000);
+
     [[nodiscard]] bool isPrimary() const;
     [[nodiscard]] QString name() const;
 
@@ -40,7 +49,12 @@ signals:
     // Another copy was started and asked for the settings to be shown.
     void secondInstanceStarted();
 
+    // The installer wants the files.
+    void quitRequested();
+
 private:
+    void hear(QLocalSocket* client, const QByteArray& message);
+
     std::unique_ptr<QLocalServer> m_server;
     QString m_name;
     bool m_primary = false;

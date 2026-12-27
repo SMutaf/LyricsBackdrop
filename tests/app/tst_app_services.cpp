@@ -10,8 +10,10 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QThread>
 #include <QUuid>
 
+#include <atomic>
 #include <memory>
 
 using lw::app::Logging;
@@ -43,6 +45,7 @@ private slots:
     void aSecondCopyIsTurnedAway();
     void aSecondCopyWakesTheFirst();
     void nothingAnswersWhenNobodyIsRunning();
+    void theInstallerCanAskItToGo();
     void takesOverANameLeftBehindByACrash();
 
     void writesToALogFile();
@@ -101,6 +104,33 @@ void TestAppServices::aSecondCopyWakesTheFirst() {
 
 void TestAppServices::nothingAnswersWhenNobodyIsRunning() {
     QVERIFY(!SingleInstance::notifyRunningInstance(uniqueName(), 200));
+}
+
+void TestAppServices::theInstallerCanAskItToGo() {
+    const QString name = uniqueName();
+
+    // With nobody there, there is nothing to wait for.
+    QVERIFY(SingleInstance::askToQuit(name));
+
+    auto running = std::make_unique<SingleInstance>();
+    QVERIFY(running->claim(name));
+    const QSignalSpy started(running.get(), &SingleInstance::secondInstanceStarted);
+    const QSignalSpy asked(running.get(), &SingleInstance::quitRequested);
+
+    // From another thread, as the installer's copy is another process: it
+    // waits, and the one that is running has to go on in the meantime.
+    std::atomic<bool> gone = false;
+    const std::unique_ptr<QThread> installer(
+        QThread::create([&gone, name] { gone = SingleInstance::askToQuit(name); }));
+    installer->start();
+
+    QTRY_COMPARE(asked.count(), 1);
+    QCOMPARE(started.count(), 0);
+    QVERIFY(!gone);
+
+    running.reset();
+    QVERIFY(installer->wait(5000));
+    QVERIFY(gone);
 }
 
 void TestAppServices::takesOverANameLeftBehindByACrash() {

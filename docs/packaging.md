@@ -1,7 +1,7 @@
 # Packaging
 
-Notes for turning a build into something that can be installed. Nothing here
-is automated yet; these are the steps and the traps.
+Notes for turning a build into something that can be installed. On Windows a
+script does it; elsewhere these are the steps and the traps.
 
 Qt is used under the LGPL and must be **linked dynamically**. A static Qt
 build would change the licensing obligations, so the build refuses one.
@@ -30,19 +30,24 @@ them out entirely.
 
 ## Windows
 
+One command makes the one file people download, out of a release build:
+
+```bat
+powershell -ExecutionPolicy Bypass -File packaging\windows\make_installer.ps1
+```
+
+It needs [Inno Setup 7](https://jrsoftware.org/isinfo.php) and leaves two
+things in `build\installer`: the application's folder, which can be run as it
+is, and `LyricsBackdrop-Setup.exe`. The version is the one in the top
+`CMakeLists.txt`, carried by the program itself.
+
 ### Collecting Qt
 
 `windeployqt` copies the Qt libraries and plugins next to the binary. It needs
 to be told about the QML, because the QML this application loads is inside the
-executable's resources and the scanner cannot see it there:
-
-```bat
-cd build\release\bin
-windeployqt --release --qmldir ..\..\..\src lyricsbackdrop.exe
-```
-
-Check afterwards that these arrived, because a missing one fails at runtime
-rather than at build time:
+executable's resources and the scanner cannot see it there. The script checks
+afterwards that these arrived, because a missing one fails at runtime rather
+than at build time:
 
 - `sqldrivers\qsqlite.dll` — without it the lyrics cache silently does
   nothing and every song is fetched again on every play
@@ -50,9 +55,22 @@ rather than at build time:
 - `platforms\qwindows.dll`
 - the Qt Quick and Qt Quick Controls QML modules
 
+It does not bring Microsoft's C++ runtime, without which nothing starts on a
+computer that has never had it. The script puts it beside the program, so that
+no administrator is needed. Taken out again are the looks of Qt's controls
+that are not used, the software OpenGL and the other databases, which
+together weigh as much as the rest.
+
 ### The installer
 
-Nothing is built yet. When it is, two things matter beyond copying files:
+`lyricsbackdrop.iss` installs for the user who runs it, in
+`%LOCALAPPDATA%\Programs\LyricsBackdrop`, and asks for no administrator.
+
+A running copy has to go before its files can be replaced, and closing its
+window does not do that. The installer runs `lyricsbackdrop.exe --quit`, which
+asks the copy that is running to quit and waits until it has.
+
+`AppId` must never change: it is how a newer version finds the older one.
 
 **An application identity.** A toast notification with buttons needs an
 AUMID and a Start Menu shortcut carrying it. Until then notifications come
@@ -60,13 +78,24 @@ through the tray icon and carry no buttons, which is why "don't notify for
 this artist" lives in the settings rather than on the notification.
 
 **Starting with the session** is handled by the application itself, through
-the per-user `Run` registry key, and asked about on the first run. An
+the per-user `Run` registry key, and asked about on the first run. The
 installer must not add its own entry: there would then be two, and turning it
-off in the settings would not turn it off.
+off in the settings would not turn it off. It does take the application's away
+when it is uninstalled.
+
+### New versions
+
+The application asks GitHub once a day for the latest release and says so when
+its tag, as in `v1.2.0`, is newer than itself. So a new version is: the number
+in `CMakeLists.txt`, the script, and a release under that tag with
+`LyricsBackdrop-Setup.exe` in it, always by that name. The address
+`releases/latest/download/LyricsBackdrop-Setup.exe` then stays the same.
+Running the new file over the old version keeps every setting.
 
 ### Uninstalling
 
-The application writes to three places, all per-user:
+The application writes to three places, all per-user. The uninstaller removes
+the last, and asks about the other two:
 
 - settings: `%LOCALAPPDATA%\LyricsBackdrop\settings.json`
 - cache and log: `%APPDATA%\LyricsBackdrop\`

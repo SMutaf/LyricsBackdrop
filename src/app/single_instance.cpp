@@ -13,6 +13,9 @@ Q_LOGGING_CATEGORY(logInstance, "lw.app.instance")
 // grow later without the first version having to be guessed at.
 const QByteArray kShowSettings = QByteArrayLiteral("show-settings\n");
 
+// What the installer has a copy send.
+const QByteArray kQuit = QByteArrayLiteral("quit\n");
+
 // Long enough for the message to reach the pipe, short enough that a copy
 // which is busy starting up does not hold the second one waiting.
 constexpr int kWriteTimeoutMs = 200;
@@ -25,14 +28,37 @@ SingleInstance::SingleInstance(QObject* parent)
         while (QLocalSocket* client = m_server->nextPendingConnection()) {
             connect(client, &QLocalSocket::disconnected, client, &QObject::deleteLater);
 
-            // The message itself does not matter yet; that a second copy was
-            // started does.
-            qCInfo(logInstance) << "another copy was started";
-            emit secondInstanceStarted();
-
-            client->disconnectFromServer();
+            // One that goes without a word was a second copy all the same.
+            connect(client, &QLocalSocket::disconnected, this, [this, client] {
+                hear(client, client->readAll());
+            });
+            connect(client, &QLocalSocket::readyRead, this, [this, client] {
+                if (client->canReadLine()) {
+                    hear(client, client->readLine());
+                }
+            });
+            if (client->canReadLine()) {
+                hear(client, client->readLine());
+            }
         }
     });
+}
+
+void SingleInstance::hear(QLocalSocket* client, const QByteArray& message) {
+    // Heard once, whatever else comes down the same socket.
+    client->disconnect(this);
+
+    if (message == kQuit) {
+        // Left open: that it closes is how the other side knows this copy
+        // has gone.
+        qCInfo(logInstance) << "asked to quit";
+        emit quitRequested();
+        return;
+    }
+
+    qCInfo(logInstance) << "another copy was started";
+    client->disconnectFromServer();
+    emit secondInstanceStarted();
 }
 
 SingleInstance::~SingleInstance() = default;
@@ -94,6 +120,19 @@ bool SingleInstance::notifyRunningInstance(const QString& instanceName, int time
     socket.waitForBytesWritten(kWriteTimeoutMs);
     socket.disconnectFromServer();
     return true;
+}
+
+bool SingleInstance::askToQuit(const QString& instanceName, int timeoutMs) {
+    QLocalSocket socket;
+    socket.connectToServer(instanceName);
+    if (!socket.waitForConnected(kWriteTimeoutMs)) {
+        return true;
+    }
+
+    socket.write(kQuit);
+    socket.flush();
+    return socket.state() == QLocalSocket::UnconnectedState ||
+           socket.waitForDisconnected(timeoutMs);
 }
 
 }  // namespace lw::app

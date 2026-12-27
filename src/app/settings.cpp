@@ -213,6 +213,8 @@ QJsonObject Settings::toJson() const {
 
     QJsonObject general;
     general.insert(QStringLiteral("startOnLogin"), m_startOnLogin);
+    general.insert(QStringLiteral("checkForUpdates"), m_checkForUpdates);
+    general.insert(QStringLiteral("announcedVersion"), m_announcedVersion);
     general.insert(QStringLiteral("lyricsVisible"), m_lyricsVisible);
     general.insert(QStringLiteral("firstRunComplete"), m_firstRunComplete);
 
@@ -331,6 +333,8 @@ void Settings::fromJson(const QJsonObject& object) {
 
     const QJsonObject general = object.value(QStringLiteral("general")).toObject();
     m_startOnLogin = general.value(QStringLiteral("startOnLogin")).toBool(false);
+    m_checkForUpdates = general.value(QStringLiteral("checkForUpdates")).toBool(true);
+    m_announcedVersion = general.value(QStringLiteral("announcedVersion")).toString();
     m_lyricsVisible = general.value(QStringLiteral("lyricsVisible")).toBool(true);
     m_firstRunComplete = general.value(QStringLiteral("firstRunComplete")).toBool(false);
 
@@ -553,6 +557,22 @@ bool Settings::startOnLogin() const {
 
 void Settings::setStartOnLogin(bool enabled) {
     assign(m_startOnLogin, enabled);
+}
+
+bool Settings::checkForUpdates() const {
+    return m_checkForUpdates;
+}
+
+void Settings::setCheckForUpdates(bool enabled) {
+    assign(m_checkForUpdates, enabled);
+}
+
+QString Settings::announcedVersion() const {
+    return m_announcedVersion;
+}
+
+void Settings::setAnnouncedVersion(const QString& version) {
+    assign(m_announcedVersion, version);
 }
 
 bool Settings::lyricsVisible() const {

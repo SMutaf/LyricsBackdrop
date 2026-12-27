@@ -140,6 +140,7 @@ private slots:
     void deletesWithTheKeyWhatTheOpenSectionIsAbout();
     void resetsEverythingOnlyWhenAskedTwice();
     void emptiesTheCacheOnlyWhenAskedTwice();
+    void offersANewerVersionWhereThereIsOne();
     void saysWhichSectionIsOpenInTheList();
     void putsThePreviewAwayForASettingsPage();
     void stopsThePlaceholderSongWhileASettingIsShowing();
@@ -1228,6 +1229,27 @@ void TestMainWindow::emptiesTheCacheOnlyWhenAskedTwice() {
     QVERIFY(button->isVisible());
     QVERIFY(!button->isEnabled());
     QCOMPARE(button->property("label").toString(), QStringLiteral("The lyrics cache is empty"));
+}
+
+void TestMainWindow::offersANewerVersionWhereThereIsOne() {
+    show();
+    openSection(QStringLiteral("about"));
+    const QSignalSpy asked(m_page.get(), &SettingsPage::newVersionRequested);
+    QVERIFY(!itemNamed(root(), QStringLiteral("getNewVersion"))->isVisible());
+
+    m_page->setNewVersion(QStringLiteral("9.8.7"));
+    QQuickItem* button = itemNamed(root(), QStringLiteral("getNewVersion"));
+    QVERIFY(button->isVisible());
+    QCOMPARE(button->property("label").toString(), QStringLiteral("Get version 9.8.7"));
+    press("getNewVersion");
+    QCOMPARE(asked.count(), 1);
+
+    openSection(QStringLiteral("general"));
+    QQuickItem* wanted = itemNamed(root(), QStringLiteral("checkForUpdates"));
+    QVERIFY(wanted != nullptr);
+    QVERIFY(wanted->property("checked").toBool());
+    m_settings->setCheckForUpdates(false);
+    QVERIFY(!wanted->property("checked").toBool());
 }
 
 void TestMainWindow::isNeverLargerThanTheDisplay() {

@@ -95,6 +95,17 @@ bool SettingsPage::isPlasmaPluginNeeded() const {
 #endif
 }
 
+QString SettingsPage::newVersion() const {
+    return m_newVersion;
+}
+
+void SettingsPage::setNewVersion(const QString& version) {
+    if (m_newVersion != version) {
+        m_newVersion = version;
+        emit newVersionChanged();
+    }
+}
+
 QStringList SettingsPage::playerIds() const {
     return m_playerIds;
 }
@@ -168,6 +179,10 @@ void SettingsPage::openLogFolder() const {
 
 void SettingsPage::requestClearCache() {
     emit clearCacheRequested();
+}
+
+void SettingsPage::requestNewVersion() {
+    emit newVersionRequested();
 }
 
 }  // namespace lw::app

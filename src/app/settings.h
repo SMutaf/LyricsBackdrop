@@ -74,6 +74,7 @@ class Settings : public QObject {
 
     // General.
     Q_PROPERTY(bool startOnLogin READ startOnLogin WRITE setStartOnLogin NOTIFY changed)
+    Q_PROPERTY(bool checkForUpdates READ checkForUpdates WRITE setCheckForUpdates NOTIFY changed)
     Q_PROPERTY(bool lyricsVisible READ lyricsVisible WRITE setLyricsVisible NOTIFY changed)
     Q_PROPERTY(bool firstRunComplete READ firstRunComplete WRITE setFirstRunComplete NOTIFY changed)
 
@@ -179,6 +180,14 @@ public:
     [[nodiscard]] bool startOnLogin() const;
     void setStartOnLogin(bool enabled);
 
+    [[nodiscard]] bool checkForUpdates() const;
+    void setCheckForUpdates(bool enabled);
+
+    // The newest version the user has been told of, so that each is only
+    // announced once.
+    [[nodiscard]] QString announcedVersion() const;
+    void setAnnouncedVersion(const QString& version);
+
     [[nodiscard]] bool lyricsVisible() const;
     void setLyricsVisible(bool visible);
 
@@ -230,6 +239,8 @@ private:
     QString m_shareBackdrop = QStringLiteral("album");
 
     bool m_startOnLogin = false;
+    bool m_checkForUpdates = true;
+    QString m_announcedVersion;
     bool m_lyricsVisible = true;
     bool m_firstRunComplete = false;
 };
