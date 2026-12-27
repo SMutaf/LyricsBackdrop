@@ -189,6 +189,9 @@ void TestLyricStyles::init() {
     m_publisher = std::make_unique<lw::state::LyricsStatePublisher>();
     m_source = std::make_unique<lw::state::InProcessStateSource>(*m_publisher);
     m_model = std::make_unique<lw::view::LyricsViewModel>(*m_source);
+    // Where Windows shows animations, a style slides or types its words in,
+    // and what is measured here is where they come to stand.
+    m_model->pinReduceMotion(true);
 
     m_publisher->setPlaybackState(lw::core::PlaybackState::Playing);
 }
