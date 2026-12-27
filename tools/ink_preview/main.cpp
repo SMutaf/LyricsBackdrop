@@ -392,6 +392,19 @@ int main(int argc, char* argv[]) {
         QStringLiteral("201"));
     parser.addOption(songAtOption);
     parser.addOption(songLengthOption);
+    // The cards write both out.
+    const QCommandLineOption titleOption(
+        QStringLiteral("title"),
+        QStringLiteral("What the song is called."),
+        QStringLiteral("name"),
+        QStringLiteral("Placeholder Song"));
+    const QCommandLineOption artistOption(
+        QStringLiteral("artist"),
+        QStringLiteral("Who sings it."),
+        QStringLiteral("name"),
+        QStringLiteral("The Placeholders"));
+    parser.addOption(titleOption);
+    parser.addOption(artistOption);
     // The editor's preview draws the heavy parts small: this many of their
     // pixels to one of the screen's, for seeing what that looks like.
     const QCommandLineOption drawScaleOption(
@@ -650,7 +663,7 @@ int main(int argc, char* argv[]) {
 
     publisher.setPlaybackState(lw::core::PlaybackState::Playing);
     publisher.setTrack(
-        {QStringLiteral("Placeholder Song"), QStringLiteral("The Placeholders"), {}, songLengthMs, {}});
+        {parser.value(titleOption), parser.value(artistOption), {}, songLengthMs, {}});
     publisher.setLyrics(lw::core::LyricsDocument::synced(
         {{songAtMs, QStringLiteral("First line of the placeholder song")},
          {songAtMs + 4000, QStringLiteral("Second line, a little longer than the one before it")},

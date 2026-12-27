@@ -346,3 +346,23 @@ used freely, but not sold on their own.
 
 **Upstream:** each as published on Google Fonts,
 https://github.com/google/fonts (folders `ofl/` and `apache/`).
+
+---
+
+## Photographs in the documentation
+
+**Used in:** the pictures of `docs/images`, as the wallpapers under the
+looks. None of them is in the application.
+
+**What was taken:** six photographs whose makers have given up their rights in
+them under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). They
+were made larger and cropped.
+
+- Dunes in fog, https://www.rawpixel.com/image/3302593
+- Rain on a window, https://www.rawpixel.com/image/5917899
+- A wood in fog, https://www.rawpixel.com/image/5953283
+- A sailing boat, by Negative Space, https://stocksnap.io/photo/sailbot-boat-80AGW3RWVH
+- A sunset over water, by Patrick Fore, https://stocksnap.io/photo/sunset-dusk-9RLKBZC3YK
+- A street at night, by Mary, https://stocksnap.io/photo/night-city-MIONYWYWGU
+
+The album covers in the pictures and the lines of lyrics were made for them.
