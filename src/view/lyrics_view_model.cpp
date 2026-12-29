@@ -442,9 +442,9 @@ QRectF LyricsViewModel::availableArea() const {
         return m_availableArea;
     }
 
-    // What this machine's screen says, in the screen's own pixels rather
-    // than the desktop's: a view is drawn on one screen and knows nothing
-    // about where that screen sits among the others.
+    // Nobody said, so what this machine's main screen says, in the screen's
+    // own pixels rather than the desktop's: a view is drawn on one screen and
+    // knows nothing about where that screen sits among the others.
     const QScreen* screen = QGuiApplication::primaryScreen();
     if (screen == nullptr) {
         return {};

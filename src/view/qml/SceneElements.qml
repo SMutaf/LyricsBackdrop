@@ -181,7 +181,10 @@ Item {
 
             // A small desktop device: knobs and a board of lamps lit by a
             // row of bars, standing by its middle where it is put, as tall
-            // as its size asks.
+            // as its size asks. It is nearly three times as wide as it is
+            // tall, so on a display squarer than most its size goes by the
+            // width: it takes the share of it that it takes on the others,
+            // and does not run off the side.
             SpectrumDevice {
                 objectName: "spectrumDevice"
 
@@ -193,7 +196,7 @@ Item {
 
                 height: !here ? 0
                         : root.keptInside ? Math.min(piece.it.size * root.height, (root.width - edge * 2) / 2.8)
-                        : piece.it.size * root.height
+                        : piece.it.size * Math.min(root.height, root.width * 9 / 16)
                 width: implicitWidth
                 x: root.keptInside ? Math.max(edge, Math.min(root.width - edge - width, atX)) : atX
                 y: here ? piece.it.y * root.height - height / 2 : 0

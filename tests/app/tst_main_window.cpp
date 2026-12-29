@@ -156,6 +156,7 @@ private slots:
     void makesAPictureOfWhatIsInFront();
 
     void isNeverLargerThanTheDisplay();
+    void keepsNothingInMemoryOnceItIsClosed();
     void showsABarWhereverThereIsMoreThanFits();
     void leavesTheWheelToThePage();
     void answersTheKeyboard();
@@ -1260,6 +1261,67 @@ void TestMainWindow::isNeverLargerThanTheDisplay() {
     // 1920 by 1080 at a hundred and fifty percent.
     QCOMPARE(MainWindow::fitting(wanted, QSize(1264, 632)), QSize(1264, 632));
     QCOMPARE(MainWindow::fitting(wanted, QSize(1904, 632)), QSize(1340, 632));
+}
+
+// The application runs all day and this window is open for a minute of it.
+// Only hidden, it would hold on to every gallery it had shown until the end.
+void TestMainWindow::keepsNothingInMemoryOnceItIsClosed() {
+    using lw::app::MainWindow;
+    MainWindow window(*m_editor, *m_preview, *m_themes, *m_lyricStyles, *m_cardStyles,
+                      *m_settings, *m_page, *m_icons, *m_screens, *m_share);
+    QSignalSpy opened(&window, &MainWindow::openChanged);
+
+    const auto shown = [] {
+        QPointer<QQuickView> found;
+        for (QWindow* each : QGuiApplication::topLevelWindows()) {
+            if (each->title() == QLatin1String("LyricsBackdrop")) {
+                found = qobject_cast<QQuickView*>(each);
+            }
+        }
+        return found;
+    };
+
+    window.show(QString::fromUtf8(MainWindow::kThemes));
+    QPointer<QQuickView> view = shown();
+    QVERIFY(view != nullptr);
+    QVERIFY(window.isOpen());
+    QTRY_VERIFY(m_preview->isRunning());
+
+    // Moved to where somebody wants it.
+    const QRect place = view->geometry().adjusted(6, 4, -8, -10);
+    view->setGeometry(place);
+    QCOMPARE(view->geometry(), place);
+
+    view->close();
+    QVERIFY(!window.isOpen());
+    QVERIFY(!window.isVisible());
+    QCOMPARE(opened.last().first().toBool(), false);
+    QVERIFY(!m_preview->isRunning());
+    QTRY_VERIFY(view.isNull());
+
+    // And it comes back where it was, at the section asked for.
+    window.show(QString::fromUtf8(MainWindow::kSettings));
+    view = shown();
+    QVERIFY(view != nullptr);
+    QVERIFY(window.isOpen());
+    QCOMPARE(view->geometry(), place);
+    QCOMPARE(view->rootObject()->property("section").toString(), QString::fromUtf8(MainWindow::kSettings));
+
+    // Filling the display, it comes back filling it.
+    view->showMaximized();
+    QTRY_COMPARE(view->visibility(), QWindow::Maximized);
+    view->close();
+    QTRY_VERIFY(view.isNull());
+    window.show(QString::fromUtf8(MainWindow::kThemes));
+    view = shown();
+    QVERIFY(view != nullptr);
+    QTRY_COMPARE(view->visibility(), QWindow::Maximized);
+
+    // In the taskbar it is only out of the way.
+    view->showMinimized();
+    QVERIFY(!window.isOpen());
+    QTest::qWait(50);
+    QVERIFY(!view.isNull());
 }
 
 void TestMainWindow::showsABarWhereverThereIsMoreThanFits() {

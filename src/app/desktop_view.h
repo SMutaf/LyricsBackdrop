@@ -1,12 +1,14 @@
 #pragma once
 
+#include <QMetaObject>
 #include <QObject>
+#include <QPointer>
+#include <QScreen>
 #include <QString>
 
 #include <memory>
 
 class QQuickView;
-class QScreen;
 
 namespace lw::platform {
 class IWallpaperHost;
@@ -37,14 +39,21 @@ public:
     // desktop, and `reason` says why.
     [[nodiscard]] bool show(QString& reason);
 
+    // The screen the lyrics are on; none is the primary one.
     void setScreen(QScreen* screen);
 
 private:
     void followWallpaper();
 
+    // Tells the view how much of its screen the taskbar leaves, now and
+    // whenever that changes.
+    void followRoom();
+
     view::LyricsViewModel& m_model;
     platform::IWallpaperHost* m_host = nullptr;
     std::unique_ptr<QQuickView> m_window;
+    QPointer<QScreen> m_screen;
+    QMetaObject::Connection m_roomChanged;
 };
 
 }  // namespace lw::app

@@ -1,5 +1,6 @@
 #include "state/local_socket_state_server.h"
 
+#include "core/account_name.h"
 #include "state/lyrics_state_publisher.h"
 #include "state/state_message.h"
 
@@ -15,7 +16,14 @@ Q_LOGGING_CATEGORY(logStateServer, "lw.state.server")
 }  // namespace
 
 QString LocalSocketStateServer::defaultSocketName() {
-    return QStringLiteral("lyricsbackdrop-state");
+    const QString name = QStringLiteral("lyricsbackdrop-state");
+#ifdef Q_OS_WIN
+    // Pipes here are the whole computer's, and another account may have one.
+    return core::accountName(name);
+#else
+    // Written out in the wallpaper plugin's own settings as well.
+    return name;
+#endif
 }
 
 LocalSocketStateServer::LocalSocketStateServer(const LyricsStatePublisher& publisher,

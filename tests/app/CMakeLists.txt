@@ -8,7 +8,7 @@ lw_add_test(tst_settings
 # wrong against a real system.
 lw_add_test(tst_app_services
     SOURCES tst_app_services.cpp
-    LIBS lw::app lw::platform
+    LIBS lw::app lw::core lw::platform
 )
 
 # QML is not checked by the compiler, and these windows are opened rarely

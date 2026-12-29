@@ -24,7 +24,8 @@ public:
     explicit SingleInstance(QObject* parent = nullptr);
     ~SingleInstance() override;
 
-    // The name used when none is given.
+    // The name the application goes by, which is this account's own: two people
+    // signed in to one computer can each have a copy.
     [[nodiscard]] static QString defaultName();
 
     // Claims the name. False means another copy already holds it, and

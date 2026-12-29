@@ -369,7 +369,11 @@ void Application::buildView() {
                 });
 
         // The editor's preview draws the user's own wallpaper, so it follows
-        // the same two things the desktop does.
+        // the same things the desktop does.
+        connect(m_viewModel.get(),
+                &view::LyricsViewModel::availableAreaChanged,
+                this,
+                &Application::refreshPreview);
         connect(m_wallpaperHost.get(),
                 &platform::IWallpaperHost::wallpaperChanged,
                 this,
@@ -597,6 +601,7 @@ void Application::refreshPreview() {
     m_stylePreview->setWallpaper(m_wallpaperHost->wallpaperImageUrl(),
                                  m_wallpaperHost->desktopColor());
     m_stylePreview->setScreenSize(m_wallpaperHost->targetGeometry().size());
+    m_stylePreview->lyrics()->setAvailableArea(m_viewModel->availableArea());
 }
 
 void Application::onTrackChanged(const core::TrackInfo& track) {

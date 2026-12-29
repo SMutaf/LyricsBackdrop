@@ -5,8 +5,10 @@
 #include "view/qml_types.h"
 
 #include <QColor>
+#include <QGuiApplication>
 #include <QLoggingCategory>
 #include <QQuickView>
+#include <QRectF>
 #include <QScreen>
 #include <QUrl>
 #include <QVariant>
@@ -29,9 +31,29 @@ DesktopView::DesktopView(view::LyricsViewModel& model,
     connect(
         m_host, &platform::IWallpaperHost::wallpaperChanged, this, [this] { followWallpaper(); });
     followWallpaper();
+
+    connect(m_host, &platform::IWallpaperHost::targetGeometryChanged, this, [this] { followRoom(); });
+    connect(qGuiApp, &QGuiApplication::primaryScreenChanged, this, [this] { followRoom(); });
+    followRoom();
 }
 
 DesktopView::~DesktopView() = default;
+
+void DesktopView::followRoom() {
+    const QScreen* screen = m_screen != nullptr ? m_screen.data() : QGuiApplication::primaryScreen();
+
+    disconnect(m_roomChanged);
+    if (screen == nullptr) {
+        return;
+    }
+    m_roomChanged = connect(
+        screen, &QScreen::availableGeometryChanged, this, [this] { followRoom(); });
+
+    // In the screen's own terms: the view knows nothing about where its
+    // screen sits among the others.
+    m_model.setAvailableArea(
+        QRectF(screen->availableGeometry().translated(-screen->geometry().topLeft())));
+}
 
 void DesktopView::followWallpaper() {
     if (m_host == nullptr) {
@@ -100,6 +122,9 @@ void DesktopView::setScreen(QScreen* screen) {
     // the screen is among the others, and inside the desktop's own window that
     // is somewhere else.
     m_host->setTargetScreen(screen);
+
+    m_screen = screen;
+    followRoom();
 }
 
 }  // namespace lw::app

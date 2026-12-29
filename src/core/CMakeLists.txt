@@ -2,6 +2,8 @@
 # No platform code may appear here.
 lw_add_module(core
     SOURCES
+        account_name.h
+        account_name.cpp
         enums.h
         track_info.h
         media_player.h

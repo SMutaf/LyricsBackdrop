@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QObject>
+#include <QRect>
 #include <QSize>
 #include <QString>
 
@@ -55,8 +56,10 @@ public:
                QObject* parent = nullptr);
     ~MainWindow() override;
 
-    // Brings it up at a section, building it the first time. A window nobody
-    // has opened costs nothing until they do.
+    // Brings it up at a section, building it if it is not open. A window
+    // nobody has opened costs nothing, and neither does one that has been
+    // closed: it is taken down again, with the galleries and everything else
+    // it had in memory. Where it stood and how large it was are kept.
     void show(const QString& section);
 
     // As large as asked for, or as there is room for: a laptop's display is
@@ -73,6 +76,9 @@ signals:
     void openChanged(bool open);
 
 private:
+    [[nodiscard]] bool build();
+    void takeDown();
+
     StyleEditor& m_editor;
     StylePreview& m_preview;
     ThemeModel& m_themes;
@@ -84,6 +90,10 @@ private:
     ScreenWindow& m_screens;
     ShareWindow& m_share;
     std::unique_ptr<QQuickView> m_window;
+
+    // How it was when it was last closed. No place means it never was.
+    QRect m_place;
+    bool m_maximised = false;
 };
 
 }  // namespace lw::app

@@ -5,12 +5,16 @@
 #include "view/lyrics_view_model.h"
 
 #include <QColor>
+#include <QDir>
+#include <QFile>
 #include <QGuiApplication>
 #include <QObject>
 #include <QPointer>
 #include <QRect>
+#include <QRectF>
 #include <QScreen>
 #include <QString>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QUrl>
 #include <QWindow>
@@ -68,6 +72,7 @@ class TestDesktopView : public QObject {
 private slots:
     void isPutOnTheDesktopBeforeItIsShown();
     void isNeverShownWhereThereIsNoDesktopForIt();
+    void knowsTheRoomOnTheScreenItIsOn();
 };
 
 // Shown first, it would stand for a moment as a window of its own over the
@@ -105,5 +110,62 @@ void TestDesktopView::isNeverShownWhereThereIsNoDesktopForIt() {
     QVERIFY(host.attachedWindow.isNull());
 }
 
-QTEST_MAIN(TestDesktopView)
+// What stands along the bottom of the screen stands on the taskbar, and that
+// is a matter of which screen it is.
+void TestDesktopView::knowsTheRoomOnTheScreenItIsOn() {
+    const auto roomOn = [](const QScreen* screen) {
+        return QRectF(screen->availableGeometry().translated(-screen->geometry().topLeft()));
+    };
+
+    lw::state::LyricsStatePublisher publisher;
+    lw::state::InProcessStateSource source(publisher);
+    lw::view::LyricsViewModel model(source);
+    NotingHost host;
+    DesktopView view(model, &host);
+
+    QScreen* first = QGuiApplication::primaryScreen();
+    QCOMPARE(model.availableArea(), roomOn(first));
+
+    // The desktop is another size now.
+    model.setAvailableArea(QRectF(0, 0, 10, 10));
+    emit host.targetGeometryChanged();
+    QCOMPARE(model.availableArea(), roomOn(first));
+
+    if (QGuiApplication::screens().size() < 2) {
+        QSKIP("there is one screen here");
+    }
+    QScreen* second = QGuiApplication::screens().at(1);
+    QVERIFY(roomOn(second) != roomOn(first));
+    view.setScreen(second);
+    QCOMPARE(model.availableArea(), roomOn(second));
+    view.setScreen(nullptr);
+    QCOMPARE(model.availableArea(), roomOn(first));
+}
+
+// Not QTEST_MAIN: a second screen has to be there before the application is.
+// Only the invented desktop has one to give; a real one is taken as it is.
+int main(int argc, char* argv[]) {
+    QTemporaryDir directory;
+    const QString before = QDir::currentPath();
+    if (qgetenv("QT_QPA_PLATFORM") == "offscreen" && directory.isValid()) {
+        QFile screens(directory.filePath(QStringLiteral("screens.json")));
+        if (screens.open(QIODevice::WriteOnly)) {
+            screens.write(R"({"screens": [
+                {"name": "one", "x": 0, "y": 0, "width": 1920, "height": 1080,
+                 "logicalDpi": 96, "logicalBaseDpi": 96, "dpr": 1},
+                {"name": "two", "x": 1920, "y": 100, "width": 1280, "height": 1024,
+                 "logicalDpi": 96, "logicalBaseDpi": 96, "dpr": 1}]})");
+            screens.close();
+
+            // Named from where it is: a colon in it would end the name.
+            QDir::setCurrent(directory.path());
+            qputenv("QT_QPA_PLATFORM", "offscreen:configfile=screens.json");
+        }
+    }
+    QGuiApplication app(argc, argv);
+    QDir::setCurrent(before);
+
+    TestDesktopView test;
+    return QTest::qExec(&test, argc, argv);
+}
 #include "tst_desktop_view.moc"

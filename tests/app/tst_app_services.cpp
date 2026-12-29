@@ -1,5 +1,6 @@
 #include "app/logging.h"
 #include "app/single_instance.h"
+#include "core/account_name.h"
 #include "platform/i_autostart.h"
 
 #include <QCoreApplication>
@@ -47,6 +48,7 @@ private slots:
     void nothingAnswersWhenNobodyIsRunning();
     void theInstallerCanAskItToGo();
     void takesOverANameLeftBehindByACrash();
+    void leavesTheNextAccountItsOwnCopy();
 
     void writesToALogFile();
     void rotatesWhenTheLogIsFull();
@@ -146,6 +148,22 @@ void TestAppServices::takesOverANameLeftBehindByACrash() {
     SingleInstance fresh;
     QVERIFY(fresh.claim(name));
     QVERIFY(fresh.isPrimary());
+}
+
+// The name is the whole computer's. One for everybody would have a copy left
+// running in one account keep it from starting in the next.
+void TestAppServices::leavesTheNextAccountItsOwnCopy() {
+    using lw::core::accountName;
+    const QString name = QStringLiteral("lw-test");
+    const QString one = accountName(name, QStringLiteral("C:/Users/one"));
+    const QString another = accountName(name, QStringLiteral("C:/Users/another"));
+
+    QVERIFY(one != another);
+    QCOMPARE(accountName(name, QStringLiteral("C:/Users/one")), one);
+    QVERIFY(one.startsWith(name));
+    QVERIFY(!one.contains(QStringLiteral("one")));
+
+    QCOMPARE(SingleInstance::defaultName(), accountName(QStringLiteral("lyricsbackdrop-instance")));
 }
 
 void TestAppServices::writesToALogFile() {

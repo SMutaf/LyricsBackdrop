@@ -1,5 +1,7 @@
 #include "app/single_instance.h"
 
+#include "core/account_name.h"
+
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QLoggingCategory>
@@ -64,7 +66,7 @@ void SingleInstance::hear(QLocalSocket* client, const QByteArray& message) {
 SingleInstance::~SingleInstance() = default;
 
 QString SingleInstance::defaultName() {
-    return QStringLiteral("lyricsbackdrop-instance");
+    return core::accountName(QStringLiteral("lyricsbackdrop-instance"));
 }
 
 QString SingleInstance::name() const {

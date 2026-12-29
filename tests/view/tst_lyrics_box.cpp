@@ -746,9 +746,16 @@ void TestLyricsBox::keepsAThemeWholeInAnUprightPicture() {
     QVERIFY(shown != nullptr);
     QVERIFY(shown->x() > 0 && shown->x() + shown->width() < 1080);
 
-    // Which on the screen is the user's business.
+    // On a screen it goes by the width, where that is the short side: the same
+    // share of it as on any other, and no longer over the edge.
     root()->setProperty("posed", false);
-    QVERIFY(shown->x() + shown->width() > 1080);
+    QCOMPARE(shown->height(), 0.25 * 1080 * 9 / 16);
+    QVERIFY(shown->x() + shown->width() < 1080);
+
+    // Where it stands there is the user's business, over the edge included.
+    QVERIFY(document.setValue(device, QStringLiteral("x"), 0.95));
+    m_publisher->setStyle(document.toJson());
+    QTRY_VERIFY(shown->x() + shown->width() > 1080);
 }
 
 // What a card asks of a picture is what it has always asked of a display, and

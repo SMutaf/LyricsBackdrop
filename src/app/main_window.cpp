@@ -10,6 +10,7 @@
 #include "app/style_preview.h"
 #include "app/theme_model.h"
 
+#include <QGuiApplication>
 #include <QLoggingCategory>
 #include <QQmlContext>
 #include <QQuickItem>
@@ -55,57 +56,102 @@ MainWindow::MainWindow(StyleEditor& editor,
       m_lyricStyles(lyricStyles), m_cardStyles(cardStyles), m_settings(settings), m_page(page), m_icons(icons),
       m_screens(screens), m_share(share) {}
 
-MainWindow::~MainWindow() = default;
+MainWindow::~MainWindow() {
+    // Still open, it goes out of sight as it goes, which is not a closing to
+    // answer.
+    if (m_window) {
+        m_window->disconnect(this);
+    }
+}
 
 QSize MainWindow::fitting(const QSize& wanted, const QSize& room) {
     return wanted.boundedTo(room);
 }
 
-void MainWindow::show(const QString& section) {
-    if (!m_window) {
-        m_window = std::make_unique<QQuickView>();
-        m_window->setTitle(QStringLiteral("LyricsBackdrop"));
-        m_window->setResizeMode(QQuickView::SizeRootObjectToView);
+bool MainWindow::build() {
+    auto window = std::make_unique<QQuickView>();
+    window->setTitle(QStringLiteral("LyricsBackdrop"));
+    window->setResizeMode(QQuickView::SizeRootObjectToView);
 
-        // In the middle of the display, and never larger than what it has
-        // left beside the taskbar.
-        QRect room = m_window->screen() != nullptr ? m_window->screen()->availableGeometry()
+    // In the middle of the display, and never larger than what it has
+    // left beside the taskbar.
+    const QRect room = window->screen() != nullptr ? window->screen()->availableGeometry()
                                                    : QRect(0, 0, kWidth, kHeight + kFrameHeight);
-        const QSize inside = room.size() - QSize(kFrameWidth, kFrameHeight);
-        const QSize size = fitting(QSize(kWidth, kHeight), inside);
-        m_window->setMinimumSize(fitting(QSize(kMinimumWidth, kMinimumHeight), inside));
-        m_window->resize(size);
-        m_window->setPosition(room.x() + (room.width() - size.width()) / 2,
-                              room.y() + (room.height() - size.height() - kFrameHeight) / 2 + kTitleHeight);
+    const QSize inside = room.size() - QSize(kFrameWidth, kFrameHeight);
+    const QSize size = fitting(QSize(kWidth, kHeight), inside);
+    window->setMinimumSize(fitting(QSize(kMinimumWidth, kMinimumHeight), inside));
+    window->resize(size);
+    window->setPosition(room.x() + (room.width() - size.width()) / 2,
+                        room.y() + (room.height() - size.height() - kFrameHeight) / 2 + kTitleHeight);
 
-        connect(m_window.get(), &QWindow::visibilityChanged, this, [this] {
-            emit openChanged(isOpen());
-        });
+    // Or where it was left, if there is still a display there that holds it.
+    const QScreen* there = m_place.isValid() ? QGuiApplication::screenAt(m_place.center()) : nullptr;
+    if (there != nullptr && fitting(m_place.size(), there->availableGeometry().size()) == m_place.size()) {
+        window->setGeometry(m_place);
+    }
+    if (m_maximised) {
+        window->setWindowStates(Qt::WindowMaximized);
+    }
 
-        m_window->rootContext()->setContextProperty(QStringLiteral("editor"), &m_editor);
-        m_window->rootContext()->setContextProperty(QStringLiteral("preview"), &m_preview);
-        m_window->rootContext()->setContextProperty(QStringLiteral("themes"), &m_themes);
-        m_window->rootContext()->setContextProperty(QStringLiteral("lyricStyles"), &m_lyricStyles);
-        m_window->rootContext()->setContextProperty(QStringLiteral("cardStyles"), &m_cardStyles);
-        m_window->rootContext()->setContextProperty(QStringLiteral("settings"), &m_settings);
-        m_window->rootContext()->setContextProperty(QStringLiteral("machine"), &m_page);
-        m_window->rootContext()->setContextProperty(QStringLiteral("desktopIcons"), &m_icons);
-        m_window->rootContext()->setContextProperty(QStringLiteral("screenShow"), &m_screens);
-        m_window->rootContext()->setContextProperty(QStringLiteral("share"), &m_share);
-        m_window->setSource(QUrl(QStringLiteral("qrc:/lw/app/MainWindow.qml")));
+    window->rootContext()->setContextProperty(QStringLiteral("editor"), &m_editor);
+    window->rootContext()->setContextProperty(QStringLiteral("preview"), &m_preview);
+    window->rootContext()->setContextProperty(QStringLiteral("themes"), &m_themes);
+    window->rootContext()->setContextProperty(QStringLiteral("lyricStyles"), &m_lyricStyles);
+    window->rootContext()->setContextProperty(QStringLiteral("cardStyles"), &m_cardStyles);
+    window->rootContext()->setContextProperty(QStringLiteral("settings"), &m_settings);
+    window->rootContext()->setContextProperty(QStringLiteral("machine"), &m_page);
+    window->rootContext()->setContextProperty(QStringLiteral("desktopIcons"), &m_icons);
+    window->rootContext()->setContextProperty(QStringLiteral("screenShow"), &m_screens);
+    window->rootContext()->setContextProperty(QStringLiteral("share"), &m_share);
+    window->setSource(QUrl(QStringLiteral("qrc:/lw/app/MainWindow.qml")));
 
-        if (m_window->status() == QQuickView::Error) {
-            qCWarning(logWindow) << "the window could not be loaded";
-            m_window.reset();
-            return;
+    if (window->status() == QQuickView::Error) {
+        qCWarning(logWindow) << "the window could not be loaded";
+        return false;
+    }
+
+    connect(window.get(), &QWindow::visibilityChanged, this, [this](QWindow::Visibility shown) {
+        if (shown == QWindow::Hidden) {
+            takeDown();
         }
+        emit openChanged(isOpen());
+    });
+
+    m_window = std::move(window);
+    return true;
+}
+
+void MainWindow::takeDown() {
+    if (!m_window) {
+        return;
+    }
+
+    m_maximised = m_window->windowStates().testFlag(Qt::WindowMaximized);
+    if (m_window->windowStates() == Qt::WindowNoState) {
+        m_place = m_window->geometry();
+    }
+
+    // Later rather than now, because it is closed from inside itself.
+    QQuickView* window = m_window.release();
+    window->disconnect(this);
+    window->deleteLater();
+}
+
+void MainWindow::show(const QString& section) {
+    if (!m_window && !build()) {
+        return;
     }
 
     if (QQuickItem* root = m_window->rootObject(); root != nullptr && !section.isEmpty()) {
         root->setProperty("section", section);
     }
 
-    m_window->show();
+    // Shown plainly, a window that fills the display would shrink.
+    if (m_window->windowStates().testFlag(Qt::WindowMaximized)) {
+        m_window->showMaximized();
+    } else {
+        m_window->show();
+    }
     m_window->raise();
     m_window->requestActivate();
 }
