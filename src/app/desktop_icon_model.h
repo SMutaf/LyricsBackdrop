@@ -15,8 +15,9 @@ namespace lw::app {
 //
 // Each row is where one icon is on the real screen and what it looks like.
 // The preview draws the screen at its real size and scales the whole thing
-// down, so the positions need no arithmetic here: they are the pixels the
-// icons are really at.
+// down, so an icon is drawn where it really is. Windows gives that in real
+// pixels, and the preview's screen is measured the way Qt measures it, which
+// is not the same where the desktop is set to show everything larger.
 //
 // The pictures travel as data rather than through an image provider, which
 // keeps them owned by this model and alive exactly as long as the rows are.
@@ -50,8 +51,9 @@ public:
     [[nodiscard]] QHash<int, QByteArray> roleNames() const override;
 
     // Whatever the platform last read. The source is not kept: this holds
-    // rows, and reading them is somebody else's job.
-    void setIcons(const QList<platform::DesktopIcon>& icons);
+    // rows, and reading them is somebody else's job. `scale` is how many real
+    // pixels one of Qt's is.
+    void setIcons(const QList<platform::DesktopIcon>& icons, qreal scale = 1.0);
 
     [[nodiscard]] bool any() const;
 

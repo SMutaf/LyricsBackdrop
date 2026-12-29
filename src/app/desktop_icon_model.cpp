@@ -70,8 +70,9 @@ QHash<int, QByteArray> DesktopIconModel::roleNames() const {
     };
 }
 
-void DesktopIconModel::setIcons(const QList<platform::DesktopIcon>& icons) {
+void DesktopIconModel::setIcons(const QList<platform::DesktopIcon>& icons, qreal scale) {
     const bool had = any();
+    const auto scaled = [scale](int pixels) { return qRound(pixels / (scale > 0.0 ? scale : 1.0)); };
 
     beginResetModel();
 
@@ -81,10 +82,10 @@ void DesktopIconModel::setIcons(const QList<platform::DesktopIcon>& icons) {
     for (const platform::DesktopIcon& icon : icons) {
         Row row;
         row.name = icon.name;
-        row.x = icon.cell.x();
-        row.y = icon.cell.y();
-        row.width = icon.cell.width();
-        row.height = icon.cell.height();
+        row.x = scaled(icon.cell.x());
+        row.y = scaled(icon.cell.y());
+        row.width = scaled(icon.cell.width());
+        row.height = scaled(icon.cell.height());
         row.image = asSource(icon.image);
 
         m_rows.append(row);

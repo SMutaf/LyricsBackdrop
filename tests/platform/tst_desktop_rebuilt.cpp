@@ -1,13 +1,18 @@
 #include "platform/windows/windows_wallpaper_host.h"
 
 #include <QGuiApplication>
+#include <QQuickItem>
 #include <QObject>
 #include <QQuickWindow>
 #include <QRect>
+#include <QScopeGuard>
+#include <QScreen>
 #include <QSignalSpy>
 #include <QSize>
 #include <QTest>
 #include <QWindow>
+#include <qpa/qwindowsysteminterface.h>
+#include <QtGui/private/qhighdpiscaling_p.h>
 
 #include <windows.h>
 
@@ -23,6 +28,10 @@ class TestDesktopRebuilt : public QObject {
     Q_OBJECT
 
 private slots:
+    void coversTheWholeScreen();
+    void coversTheWholeScreenAfterTheDisplaysChange();
+    void laysItselfOutAgainWhenEverythingIsShownLarger();
+    void staysOutOfSightUntilShown();
     void comesBackWhenTheDesktopIsRebuilt();
     void waitsForTheDesktopToBeThere();
     void staysAwayOnceTheWindowIsClosed();
@@ -95,8 +104,37 @@ private:
            GetAncestor(handle, GA_PARENT) == desktop.window();
 }
 
-// Placed the way the application places it, except that it starts out
-// hidden, so that it is never seen over the whole screen.
+// The whole of the primary screen in real pixels, asked of Windows and not of
+// Qt: where Windows is set to show everything larger, which most laptops are,
+// Qt counts in larger pixels, and there are fewer of them.
+[[nodiscard]] QRect wholeScreen() {
+    return {0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)};
+}
+
+// Where the view is on the stand-in, in real pixels.
+[[nodiscard]] QRect placeOf(QWindow& window, const StandInDesktop& desktop) {
+    RECT rect{};
+    GetWindowRect(nativeOf(window), &rect);
+    MapWindowPoints(nullptr, desktop.window(), reinterpret_cast<POINT*>(&rect), 2);
+    return {QPoint(rect.left, rect.top), QPoint(rect.right - 1, rect.bottom - 1)};
+}
+
+// What Windows says when a display is changed, or when somebody comes back
+// to their account from another one, said to this process alone.
+void sayTheDisplaysChanged() {
+    HWND watcher = nullptr;
+    while ((watcher = FindWindowExW(nullptr, watcher, L"LyricsBackdropShellWatcher", nullptr)) !=
+           nullptr) {
+        DWORD process = 0;
+        GetWindowThreadProcessId(watcher, &process);
+        if (process == GetCurrentProcessId()) {
+            SendMessageW(watcher, WM_DISPLAYCHANGE, 32, 0);
+        }
+    }
+}
+
+// Placed the way the application places it: made, put on the desktop and
+// only then shown, so that it is never seen over the whole screen.
 void prepare(QWindow& window, const platform::WindowsWallpaperHost& host) {
     window.setFlags(Qt::FramelessWindowHint);
     window.setGeometry(host.targetGeometry());
@@ -104,6 +142,83 @@ void prepare(QWindow& window, const platform::WindowsWallpaperHost& host) {
 }
 
 }  // namespace
+
+void TestDesktopRebuilt::coversTheWholeScreen() {
+    StandInDesktop desktop;
+    platform::WindowsWallpaperHost host([&desktop] { return desktop.find(); });
+
+    QQuickWindow window;
+    prepare(window, host);
+    QVERIFY(host.attach(&window));
+    window.show();
+
+    QCOMPARE(placeOf(window, desktop), wholeScreen());
+    // And what is drawn in it is laid out for the same screen.
+    QTRY_COMPARE(window.size(), host.targetGeometry().size());
+}
+
+void TestDesktopRebuilt::coversTheWholeScreenAfterTheDisplaysChange() {
+    StandInDesktop desktop;
+    platform::WindowsWallpaperHost host([&desktop] { return desktop.find(); });
+
+    QQuickWindow window;
+    prepare(window, host);
+    QVERIFY(host.attach(&window));
+    window.show();
+
+    // Shrunk, as a change of display can leave it.
+    SetWindowPos(nativeOf(window), nullptr, 0, 0, 640, 480, SWP_NOACTIVATE | SWP_NOZORDER);
+    sayTheDisplaysChanged();
+
+    QTRY_COMPARE(placeOf(window, desktop), wholeScreen());
+    QTRY_COMPARE(window.size(), host.targetGeometry().size());
+}
+
+// The size of the text and the rest changed in the Settings of Windows, with
+// the lyrics on the desktop: the same pixels, and less room among them.
+void TestDesktopRebuilt::laysItselfOutAgainWhenEverythingIsShownLarger() {
+    StandInDesktop desktop;
+    platform::WindowsWallpaperHost host([&desktop] { return desktop.find(); });
+
+    QQuickWindow window;
+    prepare(window, host);
+    QVERIFY(host.attach(&window));
+    window.show();
+
+    QScreen* screen = QGuiApplication::primaryScreen();
+    const QSize before = host.targetGeometry().size();
+    // The room what is drawn has, which is told apart from the window's own
+    // size: that one is worked out anew each time it is asked for.
+    const auto room = [&window] { return window.contentItem()->size().toSize(); };
+    QTRY_COMPARE(room(), before);
+
+    const auto showLarger = [screen](qreal scale) {
+        QHighDpiScaling::setScreenFactor(screen, scale);
+        QWindowSystemInterface::handleScreenLogicalDotsPerInchChange(
+            screen, 96 * scale, 96 * scale);
+        sayTheDisplaysChanged();
+    };
+    const auto putBack = qScopeGuard([&showLarger] { showLarger(1.0); });
+    showLarger(1.5);
+
+    QVERIFY(host.targetGeometry().width() < before.width());
+    QTRY_COMPARE(room(), host.targetGeometry().size());
+    QCOMPARE(placeOf(window, desktop), wholeScreen());
+}
+
+void TestDesktopRebuilt::staysOutOfSightUntilShown() {
+    StandInDesktop desktop;
+    platform::WindowsWallpaperHost host([&desktop] { return desktop.find(); });
+
+    QQuickWindow window;
+    prepare(window, host);
+    QVERIFY(host.attach(&window));
+
+    // Nothing has been drawn in it yet, so there is nothing to see but black.
+    QVERIFY(IsWindowVisible(nativeOf(window)) == FALSE);
+    window.show();
+    QVERIFY(IsWindowVisible(nativeOf(window)) != FALSE);
+}
 
 void TestDesktopRebuilt::comesBackWhenTheDesktopIsRebuilt() {
     StandInDesktop desktop;
@@ -127,9 +242,7 @@ void TestDesktopRebuilt::comesBackWhenTheDesktopIsRebuilt() {
         QVERIFY(window.isVisible());
         QVERIFY(IsWindowVisible(nativeOf(window)) != FALSE);
 
-        RECT rect{};
-        GetClientRect(nativeOf(window), &rect);
-        QCOMPARE(QSize(rect.right, rect.bottom), host.targetGeometry().size());
+        QCOMPARE(placeOf(window, desktop), wholeScreen());
 
         // And it draws: a window in the right place showing nothing is no
         // better than none.

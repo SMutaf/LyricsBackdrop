@@ -14,8 +14,7 @@ namespace lw::platform {
 struct DesktopIcon {
     QString name;
 
-    // The room the shell gives it, in pixels of the screen, so that drawing
-    // it over a scaled copy of the screen needs no arithmetic of its own.
+    // The room the shell gives it, in real pixels of the screen.
     QRect cell;
 
     // Null when the shell would not give one up, which is a reason to draw

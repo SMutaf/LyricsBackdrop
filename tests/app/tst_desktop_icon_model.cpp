@@ -49,6 +49,7 @@ private slots:
     void startsWithNothingToDraw();
     void offersARowPerIcon();
     void keepsTheRoomTheShellGaveEachOne();
+    void putsThemWhereTheyAreWhenEverythingIsShownLarger();
     void handsOverThePictureAsSomethingToDraw();
     void saysNothingAboutAnIconWithNoPicture();
     void namesItsRolesForTheDelegate();
@@ -72,6 +73,16 @@ void TestDesktopIconModel::offersARowPerIcon() {
     QCOMPARE(roleOf(model, 0, DesktopIconModel::NameRole).toString(), QStringLiteral("First file"));
     QCOMPARE(roleOf(model, 1, DesktopIconModel::NameRole).toString(),
              QStringLiteral("Second file"));
+}
+
+void TestDesktopIconModel::putsThemWhereTheyAreWhenEverythingIsShownLarger() {
+    DesktopIconModel model;
+    model.setIcons({iconAt(QStringLiteral("Somewhere"), QRect(150, 220, 75, 100), false)}, 1.25);
+
+    QCOMPARE(roleOf(model, 0, DesktopIconModel::XRole).toInt(), 120);
+    QCOMPARE(roleOf(model, 0, DesktopIconModel::YRole).toInt(), 176);
+    QCOMPARE(roleOf(model, 0, DesktopIconModel::WidthRole).toInt(), 60);
+    QCOMPARE(roleOf(model, 0, DesktopIconModel::HeightRole).toInt(), 80);
 }
 
 void TestDesktopIconModel::keepsTheRoomTheShellGaveEachOne() {

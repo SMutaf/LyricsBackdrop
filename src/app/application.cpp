@@ -805,9 +805,18 @@ void Application::showWindow(const QString& section) {
         m_iconModel = std::make_unique<DesktopIconModel>();
         m_desktopIcons = platform::createDesktopIcons();
         if (m_desktopIcons) {
-            connect(m_desktopIcons.get(), &platform::IDesktopIcons::changed, this, [this] {
-                m_iconModel->setIcons(m_desktopIcons->icons());
-            });
+            const auto drawTheIcons = [this] {
+                const QScreen* screen = QGuiApplication::primaryScreen();
+                m_iconModel->setIcons(m_desktopIcons->icons(),
+                                      screen != nullptr ? screen->devicePixelRatio() : 1.0);
+            };
+            connect(m_desktopIcons.get(), &platform::IDesktopIcons::changed, this, drawTheIcons);
+            if (m_wallpaperHost) {
+                connect(m_wallpaperHost.get(),
+                        &platform::IWallpaperHost::targetGeometryChanged,
+                        this,
+                        drawTheIcons);
+            }
 
             // Coming back to a section that draws them is as good a moment
             // as any to ask again.

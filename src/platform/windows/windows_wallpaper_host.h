@@ -11,6 +11,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QRect>
+#include <QSize>
 #include <QString>
 #include <QTimer>
 #include <QUrl>
@@ -89,7 +90,17 @@ private:
     void readWallpaper();
     void watchWallpaper(const QString& path);
     [[nodiscard]] QString snapshotOf(const QString& path, const QDateTime& stamp, qint64 size) const;
+
+    [[nodiscard]] QScreen* targetScreen() const;
+    // The same screen as targetGeometry(), in real pixels, which are the only
+    // ones Windows knows. Qt counts in larger ones where Windows is set to
+    // show everything larger, and there are fewer of those.
+    [[nodiscard]] QRect pixelGeometry() const;
     void applyGeometry();
+    // Hears of the screen being changed from Qt as well as from Windows: Qt
+    // learns of it a little later, and the view is laid out by what Qt knows.
+    void followScreen();
+    void refit();
     void onExplorerRestarted();
     void reattach();
 
@@ -113,6 +124,12 @@ private:
     // Only ever compared: either may have been destroyed.
     HWND m_handle = nullptr;
     HWND m_parent = nullptr;
+
+    QMetaObject::Connection m_screenGeometry;
+    QMetaObject::Connection m_screenScale;
+    QTimer m_refitTimer;
+    // How large the screen was by Qt's count when the view was last laid out.
+    QSize m_room;
 
     QTimer m_reattachTimer;
     int m_waits = 0;

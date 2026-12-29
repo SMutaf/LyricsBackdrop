@@ -25,8 +25,8 @@ public:
     explicit FullscreenWatcher(QObject* parent = nullptr);
     ~FullscreenWatcher() override;
 
-    // The screen to judge. Something filling another monitor does not cover
-    // this one.
+    // The screen to judge, in real pixels. Something filling another monitor
+    // does not cover this one.
     void setMonitorRect(const QRect& rect);
     [[nodiscard]] QRect monitorRect() const;
 

@@ -66,6 +66,12 @@ lw_add_test(tst_update_check
     LIBS Qt6::Network lw::app
 )
 
+# The window the lyrics on the desktop are in, and how it gets there.
+lw_add_test(tst_desktop_view
+    SOURCES tst_desktop_view.cpp
+    LIBS Qt6::Quick lw::app lw::platform lw::state lw::view
+)
+
 # The application's mark, and the icon file made of it.
 lw_add_test(tst_app_icon
     SOURCES tst_app_icon.cpp

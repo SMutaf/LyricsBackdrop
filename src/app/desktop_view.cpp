@@ -73,8 +73,11 @@ bool DesktopView::show(QString& reason) {
         return false;
     }
 
-    m_window->show();
-
+    // Onto the desktop first, and only then shown. The other way round it
+    // stands for a moment as a window of its own over the whole screen, which
+    // Windows takes for a game or a film: it puts the taskbar away for it, and
+    // does not always bring it back.
+    m_window->create();
     if (!m_host->attach(m_window.get())) {
         reason = QStringLiteral("the view could not be placed on the desktop");
         qCWarning(logView) << reason << "\n" << m_host->diagnostics();
@@ -82,6 +85,9 @@ bool DesktopView::show(QString& reason) {
         return false;
     }
 
+    // Without taking the keyboard from whatever is being typed in.
+    m_window->setProperty("_q_showWithoutActivating", true);
+    m_window->show();
     return true;
 }
 
@@ -90,10 +96,10 @@ void DesktopView::setScreen(QScreen* screen) {
         return;
     }
 
+    // The host moves the window there. Moved from here it would go by where
+    // the screen is among the others, and inside the desktop's own window that
+    // is somewhere else.
     m_host->setTargetScreen(screen);
-    if (m_window) {
-        m_window->setGeometry(m_host->targetGeometry());
-    }
 }
 
 }  // namespace lw::app

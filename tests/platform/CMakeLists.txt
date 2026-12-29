@@ -38,6 +38,19 @@ if(WIN32)
     # wallpaper changes, with a window of its own standing in for it.
     lw_add_test(tst_desktop_rebuilt
         SOURCES tst_desktop_rebuilt.cpp
-        LIBS lw::core lw::platform Qt6::Quick
+        LIBS lw::core lw::platform Qt6::GuiPrivate Qt6::Quick
     )
+
+    # The same with everything shown larger, as Windows sets most laptops up:
+    # a pixel is then not a pixel, and mistaking one for the other leaves the
+    # view short of the edges of the screen.
+    add_test(NAME tst_desktop_rebuilt_scaled COMMAND tst_desktop_rebuilt)
+    set_tests_properties(tst_desktop_rebuilt_scaled PROPERTIES
+        ENVIRONMENT "QT_SCALE_FACTOR=1.25"
+    )
+    if(LW_QT_BIN_DIR)
+        set_tests_properties(tst_desktop_rebuilt_scaled PROPERTIES
+            ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${LW_QT_BIN_DIR}"
+        )
+    endif()
 endif()

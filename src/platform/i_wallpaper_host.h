@@ -24,8 +24,10 @@ class IWallpaperHost : public QObject {
 public:
     explicit IWallpaperHost(QObject* parent = nullptr) : QObject(parent) {}
 
-    // Places the window on the desktop. Calling it again after an Explorer
-    // restart, or after the window has been reparented away, puts it back.
+    // Places the window on the desktop, where it covers the target screen and
+    // goes on covering it. Best done before the window is shown. Calling it
+    // again after an Explorer restart, or after the window has been reparented
+    // away, puts it back.
     [[nodiscard]] virtual bool attach(QWindow* window) = 0;
     virtual void detach() = 0;
     [[nodiscard]] virtual bool isAttached() const = 0;
@@ -33,6 +35,8 @@ public:
     // Which screen to cover. Nothing means the primary one, which is the
     // default the brief asks for.
     virtual void setTargetScreen(QScreen* screen) = 0;
+    // The screen as Qt counts it, which is not in real pixels where the
+    // desktop is set to show everything larger.
     [[nodiscard]] virtual QRect targetGeometry() const = 0;
 
     // The user's own wallpaper, for the view to draw underneath the lyrics.

@@ -17,6 +17,7 @@
 #include <QScreen>
 #include <QStringList>
 #include <QWindow>
+#include <QtGui/qscreen_platform.h>
 
 #include <windows.h>
 
@@ -78,7 +79,20 @@ WindowsWallpaperHost::WindowsWallpaperHost(FindDesktop findDesktop, QObject* par
             &WindowsWallpaperHost::readWallpaper);
     connect(m_shellWatcher.get(), &WindowsShellWatcher::displaysChanged, this, [this] {
         applyGeometry();
+        m_refitTimer.start();
     });
+
+    m_refitTimer.setSingleShot(true);
+    m_refitTimer.setInterval(0);
+    connect(&m_refitTimer, &QTimer::timeout, this, &WindowsWallpaperHost::refit);
+    if (qGuiApp != nullptr) {
+        connect(qGuiApp, &QGuiApplication::primaryScreenChanged, this, [this] {
+            followScreen();
+            m_refitTimer.start();
+        });
+    }
+    followScreen();
+
     connect(m_shellWatcher.get(),
             &WindowsShellWatcher::systemResumed,
             this,
@@ -142,6 +156,7 @@ bool WindowsWallpaperHost::place(const DesktopHost& desktop) {
 
     m_handle = handle;
     m_parent = desktop.host;
+    m_room = targetGeometry().size();
     applyGeometry();
 
     qCInfo(logHost) << "attached to the desktop:" << describeLayout(m_layout);
@@ -276,16 +291,78 @@ void WindowsWallpaperHost::setTargetScreen(QScreen* screen) {
     }
 
     m_screen = screen;
+    followScreen();
     applyGeometry();
 }
 
+QScreen* WindowsWallpaperHost::targetScreen() const {
+    return m_screen.isNull() ? QGuiApplication::primaryScreen() : m_screen.data();
+}
+
 QRect WindowsWallpaperHost::targetGeometry() const {
-    const QScreen* screen = m_screen.isNull() ? QGuiApplication::primaryScreen() : m_screen.data();
+    const QScreen* screen = targetScreen();
     return screen != nullptr ? screen->geometry() : QRect{};
 }
 
+QRect WindowsWallpaperHost::pixelGeometry() const {
+    const QScreen* screen = targetScreen();
+    if (screen == nullptr) {
+        return {};
+    }
+
+    if (const auto* native = screen->nativeInterface<QNativeInterface::QWindowsScreen>()) {
+        MONITORINFO info{};
+        info.cbSize = sizeof(info);
+        if (GetMonitorInfoW(native->handle(), &info) != FALSE) {
+            return {QPoint(info.rcMonitor.left, info.rcMonitor.top),
+                    QPoint(info.rcMonitor.right - 1, info.rcMonitor.bottom - 1)};
+        }
+    }
+
+    // Qt scales the size of a screen and leaves its corner where Windows has
+    // it.
+    const QRect geometry = screen->geometry();
+    return {geometry.topLeft(), (QSizeF(geometry.size()) * screen->devicePixelRatio()).toSize()};
+}
+
+void WindowsWallpaperHost::followScreen() {
+    disconnect(m_screenGeometry);
+    disconnect(m_screenScale);
+
+    if (const QScreen* screen = targetScreen()) {
+        m_screenGeometry = connect(
+            screen, &QScreen::geometryChanged, this, [this] { m_refitTimer.start(); });
+        m_screenScale = connect(screen, &QScreen::logicalDotsPerInchChanged, this, [this] {
+            m_refitTimer.start();
+        });
+    }
+}
+
+void WindowsWallpaperHost::refit() {
+    // The screen it was on may have been unplugged.
+    followScreen();
+
+    // Showing everything larger or smaller changes how much room the view has
+    // to lay itself out in, and not a single pixel of its window. What is
+    // drawn is only laid out again when the window's size changes, so it is
+    // made to.
+    const QSize room = targetGeometry().size();
+    if (m_attached && !m_window.isNull() && m_window->handle() != nullptr && room != m_room) {
+        const QSize size = pixelGeometry().size();
+        SetWindowPos(handleOf(m_window),
+                     nullptr,
+                     0,
+                     0,
+                     size.width(),
+                     size.height() - 1,
+                     SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOMOVE);
+    }
+    m_room = room;
+    applyGeometry();
+}
+
 void WindowsWallpaperHost::applyGeometry() {
-    const QRect geometry = targetGeometry();
+    const QRect geometry = pixelGeometry();
     if (!geometry.isValid()) {
         return;
     }
@@ -301,11 +378,9 @@ void WindowsWallpaperHost::applyGeometry() {
     // left of the whole arrangement of monitors rather than of this one. A
     // screen to the left of the primary one has negative coordinates, and
     // placing a child window by them would put it off the parent entirely.
-    QPoint origin = geometry.topLeft();
-    if (const QScreen* primary = QGuiApplication::primaryScreen()) {
-        Q_UNUSED(primary)
-        origin -= QPoint(GetSystemMetrics(SM_XVIRTUALSCREEN), GetSystemMetrics(SM_YVIRTUALSCREEN));
-    }
+    const QPoint origin =
+        geometry.topLeft() -
+        QPoint(GetSystemMetrics(SM_XVIRTUALSCREEN), GetSystemMetrics(SM_YVIRTUALSCREEN));
 
     SetWindowPos(handle,
                  nullptr,
@@ -313,7 +388,7 @@ void WindowsWallpaperHost::applyGeometry() {
                  origin.y(),
                  geometry.width(),
                  geometry.height(),
-                 SWP_NOACTIVATE | SWP_NOZORDER | SWP_SHOWWINDOW);
+                 SWP_NOACTIVATE | SWP_NOZORDER | (m_window->isVisible() ? SWP_SHOWWINDOW : 0U));
 
     emit targetGeometryChanged();
 }
@@ -486,6 +561,11 @@ QString WindowsWallpaperHost::diagnostics() const {
                      .arg(targetGeometry().height())
                      .arg(targetGeometry().x())
                      .arg(targetGeometry().y()));
+    lines.append(QStringLiteral("in real pixels: %1x%2 at %3,%4")
+                     .arg(pixelGeometry().width())
+                     .arg(pixelGeometry().height())
+                     .arg(pixelGeometry().x())
+                     .arg(pixelGeometry().y()));
     lines.append(QStringLiteral("wallpaper: %1")
                      .arg(m_wallpaperUrl.isEmpty() ? QStringLiteral("(a plain colour)")
                                                    : m_wallpaperUrl.toLocalFile()));
