@@ -6,6 +6,9 @@
 
 namespace lw::platform {
 
+// What the application is started with at login, to come up without its window.
+inline constexpr char kBackgroundOption[] = "background";
+
 // Starting with the user's session.
 //
 // Never on by default: an application that puts itself into a login without

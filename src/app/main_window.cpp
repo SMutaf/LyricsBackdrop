@@ -9,6 +9,7 @@
 #include "app/style_editor.h"
 #include "app/style_preview.h"
 #include "app/theme_model.h"
+#include "platform/bring_to_front.h"
 
 #include <QGuiApplication>
 #include <QLoggingCategory>
@@ -152,8 +153,7 @@ void MainWindow::show(const QString& section) {
     } else {
         m_window->show();
     }
-    m_window->raise();
-    m_window->requestActivate();
+    platform::bringToFront(*m_window);
 }
 
 bool MainWindow::isOpen() const {

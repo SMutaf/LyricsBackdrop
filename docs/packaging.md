@@ -78,7 +78,9 @@ through the tray icon and carry no buttons, which is why "don't notify for
 this artist" lives in the settings rather than on the notification.
 
 **Starting with the session** is handled by the application itself, through
-the per-user `Run` registry key, and asked about on the first run. The
+the per-user `Run` registry key, and asked about on the first run. The entry
+says `--background`, which starts the application without its window; started
+any other way, from the installer's last page too, it opens it. The
 installer must not add its own entry: there would then be two, and turning it
 off in the settings would not turn it off. It does take the application's away
 when it is uninstalled.

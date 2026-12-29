@@ -2,6 +2,7 @@
 #include "app/application.h"
 #include "app/logging.h"
 #include "app/single_instance.h"
+#include "platform/i_autostart.h"
 
 #include <QApplication>
 #include <QCommandLineOption>
@@ -39,6 +40,11 @@ int main(int argc, char* argv[]) {
         QStringLiteral("quit"),
         QStringLiteral("Ask the copy that is running to quit, and wait until it has."));
     parser.addOption(quitOption);
+
+    const QCommandLineOption backgroundOption(
+        QString::fromLatin1(lw::platform::kBackgroundOption),
+        QStringLiteral("Start without opening the window, as at login."));
+    parser.addOption(backgroundOption);
     parser.process(app);
 
     if (parser.isSet(quitOption)) {
@@ -60,6 +66,11 @@ int main(int argc, char* argv[]) {
         // Another copy is running and has been asked to show its settings,
         // which is what starting a second one should do.
         return 0;
+    }
+
+    // Somebody who starts it wants to see it. At login nobody asked.
+    if (!parser.isSet(backgroundOption)) {
+        application.openWindow();
     }
 
     const int code = QApplication::exec();

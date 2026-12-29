@@ -66,10 +66,10 @@ public:
                            "Type=Application\n"
                            "Name=LyricsBackdrop\n"
                            "Comment=Time-synced lyrics on your desktop wallpaper\n"
-                           "Exec=%1\n"
+                           "Exec=%1 --%2\n"
                            "Terminal=false\n"
                            "X-GNOME-Autostart-enabled=true\n")
-                .arg(QCoreApplication::applicationFilePath());
+                .arg(QCoreApplication::applicationFilePath(), QLatin1StringView(kBackgroundOption));
 
         file.write(contents.toUtf8());
         return file.commit();

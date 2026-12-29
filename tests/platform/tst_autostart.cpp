@@ -1,6 +1,7 @@
 #include "platform/i_autostart.h"
 
 #include <QDir>
+#include <QFile>
 #include <QObject>
 #include <QString>
 #include <QTest>
@@ -30,6 +31,7 @@ private slots:
     void startsTurnedOff();
     void turnsOnAndOffAgain();
     void turningOffWhatIsAlreadyOffIsHarmless();
+    void startsWithoutItsWindow();
     void saysWhereTheEntryLives();
 
     void leavesTheRealEntryAlone();
@@ -102,6 +104,23 @@ void TestAutostart::turningOffWhatIsAlreadyOffIsHarmless() {
 
     QVERIFY(autostart->setEnabled(false));
     QVERIFY(!autostart->isEnabled());
+}
+
+void TestAutostart::startsWithoutItsWindow() {
+    // Started by hand the application opens its window, so the entry has to
+    // say that this is not by hand.
+    QVERIFY(underTest()->setEnabled(true));
+
+#ifdef Q_OS_WIN
+    const QSettings scratch(m_location, QSettings::NativeFormat);
+    const QString command = scratch.value(QStringLiteral("LyricsBackdrop")).toString();
+    QVERIFY2(command.startsWith(QLatin1Char('"')), qPrintable(command));
+    QVERIFY2(command.endsWith(QStringLiteral("\" --background")), qPrintable(command));
+#else
+    QFile entry(QDir(m_location).filePath(QStringLiteral("lyricsbackdrop.desktop")));
+    QVERIFY(entry.open(QIODevice::ReadOnly));
+    QVERIFY(entry.readAll().contains(" --background\n"));
+#endif
 }
 
 void TestAutostart::saysWhereTheEntryLives() {

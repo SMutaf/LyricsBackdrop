@@ -21,11 +21,12 @@ const QString kRunKey =
 
 const QString kEntryName = QStringLiteral("LyricsBackdrop");
 
-[[nodiscard]] QString quotedExecutablePath() {
+[[nodiscard]] QString loginCommand() {
     // Quoted because Program Files has a space in it, and an unquoted path
     // with a space is read as a command plus arguments.
-    return QStringLiteral("\"%1\"").arg(
-        QDir::toNativeSeparators(QCoreApplication::applicationFilePath()));
+    return QStringLiteral("\"%1\" --%2")
+        .arg(QDir::toNativeSeparators(QCoreApplication::applicationFilePath()),
+             QLatin1StringView(kBackgroundOption));
 }
 
 class WindowsAutostart final : public IAutostart {
@@ -41,7 +42,7 @@ public:
         QSettings run(m_runKey, QSettings::NativeFormat);
 
         if (enabled) {
-            run.setValue(kEntryName, quotedExecutablePath());
+            run.setValue(kEntryName, loginCommand());
         } else {
             run.remove(kEntryName);
         }

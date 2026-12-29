@@ -5,9 +5,11 @@ pictures of all the looks see [the gallery](gallery.md).
 
 ## The window and the tray
 
-LyricsBackdrop puts an icon in the tray and nothing else. Play something and the lyrics
-appear on the desktop. The tray menu opens the full screen, makes a picture to
-share, hides and shows the lyrics, opens the window, and quits.
+Starting LyricsBackdrop opens its window and puts an icon in the tray. The window can be
+closed: the lyrics stay on the desktop, and the icon opens it again. When the
+application starts with Windows, only the icon comes. The tray menu opens the full
+screen, makes a picture to share, hides and shows the lyrics, opens the window, and
+quits.
 
 There is one window, and everything a person can change is in it. Down the
 left is what there is to change, in two groups: **Look**, which is the themes
