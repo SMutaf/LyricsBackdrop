@@ -596,8 +596,18 @@ void TestLyricStyles::cutsNoLetterAtAnySize_data() {
     QTest::addColumn<QVariantMap>("values");
     QTest::addColumn<bool>("timed");
 
+    // Hundreds of rows, each of which waits for its words to come to rest:
+    // ctest runs them in shares, side by side.
+    const int parts = qMax(1, qEnvironmentVariableIntValue("LW_TEST_PARTS"));
+    const int part = qEnvironmentVariableIntValue("LW_TEST_PART") % parts;
+    int counted = 0;
+
     for (const QString& style : everyStyle()) {
         for (const BoxSize& size : kBoxSizes) {
+            if (counted++ % parts != part) {
+                continue;
+            }
+
             const QString row = style + QLatin1Char('/') + QLatin1String(size.name);
             const QVariantMap values{{QStringLiteral("widthFraction"), size.widthFraction},
                                      {QStringLiteral("fontSizePx"), size.fontSizePx},

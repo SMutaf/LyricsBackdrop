@@ -32,6 +32,7 @@ lw_add_test(tst_lyrics_box
 lw_add_test(tst_lyric_styles
     SOURCES tst_lyric_styles.cpp
     LIBS Qt6::Quick lw::core lw::state lw::style lw::view
+    PARTS 4
 )
 
 # What the styles that follow each word are built on: the song read as lines

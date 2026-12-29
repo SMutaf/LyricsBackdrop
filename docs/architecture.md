@@ -1220,7 +1220,8 @@ D-Bus, and rules are what get them wrong.
   what other windows are doing, by design. The state stream carries the flag
   and the view honours it; only the detection is missing, and it needs a route
   through the compositor.
-- **The KDE plugin has never been run.** It compiles in CI; nothing more.
+- **The KDE plugin has never been run.** CI builds Windows only, so nothing
+  checks that it still compiles either.
 - **Listening to the music is Windows only so far.** The Linux side opens
   the monitor of the default sink through the sound server's own client
   library, and is left out of the build when that library is not installed.

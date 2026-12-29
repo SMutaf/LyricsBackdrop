@@ -13,8 +13,13 @@ if(WIN32)
     get_filename_component(LW_QT_BIN_DIR "${LW_QT_CORE_LOCATION}" DIRECTORY)
 endif()
 
+#
+# PARTS is for a test that spends most of its time waiting: it is registered
+# that many times over, and each one is told which share of its rows is its
+# own (LW_TEST_PART of LW_TEST_PARTS), so that ctest -j runs them side by side.
+# Started by hand, without either, it goes through all of them.
 function(lw_add_test name)
-    cmake_parse_arguments(ARG "" "" "SOURCES;LIBS" ${ARGN})
+    cmake_parse_arguments(ARG "" "PARTS" "SOURCES;LIBS" ${ARGN})
 
     qt_add_executable(${name} ${ARG_SOURCES})
 
@@ -29,18 +34,28 @@ function(lw_add_test name)
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
     )
 
-    add_test(NAME ${name} COMMAND ${name})
-
-    # Qt Test needs an offscreen platform plugin on headless machines.
-    set_tests_properties(${name} PROPERTIES
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
-    )
-
-    if(WIN32 AND LW_QT_BIN_DIR)
-        set_tests_properties(${name} PROPERTIES
-            ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${LW_QT_BIN_DIR}"
-        )
+    if(NOT ARG_PARTS)
+        set(ARG_PARTS 1)
     endif()
+
+    foreach(part RANGE 1 ${ARG_PARTS})
+        set(test ${name})
+        # Qt Test needs an offscreen platform plugin on headless machines.
+        set(environment "QT_QPA_PLATFORM=offscreen")
+        if(ARG_PARTS GREATER 1)
+            set(test ${name}_${part})
+            list(APPEND environment "LW_TEST_PART=${part}" "LW_TEST_PARTS=${ARG_PARTS}")
+        endif()
+
+        add_test(NAME ${test} COMMAND ${name})
+        set_tests_properties(${test} PROPERTIES ENVIRONMENT "${environment}")
+
+        if(WIN32 AND LW_QT_BIN_DIR)
+            set_tests_properties(${test} PROPERTIES
+                ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${LW_QT_BIN_DIR}"
+            )
+        endif()
+    endforeach()
 endfunction()
 
 add_subdirectory(app)

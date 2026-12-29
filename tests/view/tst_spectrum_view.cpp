@@ -16,6 +16,7 @@
 #include <QQuickItem>
 #include <QQuickView>
 #include <QRectF>
+#include <QSGRendererInterface>
 #include <QString>
 #include <QTest>
 #include <QUrl>
@@ -106,6 +107,7 @@ private slots:
 private:
     void show(const StyleDocument& document);
     [[nodiscard]] QQuickItem* bars() const;
+    [[nodiscard]] bool hasGraphicsCard() const;
 
     std::unique_ptr<lw::state::LyricsStatePublisher> m_publisher;
     std::unique_ptr<lw::state::InProcessStateSource> m_source;
@@ -163,6 +165,12 @@ void TestSpectrumView::show(const StyleDocument& document) {
 
     const QImage drawn = m_view->grabWindow();
     QVERIFY(!drawn.isNull());
+}
+
+// The bars are shapes of their own, which only a graphics card draws: Qt's
+// software renderer, all there is offscreen, leaves them out.
+bool TestSpectrumView::hasGraphicsCard() const {
+    return QSGRendererInterface::isApiRhiBased(m_view->rendererInterface()->graphicsApi());
 }
 
 QQuickItem* TestSpectrumView::bars() const {
@@ -272,6 +280,10 @@ void TestSpectrumView::isStillThereWhenNothingIsPlaying() {
         QCOMPARE(level, 0.0);
     }
 
+    if (!hasGraphicsCard()) {
+        QSKIP("No graphics card to draw it with.");
+    }
+
     const QImage drawn = m_view->grabWindow();
     QVERIFY(!drawn.isNull());
 
@@ -324,6 +336,10 @@ void TestSpectrumView::drawsEveryStyleTheSchemaOffers() {
     QQuickItem* row = bars();
     QVERIFY(row != nullptr);
     QCOMPARE(row->property("barStyle").toString(), barStyle);
+
+    if (!hasGraphicsCard()) {
+        QSKIP("No graphics card to draw it with.");
+    }
 
     // Whatever the style, something is drawn: a style the item does not
     // know would leave the row empty, and a row of nothing is the one
@@ -385,6 +401,10 @@ void TestSpectrumView::drawsEveryLookTheSchemaOffers() {
 
     // Whichever look, the row is drawn by something and has the music.
     QTRY_VERIFY_WITH_TIMEOUT(!row->property("levels").value<QList<qreal>>().isEmpty(), 3000);
+
+    if (!hasGraphicsCard()) {
+        QSKIP("No graphics card to draw it with.");
+    }
 
     const auto painted = [this, row] {
         const QImage drawn = m_view->grabWindow();

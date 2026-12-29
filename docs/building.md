@@ -10,9 +10,10 @@ the tools that come with it.
 | Windows 10/11 | Global System Media Transport Controls | Window attached behind the desktop icons |
 | Linux (KDE Plasma) | MPRIS over D-Bus | Plasma wallpaper plugin |
 
-Windows is what the application is made for and tried on. The Linux side is
-written and compiles, and the KDE plugin has never been run. macOS is out of
-scope for now, but the architecture keeps it possible.
+Windows is what the application is made for, built and tried on. The Linux
+side is written, but it is no longer built along with the rest, and the KDE
+plugin has never been run. macOS is out of scope for now, but the architecture
+keeps it possible.
 
 ## Requirements
 
