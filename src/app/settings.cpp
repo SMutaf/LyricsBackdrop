@@ -214,6 +214,7 @@ QJsonObject Settings::toJson() const {
     QJsonObject general;
     general.insert(QStringLiteral("startOnLogin"), m_startOnLogin);
     general.insert(QStringLiteral("checkForUpdates"), m_checkForUpdates);
+    general.insert(QStringLiteral("pauseBehindWindows"), m_pauseBehindWindows);
     general.insert(QStringLiteral("announcedVersion"), m_announcedVersion);
     general.insert(QStringLiteral("lyricsVisible"), m_lyricsVisible);
     general.insert(QStringLiteral("firstRunComplete"), m_firstRunComplete);
@@ -334,6 +335,7 @@ void Settings::fromJson(const QJsonObject& object) {
     const QJsonObject general = object.value(QStringLiteral("general")).toObject();
     m_startOnLogin = general.value(QStringLiteral("startOnLogin")).toBool(false);
     m_checkForUpdates = general.value(QStringLiteral("checkForUpdates")).toBool(true);
+    m_pauseBehindWindows = general.value(QStringLiteral("pauseBehindWindows")).toBool(false);
     m_announcedVersion = general.value(QStringLiteral("announcedVersion")).toString();
     m_lyricsVisible = general.value(QStringLiteral("lyricsVisible")).toBool(true);
     m_firstRunComplete = general.value(QStringLiteral("firstRunComplete")).toBool(false);
@@ -565,6 +567,14 @@ bool Settings::checkForUpdates() const {
 
 void Settings::setCheckForUpdates(bool enabled) {
     assign(m_checkForUpdates, enabled);
+}
+
+bool Settings::pauseBehindWindows() const {
+    return m_pauseBehindWindows;
+}
+
+void Settings::setPauseBehindWindows(bool enabled) {
+    assign(m_pauseBehindWindows, enabled);
 }
 
 QString Settings::announcedVersion() const {

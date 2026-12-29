@@ -49,12 +49,26 @@ public:
     // stops while it is.
     [[nodiscard]] virtual bool isDesktopVisible() const = 0;
 
+    // Whether it is covered by a game or a film, which wants the machine to
+    // itself, rather than by a window somebody works in and is back from in a
+    // moment. What takes time to begin again goes on behind the second.
+    [[nodiscard]] virtual bool isScreenTaken() const {
+        return !isDesktopVisible();
+    }
+
     // What happened, in words, for a machine where this goes wrong.
     [[nodiscard]] virtual QString diagnostics() const = 0;
+
+    // Whether a maximised window counts as covering the desktop as well. Not
+    // unless it is asked for.
+    virtual void setPausesBehindWindows(bool pauses) {
+        Q_UNUSED(pauses)
+    }
 
 signals:
     void attachedChanged(bool attached);
     void wallpaperChanged();
+    // Either of the two above changed.
     void desktopVisibleChanged(bool visible);
     void targetGeometryChanged();
 

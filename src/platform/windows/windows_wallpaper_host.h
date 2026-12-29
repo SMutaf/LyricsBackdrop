@@ -80,6 +80,8 @@ public:
     [[nodiscard]] QColor desktopColor() const override;
 
     [[nodiscard]] bool isDesktopVisible() const override;
+    [[nodiscard]] bool isScreenTaken() const override;
+    void setPausesBehindWindows(bool pauses) override;
 
     [[nodiscard]] QString diagnostics() const override;
 

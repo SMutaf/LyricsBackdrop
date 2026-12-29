@@ -14,6 +14,7 @@
 #include <QWindow>
 
 #include <memory>
+#include <windows.h>
 
 using namespace lw;
 
@@ -38,6 +39,7 @@ private slots:
     void listensForShellMessages();
     void watchesForSomethingCoveringTheScreen();
     void judgesFullscreenAgainstTheGivenMonitor();
+    void takesTheShellsOwnPanelsForNoGame();
 
     void factoryProducesAHost();
     void reportsDiagnosticsBeforeAttaching();
@@ -131,8 +133,34 @@ void TestWallpaperHost::judgesFullscreenAgainstTheGivenMonitor() {
     watcher.setMonitorRect(elsewhere);
     QCOMPARE(watcher.monitorRect(), elsewhere);
 
-    // Nothing can be covering a screen that is nowhere near anything.
+    // Nothing can be covering a screen that is nowhere near anything, a
+    // maximised window on another one included.
     QVERIFY(watcher.isDesktopVisible());
+    watcher.setCountsMaximised(true);
+    QVERIFY(watcher.isDesktopVisible());
+    QVERIFY(!watcher.isScreenTaken());
+}
+
+void TestWallpaperHost::takesTheShellsOwnPanelsForNoGame() {
+    using platform::FullscreenWatcher;
+    const HWND taskbar = FindWindowW(L"Shell_TrayWnd", nullptr);
+    if (taskbar == nullptr) {
+        QSKIP("no shell is running here");
+    }
+    QVERIFY(FullscreenWatcher::isShellPanel(reinterpret_cast<quintptr>(taskbar)));
+
+    // The one the choice between a program's windows is shown in, as large as
+    // the display. It is there all along, hidden, on the Windows that has it.
+    const HWND choice = FindWindowW(L"XamlExplorerHostIslandWindow", nullptr);
+    if (choice != nullptr) {
+        QVERIFY(FullscreenWatcher::isShellPanel(reinterpret_cast<quintptr>(choice)));
+    }
+
+    // A window of a program is not, not even one that keeps off the taskbar.
+    QWindow window;
+    window.setFlags(Qt::Tool | Qt::FramelessWindowHint);
+    window.create();
+    QVERIFY(!FullscreenWatcher::isShellPanel(window.winId()));
 }
 
 void TestWallpaperHost::factoryProducesAHost() {

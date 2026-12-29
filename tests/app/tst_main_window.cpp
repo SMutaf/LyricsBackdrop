@@ -141,6 +141,7 @@ private slots:
     void resetsEverythingOnlyWhenAskedTwice();
     void emptiesTheCacheOnlyWhenAskedTwice();
     void offersANewerVersionWhereThereIsOne();
+    void pausesBehindWindowsOnlyWhenAsked();
     void saysWhichSectionIsOpenInTheList();
     void putsThePreviewAwayForASettingsPage();
     void stopsThePlaceholderSongWhileASettingIsShowing();
@@ -1251,6 +1252,18 @@ void TestMainWindow::offersANewerVersionWhereThereIsOne() {
     QVERIFY(wanted->property("checked").toBool());
     m_settings->setCheckForUpdates(false);
     QVERIFY(!wanted->property("checked").toBool());
+}
+
+void TestMainWindow::pausesBehindWindowsOnlyWhenAsked() {
+    show();
+    openSection(QStringLiteral("general"));
+    QQuickItem* wanted = itemNamed(root(), QStringLiteral("pauseBehindWindows"));
+    QVERIFY(wanted != nullptr);
+    QVERIFY(!wanted->property("checked").toBool());
+
+    QVERIFY(QMetaObject::invokeMethod(wanted, "toggled", Q_ARG(bool, true)));
+    QVERIFY(m_settings->pauseBehindWindows());
+    QVERIFY(wanted->property("checked").toBool());
 }
 
 void TestMainWindow::isNeverLargerThanTheDisplay() {

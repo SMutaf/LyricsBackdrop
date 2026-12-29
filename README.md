@@ -122,7 +122,9 @@ which few songs have so far; for the rest a line comes in whole. The application
 guesses.
 
 **Will it slow my computer down?**
-It draws only while something moves, and rests while a window or a game covers the desktop.
+It draws only while something moves, and stops while a game or a full-screen video covers
+the desktop. To save more, **Pause behind maximised windows** in the settings has it stop
+behind those too.
 
 **Whose are the lyrics?**
 Their writers' and publishers'. None come with the application. The words of a song are

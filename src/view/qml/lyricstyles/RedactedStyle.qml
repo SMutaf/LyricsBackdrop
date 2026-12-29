@@ -80,6 +80,7 @@ Item {
 
                 Rectangle {
                     id: bar
+                    objectName: "redactionBar"
 
                     readonly property var jitter: LineStyle.randoms(word.modelData + ":" + root.index, 2)
 
@@ -88,12 +89,27 @@ Item {
                     width: label.width + 6
                     height: label.height + 6 + (bar.jitter[1] * 2 - 1)
                     color: root.host.panelColor
-                    opacity: root.host.animationsEnabled ? 0.96 : 0
+                    opacity: 0
                     transform: Scale { id: pull; origin.x: bar.width }
                 }
 
+                // Once, as the line comes. A desktop uncovered in the middle of
+                // one finds its words read already, not under their bars again.
+                Component.onCompleted: {
+                    if (root.host.animationsEnabled) {
+                        bar.opacity = 0.96;
+                        uncover.start();
+                    }
+                }
+
+                Connections {
+                    target: root.host
+                    function onAnimationsEnabledChanged() { uncover.complete(); }
+                }
+
                 SequentialAnimation {
-                    running: root.host.animationsEnabled
+                    id: uncover
+
                     PauseAnimation { duration: (120 + word.index * root.step) * root.pace }
                     NumberAnimation {
                         target: root.host.moves ? pull : bar

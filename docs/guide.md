@@ -348,6 +348,11 @@ its edges. **Screen margin**, under Position, is where the anchors lay an
 untouched box out from, not a wall. Your real icons are in the preview so
 that you can see what you are placing the words around.
 
+Nothing is drawn while a game or a film has the whole screen. Behind a window that
+is only maximised the drawing goes on, unless **Pause behind maximised windows**,
+under **General**, is on: it is off to begin with, and saves some power on a laptop.
+Either way the words are where the song is when the desktop is seen again.
+
 | Where things are kept | |
 | --- | --- |
 | Settings | the configuration directory, as `settings.json` |
@@ -382,7 +387,7 @@ for or downloaded.
 
 It takes about a second for each new cover, in the background and behind
 everything else the computer is doing, and the small one is shown until then.
-Nothing is made while something covers the desktop. Fine details are the
+Nothing is made while a game or a film has the whole screen. Fine details are the
 network's guess, so very small writing on a cover can come out a little
 different from the printed one, and a cover from a browser comes out less sharp
 than one from a player.

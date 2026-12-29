@@ -541,6 +541,14 @@ bool WindowsWallpaperHost::isDesktopVisible() const {
     return m_fullscreenWatcher->isDesktopVisible();
 }
 
+bool WindowsWallpaperHost::isScreenTaken() const {
+    return m_fullscreenWatcher->isScreenTaken();
+}
+
+void WindowsWallpaperHost::setPausesBehindWindows(bool pauses) {
+    m_fullscreenWatcher->setCountsMaximised(pauses);
+}
+
 DesktopLayout WindowsWallpaperHost::layout() const {
     return m_layout;
 }

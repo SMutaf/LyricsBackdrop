@@ -96,6 +96,7 @@ private slots:
 
     void readsTheEasingTheDocumentNames();
     void stopsEverythingWhenTheDesktopIsCovered();
+    void givesACardNothingToHearWhileTheDesktopIsCovered();
     void runsACardsBarByTheSongAndNotByItsWords();
     void keepsACardsBarEvenWhenTheSongIsToldOfAgain();
 
@@ -504,6 +505,26 @@ void TestLyricsBox::stopsEverythingWhenTheDesktopIsCovered() {
     // Animating what nobody can see is the one thing this application must
     // never spend a frame on.
     QVERIFY(!root()->property("animationsEnabled").toBool());
+}
+
+void TestLyricsBox::givesACardNothingToHearWhileTheDesktopIsCovered() {
+    StyleDocument document = StyleDocument::defaults();
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("cardStyle"), QStringLiteral("cyber")));
+    m_publisher->setLyrics(syncedSong(4));
+    show(StyleDocument::defaults());
+    m_publisher->setStyle(document.toJson());
+
+    QQuickItem* card = nullptr;
+    QTRY_VERIFY((card = root()->property("card").value<QQuickItem*>()) != nullptr);
+    const auto hears = [card] { return card->property("rhythm").value<QObject*>() != nullptr; };
+    QVERIFY(hears());
+
+    // The music is still listened to behind a window. Meters that followed it
+    // would have everything drawn again for nobody.
+    m_publisher->setDesktopVisible(false);
+    QVERIFY(!hears());
+    m_publisher->setDesktopVisible(true);
+    QVERIFY(hears());
 }
 
 void TestLyricsBox::runsACardsBarByTheSongAndNotByItsWords() {

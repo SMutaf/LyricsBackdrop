@@ -25,6 +25,7 @@
 #include <QUrl>
 #include <QVariant>
 
+#include <algorithm>
 #include <memory>
 
 using lw::style::StyleDocument;
@@ -146,6 +147,8 @@ private slots:
     void fallsBackToTheListForLyricsWithNoTiming();
 
     void drawsNoWordsForNoLyrics();
+
+    void leavesReadWordsBareWhenTheDesktopIsSeenAgain();
 
     void goesByTheLineWhereToldTo_data();
     void goesByTheLineWhereToldTo();
@@ -373,6 +376,35 @@ void TestLyricStyles::drawsNoWordsForNoLyrics() {
 
     show(QStringLiteral("none"));
     QVERIFY2(drawnText().isEmpty(), qPrintable(drawnText().join(QLatin1Char('|'))));
+}
+
+void TestLyricStyles::leavesReadWordsBareWhenTheDesktopIsSeenAgain() {
+    show(QStringLiteral("redacted"));
+
+    const auto bars = [this] {
+        QList<QQuickItem*> found;
+        collect(box(), QStringLiteral("redactionBar"), found);
+        return found;
+    };
+    const auto allGone = [&bars] {
+        const QList<QQuickItem*> found = bars();
+        return !found.isEmpty() && std::all_of(found.cbegin(), found.cend(), [](QQuickItem* bar) {
+            return bar->opacity() < 0.01;
+        });
+    };
+    QTRY_VERIFY(allGone());
+
+    // The next line comes while nobody can see it, and is half sung by the
+    // time somebody can. Its bars were pulled off long ago.
+    m_publisher->setDesktopVisible(false);
+    m_publisher->setActiveLineIndex(0);
+    QVERIFY(allGone());
+    m_publisher->setDesktopVisible(true);
+    QVERIFY(allGone());
+
+    // One that comes now is under them.
+    m_publisher->setActiveLineIndex(1);
+    QVERIFY(!allGone());
 }
 
 void TestLyricStyles::keepsACardAsItIsWithNoWordsChosen_data() {

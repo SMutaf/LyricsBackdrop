@@ -363,8 +363,8 @@ void Application::buildView() {
                     publishDesktopShown();
 
                     // Something covering the desktop is something covering
-                    // the scene, and nothing behind it needs drawing or
-                    // hearing.
+                    // the scene, and nothing behind it needs drawing. Nor
+                    // hearing, where it has the whole screen.
                     considerListening();
                 });
 
@@ -443,6 +443,10 @@ void Application::applySettings() {
 
     if (m_updates) {
         m_updates->setEnabled(m_settings.checkForUpdates());
+    }
+
+    if (m_wallpaperHost) {
+        m_wallpaperHost->setPausesBehindWindows(m_settings.pauseBehindWindows());
     }
 
     m_notifications.setAlertsEnabled(m_settings.notificationsEnabled());
@@ -538,8 +542,11 @@ void Application::considerListening() {
     }
 
     const bool reacts = m_settings.style().followsTheMusic();
+
+    // Behind a window somebody works in it goes on listening: beginning again
+    // takes up to a second, and the bars would stand still on every return.
     const bool onScreen = m_settings.lyricsVisible() &&
-                          (m_wallpaperHost == nullptr || m_wallpaperHost->isDesktopVisible());
+                          (m_wallpaperHost == nullptr || !m_wallpaperHost->isScreenTaken());
 
     // Every one of the full screens moves with the music.
     const bool fullScreen = m_screens != nullptr && m_screens->isOpen();
@@ -680,8 +687,9 @@ void Application::considerEnlarging() {
     }
 
     // Behind a game or a film nobody sees the cover, and the processor is
-    // wanted elsewhere: it is made when there is somebody to see it.
-    const bool desktop = m_wallpaperHost == nullptr || m_wallpaperHost->isDesktopVisible();
+    // wanted elsewhere: it is made when there is somebody to see it. Behind any
+    // other window it is made at once, to be there when the desktop is.
+    const bool desktop = m_wallpaperHost == nullptr || !m_wallpaperHost->isScreenTaken();
     const bool windowOpen = m_window != nullptr && m_window->isOpen();
     const bool fullScreen = m_screens != nullptr && m_screens->isOpen();
     const bool sharing = m_share != nullptr && m_share->isOpen();

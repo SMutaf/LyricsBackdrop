@@ -712,7 +712,8 @@ Item {
 
                 title: root.lyrics.trackTitle
                 artist: root.lyrics.trackArtist
-                rhythm: root.lyrics.rhythm
+                // The listening may go on behind a window; the drawing may not.
+                rhythm: root.animationsEnabled ? root.lyrics.rhythm : null
                 lineNumber: Math.max(0, root.lyrics.activeLineIndex + 1)
                 lineCount: root.lyrics.lines.length
                 moves: root.animationsEnabled && root.lyrics.reduceMotion !== true

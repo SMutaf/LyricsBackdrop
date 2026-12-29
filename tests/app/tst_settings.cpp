@@ -116,6 +116,7 @@ void TestSettings::startsOnTheDefaults() {
     QVERIFY(!settings.startOnLogin());
     QVERIFY(!settings.firstRunComplete());
     QVERIFY(settings.checkForUpdates());
+    QVERIFY(!settings.pauseBehindWindows());
     QVERIFY(settings.announcedVersion().isEmpty());
 }
 
@@ -145,6 +146,7 @@ void TestSettings::survivesARoundTrip() {
     original.setScreenName(QStringLiteral("DISPLAY2"));
     original.setStartOnLogin(true);
     original.setCheckForUpdates(false);
+    original.setPauseBehindWindows(true);
     original.setAnnouncedVersion(QStringLiteral("9.8.7"));
     original.setLyricsVisible(false);
     original.setFirstRunComplete(true);
@@ -167,6 +169,7 @@ void TestSettings::survivesARoundTrip() {
     QCOMPARE(restored.screenName(), QStringLiteral("DISPLAY2"));
     QVERIFY(restored.startOnLogin());
     QVERIFY(!restored.checkForUpdates());
+    QVERIFY(restored.pauseBehindWindows());
     QCOMPARE(restored.announcedVersion(), QStringLiteral("9.8.7"));
     QVERIFY(!restored.lyricsVisible());
     QVERIFY(restored.firstRunComplete());

@@ -75,6 +75,8 @@ class Settings : public QObject {
     // General.
     Q_PROPERTY(bool startOnLogin READ startOnLogin WRITE setStartOnLogin NOTIFY changed)
     Q_PROPERTY(bool checkForUpdates READ checkForUpdates WRITE setCheckForUpdates NOTIFY changed)
+    Q_PROPERTY(
+        bool pauseBehindWindows READ pauseBehindWindows WRITE setPauseBehindWindows NOTIFY changed)
     Q_PROPERTY(bool lyricsVisible READ lyricsVisible WRITE setLyricsVisible NOTIFY changed)
     Q_PROPERTY(bool firstRunComplete READ firstRunComplete WRITE setFirstRunComplete NOTIFY changed)
 
@@ -183,6 +185,11 @@ public:
     [[nodiscard]] bool checkForUpdates() const;
     void setCheckForUpdates(bool enabled);
 
+    // Whether the drawing stops behind a maximised window too, and not only
+    // behind one that has the whole screen.
+    [[nodiscard]] bool pauseBehindWindows() const;
+    void setPauseBehindWindows(bool enabled);
+
     // The newest version the user has been told of, so that each is only
     // announced once.
     [[nodiscard]] QString announcedVersion() const;
@@ -240,6 +247,7 @@ private:
 
     bool m_startOnLogin = false;
     bool m_checkForUpdates = true;
+    bool m_pauseBehindWindows = false;
     QString m_announcedVersion;
     bool m_lyricsVisible = true;
     bool m_firstRunComplete = false;

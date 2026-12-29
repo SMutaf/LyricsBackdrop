@@ -592,8 +592,9 @@ against the real large covers it is further off than once.
 
 The small cover is shown at once and the large one takes its place. The last
 dozen are kept in memory, since an album has one cover for all its songs. A
-cover is not made while something covers the desktop, because that is a game or
-a film, which wants the processor, and nobody would see it.
+cover is not made while something has the whole screen, because that is a game or
+a film, which wants the processor, and nobody would see it. Behind a maximised
+window it is: a browser wants little, and the cover should be ready on the way back.
 
 ### A record is painted once and turned by the graphics card
 

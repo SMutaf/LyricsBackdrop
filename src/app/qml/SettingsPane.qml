@@ -353,6 +353,17 @@ Item {
                 onToggled: function(state) { settings.checkForUpdates = state; }
             }
 
+            SettingsSwitch {
+                objectName: "pauseBehindWindows"
+                width: parent.width
+
+                label: qsTr("Pause behind maximised windows")
+                note: qsTr("Stops drawing while a maximised window hides the desktop, to save "
+                           + "power. Behind a game or a full-screen video it always stops.")
+                checked: settings.pauseBehindWindows
+                onToggled: function(state) { settings.pauseBehindWindows = state; }
+            }
+
             SettingsHeading {
                 width: parent.width
                 title: qsTr("Pictures to share")

@@ -94,7 +94,7 @@ endif()
 if(WIN32)
     # C++/WinRT reaches the Windows Runtime through this umbrella import
     # library, which ships with the Windows SDK.
-    target_link_libraries(lw_platform PRIVATE WindowsApp)
+    target_link_libraries(lw_platform PRIVATE WindowsApp dwmapi)
 
     # windows.h arrives with the WinRT headers; both of these keep it from
     # redefining names the rest of the code uses.
