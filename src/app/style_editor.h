@@ -76,6 +76,11 @@ public:
     // document costs: a document holds only what differs from the defaults.
     static constexpr int kMaxHistory = 200;
 
+    // What there is before anything has been chosen, and what a reset of
+    // everything goes back to: the words alone, in the style that shows best
+    // what this does, just as the gallery would give it.
+    [[nodiscard]] static style::StyleDocument firstLook();
+
     explicit StyleEditor(QObject* parent = nullptr);
 
     // What the application is using now. Starts the history again: this is a

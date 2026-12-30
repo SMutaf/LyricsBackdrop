@@ -76,6 +76,7 @@ private slots:
 
     void putsOnePropertyBack();
     void putsEverythingBack();
+    void startsWithAStyleAsTheGalleryGivesIt();
     void countsAResetAsAStep();
     void saysWhenThereIsNothingToReset();
 
@@ -810,8 +811,26 @@ void TestStyleEditor::putsEverythingBack() {
 
     editor.resetAll();
 
-    QCOMPARE(editor.document(), StyleDocument::defaults());
+    QCOMPARE(editor.document(), StyleEditor::firstLook());
     QVERIFY(editor.isDefault());
+}
+
+void TestStyleEditor::startsWithAStyleAsTheGalleryGivesIt() {
+    const StyleDocument first = StyleEditor::firstLook();
+    const QString style = QStringLiteral("lyricStyle");
+    QCOMPARE(first.value(kLyrics, style).toString(), QStringLiteral("swell"));
+    QCOMPARE(first.value(kLyrics, QStringLiteral("cardStyle")).toString(), QStringLiteral("none"));
+    QCOMPARE(first.layerIds(), StyleDocument::defaults().layerIds());
+
+    // The room it is drawn for and its accent come with it, as they do for
+    // somebody who picks it later.
+    StyleEditor editor;
+    QCOMPARE(editor.documentWith(style, QStringLiteral("swell")), first);
+
+    // Nothing in it counts as changed.
+    editor.setDocument(first);
+    QVERIFY(editor.isDefault());
+    QVERIFY(editor.wordsAreDefault());
 }
 
 void TestStyleEditor::countsAResetAsAStep() {
@@ -827,6 +846,7 @@ void TestStyleEditor::countsAResetAsAStep() {
 
 void TestStyleEditor::saysWhenThereIsNothingToReset() {
     StyleEditor editor;
+    editor.setDocument(StyleEditor::firstLook());
     QSignalSpy kept(&editor, &StyleEditor::committed);
 
     QVERIFY(editor.isDefault());

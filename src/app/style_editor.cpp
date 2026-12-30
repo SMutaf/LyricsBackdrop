@@ -13,6 +13,9 @@ const QString kLyricStyle = QStringLiteral("lyricStyle");
 const QString kCardStyle = QStringLiteral("cardStyle");
 const QString kNone = QStringLiteral("none");
 
+// The lyric style there is before one has been chosen.
+const QString kFirstStyle = QStringLiteral("swell");
+
 // How much of the screen's height the widest cards come in.
 constexpr double kWideCardSize = 0.3;
 
@@ -129,6 +132,10 @@ void putShadersOf(const style::StyleDocument& theme, style::StyleDocument& kept)
 }
 
 }  // namespace
+
+style::StyleDocument StyleEditor::firstLook() {
+    return withFreshWords(style::StyleDocument::defaults(), kFirstStyle, kNone);
+}
 
 StyleEditor::StyleEditor(QObject* parent) : QObject(parent) {
     const QList<style::GroupSpec>& groups = style::styleSchema().groups();
@@ -320,7 +327,7 @@ bool StyleEditor::canRedo() const {
 }
 
 bool StyleEditor::isDefault() const {
-    return m_kept.isEmpty() && m_document == style::StyleDocument::defaults();
+    return m_kept.isEmpty() && m_document == firstLook();
 }
 
 QString StyleEditor::styleName() const {
@@ -574,7 +581,7 @@ void StyleEditor::resetAll() {
         return;
     }
 
-    m_document = style::StyleDocument::defaults();
+    m_document = firstLook();
     m_kept.clear();
     keepCategoryReachable();
 

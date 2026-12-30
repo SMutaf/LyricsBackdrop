@@ -495,17 +495,17 @@ void Application::applySettings() {
 
 // The first document, for a first run or for settings written before the
 // style editor existed. This is the only place that can build it: the theme
-// the user had chosen is a file, and the loader that finds it lives here.
+// the user may have chosen is a file, and the loader that finds it lives here.
 void Application::buildFirstStyle() {
-    const QString name = m_settings.themeName().isEmpty()
-                             ? QString::fromUtf8(view::ThemeLoader::kDefaultThemeName)
-                             : m_settings.themeName();
+    const QString name = m_settings.themeName();
+    style::StyleDocument document = StyleEditor::firstLook();
 
-    QStringList problems;
-    style::StyleDocument document =
-        style::readStyleOrLegacy(m_themeLoader.loadByName(name), &problems);
-    for (const QString& problem : problems) {
-        qCInfo(logApp) << "theme" << name << ":" << problem;
+    if (!name.isEmpty()) {
+        QStringList problems;
+        document = style::readStyleOrLegacy(m_themeLoader.loadByName(name), &problems);
+        for (const QString& problem : problems) {
+            qCInfo(logApp) << "theme" << name << ":" << problem;
+        }
     }
 
     // Whatever the user had adjusted on top of that theme in the old settings
