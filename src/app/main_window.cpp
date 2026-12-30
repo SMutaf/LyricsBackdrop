@@ -10,6 +10,7 @@
 #include "app/style_preview.h"
 #include "app/theme_model.h"
 #include "platform/bring_to_front.h"
+#include "platform/give_back_memory.h"
 
 #include <QGuiApplication>
 #include <QLoggingCategory>
@@ -20,6 +21,8 @@
 #include <QScreen>
 #include <QSize>
 #include <QUrl>
+
+#include <chrono>
 
 namespace lw::app {
 namespace {
@@ -40,6 +43,10 @@ constexpr int kTitleHeight = 32;
 constexpr int kFrameWidth = 16;
 constexpr int kFrameHeight = kTitleHeight + 8;
 
+// How long after a closing the memory is given back. Long enough for the window
+// to be gone, and for somebody who only blinked to have opened it again.
+constexpr std::chrono::seconds kSettled{3};
+
 }  // namespace
 
 MainWindow::MainWindow(StyleEditor& editor,
@@ -55,7 +62,12 @@ MainWindow::MainWindow(StyleEditor& editor,
                        QObject* parent)
     : QObject(parent), m_editor(editor), m_preview(preview), m_themes(themes),
       m_lyricStyles(lyricStyles), m_cardStyles(cardStyles), m_settings(settings), m_page(page), m_icons(icons),
-      m_screens(screens), m_share(share) {}
+      m_screens(screens), m_share(share) {
+    m_closed.setObjectName(QStringLiteral("closed"));
+    m_closed.setSingleShot(true);
+    m_closed.setInterval(kSettled);
+    connect(&m_closed, &QTimer::timeout, this, [] { platform::giveBackUnusedMemory(); });
+}
 
 MainWindow::~MainWindow() {
     // Still open, it goes out of sight as it goes, which is not a closing to
@@ -136,9 +148,12 @@ void MainWindow::takeDown() {
     QQuickView* window = m_window.release();
     window->disconnect(this);
     window->deleteLater();
+    m_closed.start();
 }
 
 void MainWindow::show(const QString& section) {
+    m_closed.stop();
+
     if (!m_window && !build()) {
         return;
     }

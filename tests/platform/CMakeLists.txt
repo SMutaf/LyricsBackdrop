@@ -34,6 +34,12 @@ if(WIN32)
         LIBS lw::core lw::platform
     )
 
+    # The figure is read from Windows, which is where people read it as well.
+    lw_add_test(tst_give_back_memory
+        SOURCES tst_give_back_memory.cpp
+        LIBS lw::core lw::platform psapi
+    )
+
     # The desktop being thrown away and made again, as it is each time the
     # wallpaper changes, with a window of its own standing in for it.
     lw_add_test(tst_desktop_rebuilt

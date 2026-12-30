@@ -4,6 +4,7 @@
 #include <QRect>
 #include <QSize>
 #include <QString>
+#include <QTimer>
 
 #include <memory>
 
@@ -59,7 +60,8 @@ public:
     // Brings it up at a section, building it if it is not open. A window
     // nobody has opened costs nothing, and neither does one that has been
     // closed: it is taken down again, with the galleries and everything else
-    // it had in memory. Where it stood and how large it was are kept.
+    // it had in memory, and a moment later the room that took is given back to
+    // the system. Where it stood and how large it was are kept.
     void show(const QString& section);
 
     // As large as asked for, or as there is room for: a laptop's display is
@@ -94,6 +96,9 @@ private:
     // How it was when it was last closed. No place means it never was.
     QRect m_place;
     bool m_maximised = false;
+
+    // Runs out a moment after a closing.
+    QTimer m_closed{this};
 };
 
 }  // namespace lw::app

@@ -6,6 +6,7 @@
 # everywhere and tested on every platform.
 set(LW_PLATFORM_SOURCES
     bring_to_front.h
+    give_back_memory.h
     media_source_factory.h
     wallpaper_host_factory.h
     i_audio_capture.h
@@ -27,6 +28,7 @@ if(WIN32)
         windows/wallpaper_host_factory_windows.cpp
         windows/autostart_windows.cpp
         windows/bring_to_front_windows.cpp
+        windows/give_back_memory_windows.cpp
         windows/desktop_hierarchy.h
         windows/desktop_hierarchy.cpp
         windows/windows_desktop_icons.h
@@ -56,6 +58,7 @@ elseif(UNIX AND NOT APPLE)
         linux/kde_wallpaper_host.cpp
         linux/autostart_linux.cpp
         linux/bring_to_front_linux.cpp
+        linux/give_back_memory_linux.cpp
         linux/desktop_icons_linux.cpp
         linux/global_hotkey_linux.cpp
         linux/linux_audio_capture.cpp

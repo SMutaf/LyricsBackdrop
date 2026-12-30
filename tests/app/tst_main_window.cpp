@@ -38,6 +38,7 @@
 #include <QStringList>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimer>
 #include <QUrl>
 #include <QWheelEvent>
 #include <QVariant>
@@ -1312,8 +1313,15 @@ void TestMainWindow::keepsNothingInMemoryOnceItIsClosed() {
     QVERIFY(!m_preview->isRunning());
     QTRY_VERIFY(view.isNull());
 
-    // And it comes back where it was, at the section asked for.
+    // The room it took is given back in a moment.
+    const auto* closed = window.findChild<QTimer*>(QStringLiteral("closed"));
+    QVERIFY(closed != nullptr);
+    QVERIFY(closed->isActive());
+
+    // And it comes back where it was, at the section asked for, with nothing
+    // taken from under it.
     window.show(QString::fromUtf8(MainWindow::kSettings));
+    QVERIFY(!closed->isActive());
     view = shown();
     QVERIFY(view != nullptr);
     QVERIFY(window.isOpen());
