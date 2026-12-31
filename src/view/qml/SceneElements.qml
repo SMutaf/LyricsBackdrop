@@ -706,7 +706,9 @@ Item {
                 tint: toy.here && piece.it.color !== undefined
                       ? root.shifted(piece.it.color, piece.it.hueShift || 0) : "#ffffff"
                 glow: toy.here && piece.it.glow !== undefined ? piece.it.glow : 0.35
-                showCover: !toy.here || piece.it.showCover !== false
+                // The orb shows no cover, and is told by this whether it
+                // has the dark behind it.
+                showCover: !toy.here || (toy.isOrb ? piece.it.shade !== false : piece.it.showCover !== false)
                 // One that reads the wallpaper is told where it is as well,
                 // to read the part that is behind it.
                 place: toy.here && (toy.placesItself || toy.readsWallpaper)

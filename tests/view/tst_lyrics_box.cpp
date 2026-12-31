@@ -101,6 +101,7 @@ private slots:
     void keepsACardsBarEvenWhenTheSongIsToldOfAgain();
 
     void blendsACardWithADesktopOfAnyColour();
+    void drawsACardsShadowThinWhenAsked();
     void keepsEveryCardWholeInAPictureOfAnyShape();
     void keepsAThemeWholeInAnUprightPicture();
     void drawsOnADisplayAsFinelyAsTheDisplayDoes();
@@ -675,6 +676,40 @@ void TestLyricsBox::blendsACardWithADesktopOfAnyColour() {
 
     // It may still have one of the pictures open, and the folder goes first.
     m_view.reset();
+}
+
+// The thin shadow is the soft one made fainter and a close one with it; a card
+// as it comes has the soft one alone.
+void TestLyricsBox::drawsACardsShadowThinWhenAsked() {
+    StyleDocument document = StyleDocument::defaults();
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("cardStyle"), QStringLiteral("player")));
+    m_publisher->setLyrics(syncedSong(4));
+    m_publisher->setActiveLineIndex(0);
+    show(StyleDocument::defaults());
+    m_publisher->setStyle(document.toJson());
+
+    const auto* card = root()->property("card").value<QQuickItem*>();
+    QVERIFY(card != nullptr);
+    // The shadows are made once the card has settled at its size.
+    const auto close = [card] {
+        QList<QQuickItem*> left = card->childItems();
+        while (!left.isEmpty()) {
+            QQuickItem* item = left.takeFirst();
+            if (item->objectName() == QStringLiteral("closeShadow")) {
+                return item;
+            }
+            left += item->childItems();
+        }
+        return static_cast<QQuickItem*>(nullptr);
+    };
+    QTRY_VERIFY(close() != nullptr);
+    QVERIFY(!card->property("thinShadow").toBool());
+    QVERIFY(!close()->isVisible());
+
+    QVERIFY(document.setValue(kLyrics, QStringLiteral("cardThinShadow"), true));
+    m_publisher->setStyle(document.toJson());
+    QVERIFY(card->property("thinShadow").toBool());
+    QTRY_VERIFY(close() != nullptr && close()->isVisible());
 }
 
 // In a picture to be shared a card is in the middle, all of it inside and as

@@ -38,8 +38,9 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float r = length(p / BALL);
     float room = 1.0 - smoothstep(0.76, 1.0, length(p));
 
-    // The dark it is seen against, deeper on a light wallpaper.
-    float cover = exp(-pow(max(r - 0.35, 0.0) * 1.22, 2.8)) * mix(0.90, 0.72, dark) * room;
+    // The dark it is seen against, deeper on a light wallpaper, and none
+    // where it is not wanted, which is lw_options.x at nought.
+    float cover = exp(-pow(max(r - 0.35, 0.0) * 1.22, 2.8)) * mix(0.90, 0.72, dark) * room * lw_options.x;
     vec3 under = vec3(0.0012, 0.0016, 0.0060);
 
     // The glow in the middle of it, lit by the bass, and what a kick throws.

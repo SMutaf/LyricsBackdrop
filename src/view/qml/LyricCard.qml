@@ -46,6 +46,8 @@ Item {
     // How round, how much shadow, and how much of the cover's colour.
     property real radius: 14
     property real shadow: 0.6
+    // The shadow drawn in close to the card rather than deep under it.
+    property bool thinShadow: false
     property real tint: 0.85
 
     // Whether a song is playing, which turns the record.
@@ -714,28 +716,32 @@ Item {
 
                 shadowEnabled: true
                 shadowColor: card.shadowTone
-                shadowOpacity: card.shadow * (card.blending ? 0.95 : 0.8)
+                shadowOpacity: card.shadow * (card.thinShadow ? (card.blending ? 0.5 : 0.42)
+                                                              : (card.blending ? 0.95 : 0.8))
                 // The blur made to the card's size: left at one fixed amount the
                 // shadow is soft round a small card and tight round a large one,
                 // and looks different at every size.
-                shadowBlur: card.blurShare(0.06)
+                shadowBlur: card.blurShare(card.thinShadow ? 0.055 : 0.06)
                 blurMax: 64
-                shadowVerticalOffset: Math.round(card.height * 0.02)
+                shadowVerticalOffset: Math.round(card.height * (card.thinShadow ? 0.016 : 0.02))
             }
 
-            // Blending: where the card touches the desktop, a tight, darker shadow
-            // under the soft one, so it sits on the wallpaper rather than over it.
+            // Blending, or thin: where the card touches the desktop, a tight,
+            // darker shadow under the soft one, so it sits on the wallpaper
+            // rather than over it.
             MultiEffect {
                 anchors.fill: parent
 
-                visible: card.blending && card.shadow > 0 && !card.hardShadow && !card.frameless
+                objectName: "closeShadow"
+                visible: (card.blending || card.thinShadow) && card.shadow > 0 && !card.hardShadow && !card.frameless
+                opacity: card.bareBoard ? 0 : 1
                 source: shadowSource
                 autoPaddingEnabled: true
 
                 shadowEnabled: true
                 shadowColor: card.shadowTone
-                shadowOpacity: 0.6
-                shadowBlur: card.blurShare(0.02)
+                shadowOpacity: card.thinShadow ? card.shadow * 0.55 : 0.6
+                shadowBlur: card.blurShare(card.thinShadow ? 0.014 : 0.02)
                 blurMax: 64
                 shadowVerticalOffset: Math.max(1, Math.round(card.height * 0.004))
             }

@@ -450,6 +450,18 @@ const QStringList& easings() {
     return styles;
 }
 
+// The cards that throw a card's shadow. Not the graphic one, which has a hard
+// block of black, nor those that are things lying on the desktop, each with a
+// shadow of its own, nor the lamps of a board with no board.
+[[nodiscard]] QStringList withSoftShadow() {
+    QStringList styles = withCards();
+    for (const char* own : {"brutal", "float", "seven", "fold"}) {
+        styles.removeAll(QString::fromLatin1(own));
+    }
+    styles.append(QStringLiteral("capsuleclassic"));
+    return styles;
+}
+
 // The lyric layout each card shows its words in, as card_specs.js has it; a
 // test holds the two together. What a card's words do as they change is
 // decided by this, not by the style chosen for words on the wallpaper. The
@@ -778,6 +790,11 @@ const QStringList& easings() {
         onlyFor(boolean("cardBlend", "Blend with the desktop", kGroupCards, false),
                 kCardDrawn,
                 withBlending()),
+        // The card's shadow drawn in close, as Windows draws that of its
+        // menus, in place of the deeper one it comes with.
+        onlyFor(boolean("cardThinShadow", "Thin shadow", kGroupCards, false),
+                kCardDrawn,
+                withSoftShadow()),
         onlyFor(real("cardTint", "Cover colour", kGroupCards, 0.85, 0.0, 1.0, 0.05),
                 "cardStyle",
                 withCoverTint()),
@@ -1327,6 +1344,12 @@ void startsAt(LayerSchema& layer, const char* key, const QVariant& value) {
                             "pictures:orb-looks"),
                     "orb"),
 
+        // The dark the ball of threads is seen against. On a plain wallpaper
+        // it is hardly noticed; over a picture it may be a stain.
+        ifShaderHas(onlyFor(boolean("shade", "Shade behind it", kGroupShape, true), "look",
+                            {QStringLiteral("threads")}),
+                    "orb"),
+
         // A pass drawn first, into a picture of its own that the shader
         // above reads as iChannel0, as Shadertoy's Buffer A. Empty: none.
         // With one, the resolution below is Buffer A's, and the shader
@@ -1717,6 +1740,9 @@ namespace {
     }
     if (key == QLatin1String(kCardDrawn)) {
         const QString card = values.value(QStringLiteral("cardStyle")).toString();
+        if (card == QStringLiteral("led") && values.value(QStringLiteral("cardBare")).toBool()) {
+            return QStringLiteral("ledbare");
+        }
         return card == QStringLiteral("capsule") &&
                        values.value(QStringLiteral("cardCapsuleLook")).toString() == QStringLiteral("classic")
                    ? QStringLiteral("capsuleclassic")

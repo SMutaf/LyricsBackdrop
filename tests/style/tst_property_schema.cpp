@@ -47,6 +47,8 @@ private slots:
     void offersACardWhatItsOwnLayoutReads();
     void offersTheCinemaCardItsTwoLooks();
     void offersTheCapsuleCardItsTwoLooks();
+    void offersTheThinShadowWhereThereIsAShadow();
+    void offersTheShadeOfTheThreadsAlone();
     void keepsTheCardsOwnLayoutOutOfTheLyricStyles();
     void keepsHowALineChangesOffTheForm();
     void everyKeyIsUniqueWithinItsLayer();
@@ -278,6 +280,46 @@ void TestPropertySchema::offersTheCapsuleCardItsTwoLooks() {
     QVERIFY(!blend->appliesTo(values));
     values.insert(QStringLiteral("cardStyle"), QStringLiteral("polaroid"));
     QVERIFY(blend->appliesTo(values));
+}
+
+// Only a card that throws a card's shadow is offered the thin one, and the
+// deeper one is what it comes with.
+void TestPropertySchema::offersTheThinShadowWhereThereIsAShadow() {
+    const LayerSchema* lyrics = styleSchema().layer(QString::fromUtf8(kLyricsLayerId));
+    QVERIFY(lyrics != nullptr);
+    const PropertySpec* thin = lyrics->property(QStringLiteral("cardThinShadow"));
+    QVERIFY(thin != nullptr);
+    QCOMPARE(thin->defaultValue.toBool(), false);
+
+    const QStringList without = {QStringLiteral("none"), QStringLiteral("brutal"), QStringLiteral("float"),
+                                 QStringLiteral("seven"), QStringLiteral("fold")};
+    for (const QString& card : lyrics->property(QStringLiteral("cardStyle"))->options) {
+        QVariantMap values = lyrics->defaults();
+        values.insert(QStringLiteral("cardStyle"), card);
+        QVERIFY2(thin->appliesTo(values) == !without.contains(card), qPrintable(card));
+
+        // A board without its board has only lamps; no other card is one.
+        values.insert(QStringLiteral("cardBare"), true);
+        QVERIFY2(thin->appliesTo(values) == (!without.contains(card) && card != QStringLiteral("led")),
+                 qPrintable(card));
+    }
+}
+
+// Of the orb's looks only the ball of threads has a dark behind it.
+void TestPropertySchema::offersTheShadeOfTheThreadsAlone() {
+    const LayerSchema* toy = styleSchema().layer(QStringLiteral("shadertoy"));
+    QVERIFY(toy != nullptr);
+    const PropertySpec* shade = toy->property(QStringLiteral("shade"));
+    QVERIFY(shade != nullptr);
+    QCOMPARE(shade->defaultValue.toBool(), true);
+
+    for (const QString& look : toy->property(QStringLiteral("look"))->options) {
+        QVariantMap values = toy->defaults();
+        values.insert(QStringLiteral("look"), look);
+        QVERIFY(!shade->appliesTo(values));
+        values.insert(QStringLiteral("features"), QStringLiteral("orb,speed,box"));
+        QVERIFY2(shade->appliesTo(values) == (look == QStringLiteral("threads")), qPrintable(look));
+    }
 }
 
 void TestPropertySchema::keepsTheCardsOwnLayoutOutOfTheLyricStyles() {
