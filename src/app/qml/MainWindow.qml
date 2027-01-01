@@ -154,6 +154,21 @@ Item {
     // The welcome is over everything: Tab is not to go behind it.
     readonly property bool welcoming: machine.firstRun
 
+    // The open group is one of the mixer's, but the look just chosen has
+    // nothing in it, as when a theme is taken away with its Shape open. There
+    // would be nothing to show of it, so the section it was in opens instead.
+    readonly property bool groupGone: (root.mixerGroups[root.main] || []).indexOf(root.section) >= 0
+                                      && !root.isCategory(root.section) && root.section !== root.main
+
+    // Not at once: the section is what groupGone is worked out from.
+    onGroupGoneChanged: Qt.callLater(root.leaveGoneGroup)
+
+    function leaveGoneGroup() {
+        if (root.groupGone) {
+            root.section = root.main === "lyrics" ? "lyricStyle" : root.main;
+        }
+    }
+
     function firstTab() {
         return root.tabs.length > 0 ? root.tabs[0].id : "";
     }

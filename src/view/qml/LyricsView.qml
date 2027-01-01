@@ -617,7 +617,7 @@ Item {
             songPlayed: root.playedNow
             keptInside: root.posed
             wallLight: root.lyrics.backdropLightness
-            wallpaperUrl: root.lyrics.wallpaperUrl
+            wallpaperUrl: root.drawsWallpaper ? root.lyrics.wallpaperUrl : root.standIn
             desktopColor: root.lyrics.desktopColor
             behindTheWords: true
             drawScale: root.drawScale
@@ -880,7 +880,7 @@ Item {
             songPlayed: root.playedNow
             keptInside: root.posed
             wallLight: root.lyrics.backdropLightness
-            wallpaperUrl: root.lyrics.wallpaperUrl
+            wallpaperUrl: root.drawsWallpaper ? root.lyrics.wallpaperUrl : root.standIn
             desktopColor: root.lyrics.desktopColor
             behindTheWords: false
             drawScale: root.drawScale

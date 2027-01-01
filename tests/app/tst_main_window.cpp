@@ -147,6 +147,7 @@ private slots:
     void putsThePreviewAwayForASettingsPage();
     void stopsThePlaceholderSongWhileASettingIsShowing();
     void takesWhatIsChosenAwayWithOneButton();
+    void staysInItsSectionWhenTheThemeGoes();
     void turnsAPlayerOffAndOn();
 
     void offersTheScreensAndShowsTheOneChosen();
@@ -167,6 +168,7 @@ private slots:
     void callsADisplayByWhatTellsItApart();
     void showsWhoseWorkIsInHere();
     void drawsAThemeInTheGalleryWithoutTheSong();
+    void drawsAThemeInTheGalleryWithoutTheWallpaper();
     void putsThePictureAwayWhileTheCardMoves();
 
     void showsTheWelcomeOnAFirstRun();
@@ -778,6 +780,34 @@ void TestMainWindow::takesWhatIsChosenAwayWithOneButton() {
 
     openSection(QStringLiteral("screens"));
     QVERIFY(!none->isVisible());
+    QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
+}
+
+void TestMainWindow::staysInItsSectionWhenTheThemeGoes() {
+    show();
+    openSection(QStringLiteral("themes"));
+
+    int orb = 0;
+    while (orb < m_themes->rowCount() &&
+           m_themes->data(m_themes->index(orb, 0), ThemeModel::NameRole).toString() != QStringLiteral("Orb")) {
+        ++orb;
+    }
+    QVERIFY(orb < m_themes->rowCount());
+    QSignalSpy spy(m_themes.get(), &ThemeModel::chosen);
+    m_themes->choose(orb);
+    m_editor->setDocument(spy.takeFirst().at(0).value<lw::style::StyleDocument>());
+
+    // A group only a theme has: with the theme gone there is no such group,
+    // and a window still showing it would be showing nothing.
+    openSection(QStringLiteral("shape"));
+    QCOMPARE(root()->property("main").toString(), QStringLiteral("themes"));
+    QVERIFY(root()->property("looking").toBool());
+
+    m_themes->chooseNone();
+    m_editor->setDocument(spy.takeFirst().at(0).value<lw::style::StyleDocument>());
+    QVERIFY(!m_editor->hasScene());
+    QTRY_COMPARE(root()->property("section").toString(), QStringLiteral("themes"));
+    QVERIFY(root()->property("looking").toBool());
     QVERIFY2(g_complaints.isEmpty(), qPrintable(g_complaints.join(QLatin1Char('\n'))));
 }
 
@@ -1487,7 +1517,7 @@ void TestMainWindow::showsWhoseWorkIsInHere() {
     // The author and the licence, without anything to press.
     const QQuickItem* copyright = itemNamed(root(), QStringLiteral("copyright"));
     QVERIFY(copyright != nullptr);
-    QVERIFY(copyright->property("text").toString().contains(QStringLiteral("Mutaf")));
+    QVERIFY(copyright->property("text").toString().contains(QStringLiteral("LyricsBackdrop by Mutaf")));
     QVERIFY(copyright->property("text").toString().contains(
         QStringLiteral("GNU General Public License 3")));
     QCOMPARE(itemNamed(root(), QStringLiteral("madeBy"))->property("text").toString(),
@@ -1514,6 +1544,42 @@ void TestMainWindow::drawsAThemeInTheGalleryWithoutTheSong() {
     for (const QQuickItem* song : songs) {
         QVERIFY(!song->isVisible());
     }
+}
+
+// The wallpaper is left out of a card, so nothing in the scene is to bend or
+// mirror it either: the Orb did, and showed specks of it round the ball.
+void TestMainWindow::drawsAThemeInTheGalleryWithoutTheWallpaper() {
+    show();
+    openSection(QStringLiteral("themes"));
+    const QUrl wallpaper = QUrl::fromLocalFile(QStringLiteral("C:/no/such/wallpaper.jpg"));
+    m_preview->setWallpaper(wallpaper, Qt::black);
+    m_preview->setShowWallpaper(true);
+    g_complaints.clear();
+
+    bool seen = false;
+    for (QQuickItem* card : cards()) {
+        if (card->property("name").toString() != QStringLiteral("Orb")) {
+            continue;
+        }
+        QQuickItem* loader = itemNamed(card, QStringLiteral("cardView"));
+        QVERIFY(loader != nullptr);
+        card->setProperty("capturing", true);
+        QTRY_VERIFY_WITH_TIMEOUT(loader->property("item").value<QQuickItem*>() != nullptr, 10000);
+
+        QList<QQuickItem*> left{loader->property("item").value<QQuickItem*>()};
+        int scenes = 0;
+        while (!left.isEmpty()) {
+            QQuickItem* item = left.takeFirst();
+            left.append(item->childItems());
+            if (item->property("behindTheWords").isValid()) {
+                ++scenes;
+                QVERIFY(item->property("wallpaperUrl").toUrl() != wallpaper);
+            }
+        }
+        QCOMPARE(scenes, 2);
+        seen = true;
+    }
+    QVERIFY2(seen, "no card for the Orb");
 }
 
 void TestMainWindow::putsThePictureAwayWhileTheCardMoves() {
